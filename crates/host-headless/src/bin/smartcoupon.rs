@@ -5,7 +5,7 @@
 //!
 //! | Port id | C++ `initNetwork` (0x155F0) | Crypt |
 //! | --- | --- | --- |
-//! | 1 | link to the NP gateway, only with `np-enabled` | `RawPacketBufferHandler` |
+//! | 1 | link to the NP gateway, only with `np-enabled` | `RawPacketBufferHandler`, `min_packet_size` 0 |
 //! | 2 | `daemon-listen-port` | `TrustedPacketBufferHandler` |
 //! | 3 | `manage-listen-port` | `TrustedPacketBufferHandler` |
 //!
@@ -20,7 +20,7 @@ use std::process::ExitCode;
 use std::sync::Arc;
 
 use bloodlib::string_util::Id128;
-use contract::{CryptError, LinkId, ListenerId, PacketCrypt};
+use contract::{LinkId, ListenerId, PacketCrypt};
 use core_smartcoupon::daemon_channel::{DAEMON_LIST_XML_TEMPLATE, GAMED_LIST_CONFIG_FILE};
 use core_smartcoupon::error::DbError;
 use core_smartcoupon::np_service_channel::{NpRequestBody, NpResponse, StsCodec};
@@ -28,7 +28,7 @@ use core_smartcoupon::smart_coupon_daemon::{
     ConfigTexts, DAEMON_PORT_ID, MANAGE_PORT_ID, NP_PORT_ID, SmartCouponConfig, SmartCouponDaemon,
 };
 use core_smartcoupon::smart_coupon_db::{EventLogInfo, PublicationInfo, SmartCouponDb, SmartCouponDbRunner};
-use crypto::packet_buffer_handler::TrustedPacketCrypt;
+use crypto::packet_buffer_handler::{RawPacketCrypt, TrustedPacketCrypt};
 use host_headless::config::smartcoupon::SmartCouponSection;
 use host_headless::exe::SmartCoupon;
 use host_headless::launch::{LaunchPlan, Launcher};
@@ -158,7 +158,15 @@ impl Launcher<Core> for CouponLauncher {
                 LinkId(NP_PORT_ID),
                 Arc::new(|| Box::new(RawPacketCrypt) as Box<dyn PacketCrypt>),
             )
-            .tune(move |rt, _| rt.pin_threads = pin_threads)
+            .tune(move |rt, net| {
+                rt.pin_threads = pin_threads;
+                // PDB: `RawPacketBufferHandler::MinimalPacketSize` gives 0: one byte is a packet.
+                for link in &mut net.links {
+                    if link.id == LinkId(NP_PORT_ID) {
+                        link.min_packet_size = RawPacketCrypt::MINIMAL_PACKET_SIZE;
+                    }
+                }
+            })
             .launch(plan)
     }
 }
@@ -189,41 +197,6 @@ fn use_core_port_ids(plan: &mut LaunchPlan<Core>) {
         if l.key == "np-port" {
             l.id = LinkId(NP_PORT_ID);
         }
-    }
-}
-
-/// The largest part of the NP byte stream that goes to the core as one frame.
-/// It is the size of the body limit of the contract plus the command.
-const RAW_FRAME_MAX: usize = 3998;
-
-/// A crypt that changes no byte. PDB: `RawPacketBufferHandler`.
-///
-/// The NP gateway sends a byte stream without frames. Each received part goes
-/// to the core as one frame; the core puts the bytes together again.
-// LIFT: move to crypto::packet_buffer_handler. `crypto` has no raw crypt.
-// `Frame` needs 2 bytes for the command, so one single byte waits for the next byte.
-#[derive(Clone, Copy, Debug, Default)]
-pub(crate) struct RawPacketCrypt;
-
-impl PacketCrypt for RawPacketCrypt {
-    fn name(&self) -> &'static str {
-        "RAW"
-    }
-
-    fn frame_len(&self, head: &[u8]) -> Result<Option<usize>, CryptError> {
-        if head.len() < 2 {
-            return Ok(None);
-        }
-        Ok(Some(head.len().min(RAW_FRAME_MAX)))
-    }
-
-    fn decrypt<'b>(&mut self, wire: &'b mut [u8], _scratch: &'b mut Vec<u8>) -> Result<&'b [u8], CryptError> {
-        Ok(wire)
-    }
-
-    fn encrypt(&mut self, plain: &[u8], out: &mut Vec<u8>) -> Result<(), CryptError> {
-        out.extend_from_slice(plain);
-        Ok(())
     }
 }
 

@@ -359,9 +359,11 @@ impl SmartCouponDaemon {
     /// Gives one packet of the NP session to the channel and handles each full message.
     ///
     /// PDB: `NPSessionHandler::PacketHandler` → `NPChannel::handlePacket` (SmartCouponDaemon 0x57D0).
-    pub(crate) fn np_service_channel_packet(&mut self, cx: &mut Cx<'_>, cmd: u16, body: &[u8]) {
+    ///
+    /// `body` is the body of the frame of a raw port: the STS bytes.
+    pub(crate) fn np_service_channel_packet(&mut self, cx: &mut Cx<'_>, body: &[u8]) {
         if let Some(ch) = self.np_channel_mgr.np_serv_channel_mut() {
-            ch.base.handle_packet(cmd, body);
+            ch.base.handle_packet(body);
         }
         while let Some(received) = self
             .np_channel_mgr

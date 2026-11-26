@@ -13,6 +13,10 @@
 //!
 //! Wire form: each BloodLib packet on the NP link is `[size: u16][STS bytes]`
 //! with at most 3998 STS bytes. The STS bytes of all packets are one stream.
+//! The contract frame of the link is the same packet: `Frame::cmd` is `size`
+//! (the number of STS bytes + 2) and `Frame::body` is the STS bytes. The crypt
+//! of the link is `crypto::packet_buffer_handler::RawPacketCrypt`
+//! (`RawPacketBufferHandler`): only the STS bytes go on the socket.
 //! The STS message format is in the closed `StsMsgSrv64.dll`; the core gives
 //! a codec through the [`IStsMsg`] trait.
 
@@ -259,7 +263,9 @@ pub struct NpReceived<M, T> {
 /// PDB: `NPPing::_interval` (set in `NPChannel::Setup`).
 pub const NP_PING_INTERVAL_MS: u64 = 30_000;
 /// The most STS bytes in one packet. C++: `remain < 3998 ? remain : 3998`.
-pub const NP_PACKET_BODY_MAX: usize = 3998;
+// LIFT: the value. The body limit of the contract is 3996. The STS bytes are a
+// stream on the socket, so the place of a split has no effect on the gateway.
+pub const NP_PACKET_BODY_MAX: usize = contract::wire::MAX_BODY;
 /// PDB: `NPChannel::_buffer` size.
 pub const NP_BUILD_BUFFER_SIZE: usize = 64_000;
 /// The longest game code. C++: `wchar_t _gameCode[9]`.
@@ -516,10 +522,6 @@ impl<S: IStsMsg, T: Clone> NpChannel<S, T> {
         if err == EStsMsgError::SUCCESS && self.buffer.len() > NP_BUILD_BUFFER_SIZE {
             err = EStsMsgError::BUFFER_SIZE_IS_NOT_ENOUGH;
         }
-        // LIFT: a frame of the contract has 2 bytes or more. No STS message is that short.
-        if err == EStsMsgError::SUCCESS && self.buffer.len() < 2 {
-            err = EStsMsgError::FAIL;
-        }
         if err != EStsMsgError::SUCCESS {
             tracing::error!(error_code = err.0, "[np], build sts msg failed");
             if !Self::check_lib_error(err) {
@@ -533,19 +535,15 @@ impl<S: IStsMsg, T: Clone> NpChannel<S, T> {
             }
             return true;
         }
-        let mut rest = self.buffer.as_slice();
-        while !rest.is_empty() {
-            // LIFT: no packet gets a 1-byte body (see above). The STS bytes are a stream, so the split point is free.
-            let n = match rest.len() {
-                len if len == NP_PACKET_BODY_MAX + 1 => NP_PACKET_BODY_MAX - 1,
-                len => len.min(NP_PACKET_BODY_MAX),
-            };
-            let (chunk, tail) = rest.split_at(n);
-            if out.send_frame(session, chunk).is_err() {
+        // PDB: the packet loop of `NPChannel::sendMsg` (0x53D0): `size` = 2 + the bytes.
+        for chunk in self.buffer.chunks(NP_PACKET_BODY_MAX) {
+            let sent = u16::try_from(chunk.len() + 2)
+                .map_err(|_| contract::wire::EncodeError::Overflow)
+                .and_then(|size| out.send_with(session, size, |w| w.put(chunk).map(|_| ())));
+            if sent.is_err() {
                 tracing::error!("[np], send fail; packet overflow");
                 break;
             }
-            rest = tail;
         }
         tracing::debug!(
             np_tid = msg.txn_id,
@@ -569,11 +567,10 @@ impl<S: IStsMsg, T: Clone> NpChannel<S, T> {
     /// Gives the bytes of one received packet to the codec.
     ///
     /// PDB: `NPChannel::handlePacket` (SmartCouponDaemon 0x57D0), first part.
-    /// `cmd` and `body` are the two parts of the contract frame; on this link
-    /// the first 2 bytes are STS data too.
-    pub fn handle_packet(&mut self, cmd: u16, body: &[u8]) {
-        tracing::debug!(size = body.len() + 2, "[np], recvd");
-        self.sts.write_receive_data(&cmd.to_le_bytes());
+    /// `body` is the body of the contract frame: the bytes after the `size` field
+    /// (C++ `&packet->CurHeader[1]`, `CurHeader->size - 2` bytes).
+    pub fn handle_packet(&mut self, body: &[u8]) {
+        tracing::debug!(size = body.len(), "[np], recvd");
         self.sts.write_receive_data(body);
     }
 
@@ -809,7 +806,12 @@ mod tests {
         let mut v = Vec::new();
         out.drain_with(|a| {
             v.push(match a {
-                ActionRef::Send { frame, .. } => Rec::Send(frame.len()),
+                ActionRef::Send { frame, .. } => {
+                    // The frame is `[size][STS bytes]`. The record is the number of STS bytes.
+                    let size = usize::from(u16::from_le_bytes([frame[0], frame[1]]));
+                    assert_eq!(size, frame.len());
+                    Rec::Send(size - 2)
+                }
                 ActionRef::Other(Action::SetTimer { token, at }) if token == PING => Rec::Timer(at.0),
                 ActionRef::Other(a) => Rec::Other(format!("{a:?}")),
             });
@@ -835,7 +837,7 @@ mod tests {
     }
 
     fn feed(ch: &mut Ch, bytes: &[u8]) {
-        ch.handle_packet(u16::from_le_bytes([bytes[0], bytes[1]]), &bytes[2..]);
+        ch.handle_packet(bytes);
     }
 
     fn service(command: ECommand, size: usize) -> StsRequest<'static, usize> {
@@ -1015,14 +1017,13 @@ mod tests {
     }
 
     #[test]
-    fn send_msg_splits_at_3998_bytes() {
+    fn send_msg_splits_at_the_packet_body_max() {
         let (mut ch, mut out) = connected();
         for (size, want) in [
-            (3998, vec![3998]),
-            (3999, vec![3997, 2]),
-            (4000, vec![3998, 2]),
-            (8000, vec![3998, 3998, 4]),
-            (7997, vec![3998, 3997, 2]),
+            (1, vec![1]),
+            (3996, vec![3996]),
+            (3997, vec![3996, 1]),
+            (8000, vec![3996, 3996, 8]),
         ] {
             let mut msg = service(ECommand(5), size);
             assert!(ch.send_msg(&mut out, &mut msg, false, None));
@@ -1053,9 +1054,6 @@ mod tests {
     fn send_msg_buffer_size_is_not_enough() {
         let (mut ch, mut out) = connected();
         let mut msg = service(ECommand(5), NP_BUILD_BUFFER_SIZE + 1);
-        assert!(ch.send_msg(&mut out, &mut msg, false, None));
-        assert!(out.is_empty());
-        let mut msg = service(ECommand(5), 1);
         assert!(ch.send_msg(&mut out, &mut msg, false, None));
         assert!(out.is_empty());
     }
