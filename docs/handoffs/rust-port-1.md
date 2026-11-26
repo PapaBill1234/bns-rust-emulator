@@ -187,3 +187,34 @@ The threshold is `ceil(total × step)`. Note: the README text line for LobbyDaem
 3. A packet replay recording for each exe from the C++ lift (the `replay` arm exists; no recording file yet).
 4. R95 for the four small exes as each passes its threshold. R50 for LobbyDaemon.
 5. The database host seam (one `Store` trait implementation for SQL), then the end-to-end bench with sockets.
+
+## 4. Client 167 target (owner change, 2026-11-26)
+
+The Rust server speaks the wire of the 2016 client (KR 0.0.167.5864). Server logic and server-to-server packets stay 2019 + PDB. Plan: `docs/plan/client-167-target.md`.
+
+| Step | State | Commit |
+| --- | --- | --- |
+| 1. `ClientDialect` seam, LobbyGate codec behind it as `r2019` | Done. All expected bytes unchanged. 1 123 tests. | merge `547e5fa` |
+| 2. 167 lobby packet table | Done by the client lift (bns-client-lift `a0b1bd9`). | — |
+| 3. Wire diff 167 vs 2019 | Done: `docs/plan/wire-167-vs-2019.md`. Small gap: Hello version 49; 6 server-to-client commands lose fields (4, 7, 28 in the core; 31, 37, 55 through the LobbyD bypass). | `1bfce10` |
+| 4. `kr167` dialect | Next. Needs items K1-K7 of the step 3 file. K1 (`packet_version()` per dialect) is in step 1 already. | — |
+
+What step 1 gives:
+
+| Item | Where |
+| --- | --- |
+| `ClientDialect` (`decode` → `ClientMsg`, `encode_with` `ServerMsg` → frame list, `packet_version`, `caps`) | `proto::client` |
+| `r2019` dialect: switch tables, relay converters, list encoders moved from the core | `proto::client::r2019` |
+| Frame-list write side | `proto::fragment` |
+| Content ids as integer newtypes (`RaceId`, `SexId`, `JobId`, `WorldId`, `GeoZoneId`, `ItemId`, `GoodsId`) | `proto::client::ids` |
+| `ClientCaps` (`Known::All` / `Known::Only`). No core uses it yet: the 2019 logic hides no content. | `proto::client::caps` |
+| One dialect for each listener: `Config::client_listener: ClientListener { listener, dialect }` | `core-lobbygate` |
+| Rule R18 and checklist row 19; client edge diagram | `STYLE.md`, `ARCHITECTURE.md` 3.1 |
+
+GM (plan section 5): `DialectId` is `#[non_exhaustive]` and reserves `Gm419`. No GM code. The client lift has the GM table (bns-client-lift `7ad3e84`: GameBuilder 211 commands with the 2019 GameDaemon ids, GameDebug 213 text commands, GB session version 51 with no crypt). It waits for the GameDaemon lift.
+
+Open (❓):
+
+- The cached client lists (world list, PC cafe list, contents rule list, announce) hold the bytes of one dialect. A second client listener on one LobbyGate needs a cache for each dialect.
+- `RaceId` sign, `JobId` width (C++ `char` vs `short`), `GoodsId` (content or instance).
+- W1-W5 in `docs/plan/wire-167-vs-2019.md`.
