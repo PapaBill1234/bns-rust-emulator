@@ -3,10 +3,6 @@
 use crate::cache_d::{CACHED_STATUS_CLOSED, CACHED_STATUS_HELLO_OK, CachedListEntry, CachedListFile};
 use crate::cache_gate::{AddSessionResult, CacheGate, CacheGateConfig, Config, Job, Msg};
 use crate::error::{CachedListError, StoreError};
-use crate::packets::{
-    CacheGateFailReason, CacheGateFragmentRelay, CacheGateHello, CacheGateRelay, CacheGateRelayFail,
-    OuterWorldDdataHeader,
-};
 use contract::testing::{Harness, Recorded, session};
 use contract::wire::MAX_BODY;
 use contract::{
@@ -14,6 +10,11 @@ use contract::{
     ShardInfo, Writer,
 };
 use core::net::{Ipv4Addr, SocketAddr};
+use proto::Rest;
+use proto::cache_gate::{
+    CacheGateFailReason, CacheGateFragmentRelay, CacheGateHello, CacheGateRelay, CacheGateRelayFail,
+    OuterWorldDdataHeader,
+};
 use std::sync::Arc;
 
 type H = Harness<CacheGate>;
@@ -90,7 +91,7 @@ fn hello(h: &mut H, s: SessionId, wid: u16) -> Vec<Rec> {
     let p = CacheGateHello {
         packet_version: 4,
         economy_packet_version: 10,
-        wid,
+        wid: wid.cast_signed(),
     };
     h.packet(s, 1, &body(&p))
 }
@@ -131,20 +132,38 @@ fn header(from_wid: u16, to_wid: u16) -> OuterWorldDdataHeader {
 }
 
 fn relay_body(from_wid: u16, to_wid: u16, data: &[u8]) -> Vec<u8> {
+    let h = header(from_wid, to_wid);
     body(&CacheGateRelay {
-        header: header(from_wid, to_wid),
-        data,
+        from_wid: h.from_wid.cast_signed(),
+        to_wid: h.to_wid.cast_signed(),
+        relay_tid: h.tid.cast_signed(),
+        hint: h.hint.cast_signed(),
+        reserved: h.reserved.cast_signed(),
+        payload: Rest(data),
     })
 }
 
 fn relay_fail(s: SessionId, from_wid: u16, reason: CacheGateFailReason) -> Rec {
-    let mut h = header(GATE_WID, from_wid);
-    h.from_wid = GATE_WID;
-    send(s, 5, body(&CacheGateRelayFail { header: h, reason }))
+    let h = header(GATE_WID, from_wid);
+    send(
+        s,
+        5,
+        body(&CacheGateRelayFail {
+            from_wid: h.from_wid.cast_signed(),
+            to_wid: h.to_wid.cast_signed(),
+            relay_tid: h.tid.cast_signed(),
+            hint: h.hint.cast_signed(),
+            reserved: h.reserved.cast_signed(),
+            relay_fail_reason: reason,
+        }),
+    )
 }
 
 fn fragment(remain: i32, data: &[u8]) -> Vec<u8> {
-    body(&CacheGateFragmentRelay { remain, data })
+    body(&CacheGateFragmentRelay {
+        remain,
+        data: Rest(data),
+    })
 }
 
 fn shard_harness(id: u16, count: u16) -> H {
@@ -554,7 +573,7 @@ fn handle_cache_gate_relay_max_body_is_relayed() {
 
 /// The data of a joined relay: the header and `n` data bytes.
 fn joined(from_wid: u16, to_wid: u16, n: usize) -> Vec<u8> {
-    let mut data = body(&header(from_wid, to_wid));
+    let mut data = relay_body(from_wid, to_wid, &[]);
     data.extend((0..n).map(|i| u8::try_from(i % 251).unwrap()));
     data
 }
@@ -688,7 +707,7 @@ fn on_connect_sends_hello() {
     let p = CacheGateHello {
         packet_version: 4,
         economy_packet_version: 10,
-        wid: CACHED_WID,
+        wid: CACHED_WID.cast_signed(),
     };
     assert_eq!(
         connect(&mut h, session(1), CACHED_WID),

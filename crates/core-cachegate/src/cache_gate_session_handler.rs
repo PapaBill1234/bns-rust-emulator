@@ -10,11 +10,11 @@ use crate::cache_gate::{
 };
 use crate::error::HandlerError;
 use crate::fragment_packet::{FRAGMENT_CMD, frames, one_frame};
-use crate::packets::{
+use contract::{Address, CloseMode, Command, Decode, Frame, Reader, SessionId};
+use proto::cache_gate::{
     CacheGateFailReason, CacheGateFragmentRelay, CacheGateHello, CacheGateHelloFail, CacheGateHelloOk,
     CacheGatePacketCommand, CacheGateRelay, CacheGateRelayFail, OuterWorldDdataHeader,
 };
-use contract::{Address, CloseMode, Command, Frame, SessionId};
 
 /// LIFT: no PDB name. Where a relay goes.
 enum Target<'a> {
@@ -48,21 +48,21 @@ impl CacheGate {
     /// unknown memory).
     pub(crate) fn packet_handler(&mut self, cx: &mut CgCx<'_>, session: SessionId, frame: Frame<'_>) {
         let result = match CacheGatePacketCommand(frame.cmd) {
-            CacheGatePacketCommand::CacheGate_HelloCmd => self.handle_cache_gate_hello(cx, session, frame),
-            CacheGatePacketCommand::CacheGate_HelloOkCmd => {
+            CacheGatePacketCommand::CACHE_GATE_HELLO_CMD => self.handle_cache_gate_hello(cx, session, frame),
+            CacheGatePacketCommand::CACHE_GATE_HELLO_OK_CMD => {
                 self.handle_cache_gate_hello_ok(cx, session, frame)
             }
-            CacheGatePacketCommand::CacheGate_HelloFailCmd => {
+            CacheGatePacketCommand::CACHE_GATE_HELLO_FAIL_CMD => {
                 Self::handle_cache_gate_hello_fail(session, frame)
             }
-            CacheGatePacketCommand::CacheGate_RelayCmd => self.handle_cache_gate_relay(cx, session, frame),
-            CacheGatePacketCommand::CacheGate_RelayFailCmd => {
+            CacheGatePacketCommand::CACHE_GATE_RELAY_CMD => self.handle_cache_gate_relay(cx, session, frame),
+            CacheGatePacketCommand::CACHE_GATE_RELAY_FAIL_CMD => {
                 Self::handle_cache_gate_relay_fail(session, frame)
             }
-            CacheGatePacketCommand::CacheGate_RelayInvalidCmd
-            | CacheGatePacketCommand::CacheGate_TheOtherSideListReqCmd
-            | CacheGatePacketCommand::CacheGate_TheOtherSideListAckCmd => Ok(()),
-            CacheGatePacketCommand::CacheGate_FragmentRelayCmd => {
+            CacheGatePacketCommand::CACHE_GATE_RELAY_INVALID_CMD
+            | CacheGatePacketCommand::CACHE_GATE_THE_OTHER_SIDE_LIST_REQ_CMD
+            | CacheGatePacketCommand::CACHE_GATE_THE_OTHER_SIDE_LIST_ACK_CMD => Ok(()),
+            CacheGatePacketCommand::CACHE_GATE_FRAGMENT_RELAY_CMD => {
                 self.handle_cache_gate_fragment_relay(cx, session, frame)
             }
             CacheGatePacketCommand(cmd) => Err(HandlerError::UnknownCommand(cmd)),
@@ -103,6 +103,8 @@ impl CacheGate {
         let hello: CacheGateHello = frame.decode().inspect_err(|_| {
             tracing::error!(%session, "[cg], hello recv, decompose fail");
         })?;
+        // PDB: the packet member is `short`. `CacheGate::AddSession` takes `unsigned short`.
+        let wid = hello.wid.cast_unsigned();
         let state = self
             .sessions
             .get_mut(session)
@@ -112,7 +114,7 @@ impl CacheGate {
         {
             tracing::error!(
                 %session,
-                wid = hello.wid,
+                wid,
                 packet_version = hello.packet_version,
                 economy_packet_version = hello.economy_packet_version,
                 "[cg], hello recv, invalid packet version"
@@ -120,7 +122,7 @@ impl CacheGate {
             cx.send(
                 session,
                 &CacheGateHelloFail {
-                    reason: CacheGateFailReason::CACHEGATE_HELLOFAIL_INVALID_PACKET_VERSION,
+                    fail_reason: CacheGateFailReason::CACHEGATE_HELLOFAIL_INVALID_PACKET_VERSION,
                 },
             )?;
             return Err(HandlerError::Rejected("invalid packet version"));
@@ -130,12 +132,12 @@ impl CacheGate {
         // `AddSession` fail path to a link session, so there is no leak.
         let indexed = state.hello_wid.is_some() || state.hello_pending || !state.is_client;
         state.hello_pending = true;
-        let owner = cx.shard.owner_of(u64::from(hello.wid));
+        let owner = cx.shard.owner_of(u64::from(wid));
         self.route(
             cx,
             owner,
             Msg::AddSession {
-                wid: hello.wid,
+                wid,
                 session,
                 indexed,
             },
@@ -167,11 +169,11 @@ impl CacheGate {
         let sent = if result == AddSessionResult::Ok {
             state.hello_wid = Some(wid);
             tracing::debug!(%session, wid, "[cg], hello recv, hello ok send");
-            cx.send(session, &CacheGateHelloOk)
+            cx.send(session, &CacheGateHelloOk {})
         } else {
             tracing::error!(%session, wid, ?result, "[cg], hello recv, add session fail");
             let fail = CacheGateHelloFail {
-                reason: hello_fail_reason(result),
+                fail_reason: hello_fail_reason(result),
             };
             let sent = cx.send(session, &fail);
             cx.close(session, CloseMode::Graceful);
@@ -226,7 +228,7 @@ impl CacheGate {
         let fail: CacheGateHelloFail = frame.decode().inspect_err(|_| {
             tracing::error!(%session, "[cg], hello fail recv, decompose fail");
         })?;
-        tracing::error!(%session, reason = fail.reason.0, "[cg], hello fail recv");
+        tracing::error!(%session, reason = fail.fail_reason.0, "[cg], hello fail recv");
         Err(HandlerError::Rejected("hello fail"))
     }
 
@@ -256,10 +258,11 @@ impl CacheGate {
         session: SessionId,
         frame: Frame<'_>,
     ) -> Result<(), HandlerError> {
-        let relay: CacheGateRelay<'_> = frame.decode().inspect_err(|_| {
+        // The relay data stays in `frame.body`: the handler reads the header only.
+        let header = OuterWorldDdataHeader::decode(&mut Reader::new(frame.body)).inspect_err(|_| {
             tracing::error!(%session, "[cg], relay recv, decompose fail");
         })?;
-        self.relay(cx, session, &relay.header, Target::Relay(frame.body))
+        self.relay(cx, session, &header, Target::Relay(frame.body))
     }
 
     /// PDB: `HandleCacheGateFragmentRelay` (CacheGate 0x5880). C++ format
@@ -309,7 +312,7 @@ impl CacheGate {
             return Err(HandlerError::Rejected("fragment concatenate fail"));
         }
         let last = if remain > 0 {
-            usize::try_from(remain).is_ok_and(|total| total == fragment.data.len())
+            usize::try_from(remain).is_ok_and(|total| total == fragment.data.0.len())
         } else {
             remain == 0
         };
@@ -371,15 +374,14 @@ impl CacheGate {
             );
             cx.send(
                 session,
+                // PDB: the packet members are signed. `OuterWorldDdataHeader` is unsigned. The bits are the same.
                 &CacheGateRelayFail {
-                    header: OuterWorldDdataHeader {
-                        from_wid: self.config.wid,
-                        to_wid: header.from_wid,
-                        tid: header.tid,
-                        hint: header.hint,
-                        reserved: header.reserved,
-                    },
-                    reason,
+                    from_wid: self.config.wid.cast_signed(),
+                    to_wid: header.from_wid.cast_signed(),
+                    relay_tid: header.tid.cast_signed(),
+                    hint: header.hint.cast_signed(),
+                    reserved: header.reserved.cast_signed(),
+                    relay_fail_reason: reason,
                 },
             )?;
             return Ok(());

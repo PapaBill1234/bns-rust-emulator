@@ -4,8 +4,8 @@ use crate::cache_d::{CACHED_STATUS_CLOSED, CACHED_STATUS_HELLO_OK};
 use crate::cache_gate::{
     CACHE_ECONOMY_PACKET_VERSION, CACHEGATE_PACKET_VERSION, CacheGate, CgCx, Msg, SessionState,
 };
-use crate::packets::CacheGateHello;
 use contract::{CloseMode, LinkId, SessionId};
+use proto::cache_gate::CacheGateHello;
 
 impl CacheGate {
     /// PDB: `CacheDChannel::onConnect` (CacheGate 0x3c80).
@@ -30,7 +30,7 @@ impl CacheGate {
             CacheGateHello {
                 packet_version: CACHEGATE_PACKET_VERSION,
                 economy_packet_version: CACHE_ECONOMY_PACKET_VERSION,
-                wid,
+                wid: wid.cast_signed(),
             },
         );
         self.sessions.insert(

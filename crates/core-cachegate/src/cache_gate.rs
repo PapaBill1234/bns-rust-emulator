@@ -4,11 +4,11 @@ use crate::cache_d::{CacheD, CacheDList, CachedListEntry, CachedListFile};
 use crate::client_manager::ClientManager;
 use crate::error::CachedListError;
 use crate::fragment_packet::{SendFragmentPacketConcatenater, frames};
-use crate::packets::CacheGateFailReason;
 use crate::session_map::SessionMap;
 use contract::{
     Action, Address, CloseMode, Cx, Event, LinkId, ListenerId, Origin, Service, SessionId, ShardId, ShardInfo,
 };
+use proto::cache_gate::CacheGateFailReason;
 use std::sync::Arc;
 
 /// LIFT: no PDB name. The port id 1 of `Network::OpenPort`
@@ -22,9 +22,9 @@ pub const CACHED_PORT_ID: ListenerId = ListenerId(2);
 
 /// LIFT: no PDB name. The CacheGate packet version in the hello
 /// (`HandleCacheGateHello` 0x4c00, `CacheGateConfig::PrintDependency`).
-pub const CACHEGATE_PACKET_VERSION: u16 = 4;
+pub const CACHEGATE_PACKET_VERSION: i16 = 4;
 /// LIFT: no PDB name. The economy packet version in the hello.
-pub const CACHE_ECONOMY_PACKET_VERSION: u16 = 10;
+pub const CACHE_ECONOMY_PACKET_VERSION: i16 = 10;
 
 /// PDB: `CacheGateConfig` (CacheGate PDB). The values of `_Def`
 /// (CacheGate 0x596c0). The parser of the config file is in `shared`
