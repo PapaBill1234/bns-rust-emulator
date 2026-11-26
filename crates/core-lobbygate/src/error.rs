@@ -38,3 +38,18 @@ pub enum HandlerError {
     #[error("lobbyd is not connected")]
     LobbyDNotConnected,
 }
+
+impl From<proto::client::DecodeError> for HandlerError {
+    fn from(e: proto::client::DecodeError) -> Self {
+        Self::Decode(e.error)
+    }
+}
+
+impl From<proto::client::EncodeError> for HandlerError {
+    fn from(e: proto::client::EncodeError) -> Self {
+        match e {
+            proto::client::EncodeError::Wire(e) => Self::Encode(e),
+            proto::client::EncodeError::Input(e) => Self::Decode(e),
+        }
+    }
+}

@@ -4,6 +4,7 @@
 //!
 //! | Module | C++ header | Link |
 //! | --- | --- | --- |
+//! | [`client`] | (no C++ header) | the client seam: one `ClientDialect` for each client build (step 1: `r2019`) |
 //! | [`lobby_gate`] | `LobbyGatePacketCommand.h` | client and LobbyGate |
 //! | [`lobby_lobby_gate`] | `LobbyLobbyGatePacketCommand.h` | LobbyGate and LobbyDaemon |
 //! | [`cache_gate`] | `CacheGatePacketCommand.h` | a daemon and CacheGate |
@@ -32,6 +33,7 @@ pub mod fragment;
 
 pub mod cache_economy;
 pub mod cache_gate;
+pub mod client;
 pub mod lobby_gate;
 pub mod lobby_lobby_gate;
 pub mod market_dealer;

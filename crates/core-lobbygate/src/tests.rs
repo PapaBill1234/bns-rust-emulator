@@ -18,11 +18,31 @@ use proto::lobby_lobby_gate::{
 };
 
 use crate::client::Client;
-use crate::frame_list::tests::concat;
 use crate::{
     ClientEffect, Config, Handshake, HandshakeCrypts, HandshakeError, HomeMsg, Job,
     KIND_CLIENT_SESSION_TIMER_JOB, KIND_LOBBY_GATE_COOLDOWN_TIMER, LobbyGate, LobbyGateConfig, Msg,
 };
+
+/// Joins the chunks of a frame list. It checks the markers with a
+/// concatenater, as the client does.
+pub(crate) fn concat(list: &[u8]) -> (u16, Vec<u8>) {
+    use proto::fragment::frame_list as frames;
+    use proto::{FragmentAdd, FragmentPacketConcatenater};
+    let mut c = FragmentPacketConcatenater::new();
+    let count = frames(list).count();
+    for (i, frame) in frames(list).enumerate() {
+        let cmd = u16::from_le_bytes([frame[0], frame[1]]);
+        assert!(frame.len() <= proto::fragment::MAX_FRAME);
+        match c.add(cmd, &frame[2..]).expect("valid fragment") {
+            FragmentAdd::Completed(payload) => {
+                assert_eq!(i, count - 1);
+                return (cmd, payload.to_vec());
+            }
+            FragmentAdd::More => assert!(i < count - 1),
+        }
+    }
+    panic!("the frame list has no complete packet");
+}
 
 type H = Harness<LobbyGate>;
 type Rec = Recorded<Msg, Job>;
@@ -96,7 +116,10 @@ impl Handshake for FakeHandshake {
 
 fn config() -> Config {
     Config {
-        client_listener: CLIENT_LISTENER,
+        client_listener: proto::client::ClientListener {
+            listener: CLIENT_LISTENER,
+            dialect: proto::client::DialectId::R2019,
+        },
         lobby_d_link: LOBBY_D_LINK,
         lobby_gate: LobbyGateConfig {
             predefined_world_id: 1101,

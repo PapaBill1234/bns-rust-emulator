@@ -2,15 +2,11 @@
 
 use std::fmt;
 
-use contract::{Action, Cx, Entropy, Frame, PacketCrypt, SessionId};
+use contract::{Action, Cx, Entropy, PacketCrypt, SessionId};
 use crypto::handshake::HandshakeServer;
-use proto::lobby_gate::{
-    LobbyGateContentsRuleListFail, LobbyGateFailReason, LobbyGateGetPcCafeMileageFeverTimeScheduleListFail,
-    LobbyGateGetWaitInfoFail, LobbyGateHelloOk, LobbyGateHelloReq, LobbyGateLoginWithLobbyTokenFail,
-    LobbyGateLoginWithLobbyTokenReq, LobbyGateLoginWithNPTokenFail, LobbyGateLoginWithNPTokenReq,
-};
+use proto::client::{FailReason, ServerMsg};
 
-use crate::client::{Client, switch_cmd_lobby_gate_to_lobby_daemon};
+use crate::client::Client;
 use crate::error::HandlerError;
 use crate::{HomeMsg, Job, LOBBY_D_STATE_ENABLE_SERVICE, LobbyGate, Msg};
 use proto::fragment::send_frames;
@@ -18,8 +14,10 @@ use proto::fragment::send_frames;
 // LIFT: no PDB name. The literal 30000 is in HandleLobbyGate_ContentsRuleListReq (0x142e0).
 const CONTENTS_RULE_LIST_INTERVAL_MS: i64 = 30_000;
 
-// LIFT: no PDB name. The literal 58 is in HandleLobbyGate_HelloReq (0x14470)
-// and in `LobbyD::hello` (0x9d80).
+// LIFT: no PDB name. The literal 58 is in `LobbyD::hello` (LobbyGate 0x9d80): the
+// server-to-server version. `HandleLobbyGate_HelloReq` (0x14470) has the same
+// literal for the client; that value comes from the client dialect
+// (`ClientDialect::packet_version`).
 pub(crate) const PACKET_VERSION: i16 = 58;
 
 // LIFT: no PDB name. `4000 - reply.CurHeader->size` in HandleLobbyGate_HelloReq
@@ -95,6 +93,26 @@ impl Handshake for HandshakeServer {
 }
 
 impl LobbyGate {
+    // LIFT: no PDB name. `Session::Send` of one client packet: the dialect of the
+    // session writes the frames, then they go to the session.
+    /// Sends one message to a client session of this shard.
+    pub(crate) fn send_client_msg(
+        &mut self,
+        cx: &mut Cx<'_, Msg, Job>,
+        session: SessionId,
+        msg: &ServerMsg<'_>,
+    ) -> Result<(), HandlerError> {
+        let mut list = core::mem::take(&mut self.scratch);
+        list.clear();
+        let res = self
+            .dialect
+            .encode_with(msg, &mut self.encode_scratch, &mut list)
+            .map_err(HandlerError::from)
+            .and_then(|()| send_frames(cx.out, session, &list).map_err(HandlerError::from));
+        self.scratch = list;
+        res
+    }
+
     /// PDB: `HandleLobbyGate_PingReq` (LobbyGate 0x142a0).
     pub(crate) fn handle_lobby_gate_ping_req(&mut self, session: SessionId) -> Result<(), HandlerError> {
         tracing::debug!(session = %session, "[lobbygate], ping recv ok");
@@ -129,8 +147,8 @@ impl LobbyGate {
                 tracing::debug!(session = %session, "[lobbygate], sent LobbyGate_ContentsRuleListOk");
             }
         } else {
-            let reason = LobbyGateFailReason::LOBBYGATE_CONTENTSRULELISTFAILREASON_RATE_LIMITED;
-            cx.send(session, &LobbyGateContentsRuleListFail { reason })?;
+            let reason = FailReason::LOBBYGATE_CONTENTSRULELISTFAILREASON_RATE_LIMITED;
+            self.send_client_msg(cx, session, &ServerMsg::ContentsRuleListFail { reason })?;
             tracing::debug!(session = %session, reason = reason.0, "[lobbygate], sent LobbyGate_ContentsRuleListFail");
         }
         Ok(())
@@ -145,31 +163,41 @@ impl LobbyGate {
         &mut self,
         cx: &mut Cx<'_, Msg, Job>,
         session: SessionId,
-        frame: Frame<'_>,
+        packet_version: i16,
+        handshake_data: &[u8],
     ) -> Result<(), HandlerError> {
-        let req: LobbyGateHelloReq<'_> = frame.decode().inspect_err(|_| {
-            tracing::error!(session = %session, "[lobbygate], helloreq, decompose packet fail");
-        })?;
-        if req.packet_version != PACKET_VERSION {
-            tracing::error!(session = %session, version = req.packet_version, current = PACKET_VERSION,
+        // The C++ compares with its literal 58; here the dialect of the session gives the value.
+        let current = self.dialect.packet_version();
+        if packet_version != current {
+            tracing::error!(session = %session, version = packet_version, current,
                 "[lobbygate], helloreq, Invalid version");
-            return Err(HandlerError::InvalidVersion(req.packet_version));
+            return Err(HandlerError::InvalidVersion(packet_version));
         }
-        if req.handshake_data.is_empty() {
+        if handshake_data.is_empty() {
             tracing::error!(session = %session, "[lobbygate], helloreq, Invalid handshake data");
             return Err(HandlerError::Handshake);
         }
-        self.scratch.clear();
+        let mut reply = core::mem::take(&mut self.handshake_reply);
+        reply.clear();
+        let res = self.hello_ok(cx, session, handshake_data, &mut reply);
+        self.handshake_reply = reply;
+        res
+    }
+
+    // LIFT: no PDB name. The second half of `HandleLobbyGate_HelloReq` (0x14470):
+    // the handshake and the reply. `reply` is a buffer of the shard.
+    fn hello_ok(
+        &mut self,
+        cx: &mut Cx<'_, Msg, Job>,
+        session: SessionId,
+        handshake_data: &[u8],
+        reply: &mut Vec<u8>,
+    ) -> Result<(), HandlerError> {
         let crypts = self
             .handshake
-            .handshake(
-                cx.entropy,
-                req.handshake_data,
-                &mut self.scratch,
-                HELLO_OK_MAX_HANDSHAKE_DATA,
-            )
+            .handshake(cx.entropy, handshake_data, reply, HELLO_OK_MAX_HANDSHAKE_DATA)
             .ok()
-            .filter(|_| self.scratch.len() <= HELLO_OK_MAX_HANDSHAKE_DATA)
+            .filter(|_| reply.len() <= HELLO_OK_MAX_HANDSHAKE_DATA)
             .ok_or_else(|| {
                 tracing::error!(session = %session, "[lobbygate], helloreq, SetHandshakeParameter fail");
                 HandlerError::Handshake
@@ -179,10 +207,11 @@ impl LobbyGate {
         if let Some(crypt) = crypts.reply_crypt {
             cx.out.push(Action::SetCrypt { session, crypt });
         }
-        cx.send(
+        self.send_client_msg(
+            cx,
             session,
-            &LobbyGateHelloOk {
-                handshake_data: &self.scratch,
+            &ServerMsg::HelloOk {
+                handshake_data: reply,
             },
         )?;
         // PDB: `Session::completeHandshake` (the C++ calls it when `_cryptMode == 3`).
@@ -200,17 +229,15 @@ impl LobbyGate {
         &mut self,
         cx: &mut Cx<'_, Msg, Job>,
         session: SessionId,
-        frame: Frame<'_>,
+        np_game_token: [u8; 16],
+        portal_account_id: [u8; 16],
     ) -> Result<(), HandlerError> {
-        let req: LobbyGateLoginWithNPTokenReq = frame.decode().inspect_err(|_| {
-            tracing::error!(session = %session, "[lobbygate], decompose fail, LoginWithNPTokenReq");
-        })?;
         tracing::debug!(session = %session, "[lobbygate], recv: LoginWithNPTokenReq");
         let gate_key = self.make_gate_key(session);
         if gate_key == 0 {
             tracing::error!(session = %session, "[lobbygate], failed to MakeGateKey, LoginWithNPTokenReq");
-            let reason = LobbyGateFailReason::LOBBYGATE_SYSTEM_ERROR;
-            cx.send(session, &LobbyGateLoginWithNPTokenFail { reason })?;
+            let reason = FailReason::LOBBYGATE_SYSTEM_ERROR;
+            self.send_client_msg(cx, session, &ServerMsg::LoginWithNPTokenFail { reason })?;
             return Ok(());
         }
         let ip = self.clients.get(session).map_or(0, |c| c.ip);
@@ -219,8 +246,8 @@ impl LobbyGate {
             HomeMsg::InitSessionWithNPTokenReq {
                 session,
                 gate_key,
-                np_token: req.np_game_token,
-                portal_account_id: req.portal_account_id,
+                np_token: np_game_token,
+                portal_account_id,
                 ip,
             },
         );
@@ -235,19 +262,17 @@ impl LobbyGate {
         &mut self,
         cx: &mut Cx<'_, Msg, Job>,
         session: SessionId,
-        frame: Frame<'_>,
+        cli_key: u64,
+        lobby_token: u64,
     ) -> Result<(), HandlerError> {
-        let req: LobbyGateLoginWithLobbyTokenReq = frame.decode().inspect_err(|_| {
-            tracing::error!(session = %session, "[lobbygate], decompose fail, LoginWithLobbyTokenReq");
-        })?;
-        let cli_key = req.cli_key.cast_signed();
+        let cli_key = cli_key.cast_signed();
         tracing::debug!(session = %session, cli_key, "[lobbygate], recv: LoginWithLobbyTokenReq");
         let gate_key = self.make_gate_key(session);
         if gate_key == 0 {
             tracing::error!(session = %session, cli_key,
                 "[lobbygate], failed to MakeGateKey, LoginWithLobbyTokenReq");
-            let reason = LobbyGateFailReason::LOBBYGATE_SYSTEM_ERROR;
-            cx.send(session, &LobbyGateLoginWithLobbyTokenFail { reason })?;
+            let reason = FailReason::LOBBYGATE_SYSTEM_ERROR;
+            self.send_client_msg(cx, session, &ServerMsg::LoginWithLobbyTokenFail { reason })?;
             return Ok(());
         }
         let ip = self.clients.get(session).map_or(0, |c| c.ip);
@@ -257,7 +282,7 @@ impl LobbyGate {
                 session,
                 gate_key,
                 cli_key,
-                lobby_token: req.lobby_token,
+                lobby_token,
                 ip,
             },
         );
@@ -267,18 +292,20 @@ impl LobbyGate {
     /// PDB: `HandleLobbyGate_BypassPacket` (LobbyGate 0x14c90).
     ///
     /// Sends the packet of an authed client to LobbyD: the LobbyD command,
-    /// the client key, then the client body with no change.
+    /// the client key, then the client body with no change. The client dialect
+    /// gave the LobbyD command (PDB: `SwitchCmdLobbyGateToLobbyDaemon`).
     pub(crate) fn handle_lobby_gate_bypass_packet(
         &mut self,
         cx: &mut Cx<'_, Msg, Job>,
         client: &Client,
-        frame: Frame<'_>,
+        lobby_d_cmd: u16,
+        body: &[u8],
     ) -> Result<(), HandlerError> {
         if client.cli_key == 0 {
             tracing::error!("[lobbygate], failed to handle bypasspacket, invalid clikey");
             return Err(HandlerError::InvalidCliKey);
         }
-        let cmd = switch_cmd_lobby_gate_to_lobby_daemon(frame.cmd);
+        let cmd = lobby_d_cmd;
         if !self.lobby_d_connected {
             tracing::error!(
                 cli_key = client.cli_key,
@@ -289,10 +316,10 @@ impl LobbyGate {
         }
         if self.home.is_some() {
             // The hot path on the home shard: no copy to the heap.
-            self.lobby_d_send_bypass(cx, cmd, client.cli_key, frame.body)?;
+            self.lobby_d_send_bypass(cx, cmd, client.cli_key, body)?;
             tracing::debug!(cmd, cli_key = client.cli_key, "[lobbygate], send ok");
         } else {
-            let body = frame.body.into();
+            let body = body.into();
             let msg = HomeMsg::Bypass {
                 session: client.session,
                 cmd,
@@ -326,8 +353,8 @@ impl LobbyGate {
                 cli_key = client.cli_key,
                 "[lobbygate], fail to get world list, service not avaliable, GetWorldInfoListReq"
             );
-            let reason = LobbyGateFailReason::LOBBYGATE_SERVICE_NOT_AVAILABLE;
-            cx.send(client.session, &LobbyGateGetWaitInfoFail { reason })?;
+            let reason = FailReason::LOBBYGATE_SERVICE_NOT_AVAILABLE;
+            self.send_client_msg(cx, client.session, &ServerMsg::GetWorldInfoListFail { reason })?;
         } else if let Some(list) = self.world_list_manager.acquire_world_list() {
             send_frames(cx.out, client.session, list)?;
         } else {
@@ -335,8 +362,8 @@ impl LobbyGate {
                 cli_key = client.cli_key,
                 "[lobbygate], fail to get world list, GetWorldInfoListReq"
             );
-            let reason = LobbyGateFailReason::LOBBYGATE_SYSTEM_ERROR;
-            cx.send(client.session, &LobbyGateGetWaitInfoFail { reason })?;
+            let reason = FailReason::LOBBYGATE_SYSTEM_ERROR;
+            self.send_client_msg(cx, client.session, &ServerMsg::GetWorldInfoListFail { reason })?;
         }
         Ok(())
     }
@@ -358,11 +385,9 @@ impl LobbyGate {
                 cli_key = client.cli_key,
                 "[lobbygate], fail to get schedule list, service not avaliable, GetPcCafeMileageFeverTimeScheduleListReq"
             );
-            let reason = LobbyGateFailReason::LOBBYGATE_SERVICE_NOT_AVAILABLE;
-            cx.send(
-                client.session,
-                &LobbyGateGetPcCafeMileageFeverTimeScheduleListFail { reason },
-            )?;
+            let reason = FailReason::LOBBYGATE_SERVICE_NOT_AVAILABLE;
+            let msg = ServerMsg::GetPcCafeMileageFeverTimeScheduleListFail { reason };
+            self.send_client_msg(cx, client.session, &msg)?;
         } else if let Some(list) = self
             .pc_cafe_mileage_fever_time_schedule_list_manager
             .acquire_schedule_list()
@@ -373,11 +398,9 @@ impl LobbyGate {
                 cli_key = client.cli_key,
                 "[lobbygate], fail to get schedule list, GetPcCafeMileageFeverTimeScheduleListReq"
             );
-            let reason = LobbyGateFailReason::LOBBYGATE_SYSTEM_ERROR;
-            cx.send(
-                client.session,
-                &LobbyGateGetPcCafeMileageFeverTimeScheduleListFail { reason },
-            )?;
+            let reason = FailReason::LOBBYGATE_SYSTEM_ERROR;
+            let msg = ServerMsg::GetPcCafeMileageFeverTimeScheduleListFail { reason };
+            self.send_client_msg(cx, client.session, &msg)?;
         }
         Ok(())
     }

@@ -1,9 +1,7 @@
 //! `LobbyDChannel.cpp`: the link to LobbyDaemon. Only the home shard has it.
 
 use contract::{CloseMode, Command, Cx, Encode, Frame, SessionId};
-use proto::lobby_gate::{
-    LobbyGateFailReason, LobbyGateLoginWithLobbyTokenFail, LobbyGateLoginWithNPTokenFail,
-};
+use proto::client::{FailReason, ServerMsg};
 use proto::lobby_lobby_gate::{
     LobbyLobbyGateAnnounceNotify, LobbyLobbyGateBypassPacket, LobbyLobbyGateCloseAnonymousSessionNotify,
     LobbyLobbyGateCloseSessionNotify, LobbyLobbyGateGetCharacterInfoListOk,
@@ -96,70 +94,6 @@ pub(crate) fn is_bypass_packet(cmd: u16) -> bool {
             | 109
             | 110
     )
-}
-
-/// PDB: `LobbyDSessionHandler::SwitchCmdLobbyDaemonToLobbyGate` (LobbyGate 0x98a0).
-///
-/// Gives the client command for a LobbyD command. 0 = no command.
-// PARITY: the C++ table has no case for 42 and 43 (`CheckCharacterNameOk`, `Fail`), but
-// `isBypassPacket` has them. The client then gets command 0. The table is the
-// C++ text (`LobbyGate/LobbyDChannel.cpp:247`), not changed.
-pub(crate) fn switch_cmd_lobby_daemon_to_lobby_gate(cmd: u16) -> u16 {
-    match cmd {
-        26 => 15,
-        27 => 16,
-        29 => 18,
-        30 => 19,
-        32 => 21,
-        33 => 22,
-        34 => 23,
-        37 => 29,
-        39 => 31,
-        40 => 32,
-        45 => 37,
-        46 => 38,
-        48 => 40,
-        49 => 41,
-        50 => 42,
-        52 => 44,
-        53 => 45,
-        55 => 47,
-        56 => 48,
-        58 => 50,
-        59 => 51,
-        61 => 53,
-        62 => 54,
-        63 => 55,
-        65 => 57,
-        66 => 58,
-        69 => 61,
-        72 => 64,
-        75 => 67,
-        77 => 69,
-        78 => 70,
-        81 => 73,
-        83 => 75,
-        84 => 76,
-        86 => 78,
-        87 => 79,
-        89 => 81,
-        90 => 82,
-        92 => 84,
-        93 => 85,
-        95 => 87,
-        96 => 88,
-        98 => 90,
-        99 => 91,
-        101 => 93,
-        102 => 94,
-        104 => 96,
-        105 => 97,
-        107 => 99,
-        108 => 100,
-        109 => 101,
-        110 => 102,
-        _ => 0,
-    }
 }
 
 /// PDB: `LobbyLobbyGatePacketLobbyGateSideFragmentHandlerList`: the 9
@@ -409,13 +343,9 @@ impl LobbyGate {
                 {
                     tracing::error!(session = %session, gate_key,
                         "[lobbygate], failed to sendInitSessionWithNPTokenReq, LoginWithNPTokenReq");
-                    let reason = LobbyGateFailReason::LOBBYGATE_SYSTEM_ERROR;
-                    self.send_to_client(
-                        cx,
-                        session,
-                        ClientEffect::Send,
-                        &LobbyGateLoginWithNPTokenFail { reason },
-                    );
+                    let reason = FailReason::LOBBYGATE_SYSTEM_ERROR;
+                    let msg = ServerMsg::LoginWithNPTokenFail { reason };
+                    self.send_to_client(cx, session, ClientEffect::Send, &msg);
                 }
             }
             // PDB: `LobbyD::SendInitSessionWithLobbyTokenReq` (LobbyGate 0xa2b0).
@@ -437,13 +367,9 @@ impl LobbyGate {
                 {
                     tracing::error!(session = %session, cli_key, gate_key,
                         "[lobbygate], failed to sendInitSessionWithLobbyTokenReq, LoginWithLobbyTokenReq");
-                    let reason = LobbyGateFailReason::LOBBYGATE_SYSTEM_ERROR;
-                    self.send_to_client(
-                        cx,
-                        session,
-                        ClientEffect::Send,
-                        &LobbyGateLoginWithLobbyTokenFail { reason },
-                    );
+                    let reason = FailReason::LOBBYGATE_SYSTEM_ERROR;
+                    let msg = ServerMsg::LoginWithLobbyTokenFail { reason };
+                    self.send_to_client(cx, session, ClientEffect::Send, &msg);
                 }
             }
             // PDB: the home half of `ClientSessionHandler::OnClose` (LobbyGate 0x69a0).

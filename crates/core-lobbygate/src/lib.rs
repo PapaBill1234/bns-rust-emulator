@@ -15,10 +15,11 @@
 //! | `ContentsRuleConfigDefinition.cpp` | [`contents_rule_config_definition`] |
 //! | `WorldListManager.cpp` | [`world_list_manager`] |
 //! | `PcCafeMileageFeverTimeScheduleList.cpp` | [`pc_cafe_mileage_fever_time_schedule_list`] |
-//! | `LobbyDPacketHandler.cpp`: the fragment packets to the client | [`relay`] |
-//! | - (the frame list of a client packet) | [`frame_list`] |
 //!
-//! The packet types and the fragment packet are in the crate `proto`.
+//! The packet types and the fragment packet are in the crate `proto`. The
+//! client wire (the packets, the command switch tables and the fragment
+//! frames) is in `proto::client`: the core talks to the client only through
+//! `ClientMsg`, `ServerMsg` and the `ClientDialect` of the client listener.
 //!
 //! Shards: each shard owns its client sessions. Shard 0 (the home shard)
 //! owns the LobbyD link, the gate key map and the client key map. See
@@ -28,14 +29,12 @@
 mod client;
 mod contents_rule_config_definition;
 mod error;
-mod frame_list;
 mod lobby_d_channel;
 mod lobby_d_packet_handler;
 mod lobby_gate;
 mod lobby_gate_config;
 mod lobby_gate_packet_handler;
 mod pc_cafe_mileage_fever_time_schedule_list;
-mod relay;
 mod store;
 mod world_list_manager;
 
@@ -48,6 +47,9 @@ use std::sync::Arc;
 use contract::{
     Action, Address, CloseMode, Cx, Event, LinkId, ListenerId, Origin, Service, SessionId, ShardId, ShardInfo,
 };
+use proto::client::{ClientDialect, EncodeScratch, dialect};
+/// The types of [`Config::client_listener`], for the host.
+pub use proto::client::{ClientListener, DialectId};
 
 pub use crate::client::ClientEffect;
 pub use crate::contents_rule_config_definition::{CONTENTS_RULE_CONFIG_FILENAME, ContentsRuleConfigError};
@@ -88,8 +90,11 @@ pub const LOBBY_D_LINK: LinkId = LinkId(2);
 /// The config of the LobbyGate core. Plain data; the host makes it.
 #[derive(Clone, Debug)]
 pub struct Config {
-    /// The listener for game clients (C++ port id 1).
-    pub client_listener: ListenerId,
+    /// The listener for game clients (C++ port id 1) and its client dialect.
+    ///
+    /// One dialect for each listener. A GM dialect (`gm419`) is a separate
+    /// listener with separate sessions; it does not exist yet.
+    pub client_listener: ClientListener,
     /// The outgoing link to LobbyDaemon. Its home shard is shard 0.
     pub lobby_d_link: LinkId,
     /// PDB: `LobbyGate::_config`.
@@ -196,6 +201,11 @@ pub struct LobbyGate {
     /// PDB: `LobbyGate::_config`.
     pub(crate) config: LobbyGateConfig,
     client_listener: ListenerId,
+    /// The client dialect of `client_listener`.
+    // ❓ The cached client lists (world list, pc cafe list, contents rule list) hold the
+    // bytes of this one dialect. A second client listener needs a cache for each dialect
+    // and the dialect in `Client` and `GateKeyEntry`.
+    pub(crate) dialect: &'static dyn ClientDialect,
     lobby_d_link: LinkId,
     pub(crate) handshake: Arc<dyn Handshake>,
     /// PDB: `LobbyGate::_broadcastCrypt.key`.
@@ -213,8 +223,10 @@ pub struct LobbyGate {
     pub(crate) contents_rule: ContentsRuleConfig,
     /// A buffer for packets in work. No handler keeps data in it.
     pub(crate) scratch: Vec<u8>,
-    /// The fragment packet in work. No handler keeps data in it.
-    pub(crate) fragment_packet: proto::FragmentPacket,
+    /// The client encode state in work. No handler keeps data in it.
+    pub(crate) encode_scratch: EncodeScratch,
+    /// The handshake reply in work (`HelloOk`). No handler keeps data in it.
+    pub(crate) handshake_reply: Vec<u8>,
     /// True when the LobbyD link is up. A copy of the home shard state.
     pub(crate) lobby_d_connected: bool,
     /// PDB: `LobbyD::_state`. A copy of the home shard state.
@@ -248,7 +260,8 @@ impl Service for LobbyGate {
     fn new(config: &Config, shard: ShardInfo) -> Self {
         Self {
             config: config.lobby_gate.clone(),
-            client_listener: config.client_listener,
+            client_listener: config.client_listener.listener,
+            dialect: dialect(config.client_listener.dialect),
             lobby_d_link: config.lobby_d_link,
             handshake: Arc::clone(&config.handshake),
             broadcast_key: Arc::clone(&config.broadcast_key),
@@ -259,7 +272,8 @@ impl Service for LobbyGate {
             cooldowned_shards: 0,
             contents_rule: ContentsRuleConfig::default(),
             scratch: Vec::new(),
-            fragment_packet: proto::FragmentPacket::default(),
+            encode_scratch: EncodeScratch::default(),
+            handshake_reply: Vec::new(),
             lobby_d_connected: false,
             lobby_d_state: 0,
             home: (shard.id == HOME_SHARD).then(Box::default),
@@ -431,7 +445,8 @@ impl LobbyGate {
         let list = load_contents_rule_config(text)
             .map_err(|e| e.to_string())
             .and_then(|v| {
-                make_list_packet(&v, self.contents_rule.config_reload_count).map_err(|e| e.to_string())
+                make_list_packet(self.dialect, &v, self.contents_rule.config_reload_count)
+                    .map_err(|e| e.to_string())
             });
         match list {
             Ok(list) => self.broadcast(cx, Msg::SetContentsRuleConfig(list)),

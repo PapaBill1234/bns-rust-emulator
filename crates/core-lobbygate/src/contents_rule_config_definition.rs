@@ -1,21 +1,12 @@
 //! `ContentsRuleConfigDefinition.cpp`: the contents rule config and its list packet.
 
-use std::fmt::Write as _;
 use std::sync::Arc;
 
-use contract::{Command, EncodeError};
-use proto::FragmentPacket;
-use proto::lobby_gate::{LobbyGateContentsRuleListOk, LobbyGateContentsRuleListOkItem};
-
-use crate::frame_list::push_fragment_packet;
+use proto::client::{ClientDialect, ContentsRuleOption, ContentsRuleValue, EncodeError, ServerMsg};
 
 /// PDB: `CONTENTS_RULE_CONFIG_FILENAME`. The host reads this file for
 /// [`crate::Job::LoadContentsRuleConfig`].
 pub const CONTENTS_RULE_CONFIG_FILENAME: &str = "ContentsRule.lobbygate.config.xml";
-
-// LIFT: no PDB name. The literals 65 and 0 are in MakeListPacket (LobbyGate 0x88d9).
-const MAJOR_VERSION: i16 = 65;
-const MINOR_VERSION: i16 = 0;
 
 /// PDB: `XmlCfgDef::CFG_INT`, `XmlCfgDef::CFG_BOOL` with the default and the limits.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -173,55 +164,35 @@ pub(crate) fn load_contents_rule_config(text: &str) -> Result<ContentsRuleValues
     Ok(values)
 }
 
-/// PDB: `ContentsRuleConfig::MakeListPacket` (LobbyGate 0x8800). C++ format: `"hihhiCb;"`.
+/// PDB: `ContentsRuleConfig::MakeListPacket` (LobbyGate 0x8800).
 ///
-/// Gives the frame list of `LobbyGate_ContentsRuleListOkCmd`: the version, the
-/// reload count and the config as XML text in UTF-8 blobs.
+/// Gives the frame list of the contents rule list for one client dialect.
+/// The core gives the options (PDB: `ContentsRuleConfig::_Def` and the
+/// values); the dialect writes the packet and the XML text.
 pub(crate) fn make_list_packet(
+    dialect: &dyn ClientDialect,
     values: &ContentsRuleValues,
     config_reload_count: i32,
 ) -> Result<Arc<[u8]>, EncodeError> {
-    let mut fp = FragmentPacket::new(LobbyGateContentsRuleListOk::CMD);
-    fp.compose(&LobbyGateContentsRuleListOk {
-        unknown_65: MAJOR_VERSION,
-        unknown_0: MINOR_VERSION,
-        config_reload_count,
-    })?;
-    fp.start_repeat()?;
-    let element = |fp: &mut FragmentPacket, text: &str| {
-        fp.compose(&LobbyGateContentsRuleListOkItem {
-            element_str: text.as_bytes(),
-        })?;
-        fp.inc_repeat_count()
-    };
-    let mut text = String::new();
-    let _ = write!(
-        text,
-        "<?xml version=\"1.0\" encoding=\"utf-8\"?><config major-version=\"{MAJOR_VERSION}\" \
-         minor-version=\"{MINOR_VERSION}\" module=\"contents-rule-config\" release-module=\"LocalizationData\" \
-         release-side=\"client\">"
-    );
-    element(&mut fp, &text)?;
-    for (row, value) in DEF.iter().zip(values.0) {
-        text.clear();
-        // PDB: `ContentsRuleConfig::ConvPacketElement` (LobbyGate 0x8c20).
-        let _ = match row.kind {
-            Kind::Int { .. } => write!(text, "<option name='{}' value='{value}'/>", row.name),
-            Kind::Bool { .. } => {
-                write!(
-                    text,
-                    "<option name='{}' value='{}'/>",
-                    row.name,
-                    if value != 0 { "yes" } else { "no" }
-                )
-            }
+    let mut options = DEF.map(|row| ContentsRuleOption {
+        name: row.name,
+        value: ContentsRuleValue::Int(0),
+    });
+    for ((option, row), value) in options.iter_mut().zip(DEF).zip(values.0) {
+        option.value = match row.kind {
+            Kind::Int { .. } => ContentsRuleValue::Int(value),
+            // PDB: `ContentsRuleConfig::ConvPacketElement` (LobbyGate 0x8c20): not 0 = `yes`.
+            Kind::Bool { .. } => ContentsRuleValue::Bool(value != 0),
         };
-        element(&mut fp, &text)?;
     }
-    element(&mut fp, "</config>")?;
-    fp.pop_repeat_count()?;
     let mut list = Vec::new();
-    push_fragment_packet(&mut list, &mut fp)?;
+    dialect.encode(
+        &ServerMsg::ContentsRuleListOk {
+            config_reload_count,
+            options: &options,
+        },
+        &mut list,
+    )?;
     Ok(list.into())
 }
 
@@ -241,8 +212,9 @@ pub(crate) struct ContentsRuleConfig {
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)] // Test code may stop on a wrong value.
 mod tests {
     use super::*;
-    use crate::frame_list::tests::concat;
+    use crate::tests::concat;
     use contract::Reader;
+    use proto::client::{DialectId, dialect};
 
     #[test]
     fn load_contents_rule_config_defaults() {
@@ -279,7 +251,7 @@ mod tests {
 
     #[test]
     fn make_list_packet_default() {
-        let list = make_list_packet(&ContentsRuleValues::default(), 3).unwrap();
+        let list = make_list_packet(dialect(DialectId::R2019), &ContentsRuleValues::default(), 3).unwrap();
         let (cmd, payload) = concat(&list);
         assert_eq!(cmd, 0x6B);
         let mut r = Reader::new(&payload);
