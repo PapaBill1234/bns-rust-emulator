@@ -65,3 +65,13 @@ The 10 % Rust step rule (bns-lift `Docs/Plan/modernize.md`) stays for the server
 | Q1 | ❓ How different is the 167 lobby protocol from 2019? | Step 2 + 3. |
 | Q2 | ❓ Does 167 use the same `PacketCrypt` header (12-bit / 14-bit size)? | Client lift of the send/receive path. |
 | Q3 | ❓ Can a 2016 client show a 2019 class with only datafile changes, or does the client code have fixed limits? | `modern-2019-content.md` limits list. |
+
+## 5. GM build (owner order, 2026-11-26)
+
+The MODERN client gets a GM build, `ClientGM`, with the builder console of the 419 GM client (UE3, VS2005, full PDB). Plan: `bns-client-lift/Docs/Plan/modern-gm.md`.
+
+| Item | Rule |
+| --- | --- |
+| Server side | Port the 2019 GameDaemon GameBuilder (69 handler slots) and GameDebug (171 slots) handlers when the GameDaemon lift has them. |
+| Dialect | The GM session is a separate dialect (`gm419`): own auth (`G_GameBuilderAuthCmd`), builder rights check (`GB_YOUARENOTBUILDER`). |
+| Safety | GM commands run only for accounts with builder rights. Default: off. Log each GM command. |
