@@ -7,7 +7,7 @@
 | Brief | bns-lift `Docs/Plan/rust-port-brief.md`, `Docs/Plan/modernize.md` |
 | Repo | `PapaBill1234/bns-rust-emulator` (private), branch `main` |
 | Main at handoff | `9129d86` (code); this file is the next commit |
-| Tests | 1 095 pass, 0 fail. fmt, clippy `-D warnings`, Windows check (`x86_64-pc-windows-gnu`) green. |
+| Tests | 1 099 pass, 0 fail (after 1.6). fmt, clippy `-D warnings`, Windows check (`x86_64-pc-windows-gnu`) green. |
 | Rust step anchor | bns-lift `6824f3d` (`Docs/Parity/baseline/*.json`, progress row `lift-parity-cgscd-5`) |
 
 ## 1. Done
@@ -86,6 +86,16 @@ Two batches by one agent after wave 1 (`b756de7`, `334dfdf`).
 - The `lobbygate` p99 is the RSA decrypt of the hello (about 3 ms for each session, once).
 - The p999 was measured on a host with other agents. ❓ A quiet host can give a lower value.
 - Not covered: sockets, kernel buffers, the `net` session table and buffers, the `runtime` loop.
+
+### 1.6 STYLE.md acceptance test
+
+An Opus agent with only `STYLE.md` and the code ported `CliSession::UpdateBotScore` (LobbyDaemon 0x37de0, MATCH) in about 5 minutes. All gates passed. Merge `a311e14`.
+
+| Result | Value |
+| --- | --- |
+| Gaps found | 12. All are now rules in `STYLE.md`: method names (R1), enum doc line (R1), dropped C++ code (R2), lock with no wait (R4), thread-local error code (R12), log text and field names (R13), caller not ported (R16, recipe step 1), rustfmt (R16), tests of a function with no actions (R17), checklist row 18. |
+| Time outside `STYLE.md` | About 2 of 5 minutes, for items 2, 5, 8 and 10. The new rules answer them. |
+| Next test | Run the same test again after a large `STYLE.md` change. Pick a function with packets and a `Harness` test. |
 
 ## 2. Left
 

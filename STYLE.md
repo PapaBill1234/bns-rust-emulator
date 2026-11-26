@@ -1,6 +1,6 @@
 # Style
 
-This document is the full guide for code in this repo. An agent with no other context must be able to port a new C++ function from bns-lift `src/` in the same style. Read `ARCHITECTURE.md` first.
+This document is the full guide for code in this repo. An agent with no other context must be able to port a new C++ function from bns-lift `src/` in the same style. `ARCHITECTURE.md` gives background (crate graph, data flow). You do not need it to port a function.
 
 Language of all docs and comments: ASD-STE100 (short sentences, active voice, one instruction per sentence).
 
@@ -32,7 +32,8 @@ Convert mechanically. Do not shorten. Remove a leading `_` of a C++ member.
 | PDB | Rust |
 | --- | --- |
 | `HandleLobbyGate_ContentsRuleListReq` (function) | `handle_lobby_gate_contents_rule_list_req` |
-| `ClientSessionHandler::PacketHandler` (method) | `client_session_handler_packet_handler` |
+| `CliSession::UpdateBotScore` (method; the class has a Rust type) | method `update_bot_score` in `impl CliSession` |
+| `ClientSessionHandler::PacketHandler` (method of a static handler class with no Rust type) | free function `client_session_handler_packet_handler` |
 | `Client::_gateKey` (member) | `gate_key` |
 | `ContentsRuleConfig` (class) | `ContentsRuleConfig` |
 | `LobbyGate_ContentsRuleListReqCmd` (command) | packet type `LobbyGateContentsRuleListReq` |
@@ -48,13 +49,13 @@ fn rule_list(&mut self) { .. }
 pub(crate) fn handle_lobby_gate_contents_rule_list_req(&mut self, ..) { .. }
 ```
 
-The doc line gives the executable and the address. Take the two from the comment above the C++ function.
+The doc line gives the executable and the address. Take the two from the comment above the C++ function. An enum value or a constant has no address: write `/// PDB: \`LOBERR_INVALID_PARAMETER\`.`
 
 ### R2. Markers
 
 | Marker | Use |
 | --- | --- |
-| `// LIFT:` | A name or shape that has no PDB source (inlined code, a new helper, a table that replaces a C++ pointer). Give the reason and the address. |
+| `// LIFT:` | A name or shape that has no PDB source (inlined code, a new helper, a table that replaces a C++ pointer). Also C++ code that the Rust code drops on purpose (a lock that the shard owns already, a `this != nullptr` test). Give the reason and the address. |
 | `// ❓` | An open question. Remove it when the C++ lift, the PDB or IDA settles it. |
 | `// BUG(fixed):` | A C++ `// BUG:` that we fix. Format: `<address>: <old behaviour>. Fix: <new>. Client sees: <same / difference>.` |
 | `// PARITY:` | Code that looks odd only to keep the client-visible behaviour (order, timing, codes, wrap). |
@@ -100,6 +101,7 @@ pub(crate) struct ClientTable { slots: Vec<Option<Client>> }
 | Per-session state on a client listener | A slot table: index with `session.slot()`, keep the `SessionId` in the entry, and compare it on each read. An old id then finds nothing. |
 | Per-session state on a daemon port (few sessions) | A `HashMap<SessionId, _>` is permitted. |
 | C++ `_lock` that guards a wait for the database | A `busy: bool` in the entry (`core-marketdealer/src/sale_context.rs`). A second request sees `busy` and gets the C++ answer for a held lock. |
+| C++ `_lock` around plain field reads and writes (no wait) | Remove the lock. Write `LIFT: no lock; the shard owns <state> (C++ <lock>, <address>)` in the doc comment. |
 | Read-only data for all shards (a cached packet) | `Arc<[u8]>`. Each shard keeps a clone. A reload is a `Msg` to all shards. |
 
 Cross-shard calls go through one helper for each core. The helper calls the handler directly when the target is this shard. A host with one shard then has no message hop.
@@ -380,6 +382,8 @@ pub enum HandlerError {
 
 A result code that goes to a peer or comes from a stored procedure is a newtype with PDB constants, not an error variant.
 
+The C++ pattern "set a thread-local error (`TLobbyError = X`), then `return false`" becomes `return Err(Code::X)`. The function returns `Result<T, Code>` with the newtype of that code (`core-lobbydaemon/src/cli_session.rs`, `CliSession::update_bot_score`).
+
 ### R13. Logs keep the C++ text
 
 Use `tracing`. Keep the C++ text and its tag (`[lobbygate]`). Move each `%` argument to a field. Map the level: `LT_TRACE` → `trace!`, `LT_DEBUG` → `debug!`, `LT_NOTICE` → `info!`, `LT_ERROR` → `error!`. Do not use `println!` (lint). Do not log a key, a token or a password.
@@ -394,6 +398,12 @@ tracing::debug!("{}", format!("rate limit hit for {session:?}"));
 // Good:
 tracing::debug!(session = %session, reason = reason.0, "[lobbygate], sent LobbyGate_ContentsRuleListFail");
 ```
+
+| Case | Rule |
+| --- | --- |
+| Message text | Keep the C++ text up to the first `, <label>:%` part. Drop the argument parts. Keep a typo in the kept text. A typo in a dropped part needs no note. |
+| Field names | The Rust names of the values (`session`, `cli_key`, `cli_state`), not the C++ labels. |
+| One value printed as two `%` parts (`cli-state:%d.%d`) | One field. Use `%` (Display) when the type prints the C++ form. |
 
 ### R14. No allocation on the hot path
 
@@ -440,7 +450,8 @@ Each module starts with a `//!` line that names the C++ file. Code that two daem
 | Casts | No `as` that can lose bits (lint `cast_possible_truncation`). Use `u64::from(x)`, `u16::try_from(x)`. Mark a C++ cut `// PARITY:` and use `wrapping` code or `to_le_bytes`. |
 | `unsafe` | Only in `runtime` and `crypto`. Each block is small and has `// SAFETY:` with the reason. All other crates have `#![forbid(unsafe_code)]`. |
 | `#[allow(..)]` | Only with a comment that gives the reason. |
-| Format | `cargo fmt --all` (edition 2024, line width 110). |
+| A function whose C++ caller is not ported yet | `pub(crate)` and `#[cfg_attr(not(test), expect(dead_code, reason = "caller <PDB name> not ported"))]`. The tests call the function, so the lint fires only in the non-test build. The `expect` fails when the caller arrives; remove it then (`core-lobbydaemon/src/cli_session.rs`, `update_bot_score`). |
+| Format | `cargo fmt --all` (edition 2024, `max_width = 110` in `rustfmt.toml`). rustfmt decides each line break. Do not format by hand. |
 
 ```rust
 // Bad:
@@ -459,7 +470,7 @@ let slot = usize::try_from(session.slot()).unwrap_or(usize::MAX);
 | crypto | Known-answer vectors from the C++ lift. |
 | net, runtime | State-machine tests with no sockets; a few socket tests on localhost. |
 
-Service tests are in `src/tests.rs` (`src/tests/<group>.rs` when the file is large). A test of one module with no service is in that module. Test name: `<pdb_function>_<case>`.
+Service tests are in `src/tests.rs` (`src/tests/<group>.rs` when the file is large). A test of one module with no service is in that module. A function with no actions (a state change, a check) gets a module test that checks the return value and the state after the call. Test name: `<rust_function>_<case>`, with the Rust name of R1 (a method has no class prefix).
 
 | Harness call | Use |
 | --- | --- |
@@ -483,7 +494,7 @@ Small helpers at the top of `tests.rs` (`send`, `close`, `accept`, `in_service`)
 
 ## 3. Recipe: port one C++ function
 
-1. Find the function in bns-lift `src/`. Read its comment lines: address, `// BUG:`, `// LIFT:`, `// ❓`.
+1. Find the function in bns-lift `src/`. Read its comment lines: address, `// BUG:`, `// LIFT:`, `// ❓`. A line `#pragma comment(linker, "/INCLUDE:...") // LIFT: keep until the caller is lifted` means that the C++ caller is not lifted. Port the function alone and use the R16 row "a function whose C++ caller is not ported yet".
 2. Find each packet that it reads or sends. If `proto` does not have the type, add it first with its byte test (R8).
 3. Find each piece of state that it reads or writes. Put it in the service struct or in the per-session entry (R4).
 4. Find each blocking call. Split the function there (R6).
@@ -660,4 +671,4 @@ Run this on each change.
 | 15 | No `unsafe` outside `runtime` and `crypto`. No `as` cast that can lose bits. No `#[allow]` with no reason (R16). |
 | 16 | No copy of a helper that `contract`, `proto`, `bloodlib`, `shared` or `economy` has (R15). |
 | 17 | No key, password, certificate, binary, PDB or IDA file in the change. Write `keyhere` for a key. |
-| 18 | Docs and comments are in ASD-STE100. This file has each new pattern, in the rule where a porter uses it. |
+| 18 | Docs and comments are in ASD-STE100. A case that this file does not cover gets a new rule in this file, in the same change, in the rule where a porter uses it. |
