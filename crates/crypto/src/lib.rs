@@ -6,11 +6,16 @@
 
 pub mod aes128;
 pub mod big_integer;
+pub mod blowfish;
+mod blowfish_data;
+pub mod crypto_key;
 pub mod ctr;
 pub mod error;
 pub mod mgf;
+pub mod oaep_encoder;
 pub mod prng;
 pub mod ripemd128;
 pub mod ripemd160;
+pub mod rsa;
 
 pub use error::CryptoError;
