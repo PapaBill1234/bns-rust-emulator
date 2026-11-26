@@ -260,6 +260,9 @@ name = "core-smartcoupon"
 version = "0.1.0"
 dependencies = [
  "contract",
+ "shared",
+ "thiserror",
+ "tracing",
 ]
 
 [[package]]
@@ -812,6 +815,8 @@ name = "shared"
 version = "0.1.0"
 dependencies = [
  "contract",
+ "thiserror",
+ "tracing",
 ]
 
 [[package]]
