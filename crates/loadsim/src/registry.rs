@@ -10,7 +10,7 @@
 use std::fmt::Debug;
 
 use contract::Service;
-use core_lobbygate::LobbyGate;
+use core_lobbygate::{DialectId, LobbyGate};
 
 use crate::error::Error;
 use crate::replay::{self, Level, Outcome, Recording};
@@ -43,6 +43,27 @@ impl ServiceKind {
     }
 }
 
+/// A client dialect name of the command line (`--dialect`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, clap::ValueEnum)]
+pub enum DialectKind {
+    /// The 2016 KR client 0.0.167.5864. The default.
+    #[default]
+    Kr167,
+    /// The client wire of the 2019 server lift. The test reference.
+    R2019,
+}
+
+impl DialectKind {
+    /// The dialect id of the core config.
+    #[must_use]
+    pub const fn id(self) -> DialectId {
+        match self {
+            Self::Kr167 => DialectId::Kr167,
+            Self::R2019 => DialectId::R2019,
+        }
+    }
+}
+
 /// The script parameters of the command line.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ScriptOptions {
@@ -50,6 +71,8 @@ pub struct ScriptOptions {
     pub interval_ms: u64,
     /// Of 1000 pings, this many are replaced by a close and a new connect (`login` only).
     pub churn_per_mille: u64,
+    /// The client dialect (`lobbygate` only).
+    pub dialect: DialectKind,
 }
 
 impl Default for ScriptOptions {
@@ -57,6 +80,7 @@ impl Default for ScriptOptions {
         Self {
             interval_ms: 3_000,
             churn_per_mille: 0,
+            dialect: DialectKind::Kr167,
         }
     }
 }
@@ -81,9 +105,9 @@ pub fn run(kind: ServiceKind, cfg: &SimConfig, options: ScriptOptions) -> Result
             sim::run(&spec, script, NoLinks, cfg)
         }
         ServiceKind::Lobbygate => {
-            // The script has the client period (30 s). It ignores `options`.
-            let (spec, script) =
-                lobbygate::spec(cfg.listener, cfg.seed).ok_or(Error::BadConfig(NO_TEST_KEYS))?;
+            // The script has the client period (30 s). It uses only `options.dialect`.
+            let (spec, script) = lobbygate::spec(cfg.listener, cfg.seed, options.dialect.id())
+                .ok_or(Error::BadConfig(NO_TEST_KEYS))?;
             sim::run(&spec, script, LobbyDScript::default(), cfg)
         }
     }
@@ -115,9 +139,11 @@ pub fn replay(kind: ServiceKind, recording: &Recording, level: Level) -> Outcome
     match kind {
         ServiceKind::Echo => replay_one::<Echo>(&(), recording, level),
         ServiceKind::Login => replay_one::<Login>(&LoginConfig::default(), recording, level),
-        ServiceKind::Lobbygate => match lobbygate::spec(contract::ListenerId(1), 0) {
-            Some((spec, _)) => replay_one::<LobbyGate>(spec.config(), recording, level),
-            None => Outcome::default(),
-        },
+        ServiceKind::Lobbygate => {
+            match lobbygate::spec(contract::ListenerId(1), 0, DialectKind::default().id()) {
+                Some((spec, _)) => replay_one::<LobbyGate>(spec.config(), recording, level),
+                None => Outcome::default(),
+            }
+        }
     }
 }

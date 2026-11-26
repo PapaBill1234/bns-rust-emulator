@@ -188,9 +188,9 @@ The threshold is `ceil(total × step)`. Note: the README text line for LobbyDaem
 4. R95 for the four small exes as each passes its threshold. R50 for LobbyDaemon.
 5. The database host seam (one `Store` trait implementation for SQL), then the end-to-end bench with sockets.
 
-## 4. Client 167 target (owner change, 2026-11-26) — dropped
+## 4. Client 167 target (owner change, 2026-11-26)
 
-**Owner decision 2026-11-26 (later the same day): the 2016 client is dropped. The future client is NEO (UE4). Its packet table comes later (R-6).** Kept: step 1 (R-1, the seam) and R-4. Stopped: R-3. The lead reverted the `kr167` merge `d0a3be7` (revert commit: see `git log --grep "Revert kr167"`). The only dialect is `r2019` again, and `lobbygate.toml` has no `client_dialect` key. The W1 result stays in `docs/plan/wire-167-vs-2019.md`: it checks the 2019 wire against the 381 table. The rows below are the record.
+History on 2026-11-26: the owner dropped the 2016 client for NEO, and the lead reverted `kr167` (`aeedab0`). Later the same day the owner went back to the 2016 plan (`ROADMAP.md`: NEO parked). The lead reverted `aeedab0`, so `kr167` is back as built in `d0a3be7` with no rebuild. NEO work (R-6, SN rows) is parked.
 
 The Rust server speaks the wire of the 2016 client (KR 0.0.167.5864). Server logic and server-to-server packets stay 2019 + PDB. Plan: `docs/plan/client-167-target.md`.
 
@@ -199,7 +199,7 @@ The Rust server speaks the wire of the 2016 client (KR 0.0.167.5864). Server log
 | 1. `ClientDialect` seam, LobbyGate codec behind it as `r2019` | Done. All expected bytes unchanged. 1 123 tests. | merge `547e5fa` |
 | 2. 167 lobby packet table | Done by the client lift (bns-client-lift `a0b1bd9`). | — |
 | 3. Wire diff 167 vs 2019 | Done: `docs/plan/wire-167-vs-2019.md`. Small gap: Hello version 49; 6 server-to-client commands lose fields (4, 7, 28 in the core; 31, 37, 55 through the LobbyD bypass). | `1bfce10` |
-| 4. `kr167` dialect | Built, then reverted (owner drop). Version 49; no exp info in 4 and 7; cmd 28 without `now`, `time_zone_bias`, `jumping_character_state`; bypass rewrite for 31, 37, 55. Shares the unchanged code with `r2019`. Default of `lobbygate.toml` key `client_dialect`; `loadsim --dialect`. W1: 106 of 110 rows equal (`wire-167-vs-2019.md` section 4). 1 145 tests. | merge `d0a3be7` |
+| 4. `kr167` dialect | Done. Version 49; no exp info in 4 and 7; cmd 28 without `now`, `time_zone_bias`, `jumping_character_state`; bypass rewrite for 31, 37, 55. Shares the unchanged code with `r2019`. Default of `lobbygate.toml` key `client_dialect`; `loadsim --dialect`. W1: 106 of 110 rows equal (`wire-167-vs-2019.md` section 4). 1 145 tests. | merge `d0a3be7` |
 
 What step 1 gives:
 

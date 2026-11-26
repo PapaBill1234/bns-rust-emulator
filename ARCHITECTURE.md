@@ -41,7 +41,7 @@ Rust port of the BnS server exes. The logic source is the C++ lift in bns-lift `
 | `runtime` | Shard threads, event loop, timer wheel, cross-shard queues, job pool, socket backends. | allowed, with `// SAFETY:` | agent 1 |
 | `net` | Session table, frame split, crypt hookup, limits, idle kick. Implements `contract::stack::Stack`. Sans-IO. | forbid | agent 2 |
 | `proto` | One type for each packet in the lift. Zero-copy decode. | forbid | agent 3 |
-| `proto::client` (a module of `proto`) | The client seam: `ClientMsg`, `ServerMsg`, `ClientDialect`, `ClientCaps` and the content id newtypes. One dialect for each client build: `r2019` (the 2019 LobbyGate wire) now. The NEO dialect comes with its packet table (R-6). | forbid | lead |
+| `proto::client` (a module of `proto`) | The client seam: `ClientMsg`, `ServerMsg`, `ClientDialect`, `ClientCaps` and the content id newtypes. One dialect for each client build: `kr167` (the 2016 KR client) and `r2019` (the 2019 LobbyGate wire). | forbid | lead |
 | `crypto` | `PacketCrypt` types, key exchange, BloodCrypto primitives. | allowed, with `// SAFETY:` | agent 4 |
 | `bloodlib` | BloodLib helpers that are not net or crypt. `src/External/BannedWordFilter`, `src/library/FsdReader`. | forbid | agent 4 |
 | `shared` | `src/Server/Shared`: NP channel, shared channel, common config definitions. | forbid | agent 8 |
@@ -67,7 +67,7 @@ Rule: a crate depends only on crates above it in the diagram. A core never depen
 | New crate `shared` (agent 8). | `src/Server/Shared` is used by several exes and had no owner. SmartCouponDaemon uses the NP channel, and its core is small. |
 | New crate `core-marketdealer` (agent 7). | The C++ lift has MarketDealerDaemon (`src/Server/Economy/MarketDealerDaemon`). The owner order is "port what was so far ported". CacheGate is small, so agent 7 takes both. |
 | No tokio. | `modernize.md` names tokio. The brief (later) asks for thread-per-core shards with no shared locks. A work-stealing async runtime moves tasks between threads and needs `Send + Sync` state. Our cores are plain `&mut self` state machines, so a simple event loop per thread is enough and is faster. |
-| The target client is NEO (UE4) (owner decision 2026-11-26; the 2016 client KR 167 is dropped). Its packet table comes later (R-6). Until then the only dialect is `r2019`. The server logic and the server-to-server packets stay 2019 + PDB. | A `ClientDialect` in `proto::client` keeps the client wire out of the cores. A new client build needs a new dialect, not new logic. |
+| The client wire is the 2016 client KR 0.0.167.5864 (owner decision, `docs/plan/client-167-target.md`). The server logic and the server-to-server packets stay 2019 + PDB. | The owner has this client build. A `ClientDialect` in `proto::client` keeps the client wire out of the cores, so the 2019 logic does not change. |
 | First I/O backend: `mio` (epoll on Linux, IOCP via AFD on Windows) behind the `runtime` `Reactor` trait. A native io_uring backend can come later behind the same trait. | `mio` is mature on both systems and needs almost no `unsafe`. Correct first, faster later. |
 
 ## 3. Data flow
@@ -111,7 +111,7 @@ A core does not know the client wire. The dialect of the client listener reads a
           │                                               │
           ▼                                               │
   dialect.decode(frame) ──▶ ClientMsg ──▶ handler ────────┤ state, gate keys, timers,
-   (proto::client::r2019)   (neutral)     guards          │ authed check, LobbyD link
+   (proto::client::kr167)   (neutral)     guards          │ authed check, LobbyD link
                                                           ▼
   send_frames / cache ◀── frames ◀── dialect.encode ◀── ServerMsg (neutral; LobbyD
                                                          bytes stay raw, cmd + body)
@@ -120,6 +120,7 @@ A core does not know the client wire. The dialect of the client listener reads a
 | Item | Rule |
 | --- | --- |
 | Dialect | One `ClientDialect` for each client listener (`Config::client_listener`). No global dialect. |
+| Default | `kr167` is the default (host key `client_dialect`, loadsim `--dialect`). `r2019` stays as the test reference. |
 | Version | `ClientDialect::packet_version` gives the client hello version. `LobbyD::hello` keeps the server-to-server version 58. |
 | GM | A GM dialect (`gm419`) is a separate listener with separate sessions. GM commands run only for accounts with builder rights. |
 | Server-to-server | The `lobby_lobby_gate` packets do not go through a dialect. |

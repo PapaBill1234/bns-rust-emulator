@@ -4,7 +4,7 @@
 //! A core never names a client wire type. It gets a [`ClientMsg`] from
 //! [`ClientDialect::decode`] and gives a [`ServerMsg`] to
 //! [`ClientDialect::encode`]. Only a dialect knows the bytes of one client
-//! build. The target client is NEO (UE4); its dialect comes with its packet table (R-6).
+//! build. Plan: `docs/plan/client-167-target.md`, section 2.
 //!
 //! ```text
 //!  client bytes ─▶ net ─▶ PacketCrypt ─▶ ClientDialect::decode ─▶ ClientMsg ─▶ core
@@ -16,6 +16,7 @@
 //! | [`ids`] | Content ids (race, job, world, item, ...) as integer newtypes. |
 //! | [`caps`] | [`ClientCaps`]: the content that a client knows. |
 //! | `r2019` | [`R2019`]: the client wire of the 2019 server lift (`proto::lobby_gate`). |
+//! | `kr167` | [`Kr167`]: the wire of the 2016 KR client 0.0.167.5864. It shares the unchanged code with `r2019`. |
 //!
 //! One listener has one dialect ([`ClientListener`]). Each session uses the
 //! dialect of the listener that accepted it. A GM dialect (`gm419`) comes
@@ -33,10 +34,12 @@ use crate::FragmentPacket;
 
 pub mod caps;
 pub mod ids;
+mod kr167;
 mod r2019;
 
 pub use caps::{ClientCaps, Known};
 pub use ids::{GeoZoneId, GoodsId, ItemId, JobId, RaceId, SexId, WorldId};
+pub use kr167::Kr167;
 pub use r2019::R2019;
 
 /// The fail reason of a client packet.
@@ -54,8 +57,10 @@ pub use crate::lobby_gate::LobbyGateFailReason as FailReason;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum DialectId {
-    /// The client wire of the 2019 server lift: [`R2019`].
+    /// The client wire of the 2019 server lift: [`R2019`]. It is the test reference.
     R2019,
+    /// The wire of the 2016 KR client 0.0.167.5864: [`Kr167`]. It is the default.
+    Kr167,
 }
 
 /// Gives the dialect of an id. Each dialect is a `static`; no dialect has state.
@@ -63,6 +68,7 @@ pub enum DialectId {
 pub fn dialect(id: DialectId) -> &'static dyn ClientDialect {
     match id {
         DialectId::R2019 => &R2019,
+        DialectId::Kr167 => &Kr167,
     }
 }
 
@@ -378,6 +384,8 @@ impl From<contract::DecodeError> for EncodeError {
 #[derive(Debug, Default)]
 pub struct EncodeScratch {
     fragment_packet: FragmentPacket,
+    /// A LobbyD body with a client key in front, for a typed decode (`kr167` bypass rewrite).
+    lobby_d: Vec<u8>,
 }
 
 /// The wire format of one client build.
