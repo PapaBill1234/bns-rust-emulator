@@ -12,7 +12,7 @@
 //! | `ClientManager.cpp` | `client_manager` |
 //! | `CacheGateSessionHandler.cpp` | `cache_gate_session_handler` |
 //! | `Packet/CacheGatePacketCommand.h` | `proto::cache_gate` |
-//! | `BloodLib` `SendFragmentPacketConcatenater` | `fragment_packet` |
+//! | `BloodLib` `SendFragmentPacketConcatenater` | `proto::fragment` (the relay header read is in `fragment_packet`) |
 //!
 //! The style notes of this crate are in `STYLE.md` (the root of the repo).
 #![forbid(unsafe_code)]

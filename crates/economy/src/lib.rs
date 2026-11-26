@@ -12,4 +12,4 @@ pub mod text_packet;
 pub mod thread_free_packet_pump;
 
 pub use relay_context::{EconomyHeader, RelayContextManager, RelayError, RelayResponse, ResultState};
-pub use thread_free_packet_pump::{FRAGMENT_TOTAL_LIMIT, PumpError, Pumped, tfpp_pump_packet};
+pub use thread_free_packet_pump::{PumpError, Pumped, tfpp_pump_packet};

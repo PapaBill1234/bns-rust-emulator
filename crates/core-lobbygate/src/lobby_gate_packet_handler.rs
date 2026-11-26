@@ -12,8 +12,8 @@ use proto::lobby_gate::{
 
 use crate::client::{Client, switch_cmd_lobby_gate_to_lobby_daemon};
 use crate::error::HandlerError;
-use crate::frame_list::send_frames;
 use crate::{HomeMsg, Job, LOBBY_D_STATE_ENABLE_SERVICE, LobbyGate, Msg};
+use proto::fragment::send_frames;
 
 // LIFT: no PDB name. The literal 30000 is in HandleLobbyGate_ContentsRuleListReq (0x142e0).
 const CONTENTS_RULE_LIST_INTERVAL_MS: i64 = 30_000;

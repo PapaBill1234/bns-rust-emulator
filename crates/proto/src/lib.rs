@@ -45,4 +45,4 @@ pub mod smart_coupon_manager;
 mod testing;
 
 pub use field::{Field, FieldSink, Fields, Repeat, Rest};
-pub use fragment::{FragmentAdd, FragmentPacket, FragmentPacketConcatenater};
+pub use fragment::{FragmentAdd, FragmentPacket, FragmentPacketConcatenater, SendFragmentPacketConcatenater};
