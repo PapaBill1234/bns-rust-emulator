@@ -2,7 +2,6 @@
 
 use crate::delivery_context::JobStatus;
 use crate::error::DbResult;
-use crate::fragment_packet::FragmentPacket;
 use crate::market_db::{DbCall, DbOut};
 use crate::market_dealer_daemon::{Job, MarketDealerDaemon, MdCx};
 use crate::packets::MARKET_AGENT_REPORT_CMD;
@@ -18,15 +17,15 @@ impl MarketDealerDaemon {
         let Some(agent) = self.agent_channel_manager.market_agent_channel() else {
             return false;
         };
-        let now = self.time64(cx);
+        let now = Self::time64(cx);
         let Some(context) = self.delivery_context_manager.get_context_mut(delivery_id) else {
             return false;
         };
         if context.busy {
             return false;
         }
-        let mut packet = FragmentPacket::new(MARKET_AGENT_REPORT_CMD);
-        if let Err(error) = context.compose_report_packet(&mut packet) {
+        self.fragment.reset(MARKET_AGENT_REPORT_CMD);
+        if let Err(error) = context.compose_report_packet(&mut self.fragment, &mut self.scratch) {
             tracing::error!(delivery_id, %error, "[md], DeliverPost; failed to compose report packet");
             return false;
         }
@@ -39,9 +38,19 @@ impl MarketDealerDaemon {
             context.busy = true;
             cx.job(Job::Db(DbCall::UpdateStatusToReporting { delivery_id }));
         }
-        for body in packet.bodies() {
-            self.send_body(cx, agent, MARKET_AGENT_REPORT_CMD, &body);
+        let mut packet = std::mem::take(&mut self.fragment);
+        match packet.frames() {
+            // A frame is `[cmd][marker][payload]`. `send_body` writes the command.
+            Ok(frames) => {
+                for frame in frames {
+                    self.send_body(cx, agent, MARKET_AGENT_REPORT_CMD, frame.get(2..).unwrap_or(&[]));
+                }
+            }
+            Err(error) => {
+                tracing::error!(delivery_id, %error, "[md], DeliverPost; failed to finalize report packet");
+            }
         }
+        self.fragment = packet;
         true
     }
 

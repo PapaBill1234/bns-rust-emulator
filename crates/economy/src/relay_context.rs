@@ -1,4 +1,4 @@
-//! Relay headers and the relay context table.
+//! The economy header and the relay context table.
 //!
 //! C++ source: `RelayContext.cpp`, `RelayTimeContext.cpp` and
 //! `RelayTimeoutChecker.cpp` of the Economy daemons.
@@ -8,12 +8,13 @@
 
 use std::collections::{BTreeSet, HashMap};
 
-use contract::{DecodeError, EncodeError, Millis, Reader, Writer};
+use contract::Millis;
 use thiserror::Error;
 
 /// The header of each cache-economy packet. Format `"hhq"` after the command.
 ///
-/// PDB: `EconomyHeader` (PostOfficeDaemon).
+/// PDB: `EconomyHeader` (PostOfficeDaemon). The wire fields are the first 3 fields of each
+/// `proto::cache_economy` packet. The relay header of CacheGate is `proto::cache_gate::OuterWorldDdataHeader`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct EconomyHeader {
     /// PDB: `_fromWid`.
@@ -22,63 +23,6 @@ pub struct EconomyHeader {
     pub to_wid: u16,
     /// PDB: `_relayTid`.
     pub relay_tid: u64,
-}
-
-impl EconomyHeader {
-    /// Reads `"hhq"`.
-    pub fn decode(r: &mut Reader<'_>) -> Result<Self, DecodeError> {
-        Ok(Self {
-            from_wid: r.u16()?,
-            to_wid: r.u16()?,
-            relay_tid: r.u64()?,
-        })
-    }
-
-    /// Writes `"hhq"`.
-    pub fn encode(&self, w: &mut Writer<'_>) -> Result<(), EncodeError> {
-        w.u16(self.from_wid)?.u16(self.to_wid)?.u64(self.relay_tid)?;
-        Ok(())
-    }
-}
-
-/// The CacheGate relay header. Format `"hhqhq"` after the CacheGate command.
-///
-/// PDB: `RelayHeader` (PostOfficeDaemon). `composeRelayHeader` (0x6dd0) writes it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct RelayHeader {
-    /// PDB: `_fromWid`.
-    pub from_wid: u16,
-    /// PDB: `_toWid`.
-    pub to_wid: u16,
-    /// PDB: `_relayTid`.
-    pub relay_tid: u64,
-    /// PDB: `_hint`. The command of the economy request.
-    pub hint: u16,
-    /// PDB: `_reserved`.
-    pub reserved: u64,
-}
-
-impl RelayHeader {
-    /// Reads `"hhqhq"`.
-    pub fn decode(r: &mut Reader<'_>) -> Result<Self, DecodeError> {
-        Ok(Self {
-            from_wid: r.u16()?,
-            to_wid: r.u16()?,
-            relay_tid: r.u64()?,
-            hint: r.u16()?,
-            reserved: r.u64()?,
-        })
-    }
-
-    /// Writes `"hhqhq"`.
-    pub fn encode(&self, w: &mut Writer<'_>) -> Result<(), EncodeError> {
-        w.u16(self.from_wid)?
-            .u16(self.to_wid)?
-            .u64(self.relay_tid)?
-            .u16(self.hint)?
-            .u64(self.reserved)?;
-        Ok(())
-    }
 }
 
 /// PDB: enum `RelayResponse::ResultState`.
@@ -277,30 +221,6 @@ impl<C> RelayContextManager<C> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn headers_round_trip() {
-        let h = RelayHeader {
-            from_wid: 1010,
-            to_wid: 1020,
-            relay_tid: 7,
-            hint: 1031,
-            reserved: 0,
-        };
-        let mut buf = Vec::new();
-        h.encode(&mut Writer::new(&mut buf, 64)).unwrap();
-        assert_eq!(buf.len(), 22);
-        assert_eq!(RelayHeader::decode(&mut Reader::new(&buf)).unwrap(), h);
-        let e = EconomyHeader {
-            from_wid: 1,
-            to_wid: 2,
-            relay_tid: 3,
-        };
-        buf.clear();
-        e.encode(&mut Writer::new(&mut buf, 64)).unwrap();
-        assert_eq!(EconomyHeader::decode(&mut Reader::new(&buf)).unwrap(), e);
-        assert!(EconomyHeader::decode(&mut Reader::new(&buf[..5])).is_err());
-    }
 
     #[test]
     fn next_relay_tid_has_tag_and_skips_zero() {

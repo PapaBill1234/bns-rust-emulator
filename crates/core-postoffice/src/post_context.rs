@@ -2,7 +2,12 @@
 
 use std::collections::HashMap;
 
-use contract::{DecodeError, EncodeError, Reader, Writer};
+use contract::{Decode, Reader};
+use proto::fragment::repeat_count;
+use proto::post_office::{PostOfficeAttachedItemInfo, PostOfficeRegisterPostReq};
+use proto::post_office_service::PostOfficeServiceRegisterPostReq;
+
+use crate::post_office_daemon::PostSource;
 
 /// The largest count of UTF-16 units in a name. PDB: `PostInfo::_senderName` and the other name buffers.
 pub const MAX_NAME_UNITS: usize = 32;
@@ -93,30 +98,18 @@ impl AttachedItemInfo {
         }
     }
 
-    /// Reads `"QQqihqs"`.
-    fn decode(r: &mut Reader<'_>, item_no: i8) -> Result<Self, DecodeError> {
-        Ok(Self {
+    /// Copies one item of a register request (`"QQqihqs"`).
+    fn from_packet(item: &PostOfficeAttachedItemInfo<'_>, item_no: i8) -> Self {
+        Self {
             item_no,
-            item_type: r.i8()?,
-            item_category: r.i8()?,
-            item_instance_id: r.i64()?,
-            item_data_id: r.i32()?,
-            item_level: r.i16()?,
-            item_amount: r.i64()?,
-            item_xml_data: r.wstr_max(MAX_TEXT_UNITS)?.units().collect(),
-        })
-    }
-
-    /// Writes `"QQqihqs"`.
-    fn encode(&self, w: &mut Writer<'_>) -> Result<(), EncodeError> {
-        w.i8(self.item_type)?
-            .i8(self.item_category)?
-            .i64(self.item_instance_id)?
-            .i32(self.item_data_id)?
-            .i16(self.item_level)?
-            .i64(self.item_amount)?
-            .wstr_units(&self.item_xml_data)?;
-        Ok(())
+            item_type: item.item_type.cast_signed(),
+            item_category: item.item_category.cast_signed(),
+            item_instance_id: item.item_instance_id.cast_signed(),
+            item_data_id: item.item_data_id,
+            item_level: item.item_level,
+            item_amount: item.item_amount,
+            item_xml_data: item.item_xml_data.units().collect(),
+        }
     }
 }
 
@@ -226,90 +219,34 @@ impl PostInfo {
             _ => true,
         }
     }
+}
 
-    /// Reads the post part of a register request: `"qQcqoQhqosshqsss"`.
-    fn decode_request(r: &mut Reader<'_>) -> Result<Self, DecodeError> {
-        fn s(r: &mut Reader<'_>, max: usize) -> Result<Vec<u16>, DecodeError> {
-            Ok(r.wstr_max(max)?.units().collect())
-        }
-        Ok(Self {
+/// Copies the post fields of a register request head. The two register packets have the same fields.
+macro_rules! post_info_from_head {
+    ($head:expr) => {{
+        let head = $head;
+        PostInfo {
             post_id: 0,
-            invoice_id: r.i64()?,
-            post_type: r.i8()?,
-            delivery_reason: r.i8()?,
-            post_hint: r.i64()?,
-            reserved_hint: r.bytes16()?,
-            sender_service_type: r.i8()?,
-            sender_wid: r.u16()?,
-            sender_pc_id: r.i64()?,
-            sender_account_id: r.bytes16()?,
-            sender_world_name: s(r, MAX_NAME_UNITS)?,
-            sender_name: s(r, MAX_NAME_UNITS)?,
-            recipient_wid: r.u16()?,
-            recipient_pc_id: r.i64()?,
-            recipient_name: s(r, MAX_NAME_UNITS)?,
-            post_title: s(r, MAX_TITLE_UNITS)?,
-            post_message: s(r, MAX_TEXT_UNITS)?,
+            invoice_id: head.invoice_id,
+            post_type: head.post_type.cast_signed(),
+            delivery_reason: head.delivery_reason.cast_signed(),
+            post_hint: head.post_hint,
+            reserved_hint: head.reserved_hint,
+            sender_service_type: head.sender_service_type.cast_signed(),
+            sender_wid: head.sender_wid.cast_unsigned(),
+            sender_pc_id: head.sender_pc_id.cast_signed(),
+            sender_account_id: head.sender_account_id,
+            sender_world_name: head.sender_world_name.units().collect(),
+            sender_name: head.sender_name.units().collect(),
+            recipient_wid: head.recipient_wid.cast_unsigned(),
+            recipient_pc_id: head.recipient_pc_id.cast_signed(),
+            recipient_name: head.recipient_name.units().collect(),
+            post_title: head.post_title.units().collect(),
+            post_message: head.post_message.units().collect(),
             post_status: PostStatus(0),
             items: Vec::new(),
-        })
-    }
-
-    /// Writes the post part of `CacheEconomy_DeliverPostCmd`:
-    /// `"qQcqqoQhqosshqsssC"` and then `"QQqihqs"` for each item.
-    ///
-    /// PDB: `DeliverPostRelayContext::ComposeRequestPacket`.
-    pub fn encode_deliver(&self, w: &mut Writer<'_>) -> Result<(), EncodeError> {
-        w.i64(self.post_id)?
-            .i8(self.post_type)?
-            .i8(self.delivery_reason)?
-            .i64(self.invoice_id)?
-            .i64(self.post_hint)?
-            .bytes16(&self.reserved_hint)?
-            .i8(self.sender_service_type)?
-            .u16(self.sender_wid)?
-            .i64(self.sender_pc_id)?
-            .bytes16(&self.sender_account_id)?
-            .wstr_units(&self.sender_world_name)?
-            .wstr_units(&self.sender_name)?
-            .u16(self.recipient_wid)?
-            .i64(self.recipient_pc_id)?
-            .wstr_units(&self.recipient_name)?
-            .wstr_units(&self.post_title)?
-            .wstr_units(&self.post_message)?
-            .u16(u16::try_from(self.items.len()).unwrap_or(u16::MAX))?;
-        for item in &self.items {
-            item.encode(w)?;
         }
-        Ok(())
-    }
-
-    /// Writes a register request body (after the fragment `total`): the tid
-    /// and `"qQcqoQhqosshqsssC"` with the items. For tests and tools.
-    pub fn encode_request(&self, tid: u64, w: &mut Writer<'_>) -> Result<(), EncodeError> {
-        w.u64(tid)?
-            .i64(self.invoice_id)?
-            .i8(self.post_type)?
-            .i8(self.delivery_reason)?
-            .i64(self.post_hint)?
-            .bytes16(&self.reserved_hint)?
-            .i8(self.sender_service_type)?
-            .u16(self.sender_wid)?
-            .i64(self.sender_pc_id)?
-            .bytes16(&self.sender_account_id)?
-            .wstr_units(&self.sender_world_name)?
-            .wstr_units(&self.sender_name)?
-            .u16(self.recipient_wid)?
-            .i64(self.recipient_pc_id)?
-            .wstr_units(&self.recipient_name)?
-            .wstr_units(&self.post_title)?
-            .wstr_units(&self.post_message)?
-            .u16(u16::try_from(self.items.len()).unwrap_or(u16::MAX))?;
-        for item in &self.items {
-            item.encode(w)?;
-        }
-        Ok(())
-    }
+    }};
 }
 
 /// Why a register request is refused. Each handler maps it to its own fail reason.
@@ -326,22 +263,33 @@ pub enum RegisterPostError {
 }
 
 /// Reads a joined register request: `"hiqqQcqoQhqosshqsssCQQqihqs;"` with
-/// the command and `total` already removed. Returns the tid (0 if it did not
+/// the command and the size marker already removed. Returns the tid (0 if it did not
 /// decode) and the post or the first error, in the C++ check order.
+///
+/// `source` selects the packet: `PostOffice_RegisterPostReqCmd` or `PostOfficeService_RegisterPostReqCmd`.
 ///
 /// PDB: body of `HandlePostOfficeService_RegisterPostReq` (0x20720) and
 /// `HandlePostOffice_RegisterPostReq`.
-pub fn decompose_register_post(payload: &[u8]) -> (u64, Result<Box<PostInfo>, RegisterPostError>) {
-    let mut r = Reader::new(payload);
-    let Ok(tid) = r.u64() else {
+pub fn decompose_register_post(
+    source: PostSource,
+    payload: &[u8],
+) -> (u64, Result<Box<PostInfo>, RegisterPostError>) {
+    // The tid is the first field. The fail reply needs it when a later field does not decode.
+    let Ok(tid) = Reader::new(payload).u64() else {
         return (0, Err(RegisterPostError::Decompose));
     };
-    (tid, decompose_post(&mut r))
+    (tid, decompose_post(source, &mut Reader::new(payload)))
 }
 
-fn decompose_post(r: &mut Reader<'_>) -> Result<Box<PostInfo>, RegisterPostError> {
-    let mut post = Box::new(PostInfo::decode_request(r).map_err(|_| RegisterPostError::Decompose)?);
-    let count = r.u16().map_err(|_| RegisterPostError::Decompose)?;
+fn decompose_post(source: PostSource, r: &mut Reader<'_>) -> Result<Box<PostInfo>, RegisterPostError> {
+    let post = match source {
+        PostSource::Agent => PostOfficeRegisterPostReq::decode(r).map(|head| post_info_from_head!(head)),
+        PostSource::World => {
+            PostOfficeServiceRegisterPostReq::decode(r).map(|head| post_info_from_head!(head))
+        }
+    };
+    let mut post = Box::new(post.map_err(|_| RegisterPostError::Decompose)?);
+    let count = repeat_count(r).map_err(|_| RegisterPostError::Decompose)?;
     if post.post_type <= 0 || !post.check_validity_post_data() {
         return Err(RegisterPostError::PostData);
     }
@@ -350,7 +298,8 @@ fn decompose_post(r: &mut Reader<'_>) -> Result<Box<PostInfo>, RegisterPostError
     }
     for i in 0..count {
         let item_no = i8::try_from(i + 1).unwrap_or(i8::MAX);
-        let item = AttachedItemInfo::decode(r, item_no).map_err(|_| RegisterPostError::Decompose)?;
+        let item = PostOfficeAttachedItemInfo::decode(r).map_err(|_| RegisterPostError::Decompose)?;
+        let item = AttachedItemInfo::from_packet(&item, item_no);
         let code = if item.item_type <= 0 {
             1
         } else {
@@ -666,30 +615,82 @@ pub(crate) mod tests {
         );
     }
 
+    /// The UTF-16LE bytes of a text.
+    pub(crate) fn wide(units: &[u16]) -> Vec<u8> {
+        units.iter().flat_map(|u| u.to_le_bytes()).collect()
+    }
+
+    /// A joined register request (the fields after `"hi"`): the head and the items.
+    /// The two register packets have the same bytes.
     pub(crate) fn request_bytes(post: &PostInfo, tid: u64) -> Vec<u8> {
+        use contract::{WStr, Writer};
+        use proto::Fields;
+
+        let texts = [
+            wide(&post.sender_world_name),
+            wide(&post.sender_name),
+            wide(&post.recipient_name),
+            wide(&post.post_title),
+            wide(&post.post_message),
+        ];
+        let text = |i: usize| WStr::from_bytes(&texts[i]).unwrap();
+        let head = PostOfficeRegisterPostReq {
+            tid: tid.cast_signed(),
+            invoice_id: post.invoice_id,
+            post_type: post.post_type.cast_unsigned(),
+            delivery_reason: post.delivery_reason.cast_unsigned(),
+            post_hint: post.post_hint,
+            reserved_hint: post.reserved_hint,
+            sender_service_type: post.sender_service_type.cast_unsigned(),
+            sender_wid: post.sender_wid.cast_signed(),
+            sender_pc_id: post.sender_pc_id.cast_unsigned(),
+            sender_account_id: post.sender_account_id,
+            sender_world_name: text(0),
+            sender_name: text(1),
+            recipient_wid: post.recipient_wid.cast_signed(),
+            recipient_pc_id: post.recipient_pc_id.cast_unsigned(),
+            recipient_name: text(2),
+            post_title: text(3),
+            post_message: text(4),
+        };
         let mut buf = Vec::new();
-        post.encode_request(tid, &mut Writer::new(&mut buf, 1 << 20))
+        let mut w = Writer::new(&mut buf, 1 << 20);
+        head.fields(&mut w).unwrap();
+        w.u16(u16::try_from(post.items.len()).unwrap()).unwrap();
+        for item in &post.items {
+            let xml = wide(&item.item_xml_data);
+            PostOfficeAttachedItemInfo {
+                item_type: item.item_type.cast_unsigned(),
+                item_category: item.item_category.cast_unsigned(),
+                item_instance_id: item.item_instance_id.cast_unsigned(),
+                item_data_id: item.item_data_id,
+                item_level: item.item_level,
+                item_amount: item.item_amount,
+                item_xml_data: WStr::from_bytes(&xml).unwrap(),
+            }
+            .fields(&mut w)
             .unwrap();
+        }
         buf
     }
 
     #[test]
     fn decompose_register_post_branches() {
         let p = sample_post(1020);
-        let (tid, got) = decompose_register_post(&request_bytes(&p, 42));
+        let (tid, got) = decompose_register_post(PostSource::Agent, &request_bytes(&p, 42));
         assert_eq!(tid, 42);
         assert_eq!(*got.unwrap(), p);
         assert_eq!(
-            decompose_register_post(&[1, 2]),
+            decompose_register_post(PostSource::Agent, &[1, 2]),
             (0, Err(RegisterPostError::Decompose))
         );
         let bytes = request_bytes(&p, 42);
         assert_eq!(
-            decompose_register_post(&bytes[..20]),
+            decompose_register_post(PostSource::Agent, &bytes[..20]),
             (42, Err(RegisterPostError::Decompose))
         );
         assert_eq!(
-            decompose_register_post(&bytes[..bytes.len() - 3]).1,
+            decompose_register_post(PostSource::Agent, &bytes[..bytes.len() - 3]).1,
             Err(RegisterPostError::Decompose)
         );
         let bad = PostInfo {
@@ -697,7 +698,7 @@ pub(crate) mod tests {
             ..p.clone()
         };
         assert_eq!(
-            decompose_register_post(&request_bytes(&bad, 1)).1,
+            decompose_register_post(PostSource::Agent, &request_bytes(&bad, 1)).1,
             Err(RegisterPostError::PostData)
         );
         let many = PostInfo {
@@ -705,14 +706,18 @@ pub(crate) mod tests {
             ..p.clone()
         };
         assert_eq!(
-            decompose_register_post(&request_bytes(&many, 1)).1,
+            decompose_register_post(PostSource::Agent, &request_bytes(&many, 1)).1,
             Err(RegisterPostError::ItemCount)
         );
         let ten = PostInfo {
             items: (1..=10).map(money).collect(),
             ..p.clone()
         };
-        assert!(decompose_register_post(&request_bytes(&ten, 1)).1.is_ok());
+        assert!(
+            decompose_register_post(PostSource::Agent, &request_bytes(&ten, 1))
+                .1
+                .is_ok()
+        );
         let item0 = PostInfo {
             items: vec![AttachedItemInfo {
                 item_type: 0,
@@ -721,7 +726,7 @@ pub(crate) mod tests {
             ..p.clone()
         };
         assert_eq!(
-            decompose_register_post(&request_bytes(&item0, 1)).1,
+            decompose_register_post(PostSource::Agent, &request_bytes(&item0, 1)).1,
             Err(RegisterPostError::Item(1))
         );
         let item2 = PostInfo {
@@ -732,7 +737,7 @@ pub(crate) mod tests {
             ..p
         };
         assert_eq!(
-            decompose_register_post(&request_bytes(&item2, 1)).1,
+            decompose_register_post(PostSource::Agent, &request_bytes(&item2, 1)).1,
             Err(RegisterPostError::Item(2))
         );
     }

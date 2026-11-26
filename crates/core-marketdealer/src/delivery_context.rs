@@ -3,10 +3,11 @@
 
 use std::collections::BTreeMap;
 
-use contract::{EncodeError, Writer};
+use contract::{EncodeError, WStr};
+use proto::FieldSink;
+use proto::fragment::FragmentPacket;
 
 use crate::dealings::{MarketStatement, Participant};
-use crate::fragment_packet::FragmentPacket;
 use crate::sale_context::SaleItemInfo;
 
 /// PDB: `DeliveryInfo::JobStatus`.
@@ -132,44 +133,54 @@ impl DeliveryContext {
     /// PDB: `DeliveryContext::ComposeReportPacket` (0x7420). C++ format of
     /// the fragment packet: `"hiqccqcqqhqhqsssQQqihqs"`.
     ///
+    /// `texts` is a scratch buffer for the UTF-16LE bytes of one text.
+    ///
     /// # Errors
     /// A field does not fit in a fragment.
-    pub fn compose_report_packet(&self, packet: &mut FragmentPacket) -> Result<(), EncodeError> {
+    // LIFT: `proto` has no `MarketAgent` module, so there is no record type for this packet. The fields
+    // go to the packet one by one, as `Packet::ComposeV` does.
+    pub fn compose_report_packet(
+        &self,
+        packet: &mut FragmentPacket,
+        texts: &mut Vec<u8>,
+    ) -> Result<(), EncodeError> {
         let info = &self.delivery_info;
-        packet.compose(|w: &mut Writer<'_>| {
-            w.i64(info.delivery_id)?
-                .i8(POST_TYPE)?
-                .i8(info.delivery_reason)?
-                .i64(info.sale_id)?
-                .i8(SERVICE_WORLD_TYPE)?
-                .i64(info.pawn_id)?
-                .i64(info.pawn_service_id)?
-                .i16(info.pawn_owner.participant_wid)?
-                .i64(info.pawn_owner.participant_pc_id)?
-                .i16(info.recipient.participant_wid)?
-                .i64(info.recipient.participant_pc_id)?
-                .wstr_from_str(&info.recipient.participant_name)?
-                .wstr_from_str(&info.market_statement.statement_title)?
-                .wstr_from_str(&info.market_statement.statement_body)?;
-            Ok(())
-        })?;
+        packet.field(&info.delivery_id)?;
+        packet.field(&POST_TYPE)?;
+        packet.field(&info.delivery_reason)?;
+        packet.field(&info.sale_id)?;
+        packet.field(&SERVICE_WORLD_TYPE)?;
+        packet.field(&info.pawn_id)?;
+        packet.field(&info.pawn_service_id)?;
+        packet.field(&info.pawn_owner.participant_wid)?;
+        packet.field(&info.pawn_owner.participant_pc_id)?;
+        packet.field(&info.recipient.participant_wid)?;
+        packet.field(&info.recipient.participant_pc_id)?;
+        text_field(packet, texts, &info.recipient.participant_name)?;
+        text_field(packet, texts, &info.market_statement.statement_title)?;
+        text_field(packet, texts, &info.market_statement.statement_body)?;
         let item = &self.delivery_item_info;
         // PDB: `FreeSize() <= 2 * (wcslen(xml) + 1) + 24` starts a new fragment.
         let need = 2 * (item.item_xml_data.encode_utf16().count() + 1) + 24;
         if packet.free_size() <= need {
             packet.allocate();
         }
-        packet.compose(|w: &mut Writer<'_>| {
-            w.i8(item.item_type)?
-                .i8(item.item_common_category)?
-                .i64(item.item_instance_id)?
-                .i32(item.item_data_id)?
-                .i16(item.item_level)?
-                .i64(item.item_amount)?
-                .wstr_from_str(&item.item_xml_data)?;
-            Ok(())
-        })
+        packet.field(&item.item_type)?;
+        packet.field(&item.item_common_category)?;
+        packet.field(&item.item_instance_id)?;
+        packet.field(&item.item_data_id)?;
+        packet.field(&item.item_level)?;
+        packet.field(&item.item_amount)?;
+        text_field(packet, texts, &item.item_xml_data)
     }
+}
+
+/// LIFT: no PDB name. Writes one text (format `s`) to the packet. Inlined in `Packet::ComposeV`.
+fn text_field(packet: &mut FragmentPacket, texts: &mut Vec<u8>, text: &str) -> Result<(), EncodeError> {
+    texts.clear();
+    texts.extend(text.encode_utf16().flat_map(u16::to_le_bytes));
+    // The length of `texts` is even, so `from_bytes` gives a value.
+    WStr::from_bytes(texts).map_or(Err(EncodeError::TooLong), |text| packet.field(&text))
 }
 
 /// PDB: `DeliveryContextManager`. One map on the home shard.

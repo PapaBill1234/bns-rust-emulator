@@ -500,7 +500,7 @@ fn register_sale(
         | Reason::MARKETDEALER_REGISTERSALEFAIL_INVALID_CUSTOM_ITEM_DATA) => return Err(fail(reason)),
         _ => return Err(fail(Reason::MARKETDEALER_UNKNOWN_ERROR)),
     }
-    let request_time = svc.time64(cx);
+    let request_time = MarketDealerDaemon::time64(cx);
     let no_such_sale = Reason::MARKETDEALER_REGISTERSALEFAIL_NO_SUCH_SALE;
     let context = locked_context(svc, req.sale_id, tid, no_such_sale)?;
     let info = &context.sale_info;

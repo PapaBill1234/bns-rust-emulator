@@ -1,13 +1,19 @@
 //! `FragmentPacket.cpp`: the buffer that joins the fragments of one relay.
 //!
-//! LIFT: stand-in for the owner crate of `Server/Packet/FragmentPacket.cpp`
-//! until the step 3 merge. CacheGate uses only the part below.
+//! The compose side and the receive side are in `proto::fragment`. That
+//! module does not have `SendFragmentPacketConcatenater`: the class keeps the
+//! fragments as they came, so a relay sends them again with no new split.
 
-use crate::packets::{CacheGateFragmentRelay, OuterWorldDdataHeader};
 use contract::wire::MAX_BODY;
 use contract::{Command, Decode, DecodeError, Reader};
+use proto::cache_gate::{CacheGateFragmentRelay, OuterWorldDdataHeader};
 
-/// PDB: `SendFragmentPacketConcatenater` (CacheGate PDB).
+/// PDB: `SendFragmentPacketConcatenater` (CacheGate PDB,
+/// `BloodLib/include/PacketUtil.h`; used at `CacheGateSessionHandler.cpp`,
+/// `HandleCacheGateFragmentRelay` 0x5880).
+///
+// LIFT: move to proto::fragment. The class is in the shared packet library
+// of the C++ (CacheGate 0x6f10, 0x7300), but `proto::fragment` does not have it.
 ///
 /// PDB: `_packet` (`PacketConcatenateBuffer`) is a chain of packet buffers.
 /// Here it is one byte buffer. Each fragment is stored as
@@ -60,7 +66,8 @@ impl SendFragmentPacketConcatenater {
     pub(crate) fn header(&self) -> Result<OuterWorldDdataHeader, DecodeError> {
         let first = frames(&self.packet).next().unwrap_or(&[]);
         let mut r = Reader::new(first.get(2..).unwrap_or(&[]));
-        CacheGateFragmentRelay::decode(&mut r)?.header()
+        let fragment = CacheGateFragmentRelay::decode(&mut r)?;
+        OuterWorldDdataHeader::decode(&mut Reader::new(fragment.data.0))
     }
 }
 

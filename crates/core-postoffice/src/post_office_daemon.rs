@@ -26,7 +26,8 @@ use contract::{
     Action, Address, CloseMode, Command, Cx, Encode, EncodeError, Event, LinkId, ListenerId, Service,
     SessionId, ShardId, ShardInfo, TimerToken, Writer,
 };
-use economy::{FragmentPacketConcatenater, RelayContextManager};
+use economy::RelayContextManager;
+use proto::fragment::{FragmentPacket, FragmentPacketConcatenater};
 use tracing::{error, info};
 
 use crate::cached_watchdog::CachedWatchdogManager;
@@ -36,6 +37,15 @@ use crate::post_office_config::PostOfficeConfig;
 use crate::post_office_db::{DbRetValue, Job};
 use crate::relay_context::{RelayContext, RelayReply, RelayRequest};
 use crate::unsent_post_context::UnsentPostContextManager;
+
+/// PDB: `POSTOFFICE_PACKET_VERSION`.
+pub const POSTOFFICE_PACKET_VERSION: i16 = 15;
+/// PDB: `POSTOFFICE_SERVICE_PACKET_VERSION`.
+pub const POSTOFFICE_SERVICE_PACKET_VERSION: i16 = 16;
+/// PDB: `ECONOMY_COMMON_PACKET_VERSION`.
+pub const ECONOMY_COMMON_PACKET_VERSION: i16 = 10;
+/// PDB: `CACHEGATE_PACKET_VERSION`.
+pub const CACHEGATE_PACKET_VERSION: i16 = 4;
 
 /// The agent listener. C++ port slot 2 (`agent-listen-port`, 20500).
 pub const AGENT_LISTENER: ListenerId = ListenerId(2);
@@ -277,8 +287,10 @@ pub struct PostOfficeDaemon {
     pub(crate) relays: RelayContextManager<RelayContext>,
     /// The worlds of the world config that this shard owns.
     pub(crate) wids: Vec<u16>,
-    /// Scratch buffer for the deliver payload.
+    /// Scratch buffer for the UTF-16LE texts of the deliver packet.
     pub(crate) scratch: Vec<u8>,
+    /// The deliver packet. PDB: the `FragmentPacket` of `CacheGateChannel::SendFragmentRelayRequest`.
+    pub(crate) fragment: FragmentPacket,
     /// Scratch text of the management port.
     pub(crate) text: String,
 }
@@ -303,6 +315,7 @@ impl Service for PostOfficeDaemon {
             relays: RelayContextManager::new(u8::try_from(shard.id.0).unwrap_or(u8::MAX)),
             wids: Vec::new(),
             scratch: Vec::new(),
+            fragment: FragmentPacket::default(),
             text: String::new(),
         };
         for world in &config.worlds {
@@ -387,7 +400,7 @@ impl PostOfficeDaemon {
             session,
             SessionState {
                 kind,
-                fpc: FragmentPacketConcatenater::default(),
+                fpc: FragmentPacketConcatenater::new(),
             },
         );
     }

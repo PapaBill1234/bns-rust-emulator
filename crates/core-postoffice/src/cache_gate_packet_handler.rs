@@ -1,16 +1,16 @@
 //! The CacheGate link. C++ source: `CacheGateChannel.cpp`,
 //! `CacheGatePacketHandler.cpp`, `CacheGateClientSideHandlerList.cpp`.
 
-use contract::{Action, Address, Command, Decode, LinkId, Reader, SessionId, ShardId};
+use contract::{Action, Address, Decode, LinkId, Reader, SessionId, ShardId};
 use economy::{Pumped, RelayContextManager, tfpp_pump_packet};
+use proto::cache_gate::{CacheGateHello, CacheGateHelloFail, CacheGatePacketCommand as Cmd};
+use proto::fragment::FragmentPacketConcatenater;
 use tracing::{error, info};
 
 use crate::error::HandlerError;
-use crate::packets::{
-    CACHEGATE_PACKET_VERSION, CacheGateHello, CacheGateHelloFail, ECONOMY_COMMON_PACKET_VERSION, cmd,
-};
 use crate::post_office_daemon::{
-    CACHEGATE_LINK, Msg, PoCx, PostOfficeDaemon, SessionKind, SessionState, log_send,
+    CACHEGATE_LINK, CACHEGATE_PACKET_VERSION, ECONOMY_COMMON_PACKET_VERSION, Msg, PoCx, PostOfficeDaemon,
+    SessionKind, SessionState, log_send,
 };
 use crate::relay_context::{RelayContext, RelayReply, parse_cache_gate_relay, parse_cache_gate_relay_error};
 
@@ -30,16 +30,16 @@ impl PostOfficeDaemon {
             session,
             SessionState {
                 kind: SessionKind::CacheGate,
-                fpc: Default::default(),
+                fpc: FragmentPacketConcatenater::new(),
             },
         );
         self.cachegate_session = Some(session);
         log_send(cx.send(
             session,
             &CacheGateHello {
-                cachegate_packet_version: CACHEGATE_PACKET_VERSION,
-                economy_common_packet_version: ECONOMY_COMMON_PACKET_VERSION,
-                service_wid: self.cfg.service_wid,
+                packet_version: CACHEGATE_PACKET_VERSION,
+                economy_packet_version: ECONOMY_COMMON_PACKET_VERSION,
+                wid: self.cfg.service_wid.cast_signed(),
             },
         ));
     }
@@ -85,38 +85,38 @@ impl PostOfficeDaemon {
         body: &[u8],
     ) -> Result<(), HandlerError> {
         let service_wid = self.cfg.service_wid;
-        let reply = match command {
-            CacheGateHello::CMD => {
+        let reply = match Cmd(command) {
+            Cmd::CACHE_GATE_HELLO_CMD => {
                 error!("[cachegate], not support packet, command:{command}");
                 None
             }
-            cmd::CACHEGATE_HELLO_OK => {
+            Cmd::CACHE_GATE_HELLO_OK_CMD => {
                 info!("[cachegate], hello success");
                 self.broadcast_cache_gate_state(cx, true);
                 None
             }
-            CacheGateHelloFail::CMD => {
+            Cmd::CACHE_GATE_HELLO_FAIL_CMD => {
+                // The format is `"hE"`. `E` is 2 bytes: `BloodLib/source/PacketBuffer.cpp`, `case 'E'`.
                 let fail = CacheGateHelloFail::decode(&mut Reader::new(body))?;
-                error!("[cachegate], hello failure, failReason:{}", fail.fail_reason);
-                return Err(HandlerError::Refused(fail.fail_reason));
+                error!("[cachegate], hello failure, failReason:{}", fail.fail_reason.0);
+                return Err(HandlerError::Refused(fail.fail_reason.0));
             }
-            cmd::CACHEGATE_RELAY => parse_cache_gate_relay(service_wid, body),
-            cmd::CACHEGATE_RELAY_FAIL => parse_cache_gate_relay_error(service_wid, false, body),
-            cmd::CACHEGATE_RELAY_INVALID => parse_cache_gate_relay_error(service_wid, true, body),
-            cmd::CACHEGATE_THE_OTHER_SIDE_LIST_REQ | cmd::CACHEGATE_THE_OTHER_SIDE_LIST_ACK => {
+            Cmd::CACHE_GATE_RELAY_CMD => parse_cache_gate_relay(service_wid, body),
+            Cmd::CACHE_GATE_RELAY_FAIL_CMD => parse_cache_gate_relay_error(service_wid, false, body),
+            Cmd::CACHE_GATE_RELAY_INVALID_CMD => parse_cache_gate_relay_error(service_wid, true, body),
+            Cmd::CACHE_GATE_THE_OTHER_SIDE_LIST_REQ_CMD | Cmd::CACHE_GATE_THE_OTHER_SIDE_LIST_ACK_CMD => {
                 error!("[cachegate], not support packet, command:{command}");
                 None
             }
-            cmd::CACHEGATE_FRAGMENT_RELAY => {
+            Cmd::CACHE_GATE_FRAGMENT_RELAY_CMD => {
                 let Some(state) = self.sessions.get_mut(&session) else {
                     return Ok(());
                 };
-                match tfpp_pump_packet(&mut state.fpc, true, command, body) {
-                    Pumped::Fragment => {
-                        let reply = parse_cache_gate_relay(service_wid, state.fpc.payload());
-                        state.fpc.clear();
-                        reply
-                    }
+                let pumped = tfpp_pump_packet(&mut state.fpc, true, command, body, |payload| {
+                    parse_cache_gate_relay(service_wid, payload)
+                });
+                match pumped {
+                    Pumped::Fragment(reply) => reply,
                     _ => None,
                 }
             }

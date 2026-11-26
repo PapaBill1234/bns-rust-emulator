@@ -19,11 +19,12 @@ use crate::market_dealer_daemon::{
 use crate::packets::*;
 use crate::sale_context::{SaleInfo, SaleItemInfo, SaleStatus};
 use crate::store::InMemoryMarketDb;
+use proto::market_manager::*;
 
 type H = Harness<MarketDealerDaemon>;
 type Rec = Recorded<Msg, Job>;
 
-const START: i64 = 1_000_000;
+const START: i64 = contract::UnixTime::TEST_START.0;
 const MD_VERSION: i16 = 7;
 const COMMON_VERSION: i16 = 10;
 const SELLER: i64 = 100;
@@ -36,7 +37,6 @@ fn config() -> Config {
             rule_reset_time: 6,
             ..MarketDealerConfig::default()
         },
-        start_time: START,
         marketdealer_packet_version: MD_VERSION,
         economy_common_packet_version: COMMON_VERSION,
     }
@@ -405,7 +405,9 @@ fn manager_hello_decode_failure() {
     let recs = world.raw(s, MarketManagerHelloReq::CMD, &[1, 2, 3]);
     assert_eq!(
         sent::<MarketManagerHelloFail>(&recs, s),
-        vec![MarketManagerHelloFail { fail_reason: 2 }]
+        vec![MarketManagerHelloFail {
+            fail_reason: MarketManagerFailReason(2)
+        }]
     );
     assert!(closed(&recs, s));
 }
@@ -426,7 +428,9 @@ fn manager_hello_version_failure() {
         );
         assert_eq!(
             sent::<MarketManagerHelloFail>(&recs, s),
-            vec![MarketManagerHelloFail { fail_reason: 4 }]
+            vec![MarketManagerHelloFail {
+                fail_reason: MarketManagerFailReason(4)
+            }]
         );
         assert!(closed(&recs, s));
     }
@@ -474,7 +478,7 @@ fn manager_suspend_sale_replies_unknown_error() {
         },
     );
     let fail: MarketManagerSuspendSaleFail = only(&recs, s);
-    assert_eq!((fail.tid, fail.sale_id, fail.fail_reason), (7, 8, 1));
+    assert_eq!((fail.tid, fail.sale_id, fail.fail_reason.0), (7, 8, 1));
     // A decode error gives a log line only.
     assert!(world.raw(s, MarketManagerSuspendSaleReq::CMD, &[0; 5]).is_empty());
 }
@@ -502,7 +506,7 @@ fn manager_retry_single_invalid_parameter() {
         retry_single(31, 50, 0),
     ] {
         let fail: MarketManagerRetrySingleDeliveryFailureFail = only(&world.send(s, &req), s);
-        assert_eq!(fail.fail_reason, 9);
+        assert_eq!(fail.fail_reason, MarketManagerFailReason(9));
         assert_eq!(fail.tid, 3);
     }
     assert!(
@@ -522,7 +526,7 @@ fn manager_retry_single_alive_context() {
     let s = world.manager(1);
     let fail: MarketManagerRetrySingleDeliveryFailureFail =
         only(&world.send(s, &retry_single(31, 50, SELLER)), s);
-    assert_eq!(fail.fail_reason, 10);
+    assert_eq!(fail.fail_reason, MarketManagerFailReason(10));
 }
 
 #[test]
@@ -532,14 +536,14 @@ fn manager_retry_single_db_error_and_no_row() {
     // The store has no failed delivery: the reset call fails.
     let fail: MarketManagerRetrySingleDeliveryFailureFail =
         only(&world.send(s, &retry_single(31, 50, SELLER)), s);
-    assert_eq!(fail.fail_reason, 3);
+    assert_eq!(fail.fail_reason, MarketManagerFailReason(3));
     // The reset is good and the load gives a row that is not valid.
     let mut row = delivery_row(31, JobStatus::JOBSTATUS_REPORT_FAILURE);
     row.money_amount = 0;
     world.store().failed_deliveries.push(row);
     let fail: MarketManagerRetrySingleDeliveryFailureFail =
         only(&world.send(s, &retry_single(31, 50, SELLER)), s);
-    assert_eq!(fail.fail_reason, 3);
+    assert_eq!(fail.fail_reason, MarketManagerFailReason(3));
     assert_eq!(world.svc().delivery_context_manager.context_count(), 0);
 }
 
@@ -577,7 +581,7 @@ fn manager_retry_all() {
 
     world.store().fail_next = Some(DbError::Failed);
     let fail: MarketManagerRetryAllDeliveryFailureFail = only(&world.send(s, &req), s);
-    assert_eq!((fail.tid, fail.fail_reason), (4, 3));
+    assert_eq!((fail.tid, fail.fail_reason.0), (4, 3));
     assert!(
         world
             .raw(s, MarketManagerRetryAllDeliveryFailureReq::CMD, &[])
@@ -618,7 +622,7 @@ fn manager_report_failure_checks() {
     ];
     for (req, reason) in cases {
         let fail: MarketManagerUpdateStatusToReportFailureFail = only(&world.send(s, &req), s);
-        assert_eq!(fail.fail_reason, reason);
+        assert_eq!(fail.fail_reason, MarketManagerFailReason(reason));
     }
     assert!(
         world
@@ -659,7 +663,7 @@ fn manager_report_failure_db_error_keeps_the_context() {
     world.store().fail_next = Some(DbError::Return(2));
     let fail: MarketManagerUpdateStatusToReportFailureFail =
         only(&world.send(s, &report_failure(31, 50, SELLER)), s);
-    assert_eq!(fail.fail_reason, 3);
+    assert_eq!(fail.fail_reason, MarketManagerFailReason(3));
     let context = world.svc().delivery_context_manager.get_context(31).unwrap();
     assert!(!context.busy);
 }

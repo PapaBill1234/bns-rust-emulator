@@ -3,15 +3,17 @@
 
 use contract::{Command, Decode, Reader, SessionId};
 use economy::{Pumped, tfpp_pump_packet};
+use proto::post_office::{
+    PostOfficeFailReason as Reason, PostOfficeHelloFail, PostOfficeHelloOk, PostOfficeHelloReq,
+    PostOfficeRegisterPostReq,
+};
 use tracing::{error, info};
 
 use crate::error::HandlerError;
-use crate::packets::{
-    ECONOMY_COMMON_PACKET_VERSION, POSTOFFICE_PACKET_VERSION, PostOfficeFailReason as Reason,
-    PostOfficeHelloFail, PostOfficeHelloOk, PostOfficeHelloReq, cmd,
-};
 use crate::post_context::decompose_register_post;
-use crate::post_office_daemon::{PoCx, PostOfficeDaemon, PostSource, SessionKind};
+use crate::post_office_daemon::{
+    ECONOMY_COMMON_PACKET_VERSION, POSTOFFICE_PACKET_VERSION, PoCx, PostOfficeDaemon, PostSource, SessionKind,
+};
 
 impl PostOfficeDaemon {
     /// PDB: `AgentSessionHandler::PacketHandler`.
@@ -29,13 +31,14 @@ impl PostOfficeDaemon {
         }
         match command {
             PostOfficeHelloReq::CMD => self.handle_post_office_hello_req(cx, session, body),
-            cmd::POSTOFFICE_REGISTER_POST_REQ => {
+            PostOfficeRegisterPostReq::CMD => {
                 let Some(state) = self.sessions.get_mut(&session) else {
                     return Ok(());
                 };
-                if tfpp_pump_packet(&mut state.fpc, true, command, body) == Pumped::Fragment {
-                    let (tid, parsed) = decompose_register_post(state.fpc.payload());
-                    state.fpc.clear();
+                let pumped = tfpp_pump_packet(&mut state.fpc, true, command, body, |payload| {
+                    decompose_register_post(PostSource::Agent, payload)
+                });
+                if let Pumped::Fragment((tid, parsed)) = pumped {
                     self.handle_register_post_req(cx, session, PostSource::Agent, tid, parsed);
                 }
                 Ok(())
@@ -67,18 +70,16 @@ impl PostOfficeDaemon {
                 Reason::POSTOFFICE_HELLOFAIL_INVALID_PACKET_VERSION
             }
             Ok(req) => {
-                info!("[agent-packet], hello success, agentWid:{}", req.agent_wid);
+                info!(
+                    "[agent-packet], hello success, agentWid:{}",
+                    req.agent_wid.cast_unsigned()
+                );
                 Reason::POSTOFFICE_NO_ERROR
             }
         };
         if reason != Reason::POSTOFFICE_NO_ERROR {
             error!("[agent-packet], hello failure, failReason:{}", reason.0);
-            cx.send(
-                session,
-                &PostOfficeHelloFail {
-                    fail_reason: reason.0,
-                },
-            )?;
+            cx.send(session, &PostOfficeHelloFail { fail_reason: reason })?;
             return Err(HandlerError::Refused(reason.0));
         }
         if let Some(state) = self.sessions.get_mut(&session) {

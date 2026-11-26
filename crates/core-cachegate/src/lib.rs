@@ -11,8 +11,8 @@
 //! | `CacheDChannel.cpp` | `cache_d_channel` |
 //! | `ClientManager.cpp` | `client_manager` |
 //! | `CacheGateSessionHandler.cpp` | `cache_gate_session_handler` |
-//! | `Packet/CacheGatePacketCommand.h` | [`packets`] |
-//! | `Packet/FragmentPacket.cpp` (part) | `fragment_packet` |
+//! | `Packet/CacheGatePacketCommand.h` | `proto::cache_gate` |
+//! | `BloodLib` `SendFragmentPacketConcatenater` | `fragment_packet` |
 //!
 //! The style notes of this crate are in `docs/style/core-cachegate.md`.
 #![forbid(unsafe_code)]
@@ -24,7 +24,6 @@ mod cache_gate_session_handler;
 mod client_manager;
 pub mod error;
 mod fragment_packet;
-pub mod packets;
 mod session_map;
 pub mod store;
 

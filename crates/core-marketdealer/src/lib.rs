@@ -18,7 +18,8 @@
 //! | `DeliveryContext.cpp` | [`delivery_context`] |
 //! | `TimeoutTimer.cpp`, `TimeoutEvent.cpp`, `DeliveryTimer.cpp` | `timeout_timer` |
 //! | `Postman.cpp` | `postman` |
-//! | `Packet/FragmentPacket.cpp` (part) | [`fragment_packet`] |
+//! | `Packet/FragmentPacket.cpp` | `proto::fragment` |
+//! | `Shared/ThreadFreePacketPump.cpp` | `economy::tfpp_pump_packet` |
 //!
 //! The style notes of this crate are in `docs/style/core-marketdealer.md`.
 #![forbid(unsafe_code)]
@@ -28,7 +29,6 @@ pub mod bid_jobs;
 pub mod dealings;
 pub mod delivery_context;
 pub mod error;
-pub mod fragment_packet;
 pub mod job_context;
 pub mod management_job_context;
 pub mod manager_channel;

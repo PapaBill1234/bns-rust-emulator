@@ -43,7 +43,7 @@ impl MarketDealerDaemon {
 
     /// PDB: `TimeoutTimer::checkSaleExpiration` (0x31b10).
     fn check_sale_expiration(&mut self, cx: &mut MdCx<'_>) {
-        let now = self.time64(cx);
+        let now = Self::time64(cx);
         let expired: Vec<i64> = self
             .sale_time_context_manager
             .expired(now)

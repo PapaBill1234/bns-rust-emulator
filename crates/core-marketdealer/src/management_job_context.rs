@@ -8,8 +8,8 @@ use crate::delivery_context::JobStatus;
 use crate::error::DbResult;
 use crate::market_db::{DbCall, DbOut, delivery_context_of_row};
 use crate::market_dealer_daemon::{Handled, Job, MarketDealerDaemon, MdCx};
-use crate::market_dealer_define::MarketManagerFailReason as Reason;
-use crate::packets::*;
+use proto::market_manager::MarketManagerFailReason as Reason;
+use proto::market_manager::*;
 
 /// PDB: `RetrySingleDeliveryFailureManagementJob`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -108,7 +108,7 @@ impl MarketDealerDaemon {
                 cx,
                 session,
                 &MarketManagerRetrySingleDeliveryFailureOk {
-                    tid: job.tid,
+                    tid: job.tid.cast_signed(),
                     delivery_id: job.delivery_id,
                     sale_id: job.sale_id,
                     recipient_pc_id: job.recipient_pc_id,
@@ -118,11 +118,11 @@ impl MarketDealerDaemon {
                 cx,
                 session,
                 &MarketManagerRetrySingleDeliveryFailureFail {
-                    tid: job.tid,
+                    tid: job.tid.cast_signed(),
                     delivery_id: job.delivery_id,
                     sale_id: job.sale_id,
                     recipient_pc_id: job.recipient_pc_id,
-                    fail_reason: reason.0,
+                    fail_reason: reason,
                 },
             ),
         }
@@ -140,17 +140,26 @@ impl MarketDealerDaemon {
         match result {
             Ok(DbOut::Deliveries(rows)) => {
                 self.apply_delivery_rows(rows);
-                self.send(cx, session, &MarketManagerRetryAllDeliveryFailureOk { tid });
+                self.send(
+                    cx,
+                    session,
+                    &MarketManagerRetryAllDeliveryFailureOk {
+                        tid: tid.cast_signed(),
+                    },
+                );
             }
             other => {
                 if let Err(error) = other {
                     error.log("RetryAllDeliveryFailureManagementJob::handleJob");
                 }
-                let fail_reason = Reason::MARKETMANAGER_DB_ERROR.0;
+                let fail_reason = Reason::MARKETMANAGER_DB_ERROR;
                 self.send(
                     cx,
                     session,
-                    &MarketManagerRetryAllDeliveryFailureFail { tid, fail_reason },
+                    &MarketManagerRetryAllDeliveryFailureFail {
+                        tid: tid.cast_signed(),
+                        fail_reason,
+                    },
                 );
             }
         }
@@ -248,7 +257,7 @@ impl MarketDealerDaemon {
                 cx,
                 session,
                 &MarketManagerUpdateStatusToReportFailureOk {
-                    tid: job.tid,
+                    tid: job.tid.cast_signed(),
                     delivery_id: job.delivery_id,
                     sale_id: job.sale_id,
                     recipient_pc_id: job.recipient_pc_id,
@@ -258,11 +267,11 @@ impl MarketDealerDaemon {
                 cx,
                 session,
                 &MarketManagerUpdateStatusToReportFailureFail {
-                    tid: job.tid,
+                    tid: job.tid.cast_signed(),
                     delivery_id: job.delivery_id,
                     sale_id: job.sale_id,
                     recipient_pc_id: job.recipient_pc_id,
-                    fail_reason: reason.0,
+                    fail_reason: reason,
                 },
             ),
         }
