@@ -13,7 +13,6 @@ use proto::lobby_lobby_gate::*;
 use crate::character::CharacterState;
 use crate::character::tests::character;
 use crate::cli_session::{CliSession, Presence};
-use crate::id128::Id128;
 use crate::kick_job::{Demander, KickJob, KickResult};
 use crate::lobby_gate_channel::LobbyGateChannel;
 use crate::lobby_job::{CliSessionJobKind, TaskParam, shard_key};
@@ -23,6 +22,7 @@ use crate::lobby_predefine::CliState;
 use crate::logout_job::LogoutJob;
 use crate::start_cli_session_wlobby_token_job::StartCliSessionWlobbyTokenJob;
 use crate::{Config, Job, LobbyDaemon, Msg};
+use bloodlib::string_util::Id128;
 
 type Rec = Recorded<Msg, Job>;
 type H = Harness<LobbyDaemon>;

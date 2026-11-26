@@ -3,8 +3,8 @@
 use contract::WStr;
 use proto::lobby_lobby_gate::LobbyLobbyGateGetCharacterInfoListOkItem;
 
-use crate::id128::Id128;
 use crate::{Env, Job};
+use bloodlib::string_util::Id128;
 
 /// PDB: `Character::State` (the value of `Character::DB::state`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

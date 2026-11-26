@@ -8,7 +8,6 @@
 pub mod character;
 pub mod cli_session;
 pub mod cli_session_table;
-pub mod id128;
 pub mod init_cli_session_wlobby_token_job;
 pub mod kick_job;
 pub mod lobby_db;
@@ -25,7 +24,6 @@ use contract::{Address, CloseMode, Cx, Event, LinkId, ListenerId, Service, Sessi
 
 use crate::cli_session::{CliSession, Presence};
 use crate::cli_session_table::{CliSessionIndex, CliSessionTable};
-use crate::id128::Id128;
 use crate::kick_job::{Demander, KickJob};
 use crate::lobby_gate_channel::{LobbyGateChannel, LobbyGateChannelManager};
 use crate::lobby_job::{
@@ -33,6 +31,7 @@ use crate::lobby_job::{
 };
 use crate::lobby_lobby_gate_packet_handler::GateRequest;
 use crate::lobby_token::{Kind, LobbyTokenDesk};
+use bloodlib::string_util::Id128;
 
 // LIFT: no PDB name for the constants. The values are the C++ port ids: the first argument of
 // `Network::OpenPort` in `LobbyDaemon::initNetwork` (`LobbyDaemon.cpp`).

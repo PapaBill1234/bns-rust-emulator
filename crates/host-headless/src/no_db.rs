@@ -25,11 +25,7 @@ use core_smartcoupon::smart_coupon_db::{EventLogInfo, PublicationInfo, SmartCoup
 pub struct NoLobbyDb;
 
 impl LobbyStore for NoLobbyDb {
-    fn update_last_logout(
-        &mut self,
-        _game_account_id: &core_lobbydaemon::id128::Id128,
-        _bot_score: i32,
-    ) -> Result<(), StoreError> {
+    fn update_last_logout(&mut self, _game_account_id: &Id128, _bot_score: i32) -> Result<(), StoreError> {
         Err(StoreError::Call)
     }
 

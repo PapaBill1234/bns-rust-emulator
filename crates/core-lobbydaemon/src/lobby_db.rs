@@ -5,8 +5,8 @@
 
 use contract::service::JobRunner;
 
-use crate::id128::Id128;
 use crate::{Job, LobbyDaemon, Msg};
+use bloodlib::string_util::Id128;
 
 /// A failure of a store call.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]

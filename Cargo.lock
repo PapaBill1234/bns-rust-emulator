@@ -227,6 +227,7 @@ dependencies = [
 name = "core-lobbydaemon"
 version = "0.1.0"
 dependencies = [
+ "bloodlib",
  "contract",
  "proto",
  "thiserror",

@@ -16,7 +16,6 @@ use proto::lobby_lobby_gate::{
 };
 
 use crate::cli_session::{ErrCode, LobbyError};
-use crate::id128::Id128;
 use crate::init_cli_session_wlobby_token_job::InitCliSessionWlobbyTokenJob;
 use crate::lobby_gate_channel::LobbyGateChannel;
 use crate::lobby_job::{CliSessionJobKind, shard_of_key};
@@ -24,6 +23,7 @@ use crate::lobby_token::Kind;
 use crate::logout_job::LogoutJob;
 use crate::start_cli_session_wlobby_token_job::StartCliSessionWlobbyTokenJob;
 use crate::{Job, LobbyDaemon, Msg};
+use bloodlib::string_util::Id128;
 
 /// PDB: the commands of `LobbyLobbyGatePacketLobbySideHandlerList` (LobbyDaemon) that have a handler.
 ///

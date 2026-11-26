@@ -14,8 +14,8 @@ use proto::lobby_lobby_gate::{
     LobbyLobbyGateStartSessionWithLobbyTokenOk, LobbyLobbyGateStartSessionWithLobbyTokenOkQuota,
 };
 
-use crate::id128::Id128;
 use crate::{Job, Msg};
+use bloodlib::string_util::Id128;
 
 /// PDB: `LobbyGateChannel`. One registered LobbyGate.
 ///

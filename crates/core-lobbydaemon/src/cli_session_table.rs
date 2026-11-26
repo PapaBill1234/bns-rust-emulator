@@ -6,7 +6,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::cli_session::CliSession;
-use crate::id128::Id128;
+use bloodlib::string_util::Id128;
 
 /// LIFT: the index part of `CliSessionTable`. It is a separate struct, so a job can hold `&mut CliSession`
 /// and `&mut CliSessionIndex` at the same time.

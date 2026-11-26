@@ -11,6 +11,7 @@ contract.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
 proto.workspace = true
+bloodlib.workspace = true
 
 [lints]
 workspace = true
