@@ -4,6 +4,26 @@ Date: 2026-11-26. Code: branch `int/loadsim`, commit `b168875`.
 
 `loadsim` runs the service cores in one process. It has no sockets. Read section 6 before you use a number.
 
+## 0. Rerun on a quiet host (current numbers)
+
+Date: 2026-11-26 15:55. Code: `main` `784dea8` (with the `ClientDialect` seam, `r2019`, and 2 `SetCrypt` for each session). Same host and commands as sections 1 and 2. The 1-minute load at the start was 3.62 (`login`) and 3.81 (`lobbygate`). Each run was the only `loadsim` process. Sections 3 and 4 keep the first run (code `b168875`, other load on the host).
+
+| Run | p50 | p99 | p999 | Max | Memory for each session (RSS delta) | Events for each second (wall) | Wall time |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `login` | 175 ns | 575 ns | 2.8 µs | 503 µs | 440 bytes | 951 391 | 1.7 s |
+| `lobbygate` | 255 ns | 90 µs | 328 µs | 64 ms | 2 292 bytes, fake client included | 24 240 | 39.6 s |
+
+| `lobbygate` item | Value |
+| --- | --- |
+| `SetCrypt` actions | 200 000 (2 for each session) |
+| Script failures, bad frames, encrypt failures | 0, 0, 0 |
+| Packet events: p50 / p99 / p999 | 351 ns / 98 µs / 262 µs |
+| Crypt decrypt: p50 / p99 | 479 ns / 3.1 ms (the RSA decrypt of the hello, once for each session) |
+| Core `Client` record | 40 bytes |
+| Service crypt after the handshake | 752 bytes (heap) |
+
+Change from the first run: `lobbygate` p999 1.2 ms → 328 µs, p99 98 µs → 90 µs, 2 329 → 2 292 bytes. `login` p99 639 → 575 ns. The p99 and p999 of `lobbygate` still come from the RSA decrypt of the hello. The max values (tens of ms) are single events. ❓ They can be OS scheduling: the 8 shard threads use all 8 cores.
+
 ## 1. Host
 
 | Item | Value |
@@ -147,7 +167,7 @@ How to read these rows:
 | Events for each second in the service, 1 shard | 108 080 |
 | Sessions open and logged in at the end | 100 000 of 100 000 |
 | Script failures, lost posts, bad frames, encrypt failures | 0, 0, 0, 0 |
-| `SetCrypt` actions | 100 000 (core before `334dfdf`; the core now gives 2 for each session, 200 000; not measured again) |
+| `SetCrypt` actions | 100 000 (core before `334dfdf`). Section 0 measures the core with 2 for each session (200 000). |
 | RSS before, after | 3 338 240 bytes, 236 294 144 bytes |
 | RSS delta for each session | 2 329 bytes |
 

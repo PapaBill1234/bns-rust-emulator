@@ -76,7 +76,7 @@ Two batches by one agent after wave 1 (`b756de7`, `334dfdf`).
 
 ### 1.5 Bench
 
-`BENCH.md` has the full report. 100 000 sessions, 8 shards, 30 simulated seconds, `--release`, in-process (no sockets).
+`BENCH.md` has the full report. 100 000 sessions, 8 shards, 30 simulated seconds, `--release`, in-process (no sockets). The table below is the first run; `BENCH.md` section 0 has the quiet-host rerun (`lobbygate` p99 90 µs, p999 328 µs, 2 292 bytes).
 
 | Scenario | p50 | p99 | p999 | Memory for each session | Events for each second |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -182,7 +182,7 @@ The threshold is `ceil(total × step)`. Note: the README text line for LobbyDaem
 
 ### 3.4 Lead order for the next session
 
-1. Run `loadsim --sessions 100000 --shards 8 --seconds 30 --service lobbygate --release` on a quiet host (load below 4) on the core after `334dfdf` (2 `SetCrypt` for each session). Update `BENCH.md`. This session could not: the host load was 36 to 45.
+1. Done 2026-11-26 15:55 on `784dea8` (load 3.6 to 3.8): `BENCH.md` section 0. `lobbygate` p99 90 µs, p999 328 µs, 2 292 bytes for each session; `login` p99 575 ns, 440 bytes.
 2. Rule alignment (2.3), one core per card.
 3. A packet replay recording for each exe from the C++ lift (the `replay` arm exists; no recording file yet).
 4. R95 for the four small exes as each passes its threshold. R50 for LobbyDaemon.
