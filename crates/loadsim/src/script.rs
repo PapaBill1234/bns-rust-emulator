@@ -29,6 +29,10 @@ use contract::{CloseReason, EncodeError, LinkId, Millis, SessionId, Writer};
 
 use contract::wire::MAX_BODY;
 
+/// The largest wire frame: a header of 2 bytes and 4000 bytes of data.
+/// PDB: `PacketCrypt::_MaxSize` is 4000.
+pub const MAX_WIRE: usize = 4002;
+
 /// A small random generator (xorshift64*). Each shard has one, so a run with the
 /// same seed gives the same client behaviour.
 #[derive(Clone, Debug)]
@@ -60,8 +64,9 @@ impl Rng {
 /// Packets from the fake peers to the service. The service gets them in the next tick.
 #[derive(Debug, Default)]
 pub(crate) struct PacketQueue {
-    /// (sender, command, start in `arena`, body length).
-    pub(crate) items: Vec<(SessionId, u16, usize, usize)>,
+    /// (sender, command, start in `arena`, length). `None` for the command =
+    /// the bytes are one wire frame ([`ClientCx::send_wire`]).
+    pub(crate) items: Vec<(SessionId, Option<u16>, usize, usize)>,
     pub(crate) arena: Vec<u8>,
 }
 
@@ -82,8 +87,20 @@ impl PacketQueue {
             self.arena.truncate(start);
             return Err(e);
         }
-        self.items.push((session, cmd, start, self.arena.len() - start));
+        self.items
+            .push((session, Some(cmd), start, self.arena.len() - start));
         Ok(())
+    }
+
+    /// Adds one wire frame. Gives false for a frame above [`MAX_WIRE`].
+    pub(crate) fn push_wire(&mut self, session: SessionId, wire: &[u8]) -> bool {
+        if wire.len() > MAX_WIRE {
+            return false;
+        }
+        let start = self.arena.len();
+        self.arena.extend_from_slice(wire);
+        self.items.push((session, None, start, wire.len()));
+        true
     }
 
     pub(crate) fn body(&self, start: usize, len: usize) -> &[u8] {
@@ -130,6 +147,18 @@ impl ClientCx<'_> {
         self.send(cmd, |w| w.put(body).map(|_| ()));
     }
 
+    /// Sends one wire frame (header and crypted data) to the service. Use it
+    /// in a run with a wire format ([`crate::sim::ServiceSpec::with_wire`]):
+    /// the simulator decrypts the frame with the crypt of the session, as
+    /// `net` does. A frame that is too large counts as a script failure.
+    pub fn send_wire(&mut self, wire: &[u8]) {
+        if self.queue.push_wire(self.session, wire) {
+            self.ops.sent += 1;
+        } else {
+            self.ops.failures += 1;
+        }
+    }
+
     /// Asks for [`ClientScript::on_wake`] after `delay_ms`. The shortest delay is one tick.
     pub fn wake_in(&mut self, delay_ms: u64) {
         self.ops.wakes.push(delay_ms);
@@ -172,8 +201,16 @@ pub trait ClientScript: Send + Sync + 'static {
     /// The socket is open. The service has handled `Event::Accepted`.
     fn on_open(&self, state: &mut Self::State, cx: &mut ClientCx<'_>);
 
-    /// The service sent one packet to this client.
+    /// The service sent one packet to this client. A run with a wire format
+    /// calls [`ClientScript::on_wire`] and not this function.
     fn on_reply(&self, state: &mut Self::State, cx: &mut ClientCx<'_>, cmd: u16, body: &[u8]);
+
+    /// The service sent one wire frame to this client (a run with a wire
+    /// format only). The script decrypts it with the client side of the crypt.
+    /// The default counts one failure: the script cannot read wire frames.
+    fn on_wire(&self, _state: &mut Self::State, cx: &mut ClientCx<'_>, _wire: &[u8]) {
+        cx.fail();
+    }
 
     /// A [`ClientCx::wake_in`] time has come.
     fn on_wake(&self, _state: &mut Self::State, _cx: &mut ClientCx<'_>) {}
