@@ -18,6 +18,7 @@ proto = { path = "crates/proto" }
 crypto = { path = "crates/crypto" }
 bloodlib = { path = "crates/bloodlib" }
 economy = { path = "crates/economy" }
+shared = { path = "crates/shared" }
 core-lobbygate = { path = "crates/core-lobbygate" }
 core-lobbydaemon = { path = "crates/core-lobbydaemon" }
 core-cachegate = { path = "crates/core-cachegate" }

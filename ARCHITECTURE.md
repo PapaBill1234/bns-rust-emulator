@@ -21,7 +21,7 @@ Rust port of the BnS server exes. The logic source is the C++ lift in bns-lift `
         ┌──────────────┬─────┴─────┬───────────────┬──────────────┐
         ▼              ▼           ▼               ▼              ▼
     ┌───────┐     ┌────────┐   ┌───────┐     ┌──────────┐   ┌──────────┐
-    │ proto │     │ crypto │   │  net  │     │ bloodlib │   │ economy  │
+    │ proto │     │ crypto │   │  net  │     │ bloodlib │   │ economy  │   (and shared)
     └───┬───┘     └───┬────┘   └───┬───┘     └────┬─────┘   └────┬─────┘
         └──────┬──────┴─────┬──────┘              │              │
                ▼            ▼                     ▼              ▼
@@ -42,7 +42,8 @@ Rust port of the BnS server exes. The logic source is the C++ lift in bns-lift `
 | `net` | Session table, frame split, crypt hookup, limits, idle kick. Implements `contract::stack::Stack`. Sans-IO. | forbid | agent 2 |
 | `proto` | One type for each packet in the lift. Zero-copy decode. | forbid | agent 3 |
 | `crypto` | `PacketCrypt` types, key exchange, BloodCrypto primitives. | allowed, with `// SAFETY:` | agent 4 |
-| `bloodlib` | BloodLib helpers that are not net or crypt. | forbid | agent 4 |
+| `bloodlib` | BloodLib helpers that are not net or crypt. `src/External/BannedWordFilter`, `src/library/FsdReader`. | forbid | agent 4 |
+| `shared` | `src/Server/Shared`: NP channel, shared channel, common config definitions. | forbid | agent 8 |
 | `core-lobbygate` | LobbyGate logic. | forbid | agent 5 |
 | `core-lobbydaemon` | LobbyDaemon logic. | forbid | agent 6 |
 | `core-cachegate` | CacheGate logic. | forbid | agent 7 |
@@ -62,6 +63,7 @@ Rule: a crate depends only on crates above it in the diagram. A core never depen
 | New crate `contract`. | The brief asks for shared contracts as code. They need a home with no dependencies, so that 10 agents can work in parallel against one fixed API. |
 | `net` is sans-IO and implements `Stack`. `runtime` is the only crate with sockets. | `net` and `runtime` are written in parallel. A fixed trait between them lets each agent test alone. It also lets `loadsim` drive the full `net` + core stack with no sockets. |
 | The frame split is part of `PacketCrypt` (`frame_len`), not of `net`. | The C++ frame header layout depends on the crypt mode (`PacketCrypt::Header`: `enc` has a 12-bit size, `plain` has a 14-bit size). One owner for the header avoids two copies of the same rule. |
+| New crate `shared` (agent 8). | `src/Server/Shared` is used by several exes and had no owner. SmartCouponDaemon uses the NP channel, and its core is small. |
 | New crate `core-marketdealer` (agent 7). | The C++ lift has MarketDealerDaemon (`src/Server/Economy/MarketDealerDaemon`). The owner order is "port what was so far ported". CacheGate is small, so agent 7 takes both. |
 | No tokio. | `modernize.md` names tokio. The brief (later) asks for thread-per-core shards with no shared locks. A work-stealing async runtime moves tasks between threads and needs `Send + Sync` state. Our cores are plain `&mut self` state machines, so a simple event loop per thread is enough and is faster. |
 | First I/O backend: `mio` (epoll on Linux, IOCP via AFD on Windows) behind the `runtime` `Reactor` trait. A native io_uring backend can come later behind the same trait. | `mio` is mature on both systems and needs almost no `unsafe`. Correct first, faster later. |

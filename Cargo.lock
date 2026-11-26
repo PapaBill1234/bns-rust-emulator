@@ -103,3 +103,10 @@ version = "0.1.0"
 dependencies = [
  "contract",
 ]
+
+[[package]]
+name = "shared"
+version = "0.1.0"
+dependencies = [
+ "contract",
+]
