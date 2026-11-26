@@ -35,15 +35,15 @@ The host makes one `HandshakeServer` from the key blob of its configuration. A c
 
 | Event | Core code |
 | --- | --- |
-| Session accepted | `out.set_crypt(sid, server.initial_crypt(entropy)?)` |
-| Hello packet, good | `let a = server.accept(hello.param, entropy)?;` `out.set_crypt(sid, a.reply_crypt);` `out.send(sid, reply with a.reply_param());` `out.set_crypt(sid, a.session_crypt);` |
-| Hello packet, bad | `out.set_crypt(sid, server.fail_crypt(entropy)?);` `out.send(sid, fail reply);` `out.close(sid)` |
+| Session accepted | `SetCrypt` with `server.initial_crypt(entropy)?` |
+| Hello packet, good | `let a = server.accept(hello.param, entropy)?;` then `SetCrypt(a.reply_crypt)`, `send` (reply with `a.reply_param()`), `SetCrypt(a.session_crypt)` |
+| Hello packet, bad | `SetCrypt(server.fail_crypt(entropy)?)`, `send` (fail reply), `close` |
 
 ```rust
 // The order is the contract: SetCrypt changes the format from the next frame.
 let a = self.handshake.accept(param, entropy)?;
-out.push(Action::SetCrypt { session, crypt: a.reply_crypt });      // reply goes out with RSA, code 5
-out.push(Action::Send { session, frame: reply(a.reply_param()) });
+out.push(Action::SetCrypt { session, crypt: a.reply_crypt });      // the reply goes out with RSA, code 5
+out.send(session, &reply_packet(a.reply_param()))?;                // `reply_packet` is the reply type of the core
 out.push(Action::SetCrypt { session, crypt: a.session_crypt });    // all later frames: AES, code 8
 ```
 
