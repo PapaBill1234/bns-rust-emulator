@@ -135,7 +135,6 @@ impl<S: Service, R: JobRunner<S>> StackLauncher<S, R> {
 impl<S, R> Launcher<S> for StackLauncher<S, R>
 where
     S: Service,
-    S::Msg: Clone,
     R: JobRunner<S>,
 {
     type Error = StackError;

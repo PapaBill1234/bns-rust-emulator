@@ -26,9 +26,10 @@ use core::fmt;
 
 /// The largest frame body that a [`Writer`] accepts by default, in bytes.
 ///
-/// ❓ The plain frame header has a 14-bit size (`PacketCrypt::Header::plain`).
-/// The `proto` crate must confirm the true limit for each crypt mode.
-pub const MAX_BODY: usize = 0x3FFF;
+/// PDB: `PacketBuffer` holds 4000 bytes. The size header takes 2 and the
+/// command takes 2, so the body has 3996 bytes at most. `proto` holds the same
+/// value as `fragment::MAX_PLAIN_BODY`.
+pub const MAX_BODY: usize = 3996;
 
 /// A packet decode error. It names the byte offset where the read failed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -39,6 +39,11 @@ pub const MAX_FRAME: usize = PACKET_BUFFER_SIZE - 2;
 // LIFT: no PDB name. 4000 less the size header and the command id.
 pub const MAX_PLAIN_BODY: usize = MAX_FRAME - 2;
 
+const _: () = assert!(
+    MAX_PLAIN_BODY == contract::wire::MAX_BODY,
+    "proto and contract disagree on the body limit"
+);
+
 /// The bytes of the command id and the size marker at the start of each frame.
 // LIFT: no PDB name. The literal 6 in `FragmentPacketSplitter::AddBuffer` (0x2280).
 pub const FRAGMENT_HEADER: usize = 6;

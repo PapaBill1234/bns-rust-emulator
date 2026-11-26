@@ -20,7 +20,7 @@
 
 use crate::action::{Action, ActionRef, Address, CloseMode, Outbox};
 use crate::entropy::SeqEntropy;
-use crate::id::{LinkId, SessionId, ShardId, TimerToken};
+use crate::id::{LinkId, ListenerId, SessionId, ShardId, TimerToken};
 use crate::service::{Cx, Event, Frame, Service, ShardInfo};
 use crate::time::Millis;
 
@@ -88,9 +88,29 @@ pub enum Recorded<M, J> {
         /// The job.
         job: J,
     },
+    /// Wire bytes that a core encrypted before.
+    SendRaw {
+        /// The target.
+        session: SessionId,
+        /// The wire bytes.
+        wire: Vec<u8>,
+    },
+    /// A listener close.
+    CloseListener {
+        /// The listener.
+        listener: ListenerId,
+    },
+    /// A reconnect stop.
+    StopReconnect {
+        /// The link.
+        link: LinkId,
+    },
     /// A daemon stop.
     Shutdown,
 }
+
+/// The actions of one call, as [`Harness`] records them.
+pub type Records<S> = Vec<Recorded<<S as Service>::Msg, <S as Service>::Job>>;
 
 /// Drives one service instance in a test.
 pub struct Harness<S: Service> {
@@ -151,6 +171,24 @@ impl<S: Service> Harness<S> {
         rec
     }
 
+    /// Runs `f` with the service and a context, then returns its value and the
+    /// actions. Use it to call a core function that is not an event handler.
+    pub fn with_cx<R>(
+        &mut self,
+        f: impl FnOnce(&mut S, &mut Cx<'_, S::Msg, S::Job>) -> R,
+    ) -> (R, Records<S>) {
+        let mut cx = Cx {
+            now: self.now,
+            shard: self.shard,
+            entropy: &mut self.entropy,
+            out: &mut self.out,
+        };
+        let value = f(&mut self.service, &mut cx);
+        let mut rec = Vec::new();
+        self.out.drain_with(|a| rec.push(record(a)));
+        (value, rec)
+    }
+
     /// Gives one packet and returns the actions.
     pub fn packet(&mut self, session: SessionId, cmd: u16, body: &[u8]) -> Vec<Recorded<S::Msg, S::Job>> {
         self.feed(Event::Packet {
@@ -190,6 +228,12 @@ fn record<M, J>(a: ActionRef<'_, M, J>) -> Recorded<M, J> {
             Action::CancelTimer { token } => Recorded::CancelTimer { token },
             Action::Post { to, msg } => Recorded::Post { to, msg },
             Action::Job { job } => Recorded::Job { job },
+            Action::SendRaw { session, wire } => Recorded::SendRaw {
+                session,
+                wire: wire.to_vec(),
+            },
+            Action::CloseListener { listener } => Recorded::CloseListener { listener },
+            Action::StopReconnect { link } => Recorded::StopReconnect { link },
             Action::Shutdown => Recorded::Shutdown,
         },
     }

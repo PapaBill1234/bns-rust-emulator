@@ -56,6 +56,8 @@ enum Msg {
     /// Refuse the next accepts.
     Refuse,
     Connect(u16),
+    CloseListener,
+    StopReconnect(u16),
     Shutdown,
 }
 
@@ -214,6 +216,14 @@ impl Stack for TestStack {
             }
             Msg::Refuse => self.refuse = true,
             Msg::Connect(link) => io.out.actions.push(IoAction::Connect { link: LinkId(link) }),
+            Msg::CloseListener => io
+                .out
+                .actions
+                .push(IoAction::CloseListener { listener: LISTENER }),
+            Msg::StopReconnect(link) => io
+                .out
+                .actions
+                .push(IoAction::StopReconnect { link: LinkId(link) }),
             Msg::Shutdown => io.out.actions.push(IoAction::Shutdown),
         }
     }
@@ -906,4 +916,48 @@ fn shard_panic_stops_the_run() {
         thread.join().unwrap(),
         Err(Error::ShardPanic(ShardId(1)))
     ));
+}
+
+#[test]
+fn close_listener_keeps_the_open_sessions() {
+    let mut rt = Rt::start(config(1));
+    let addr = rt.addr();
+    let mut client = rt.client();
+    rt.accepted();
+    rt.post(0, Msg::CloseListener);
+    // The open session still echoes; this also proves that the shard applied the action.
+    let mut back = [0; 3];
+    for _ in 0..50 {
+        client.write_all(b"abc").unwrap();
+        client.read_exact(&mut back).unwrap();
+        if TcpStream::connect(addr).is_err() {
+            assert_eq!(&back, b"abc");
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    panic!("the listen port is still open");
+}
+
+#[test]
+fn stop_reconnect_ends_the_retries_and_connect_starts_them_again() {
+    let mut cfg = config(1);
+    // No listener on this port.
+    cfg.links = vec![link(2, free_addr(), 0)];
+    let mut rt = Rt::start(cfg);
+    rt.post(0, Msg::Connect(2));
+    rt.wait_for(&Ev::ConnectFailed(LinkId(2)));
+    rt.post(0, Msg::StopReconnect(2));
+    // A try that runs now can still fail once. After that, no more tries.
+    rt.settle(Duration::from_millis(150));
+    rt.seen.clear();
+    rt.settle(Duration::from_millis(200));
+    assert!(
+        !rt.seen.contains(&Ev::ConnectFailed(LinkId(2))),
+        "the link tried again after StopReconnect"
+    );
+    rt.post(0, Msg::Connect(2));
+    for _ in 0..2 {
+        rt.wait_for(&Ev::ConnectFailed(LinkId(2)));
+    }
 }

@@ -215,8 +215,9 @@ impl<M, J> Cx<'_, M, J> {
 pub trait Service: Sized + 'static {
     /// The read-only config. The host loads it once and shares it.
     type Config: Send + Sync + 'static;
-    /// Typed messages between shards, and job results.
-    type Msg: Send + 'static;
+    /// Typed messages between shards, and job results. `Clone` lets the host
+    /// copy one message for [`crate::Address::AllShards`].
+    type Msg: Clone + Send + 'static;
     /// Blocking work for the job pool (for example a database call).
     type Job: Send + 'static;
 

@@ -5,10 +5,11 @@
 //! that the host clears after each drain, so steady state does not allocate.
 
 use crate::crypt::PacketCrypt;
-use crate::id::{LinkId, SessionId, ShardId, TimerToken};
+use crate::id::{LinkId, ListenerId, SessionId, ShardId, TimerToken};
 use crate::time::Millis;
 use crate::wire::{Command, Encode, EncodeError, MAX_BODY, Writer};
 use core::fmt;
+use std::sync::Arc;
 
 /// Where a message goes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -93,6 +94,28 @@ pub enum Action<M, J> {
         /// The work.
         job: J,
     },
+    /// Send wire bytes that are already encrypted (for example one announce
+    /// that `BroadcastPacketCrypt` encrypted once for many sessions). The
+    /// session crypt does not touch them. PDB: `Session::SendRaw`-style use of
+    /// `Client::_broadcastCrypt`.
+    SendRaw {
+        /// The target session.
+        session: SessionId,
+        /// The wire bytes. Many sessions share one buffer.
+        wire: Arc<[u8]>,
+    },
+    /// Close the listen socket of this shard. A core that wants the port
+    /// closed sends this action on each shard. PDB: `Network::ClosePort`.
+    CloseListener {
+        /// The listener from the host config.
+        listener: ListenerId,
+    },
+    /// Stop the automatic reconnect of a link. A later [`Action::Connect`]
+    /// starts it again. PDB: `Session::StopReconnect`.
+    StopReconnect {
+        /// The link from the host config.
+        link: LinkId,
+    },
     /// Stop the daemon. PDB: `Daemon::Stop`.
     Shutdown,
 }
@@ -108,6 +131,9 @@ impl<M: fmt::Debug, J: fmt::Debug> fmt::Debug for Action<M, J> {
             Self::CancelTimer { token } => write!(f, "CancelTimer({token:?})"),
             Self::Post { to, msg } => write!(f, "Post({to:?}, {msg:?})"),
             Self::Job { job } => write!(f, "Job({job:?})"),
+            Self::SendRaw { session, wire } => write!(f, "SendRaw({session:?}, {} bytes)", wire.len()),
+            Self::CloseListener { listener } => write!(f, "CloseListener({listener:?})"),
+            Self::StopReconnect { link } => write!(f, "StopReconnect({link:?})"),
             Self::Shutdown => f.write_str("Shutdown"),
         }
     }

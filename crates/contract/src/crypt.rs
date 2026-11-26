@@ -17,6 +17,24 @@ pub struct CryptError {
 }
 
 impl CryptError {
+    /// PDB: `PacketCrypt::NO_RESULT`.
+    pub const NO_RESULT: Self = Self { code: 2 };
+    /// PDB: `PacketCrypt::NOT_INITIALIZED`.
+    pub const NOT_INITIALIZED: Self = Self { code: 3 };
+    /// PDB: `PacketCrypt::ALREADY_INITIALIZED`.
+    pub const ALREADY_INITIALIZED: Self = Self { code: 4 };
+    /// PDB: `PacketCrypt::FAILED_SETUP_CRYPTO`.
+    pub const FAILED_SETUP_CRYPTO: Self = Self { code: 6 };
+    /// PDB: `PacketCrypt::FAILED_NOT_COMPLETE_PACKET`.
+    pub const FAILED_NOT_COMPLETE_PACKET: Self = Self { code: 10 };
+    /// PDB: `PacketCrypt::FAILED_KEYGEN`.
+    pub const FAILED_KEYGEN: Self = Self { code: 11 };
+    /// PDB: `PacketCrypt::ALREADY_CHANGE_KEY`.
+    pub const ALREADY_CHANGE_KEY: Self = Self { code: 14 };
+    /// PDB: `PacketCrypt::FAILED_SET_EXT_COMP_FUNC`.
+    pub const FAILED_SET_EXT_COMP_FUNC: Self = Self { code: 15 };
+    /// PDB: `PacketCrypt::FAILED_COMP`.
+    pub const FAILED_COMP: Self = Self { code: 16 };
     /// PDB: `PacketCrypt::INVALID_PARAM`.
     pub const INVALID_PARAM: Self = Self { code: 5 };
     /// PDB: `PacketCrypt::FAILED_TOO_LARGE_PACKET`.

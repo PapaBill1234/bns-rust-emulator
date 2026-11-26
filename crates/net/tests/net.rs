@@ -550,3 +550,17 @@ fn net_config_defaults_are_the_cpp_values() {
     assert_eq!(listener.min_packet_size, 2);
     assert!(listener.idle.is_none());
 }
+
+#[test]
+fn send_raw_skips_the_session_crypt_and_keeps_the_order() {
+    let mut rig = Rig::new(config());
+    let id = rig.accept(LISTENER).unwrap();
+    let out = rig.received(id, &wire(0, CMD_RAW, b"\x01\x02\x03"));
+    assert_eq!(
+        out,
+        [
+            Out::Write(id, vec![1, 2, 3]),
+            Out::Write(id, wire(0, CMD_RAW, b"\x01\x02\x03"))
+        ]
+    );
+}

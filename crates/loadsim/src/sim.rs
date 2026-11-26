@@ -571,6 +571,9 @@ impl<S: Service, C: ClientScript, L: LinkScript> World<S, C, L> {
                     }
                     None => self.stats.jobs_dropped += 1,
                 },
+                // The simulator has no wire format, no listen socket and no
+                // reconnect, so these actions change nothing here.
+                Action::SendRaw { .. } | Action::CloseListener { .. } | Action::StopReconnect { .. } => {}
                 Action::Shutdown => self.stop.store(true, Ordering::Release),
             },
         }

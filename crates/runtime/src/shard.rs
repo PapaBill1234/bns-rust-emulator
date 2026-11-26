@@ -29,7 +29,9 @@ use crate::reactor::{Key, Reactor, Readiness};
 use crate::send_queue::{BufPool, SendQueue};
 use crate::timer::TimerWheel;
 use contract::stack::{IoAction, IoCx, IoOutbox, Stack};
-use contract::{CloseMode, CloseReason, LinkId, Millis, SessionId, ShardId, ShardInfo, TimerToken};
+use contract::{
+    CloseMode, CloseReason, LinkId, ListenerId, Millis, SessionId, ShardId, ShardInfo, TimerToken,
+};
 use core::net::SocketAddr;
 use core::time::Duration;
 use slab::Slab;
@@ -159,9 +161,13 @@ pub(crate) struct Shard<'c, S: Stack, R: Reactor> {
 
     conns: Slab<Conn<R::Stream>>,
     by_session: U64Map<SessionId, usize>,
-    /// `(listener config index, socket, ready flag)`. The reactor key is the position.
-    listeners: Vec<(usize, R::Listener, bool)>,
+    /// `(listener config index, socket, ready flag)`. The reactor key is the
+    /// position. `None`: the core closed the socket (`IoAction::CloseListener`);
+    /// the entry stays so that the other positions keep their keys.
+    listeners: Vec<(usize, Option<R::Listener>, bool)>,
     links: Vec<LinkState>,
+    /// True for each link that must not reconnect (`IoAction::StopReconnect`).
+    no_reconnect: Vec<bool>,
     next_handoff: u16,
 
     core_timers: TimerWheel,
@@ -205,7 +211,7 @@ where
         } = seed;
         let mut registered = Vec::with_capacity(listeners.len());
         for (position, (index, socket)) in listeners.into_iter().enumerate() {
-            registered.push((index, reactor.listen(socket, Key(position))?, true));
+            registered.push((index, Some(reactor.listen(socket, Key(position))?), true));
         }
         Ok(Self {
             info,
@@ -221,6 +227,7 @@ where
             by_session: U64Map::default(),
             listeners: registered,
             links: vec![LinkState::Idle; config.links.len()],
+            no_reconnect: vec![false; config.links.len()],
             next_handoff: 0,
             core_timers: TimerWheel::new(),
             sys_timers: TimerWheel::new(),
@@ -379,7 +386,36 @@ where
                 self.count(|m| &m.jobs, 1);
                 self.router.job(job);
             }
+            IoAction::CloseListener { listener } => self.close_listener(listener),
+            IoAction::StopReconnect { link } => {
+                if let Some(index) = self.config.links.iter().position(|l| l.link_id() == link) {
+                    if let Some(flag) = self.no_reconnect.get_mut(index) {
+                        *flag = true;
+                    }
+                    if self.links.get(index) == Some(&LinkState::Backoff) {
+                        self.sys_timers.cancel(sys_token(SYS_RECONNECT, index));
+                        if let Some(state) = self.links.get_mut(index) {
+                            *state = LinkState::Idle;
+                        }
+                    }
+                }
+            }
             IoAction::Shutdown => self.shared.shutdown(),
+        }
+    }
+
+    /// Closes the listen socket of this shard for `listener`. The sessions of
+    /// the listener stay open.
+    fn close_listener(&mut self, listener: ListenerId) {
+        for entry in &mut self.listeners {
+            let id = self.config.listeners.get(entry.0).map(|l| l.listener_id());
+            if id == Some(listener)
+                && let Some(socket) = entry.1.take()
+            {
+                entry.2 = false;
+                self.reactor.close_listener(socket);
+                tracing::info!(shard = self.info.id.0, listener = listener.0, "listener closed");
+            }
         }
     }
 
@@ -651,7 +687,7 @@ where
         let mut budget = ACCEPTS_PER_TURN;
         for position in 0..self.listeners.len() {
             while budget != 0 {
-                let Some((index, listener, ready)) = self.listeners.get_mut(position) else {
+                let Some((index, Some(listener), ready)) = self.listeners.get_mut(position) else {
                     break;
                 };
                 if !*ready {
@@ -766,6 +802,9 @@ where
                 "connect ignored: not the home shard"
             );
             return;
+        }
+        if let Some(flag) = self.no_reconnect.get_mut(index) {
+            *flag = false;
         }
         if self.links.get(index) == Some(&LinkState::Idle) && self.stop_deadline.is_none() {
             self.start_connect(index);
@@ -883,7 +922,8 @@ where
 
     fn link_retry(&mut self, index: usize) {
         let delay = self.config.links.get(index).map_or(0, |l| l.reconnect_delay_ms);
-        let retry = delay != 0 && self.stop_deadline.is_none();
+        let stopped = self.no_reconnect.get(index).copied().unwrap_or(false);
+        let retry = delay != 0 && self.stop_deadline.is_none() && !stopped;
         if let Some(state) = self.links.get_mut(index) {
             *state = if retry {
                 LinkState::Backoff
@@ -998,7 +1038,9 @@ where
         }
         self.after_call();
         for (_, listener, _) in self.listeners.drain(..) {
-            self.reactor.close_listener(listener);
+            if let Some(listener) = listener {
+                self.reactor.close_listener(listener);
+            }
         }
         let keys: Vec<usize> = self.conns.iter().map(|(key, _)| key).collect();
         for key in keys {

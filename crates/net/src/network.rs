@@ -439,6 +439,13 @@ impl Network {
             }
             ActionRef::Other(Action::Post { to, msg }) => out.actions.push(IoAction::Post { to, msg }),
             ActionRef::Other(Action::Job { job }) => out.actions.push(IoAction::Job { job }),
+            ActionRef::Other(Action::SendRaw { session, wire }) => self.send_raw(out, session, &wire),
+            ActionRef::Other(Action::CloseListener { listener }) => {
+                out.actions.push(IoAction::CloseListener { listener });
+            }
+            ActionRef::Other(Action::StopReconnect { link }) => {
+                out.actions.push(IoAction::StopReconnect { link })
+            }
             ActionRef::Other(Action::Shutdown) => out.actions.push(IoAction::Shutdown),
             // `Outbox::drain_with` gives each send as `ActionRef::Send`.
             ActionRef::Other(Action::Send { .. }) => debug_assert!(false, "send without its frame"),
@@ -458,6 +465,20 @@ impl Network {
             // The frame is dropped. `write_with` removed its bytes.
             tracing::error!(session = %session, "{}", NetError::Encrypt(e.code));
         }
+    }
+
+    /// Queues wire bytes that the core encrypted before. The session crypt does
+    /// not see them.
+    fn send_raw<M, J>(&mut self, out: &mut IoOutbox<M, J>, session: SessionId, wire: &[u8]) {
+        if self.sessions.get_session(session).is_none() {
+            tracing::debug!(session = %session, "[session], cannot send packet; not connected");
+            return;
+        }
+        let ok: Result<(), core::convert::Infallible> = out.write_with(session, |arena| {
+            arena.extend_from_slice(wire);
+            Ok(())
+        });
+        let Ok(()) = ok;
     }
 
     /// PDB: `IdleStateTable::scan` (LobbyGate 0x24DF0), for all listeners with an idle rule.

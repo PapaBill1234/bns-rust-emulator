@@ -69,6 +69,16 @@ pub enum IoAction<M, J> {
         /// The work.
         job: J,
     },
+    /// Close the listen socket of this shard. See [`crate::Action::CloseListener`].
+    CloseListener {
+        /// The listener.
+        listener: ListenerId,
+    },
+    /// Stop the automatic reconnect of a link. See [`crate::Action::StopReconnect`].
+    StopReconnect {
+        /// The link.
+        link: LinkId,
+    },
     /// Stop the daemon.
     Shutdown,
 }

@@ -87,6 +87,8 @@ pub const CMD_BAD_SEND: u16 = 6;
 pub const CMD_SEND_TO: u16 = 7;
 /// No answer.
 pub const CMD_QUIET: u16 = 8;
+/// Send the body as raw wire bytes, then echo with the session crypt.
+pub const CMD_RAW: u16 = 9;
 
 /// One event as the core saw it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -197,6 +199,13 @@ impl TestCore {
                 cx.close(session, CloseMode::Abort);
                 cx.out.send_frame(session, &echo).unwrap();
             }
+            CMD_RAW => {
+                cx.out.push(Action::SendRaw {
+                    session,
+                    wire: body.into(),
+                });
+                cx.out.send_frame(session, &echo).unwrap();
+            }
             CMD_OTHERS => {
                 cx.out.set_timer(TimerToken(7), Millis(99));
                 cx.out.post(Address::AllShards, 11);
@@ -234,6 +243,8 @@ pub enum Out {
     CancelTimer(TimerToken),
     Post(Address, u32),
     Job(u32),
+    CloseListener(ListenerId),
+    StopReconnect(LinkId),
     Shutdown,
 }
 
@@ -321,6 +332,8 @@ impl Rig {
                 IoAction::CancelTimer { token } => Out::CancelTimer(*token),
                 IoAction::Post { to, msg } => Out::Post(*to, *msg),
                 IoAction::Job { job } => Out::Job(*job),
+                IoAction::CloseListener { listener } => Out::CloseListener(*listener),
+                IoAction::StopReconnect { link } => Out::StopReconnect(*link),
                 IoAction::Shutdown => Out::Shutdown,
             })
             .collect();

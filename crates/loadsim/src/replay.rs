@@ -374,6 +374,19 @@ fn line_of<M: Debug, J: Debug>(rec: &Recorded<M, J>) -> Line {
             line.text = Some(format!("{job:?}"));
             "job"
         }
+        Recorded::SendRaw { session, wire } => {
+            (line.s, line.text) = alias(*session);
+            line.body = Some(hex(wire));
+            "send_raw"
+        }
+        Recorded::CloseListener { listener } => {
+            line.listener = Some(listener.0);
+            "close_listener"
+        }
+        Recorded::StopReconnect { link } => {
+            line.link = Some(link.0);
+            "stop_reconnect"
+        }
         Recorded::Shutdown => "shutdown",
     };
     line.out = Some(kind.to_owned());
