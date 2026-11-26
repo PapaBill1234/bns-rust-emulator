@@ -360,7 +360,7 @@ where
         match action {
             IoAction::Write { session, start, len } => {
                 let start = start as usize;
-                match arena.get(start..start + len as usize) {
+                match arena.get(start..start.saturating_add(len as usize)) {
                     Some(bytes) => self.queue_write(session, bytes),
                     None => debug_assert!(false, "Write action outside the arena"),
                 }
