@@ -183,7 +183,7 @@ pub struct SaleMem {
 
 /// The return value of the in-memory store when the row is not there. A
 /// store choice: the stored procedures are not in the lift.
-const MEM_NO_ROW: DbError = DbError::Return(1);
+pub(crate) const MEM_NO_ROW: DbError = DbError::Return(1);
 /// PDB: the return value 2 of `UpdateSalePrice` and `AbandonSale`.
 const DB_RET_EXISTS_BID: i32 = 2;
 
@@ -275,7 +275,7 @@ impl SaleDb for crate::store::InMemoryMarketDb {
 }
 
 /// LIFT: no PDB name. Why step 1 of a job stops.
-enum Stop {
+pub(crate) enum Stop {
     /// `Initialize` gives `false`: a log line only. No reply, no close.
     Decode,
     /// The sale context has a DB job in work (the C++ waits on `_lock`).
@@ -318,7 +318,7 @@ fn reply_failure(
 }
 
 /// LIFT: no PDB name. The `Decompose` step of `Initialize`.
-fn decompose<'a, P: Command + Decode<'a>>(body: &'a [u8]) -> Result<P, Stop> {
+pub(crate) fn decompose<'a, P: Command + Decode<'a>>(body: &'a [u8]) -> Result<P, Stop> {
     P::decode(&mut Reader::new(body)).map_err(|error| {
         tracing::error!(cmd = P::NAME, %error, "[md], Initialize; failed to decompose packet");
         Stop::Decode
@@ -415,7 +415,7 @@ fn reserve_sale(svc: &MarketDealerDaemon, session: SessionId, body: &[u8]) -> Re
 
 /// LIFT: no PDB name. The start of each `handleJob` that works on a sale:
 /// `GetContext`, then the lock.
-fn locked_context(
+pub(crate) fn locked_context(
     svc: &mut MarketDealerDaemon,
     sale_id: i64,
     tid: u64,
@@ -624,7 +624,7 @@ pub(crate) fn run<T: MarketDb>(store: &mut T, call: &SaleDbCall) -> DbResult<Sal
 /// LIFT: no PDB name. Clears the busy flag of the sale after the DB call
 /// and gives the context. `Err`: the context is gone. That is not possible
 /// while the flag is set; the reply is SYSTEM_ERROR.
-fn unlock(svc: &mut MarketDealerDaemon, sale_id: i64) -> Result<&mut SaleContext, Reason> {
+pub(crate) fn unlock(svc: &mut MarketDealerDaemon, sale_id: i64) -> Result<&mut SaleContext, Reason> {
     let Some(context) = svc.sale_context_manager.get_context_mut(sale_id) else {
         tracing::error!(sale_id, "[md], sale context is gone after the db call");
         return Err(Reason::MARKETDEALER_SYSTEM_ERROR);
@@ -635,7 +635,7 @@ fn unlock(svc: &mut MarketDealerDaemon, sale_id: i64) -> Result<&mut SaleContext
 
 /// LIFT: no PDB name. The fail reason of a failed DB call. `exists_bid`:
 /// the reason for the return value 2.
-fn db_failure(error: DbError, what: &'static str, exists_bid: Option<Reason>) -> Reason {
+pub(crate) fn db_failure(error: DbError, what: &'static str, exists_bid: Option<Reason>) -> Reason {
     error.log(what);
     match exists_bid {
         Some(reason) if error.db_ret_value() == DB_RET_EXISTS_BID => reason,

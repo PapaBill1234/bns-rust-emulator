@@ -1329,4 +1329,5 @@ fn the_home_shard_serves_a_session_of_an_other_shard() {
 
 // ---- agent port: job groups ----
 
+mod bid;
 mod sale;

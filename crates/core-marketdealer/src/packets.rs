@@ -626,6 +626,201 @@ impl<'a> Decode<'a> for MarketDealerRegisterSaleReq<'a> {
     }
 }
 
+// ---- agent port: bid jobs ----
+
+scalar_packet!(
+    /// PDB: `MarketDealer_ReserveBidOkCmd`. C++ format: `"hqq"`.
+    MarketDealerReserveBidOk, Md::MarketDealer_ReserveBidOkCmd, "MarketDealer_ReserveBidOkCmd", {
+        /// The transaction id.
+        tid: u64,
+        /// The id of the new bid.
+        bid_id: i64,
+    }
+);
+scalar_packet!(
+    /// PDB: `MarketDealer_ReserveBidFailCmd`. C++ format: `"hqE"`.
+    MarketDealerReserveBidFail, Md::MarketDealer_ReserveBidFailCmd, "MarketDealer_ReserveBidFailCmd", {
+        /// The transaction id.
+        tid: u64,
+        /// PDB: `MarketDealerFailReason`.
+        fail_reason: u16,
+    }
+);
+scalar_packet!(
+    /// PDB: `MarketDealer_CancelBidReservationReqCmd`. C++ format: `"hqqqq"`.
+    MarketDealerCancelBidReservationReq, Md::MarketDealer_CancelBidReservationReqCmd, "MarketDealer_CancelBidReservationReqCmd", {
+        /// The transaction id.
+        tid: u64,
+        /// The sale id.
+        sale_id: i64,
+        /// The bid id.
+        bid_id: i64,
+        /// The PC id of the bidder.
+        bidder_pc_id: i64,
+    }
+);
+scalar_packet!(
+    /// PDB: `MarketDealer_CancelBidReservationOkCmd`. C++ format: `"hq"`.
+    MarketDealerCancelBidReservationOk, Md::MarketDealer_CancelBidReservationOkCmd, "MarketDealer_CancelBidReservationOkCmd", {
+        /// The transaction id.
+        tid: u64,
+    }
+);
+scalar_packet!(
+    /// PDB: `MarketDealer_CancelBidReservationFailCmd`. C++ format: `"hqE"`.
+    MarketDealerCancelBidReservationFail, Md::MarketDealer_CancelBidReservationFailCmd, "MarketDealer_CancelBidReservationFailCmd", {
+        /// The transaction id.
+        tid: u64,
+        /// PDB: `MarketDealerFailReason`.
+        fail_reason: u16,
+    }
+);
+scalar_packet!(
+    /// PDB: `MarketDealer_RegisterBidReqCmd`. C++ format: `"hqqqqq"`.
+    MarketDealerRegisterBidReq, Md::MarketDealer_RegisterBidReqCmd, "MarketDealer_RegisterBidReqCmd", {
+        /// The transaction id.
+        tid: u64,
+        /// The sale id.
+        sale_id: i64,
+        /// The bid id.
+        bid_id: i64,
+        /// The PC id of the bidder.
+        bidder_pc_id: i64,
+        /// PDB: `_pawnId`.
+        pawn_id: i64,
+    }
+);
+scalar_packet!(
+    /// PDB: `MarketDealer_RegisterBidOkCmd`. C++ format: `"hq"`.
+    MarketDealerRegisterBidOk, Md::MarketDealer_RegisterBidOkCmd, "MarketDealer_RegisterBidOkCmd", {
+        /// The transaction id.
+        tid: u64,
+    }
+);
+scalar_packet!(
+    /// PDB: `MarketDealer_RegisterBidFailCmd`. C++ format: `"hqE"`.
+    MarketDealerRegisterBidFail, Md::MarketDealer_RegisterBidFailCmd, "MarketDealer_RegisterBidFailCmd", {
+        /// The transaction id.
+        tid: u64,
+        /// PDB: `MarketDealerFailReason`.
+        fail_reason: u16,
+    }
+);
+scalar_packet!(
+    /// PDB: `MarketDealer_UpdateBidPriceReqCmd`. C++ format: `"hqqqqqq"`.
+    MarketDealerUpdateBidPriceReq, Md::MarketDealer_UpdateBidPriceReqCmd, "MarketDealer_UpdateBidPriceReqCmd", {
+        /// The transaction id.
+        tid: u64,
+        /// The sale id.
+        sale_id: i64,
+        /// The bid id.
+        bid_id: i64,
+        /// The PC id of the bidder.
+        bidder_pc_id: i64,
+        /// PDB: `_maxDealingPrice`.
+        max_dealing_price: i64,
+        /// PDB: `_extraBidPrice`.
+        extra_bid_price: i64,
+    }
+);
+scalar_packet!(
+    /// PDB: `MarketDealer_UpdateBidPriceOkCmd`. C++ format: `"hq"`.
+    MarketDealerUpdateBidPriceOk, Md::MarketDealer_UpdateBidPriceOkCmd, "MarketDealer_UpdateBidPriceOkCmd", {
+        /// The transaction id.
+        tid: u64,
+    }
+);
+scalar_packet!(
+    /// PDB: `MarketDealer_UpdateBidPriceFailCmd`. C++ format: `"hqE"`.
+    MarketDealerUpdateBidPriceFail, Md::MarketDealer_UpdateBidPriceFailCmd, "MarketDealer_UpdateBidPriceFailCmd", {
+        /// The transaction id.
+        tid: u64,
+        /// PDB: `MarketDealerFailReason`.
+        fail_reason: u16,
+    }
+);
+scalar_packet!(
+    /// PDB: `MarketDealer_AbandonBidReqCmd`. C++ format: `"hqqqq"`.
+    MarketDealerAbandonBidReq, Md::MarketDealer_AbandonBidReqCmd, "MarketDealer_AbandonBidReqCmd", {
+        /// The transaction id.
+        tid: u64,
+        /// The sale id.
+        sale_id: i64,
+        /// The bid id.
+        bid_id: i64,
+        /// The PC id of the bidder.
+        bidder_pc_id: i64,
+    }
+);
+scalar_packet!(
+    /// PDB: `MarketDealer_AbandonBidOkCmd`. C++ format: `"hq"`.
+    MarketDealerAbandonBidOk, Md::MarketDealer_AbandonBidOkCmd, "MarketDealer_AbandonBidOkCmd", {
+        /// The transaction id.
+        tid: u64,
+    }
+);
+scalar_packet!(
+    /// PDB: `MarketDealer_AbandonBidFailCmd`. C++ format: `"hqE"`.
+    MarketDealerAbandonBidFail, Md::MarketDealer_AbandonBidFailCmd, "MarketDealer_AbandonBidFailCmd", {
+        /// The transaction id.
+        tid: u64,
+        /// PDB: `MarketDealerFailReason`.
+        fail_reason: u16,
+    }
+);
+
+/// PDB: `MarketDealer_ReserveBidReqCmd`. C++ format: `"hqqhqossq"`
+/// (`ReserveBidJob::Initialize`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MarketDealerReserveBidReq<'a> {
+    /// The transaction id.
+    pub tid: u64,
+    /// The sale id.
+    pub sale_id: i64,
+    /// PDB: `_participantWid` of the bidder.
+    pub bidder_wid: i16,
+    /// PDB: `_participantPcId` of the bidder.
+    pub bidder_pc_id: i64,
+    /// PDB: `_participantAccountId` of the bidder.
+    pub bidder_account_id: [u8; 16],
+    /// PDB: `_participantWorldName` of the bidder. At most 32 units.
+    pub bidder_world_name: WStr<'a>,
+    /// PDB: `_participantName` of the bidder. At most 32 units.
+    pub bidder_name: WStr<'a>,
+    /// PDB: `_dealingPrice`.
+    pub dealing_price: i64,
+}
+
+impl Command for MarketDealerReserveBidReq<'_> {
+    const CMD: u16 = Md::MarketDealer_ReserveBidReqCmd.0;
+    const NAME: &'static str = "MarketDealer_ReserveBidReqCmd";
+}
+
+impl Encode for MarketDealerReserveBidReq<'_> {
+    fn encode(&self, w: &mut Writer<'_>) -> Result<(), EncodeError> {
+        w.u64(self.tid)?.i64(self.sale_id)?.i16(self.bidder_wid)?;
+        w.i64(self.bidder_pc_id)?.bytes16(&self.bidder_account_id)?;
+        w.wstr(self.bidder_world_name)?.wstr(self.bidder_name)?;
+        w.i64(self.dealing_price)?;
+        Ok(())
+    }
+}
+
+impl<'a> Decode<'a> for MarketDealerReserveBidReq<'a> {
+    fn decode(r: &mut Reader<'a>) -> Result<Self, DecodeError> {
+        Ok(Self {
+            tid: r.u64()?,
+            sale_id: r.i64()?,
+            bidder_wid: r.i16()?,
+            bidder_pc_id: r.i64()?,
+            bidder_account_id: r.bytes16()?,
+            bidder_world_name: r.wstr_max(MAX_NAME_UNITS)?,
+            bidder_name: r.wstr_max(MAX_NAME_UNITS)?,
+            dealing_price: r.i64()?,
+        })
+    }
+}
+
 /// PDB: the literal 3076 of `Postman::DeliverPost` (0x2aa60). The command id
 /// of the delivery report to the market agent. ❓ The name of the command
 /// (`MarketAgentPacketCommand` is not in the lift). The packet is a fragment
