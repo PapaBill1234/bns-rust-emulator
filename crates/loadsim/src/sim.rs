@@ -1,6 +1,22 @@
 //! The simulator: N fake sessions against one [`Service`] instance in each shard thread.
 //!
-//! No socket and no codec: a client packet is a plain `(cmd, body)` pair.
+//! No socket. In the default mode there is no codec: a client packet is a
+//! plain `(cmd, body)` pair.
+//!
+//! # Wire mode
+//!
+//! [`ServiceSpec::with_wire`] gives each client session a `PacketCrypt`, as
+//! `net` does. The simulator then does the work of `net` for the crypt:
+//!
+//! | Direction | Simulator | Script |
+//! | --- | --- | --- |
+//! | Client to service | `frame_len`, `decrypt`, then `Event::Packet` | `ClientCx::send_wire` |
+//! | Service to client | `encrypt` of each `Action::Send` | `ClientScript::on_wire` |
+//! | `Action::SetCrypt` | The new crypt replaces the crypt of the session, in action order | |
+//! | `Action::SendRaw` | The bytes go to the script with no change | `ClientScript::on_wire` |
+//!
+//! A frame that the crypt refuses closes the session with
+//! `CloseReason::BadFrame`. Link sessions stay plain in wire mode.
 //!
 //! # Clock
 //!
@@ -36,7 +52,7 @@ use contract::entropy::SeqEntropy;
 use contract::service::JobRunner;
 use contract::{
     Action, ActionRef, Address, CloseReason, Cx, Event, Frame, LinkId, ListenerId, Millis, Origin, Outbox,
-    Service, SessionId, ShardId, ShardInfo,
+    PacketCrypt, Service, SessionId, ShardId, ShardInfo,
 };
 
 use crate::error::Error;
@@ -115,12 +131,16 @@ impl SimConfig {
 
 type JobFactory<S> = Arc<dyn Fn(ShardInfo) -> Box<dyn JobRunner<S>> + Send + Sync>;
 
+/// Makes the first crypt of a new client session. The same type as `net::config::CryptFactory`.
+pub type CryptFactory = Arc<dyn Fn() -> Box<dyn PacketCrypt> + Send + Sync>;
+
 /// How to make and feed the service. This is the adapter of a core: a real core
 /// needs its config here, and a script.
 pub struct ServiceSpec<S: Service> {
     config: Arc<S::Config>,
     clone_msg: Option<CloneMsg<S>>,
     jobs: Option<JobFactory<S>>,
+    wire: Option<CryptFactory>,
 }
 
 impl<S: Service> ServiceSpec<S> {
@@ -131,7 +151,16 @@ impl<S: Service> ServiceSpec<S> {
             config: Arc::new(config),
             clone_msg: None,
             jobs: None,
+            wire: None,
         }
+    }
+
+    /// Starts the wire mode (see the module text). `make` gives the crypt that
+    /// a new client session has before the first `Action::SetCrypt`.
+    #[must_use]
+    pub fn with_wire(mut self, make: impl Fn() -> Box<dyn PacketCrypt> + Send + Sync + 'static) -> Self {
+        self.wire = Some(Arc::new(make));
+        self
     }
 
     /// Makes `Address::AllShards` work. The message type must be `Clone`.
@@ -262,8 +291,18 @@ pub struct Stats {
     pub jobs_dropped: u64,
     /// `Action::SetTimer` count.
     pub timers_set: u64,
-    /// `Action::SetCrypt` count. The simulator ignores the crypt: packets stay plain.
+    /// `Action::SetCrypt` count. The crypt is used in wire mode only.
     pub set_crypts: u64,
+    /// Wire mode: the time of `PacketCrypt::decrypt` (with `frame_len`) for
+    /// each client frame, in nanoseconds. It is not part of `handle_ns`.
+    pub decrypt_ns: Hist,
+    /// Wire mode: the time of `PacketCrypt::encrypt` for each packet to a
+    /// client, in nanoseconds. It is not part of `handle_ns`.
+    pub encrypt_ns: Hist,
+    /// Wire mode: client frames that the crypt refused. Each closes its session.
+    pub bad_frames: u64,
+    /// Wire mode: packets to a client that the crypt could not encrypt.
+    pub encrypt_failures: u64,
     /// `Action::Connect` count.
     pub link_connects: u64,
     /// Failures that scripts counted, and script packets that were too large.
@@ -300,6 +339,10 @@ impl Stats {
         self.jobs_dropped += o.jobs_dropped;
         self.timers_set += o.timers_set;
         self.set_crypts += o.set_crypts;
+        self.decrypt_ns.merge(&o.decrypt_ns);
+        self.encrypt_ns.merge(&o.encrypt_ns);
+        self.bad_frames += o.bad_frames;
+        self.encrypt_failures += o.encrypt_failures;
         self.link_connects += o.link_connects;
         self.script_failures += o.script_failures;
     }
@@ -332,6 +375,9 @@ pub struct RunResult {
     pub rss_before: Option<u64>,
     /// The resident memory after the last tick, with all sessions alive, in bytes.
     pub rss_after: Option<u64>,
+    /// The size of the simulator record of one client (the script state
+    /// included, heap data of the state not included), in bytes.
+    pub sim_client_bytes: u64,
 }
 
 /// The tick gate: each thread waits here until all threads have come.
@@ -461,6 +507,18 @@ struct World<S: Service, C: ClientScript, L: LinkScript> {
     jobs: Option<Box<dyn JobRunner<S>>>,
     stop: Arc<AtomicBool>,
     stats: Stats,
+    /// Wire mode: makes the first crypt of a client session.
+    wire: Option<CryptFactory>,
+    /// Wire mode: the crypt of each open client session. The index is the slot.
+    crypts: Vec<Option<Box<dyn PacketCrypt>>>,
+    /// Wire mode: the scratch buffer for `PacketCrypt::decrypt`.
+    scratch: Vec<u8>,
+    /// Wire mode: the wire frame of the packet in work.
+    wire_buf: Vec<u8>,
+}
+
+fn elapsed_ns(start: Instant) -> u64 {
+    u64::try_from(start.elapsed().as_nanos()).unwrap_or(u64::MAX)
 }
 
 impl<S: Service, C: ClientScript, L: LinkScript> World<S, C, L> {
@@ -517,6 +575,9 @@ impl<S: Service, C: ClientScript, L: LinkScript> World<S, C, L> {
         }
         if ops.close && client.open {
             client.open = false;
+            if let Some(crypt) = self.crypts.get_mut(slot as usize) {
+                *crypt = None;
+            }
             self.closed.push_back((session, CloseReason::Remote));
             self.stats.closes_by_client += 1;
         }
@@ -542,7 +603,21 @@ impl<S: Service, C: ClientScript, L: LinkScript> World<S, C, L> {
                 // `drain_with` gives each send as `ActionRef::Send`.
                 Action::Send { .. } => {}
                 Action::Close { session, .. } => self.on_close(session),
-                Action::SetCrypt { .. } => self.stats.set_crypts += 1,
+                Action::SetCrypt { session, crypt } => {
+                    self.stats.set_crypts += 1;
+                    if let Some(slot) = self.open_client(session)
+                        && let Some(place) = self.crypts.get_mut(slot as usize)
+                    {
+                        *place = Some(crypt);
+                    }
+                }
+                Action::SendRaw { session, wire } => {
+                    if self.wire.is_some()
+                        && let Some(slot) = self.open_client(session)
+                    {
+                        self.call_client(slot, |script, state, cx| script.on_wire(state, cx, &wire));
+                    }
+                }
                 Action::Connect { link } => {
                     self.stats.link_connects += 1;
                     let up = self.links.connect(link);
@@ -571,25 +646,29 @@ impl<S: Service, C: ClientScript, L: LinkScript> World<S, C, L> {
                     }
                     None => self.stats.jobs_dropped += 1,
                 },
-                // The simulator has no wire format, no listen socket and no
-                // reconnect, so these actions change nothing here.
-                Action::SendRaw { .. } | Action::CloseListener { .. } | Action::StopReconnect { .. } => {}
+                // The simulator has no listen socket and no reconnect, so
+                // these actions change nothing here.
+                Action::CloseListener { .. } | Action::StopReconnect { .. } => {}
                 Action::Shutdown => self.stop.store(true, Ordering::Release),
             },
         }
     }
 
-    fn on_send(&mut self, session: SessionId, frame: &[u8]) {
+    fn on_send(&mut self, session: SessionId, plain: &[u8]) {
         self.stats.sends += 1;
-        self.stats.send_bytes += frame.len() as u64;
-        let Some(frame) = Frame::parse(frame) else {
+        self.stats.send_bytes += plain.len() as u64;
+        let Some(frame) = Frame::parse(plain) else {
             self.stats.script_failures += 1;
             return;
         };
         if let Some(slot) = self.open_client(session) {
-            self.call_client(slot, |script, state, cx| {
-                script.on_reply(state, cx, frame.cmd, frame.body)
-            });
+            if self.wire.is_some() {
+                self.send_wire(slot, plain);
+            } else {
+                self.call_client(slot, |script, state, cx| {
+                    script.on_reply(state, cx, frame.cmd, frame.body)
+                });
+            }
         } else if let Some(link) = self.open_link(session) {
             let before = self.next.items.len();
             let mut cx = LinkCx {
@@ -605,11 +684,67 @@ impl<S: Service, C: ClientScript, L: LinkScript> World<S, C, L> {
         }
     }
 
+    /// Wire mode: encrypts one plain frame for a client and gives the wire frame to the script.
+    fn send_wire(&mut self, slot: u32, plain: &[u8]) {
+        let mut wire = std::mem::take(&mut self.wire_buf);
+        wire.clear();
+        let start = Instant::now();
+        let ok = self
+            .crypts
+            .get_mut(slot as usize)
+            .and_then(Option::as_mut)
+            .is_some_and(|crypt| crypt.encrypt(plain, &mut wire).is_ok());
+        self.stats.encrypt_ns.record(elapsed_ns(start));
+        if ok {
+            self.call_client(slot, |script, state, cx| script.on_wire(state, cx, &wire));
+        } else {
+            self.stats.encrypt_failures += 1;
+        }
+        self.wire_buf = wire;
+    }
+
+    /// Wire mode: decrypts one client frame into `plain`. Gives false for a
+    /// frame that the crypt refuses.
+    fn open_wire(&mut self, slot: u32, wire: &mut [u8], plain: &mut Vec<u8>) -> bool {
+        plain.clear();
+        let Some(crypt) = self.crypts.get_mut(slot as usize).and_then(Option::as_mut) else {
+            return false;
+        };
+        let start = Instant::now();
+        // The simulator has no byte stream: one queue item is one frame.
+        let ok = matches!(crypt.frame_len(wire), Ok(Some(n)) if n == wire.len())
+            && crypt.decrypt(wire, &mut self.scratch).is_ok_and(|p| {
+                plain.extend_from_slice(p);
+                true
+            });
+        self.stats.decrypt_ns.record(elapsed_ns(start));
+        ok
+    }
+
+    /// Closes a client session for a reason that is not an order of the
+    /// service (`net` does this for a bad frame).
+    fn drop_client(&mut self, session: SessionId, reason: CloseReason) {
+        let Some(slot) = self.open_client(session) else {
+            return;
+        };
+        self.forget_client(slot);
+        self.call_client(slot, |script, state, cx| script.on_closed(state, cx, reason));
+        self.closed.push_back((session, reason));
+    }
+
+    /// Marks the client as closed and drops its crypt.
+    fn forget_client(&mut self, slot: u32) {
+        if let Some(c) = self.clients.get_mut(slot as usize) {
+            c.open = false;
+        }
+        if let Some(crypt) = self.crypts.get_mut(slot as usize) {
+            *crypt = None;
+        }
+    }
+
     fn on_close(&mut self, session: SessionId) {
         if let Some(slot) = self.open_client(session) {
-            if let Some(c) = self.clients.get_mut(slot as usize) {
-                c.open = false;
-            }
+            self.forget_client(slot);
             self.stats.closes_by_service += 1;
             self.call_client(slot, |script, state, cx| {
                 script.on_closed(state, cx, CloseReason::Local)
@@ -721,6 +856,8 @@ struct Shard<S: Service, C: ClientScript, L: LinkScript> {
     early: Vec<Envelope<S::Msg>>,
     inbox: Vec<Envelope<S::Msg>>,
     cur: PacketQueue,
+    /// Wire mode: the plain frame of the client packet in work.
+    plain: Vec<u8>,
     world: World<S, C, L>,
 }
 
@@ -744,8 +881,7 @@ impl<S: Service, C: ClientScript, L: LinkScript> Shard<S, C, L> {
         };
         let start = Instant::now();
         self.service.handle(&mut cx, event);
-        let ns = u64::try_from(start.elapsed().as_nanos()).unwrap_or(u64::MAX);
-        self.world.stats.record(kind, ns);
+        self.world.stats.record(kind, elapsed_ns(start));
         let world = &mut self.world;
         self.out.drain_with(|action| world.apply(action));
     }
@@ -802,17 +938,39 @@ impl<S: Service, C: ClientScript, L: LinkScript> Shard<S, C, L> {
         // Step 4: the packets that the peers sent in the last tick.
         let mut cur = std::mem::take(&mut self.cur);
         std::mem::swap(&mut cur, &mut self.world.next);
-        for &(session, cmd, start, len) in &cur.items {
-            if self.world.open_client(session).is_some() || self.world.open_link(session).is_some() {
-                let body = cur.body(start, len);
-                self.dispatch(Event::Packet {
-                    session,
-                    frame: Frame { cmd, body },
-                });
-            } else {
-                self.world.stats.peer_packets_dropped += 1;
+        let mut plain = std::mem::take(&mut self.plain);
+        for i in 0..cur.items.len() {
+            let Some(&(session, cmd, start, len)) = cur.items.get(i) else {
+                break;
+            };
+            let client = self.world.open_client(session);
+            match (cmd, client) {
+                (Some(cmd), _) if client.is_some() || self.world.open_link(session).is_some() => {
+                    let body = cur.body(start, len);
+                    self.dispatch(Event::Packet {
+                        session,
+                        frame: Frame { cmd, body },
+                    });
+                }
+                (None, Some(slot)) => {
+                    let wire = cur.arena.get_mut(start..start + len).unwrap_or(&mut []);
+                    let frame = if self.world.open_wire(slot, wire, &mut plain) {
+                        Frame::parse(&plain)
+                    } else {
+                        None
+                    };
+                    if let Some(frame) = frame {
+                        self.dispatch(Event::Packet { session, frame });
+                    } else {
+                        self.world.stats.bad_frames += 1;
+                        self.world.drop_client(session, CloseReason::BadFrame);
+                        self.flush_closed();
+                    }
+                }
+                _ => self.world.stats.peer_packets_dropped += 1,
             }
         }
+        self.plain = plain;
         cur.clear();
         self.cur = cur;
 
@@ -855,6 +1013,9 @@ impl<S: Service, C: ClientScript, L: LinkScript> Shard<S, C, L> {
         };
         client.open = true;
         client.state = C::State::default();
+        if let (Some(make), Some(crypt)) = (&self.world.wire, self.world.crypts.get_mut(slot as usize)) {
+            *crypt = Some(make());
+        }
         let Some(session) = self.world.client_session(slot) else {
             return;
         };
@@ -897,6 +1058,7 @@ struct Setup<S: Service, C: ClientScript, L: LinkScript> {
     config: Arc<S::Config>,
     clone_msg: Option<CloneMsg<S>>,
     jobs: Option<JobFactory<S>>,
+    wire: Option<CryptFactory>,
     script: Arc<C>,
     links: Arc<L>,
     rx: Receiver<Envelope<S::Msg>>,
@@ -912,6 +1074,7 @@ fn shard_main<S: Service, C: ClientScript, L: LinkScript>(setup: Setup<S, C, L>)
         config,
         clone_msg,
         jobs,
+        wire,
         script,
         links,
         rx,
@@ -964,6 +1127,14 @@ fn shard_main<S: Service, C: ClientScript, L: LinkScript>(setup: Setup<S, C, L>)
         jobs: jobs.map(|make| make(info)),
         stop: Arc::clone(&stop),
         stats: Stats::default(),
+        crypts: if wire.is_some() {
+            (0..count).map(|_| None).collect()
+        } else {
+            Vec::new()
+        },
+        wire,
+        scratch: Vec::new(),
+        wire_buf: Vec::new(),
     };
     let mut shard = Shard {
         service: S::new(&config, info),
@@ -973,6 +1144,7 @@ fn shard_main<S: Service, C: ClientScript, L: LinkScript>(setup: Setup<S, C, L>)
         early: Vec::new(),
         inbox: Vec::new(),
         cur: PacketQueue::default(),
+        plain: Vec::new(),
         world,
     };
 
@@ -1057,6 +1229,7 @@ where
             config: Arc::clone(&spec.config),
             clone_msg: spec.clone_msg,
             jobs: spec.jobs.clone(),
+            wire: spec.wire.clone(),
             script: Arc::clone(&script),
             links: Arc::clone(&links),
             rx,
@@ -1088,6 +1261,7 @@ where
         ready_sessions: 0,
         rss_before,
         rss_after: None,
+        sim_client_bytes: size_of::<Client<C::State>>() as u64,
     };
     let mut failed = None;
     for (id, handle) in (0..cfg.shards).zip(handles) {
