@@ -289,6 +289,7 @@ impl Service for PostOfficeDaemon {
     type Job = Job;
 
     fn new(config: &PostOfficeConfig, shard: ShardInfo) -> Self {
+        // BUG(fixed): 0x1a6f0, 0x1aaa0, 0x1f890, 0x1fdd0, 0x20250, 0x20720, 0x105b0, 0x108c0, 0x1db40, 0x46b0, 0x4ed0, 0xc3b0, 0xc5a0, 0xce80, 0x14e50, 0x16f20: the C++ uses the result of `Alloc` with no null check. Fix: the Rust objects are values; there is no null. Client sees: same.
         let mut daemon = Self {
             cfg: config.clone(),
             sessions: HashMap::new(),
