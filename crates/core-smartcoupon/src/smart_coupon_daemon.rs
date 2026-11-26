@@ -947,7 +947,8 @@ impl SmartCouponDaemon {
             .and_then(|ch| ch.base.session())
             == Some(session)
         {
-            self.np_service_channel_packet(cx, frame.cmd, frame.body);
+            // PDB: `RawPacketBufferHandler`: `frame.cmd` is the packet size, not a command.
+            self.np_service_channel_packet(cx, frame.body);
             true
         } else {
             tracing::error!(

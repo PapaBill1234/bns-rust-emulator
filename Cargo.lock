@@ -435,7 +435,6 @@ dependencies = [
  "core-smartcoupon",
  "crypto",
  "ctrlc",
- "economy",
  "net",
  "proto",
  "runtime",

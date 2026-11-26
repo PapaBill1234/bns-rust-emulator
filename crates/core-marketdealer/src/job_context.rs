@@ -14,7 +14,7 @@ use crate::error::{DbResult, HandlerError};
 use crate::market_db::{DbCall, MarketDb};
 use crate::market_dealer_daemon::{Handled, Job, MarketDealerDaemon, MdCx};
 use crate::market_dealer_define::MarketDealerFailReason as Reason;
-use crate::packets::*;
+use proto::market_dealer::*;
 
 /// LIFT: no PDB name. Which `UpdateStatusTo*Job` class a job is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -252,7 +252,7 @@ impl MarketDealerDaemon {
                         session,
                         &$fail {
                             tid,
-                            fail_reason: reason.0,
+                            fail_reason: reason,
                         },
                     ),
                 }

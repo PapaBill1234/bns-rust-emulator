@@ -43,10 +43,10 @@ use core_lobbygate::{
     Config, Handshake, HandshakeError, LobbyGate, LobbyGateConfig, MemoryStore, StoreRunner,
 };
 use crypto::handshake::HandshakeServer;
+use crypto::handshake_client::{ClientKeys, HandshakeClient};
 use crypto::packet_crypt::{HandshakePacketCrypt, SessionPacketCrypt};
 use crypto::prng::Prng;
 
-use crate::handshake_client::{ClientKeys, ClientSide};
 use crate::script::{ClientCx, ClientScript, LinkCx, LinkScript};
 use crate::sim::ServiceSpec;
 
@@ -131,7 +131,7 @@ impl RunKeys {
 
 thread_local! {
     // LIFT: remove after core-lobbygate does `SetCrypt` in the order of
-    // `docs/style/crypto.md`. Reason: the core on main sends `HelloOk` before
+    // `STYLE.md` (R10). Reason: the core on main sends `HelloOk` before
     // its one `SetCrypt`, so the reply crypt must come to the listener crypt
     // by a side way. One shard is one thread, and the simulator applies the
     // actions of an event before the next event.
@@ -212,7 +212,7 @@ pub fn spec(listener: ListenerId, seed: u64) -> Option<(ServiceSpec<LobbyGate>, 
     let keys = RunKeys::load()?;
     let server = HandshakeServer::new(&keys.server_blob).ok()?;
     let script = LobbyGateScript {
-        side: ClientSide::new(&keys.client)?,
+        side: HandshakeClient::new(&keys.client)?,
     };
     let factory_server = server.clone();
     let next = AtomicU64::new(seed);
@@ -316,7 +316,7 @@ pub struct LobbyClient {
 /// The fake game client. See the module text for its steps.
 #[derive(Debug)]
 pub struct LobbyGateScript {
-    side: ClientSide,
+    side: HandshakeClient,
 }
 
 impl LobbyGateScript {
@@ -587,77 +587,6 @@ impl LinkScript for LobbyDScript {
 mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
-
-    fn side() -> (RunKeys, ClientSide) {
-        let keys = RunKeys::load().unwrap();
-        let side = ClientSide::new(&keys.client).unwrap();
-        (keys, side)
-    }
-
-    #[test]
-    fn open_reply_gives_the_plain_frame_of_the_test_vector() {
-        let (_, side) = side();
-        let mut wire = kat("hs_reply_wire").unwrap();
-        let plain = kat("hs_reply_plain").unwrap();
-        assert_eq!(side.open_reply(&mut wire).unwrap(), &plain[2..]);
-        // A frame with the code of the hello is not a reply.
-        let mut wire = kat("hs_hello_wire").unwrap();
-        assert!(side.open_reply(&mut wire).is_none());
-    }
-
-    #[test]
-    fn hello_param_has_the_layout_of_the_test_vector() {
-        let (_, side) = side();
-        let param = side.hello_param(0x8000_0000_0000_0001).unwrap();
-        let vector = kat("hs_param").unwrap();
-        assert_eq!(param.len(), vector.len());
-        // All but the last 32 bytes (the value of the secret) are equal.
-        assert_eq!(param[..128], vector[..128]);
-    }
-
-    #[test]
-    fn the_two_sides_get_the_same_session_key() {
-        let (keys, side) = side();
-        let server = HandshakeServer::new(&keys.server_blob).unwrap();
-        let mut entropy = SeqEntropy(7);
-        let secret = 0xC0FF_EE00_1234_5678;
-
-        // Hello: the client seals, the first crypt of the server opens.
-        let mut plain = CMD_HELLO_REQ.to_le_bytes().to_vec();
-        plain.extend_from_slice(&[9, 8, 7]);
-        let mut prng = Prng::from_entropy(&mut entropy).unwrap();
-        let mut wire = Vec::new();
-        side.seal_hello(&plain, &mut prng, &mut wire).unwrap();
-        let mut initial = server.initial_crypt(&mut entropy).unwrap();
-        assert_eq!(initial.frame_len(&wire), Ok(Some(wire.len())));
-        let mut scratch = Vec::new();
-        assert_eq!(initial.decrypt(&mut wire, &mut scratch).unwrap(), plain);
-
-        // Reply: the server seals with the client key, the client opens.
-        let mut accept = server
-            .accept(&side.hello_param(secret).unwrap(), &mut entropy)
-            .unwrap();
-        let mut wire = Vec::new();
-        accept.reply_crypt.encrypt(&[2, 0, 5, 5], &mut wire).unwrap();
-        assert_eq!(side.open_reply(&mut wire).unwrap(), [2, 0, 5, 5]);
-
-        // Session: a packet of the client opens on the server, and back.
-        let key = side.session_key(secret, accept.reply_param()).unwrap();
-        let mut client = SessionPacketCrypt::with_key(&key).unwrap();
-        let mut wire = Vec::new();
-        client.encrypt(&[9, 0, 1, 2, 3], &mut wire).unwrap();
-        let server_crypt = &mut accept.session_crypt;
-        assert_eq!(server_crypt.frame_len(&wire), Ok(Some(wire.len())));
-        assert_eq!(
-            server_crypt.decrypt(&mut wire, &mut scratch).unwrap(),
-            [9, 0, 1, 2, 3]
-        );
-        let mut wire = Vec::new();
-        server_crypt.encrypt(&[4, 0, 6], &mut wire).unwrap();
-        assert_eq!(client.decrypt(&mut wire, &mut scratch).unwrap(), [4, 0, 6]);
-        // A different secret gives a different key.
-        assert_ne!(side.session_key(secret ^ 2, accept.reply_param()).unwrap(), key);
-    }
 
     #[test]
     fn fragment_reads_one_and_many() {

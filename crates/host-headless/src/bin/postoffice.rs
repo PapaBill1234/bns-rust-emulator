@@ -18,8 +18,7 @@ use core_postoffice::post_office_daemon::{
 };
 use core_postoffice::world_config_manager::load_world_config;
 use core_postoffice::{Job, MemoryStore, Msg, PostOfficeConfig, PostOfficeDaemon, StoreRunner};
-use crypto::packet_buffer_handler::TrustedPacketCrypt;
-use economy::TextStreamPacketCrypt;
+use crypto::packet_buffer_handler::{TextStreamPacketCrypt, TrustedPacketCrypt};
 use host_headless::config::postoffice::PostOfficeSection;
 use host_headless::exe::PostOffice;
 use host_headless::{Error, ExeConfig, LaunchPlan, Launcher, StackError, StackLauncher};
@@ -86,20 +85,7 @@ struct PostOfficeLauncher;
 impl Launcher<Core> for PostOfficeLauncher {
     type Error = StackError;
 
-    fn launch(self, mut plan: LaunchPlan<Core>) -> Result<(), StackError> {
-        // LIFT: `host_headless::exe::PostOffice` counts the listeners from 1. The C++ port ids are
-        // 2, 3 and 4 (port 1 is the CacheGate link). The core has the C++ ids.
-        for listener in &mut plan.listeners {
-            listener.id = match listener.key {
-                "agent-listen-port" => AGENT_LISTENER,
-                "world-listen-port" => WORLD_LISTENER,
-                "manage-port" => MANAGEMENT_LISTENER,
-                _ => listener.id,
-            };
-        }
-        for link in &mut plan.links {
-            link.id = CACHEGATE_LINK;
-        }
+    fn launch(self, plan: LaunchPlan<Core>) -> Result<(), StackError> {
         // PDB: `TrustedPacketBufferHandler` and `TextStreamPacketBufferHandler` (0x136ff).
         let trusted: CryptFactory = Arc::new(|| Box::new(TrustedPacketCrypt) as Box<dyn PacketCrypt>);
         let text: CryptFactory =
@@ -116,7 +102,7 @@ impl Launcher<Core> for PostOfficeLauncher {
                 // PDB: `TextStreamPacketBufferHandler::MinimalPacketSize` gives 0.
                 for listener in &mut net.listeners {
                     if listener.id == MANAGEMENT_LISTENER {
-                        listener.min_packet_size = 0;
+                        listener.min_packet_size = TextStreamPacketCrypt::MINIMAL_PACKET_SIZE;
                     }
                 }
             })

@@ -10,7 +10,7 @@
 //! runtime ◀──IoAction::Write(wire)─── Net ◀──Action::Send─── core
 //! ```
 //!
-//! Read `docs/style/net.md` for the choices and the patterns.
+//! Read `STYLE.md` for the choices and the patterns.
 #![forbid(unsafe_code)]
 
 mod config;

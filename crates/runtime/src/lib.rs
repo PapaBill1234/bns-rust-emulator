@@ -27,7 +27,7 @@
 //! | [`metrics`] | Counters for each shard and their snapshot. |
 //! | `handle` | [`RuntimeHandle`]: shutdown, host messages, metrics. |
 //!
-//! Start with [`run`]. The file `docs/style/runtime.md` gives the design
+//! Start with [`run`]. The file `STYLE.md` (section 1) gives the design
 //! choices and the patterns of this crate.
 #![deny(unsafe_op_in_unsafe_fn)]
 

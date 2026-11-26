@@ -6,9 +6,9 @@ use economy::{Pumped, tfpp_pump_packet};
 
 use crate::error::HandlerError;
 use crate::market_dealer_daemon::{Channel, Handled, MarketDealerDaemon, MdCx};
-use crate::market_dealer_define::{MarketDealerFailReason as Reason, MarketDealerPacketCommand};
-use crate::packets::*;
+use crate::market_dealer_define::MarketDealerFailReason as Reason;
 use crate::{bid_jobs, purchase_jobs, retrieve_jobs, sale_jobs};
+use proto::market_dealer::*;
 
 /// PDB: `AgentChannel::CONNECTION_MARKET_AGENT`.
 pub const CONNECTION_MARKET_AGENT: i8 = 1;
@@ -65,7 +65,7 @@ impl AgentChannelManager {
 
 /// The commands of the agent port that come as fragment packets
 /// (`RegisterSaleJob::Initialize` reads a `FragmentPacket`).
-const FRAGMENT_COMMANDS: [u16; 1] = [MarketDealerPacketCommand::MarketDealer_RegisterSaleReqCmd.0];
+const FRAGMENT_COMMANDS: [u16; 1] = [MarketDealerRegisterSaleReq::CMD];
 
 impl MarketDealerDaemon {
     /// PDB: `AgentSessionHandler::PacketHandler` (0x3cd0).
@@ -179,13 +179,7 @@ impl MarketDealerDaemon {
         body: &[u8],
     ) -> Result<Handled, HandlerError> {
         let mut fail = |svc: &mut Self, reason: Reason, text: &'static str| {
-            svc.send(
-                cx,
-                session,
-                &MarketDealerHelloFail {
-                    fail_reason: reason.0,
-                },
-            );
+            svc.send(cx, session, &MarketDealerHelloFail { fail_reason: reason });
             Err(HandlerError::Rejected(text))
         };
         let Ok(req) = MarketDealerHelloReq::decode(&mut Reader::new(body)) else {

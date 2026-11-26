@@ -59,7 +59,8 @@ fn register_req(sale_id: i64, xml: &[u8]) -> MarketDealerRegisterSaleReq<'_> {
 
 /// The fragment frame of a register request: `[i32 total][payload]`.
 fn register_frame(req: &MarketDealerRegisterSaleReq<'_>) -> Vec<u8> {
-    let payload = body(req);
+    let mut payload = Vec::new();
+    proto::Fields::fields(req, &mut Writer::new(&mut payload, MAX_BODY)).unwrap();
     let mut frame = i32::try_from(payload.len()).unwrap().to_le_bytes().to_vec();
     frame.extend_from_slice(&payload);
     frame
@@ -84,7 +85,7 @@ macro_rules! fail_reason {
     ($fail:ident, $recs:expr, $s:expr) => {{
         let fail: $fail = only(&$recs, $s);
         assert_eq!(fail.tid, TID);
-        Reason(fail.fail_reason)
+        fail.fail_reason
     }};
 }
 
@@ -664,11 +665,11 @@ fn a_sale_request_on_a_busy_sale_waits() {
     assert_eq!(recs.len(), 3, "{recs:?}");
     assert_eq!(sent::<MarketDealerCancelSaleReservationOk>(&recs, s).len(), 1);
     assert_eq!(
-        Reason(sent::<MarketDealerRegisterSaleFail>(&recs, s)[0].fail_reason),
+        sent::<MarketDealerRegisterSaleFail>(&recs, s)[0].fail_reason,
         Reason::MARKETDEALER_REGISTERSALEFAIL_NO_SUCH_SALE
     );
     assert_eq!(
-        Reason(sent::<MarketDealerAbandonSaleFail>(&recs, s)[0].fail_reason),
+        sent::<MarketDealerAbandonSaleFail>(&recs, s)[0].fail_reason,
         Reason::MARKETDEALER_ABANDONSALEFAIL_NO_SUCH_SALE
     );
 }

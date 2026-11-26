@@ -16,9 +16,9 @@ use crate::market_dealer_daemon::{
     AGENT_PORT_ID, Config, DELIVERY_TIMER, HOME_SHARD, Job, MANAGER_PORT_ID, MAX_DEFERRED,
     MarketDealerConfig, MarketDealerDaemon, Msg, TIMEOUT_TIMER,
 };
-use crate::packets::*;
 use crate::sale_context::{SaleInfo, SaleItemInfo, SaleStatus};
 use crate::store::InMemoryMarketDb;
+use proto::market_dealer::*;
 use proto::market_manager::*;
 
 type H = Harness<MarketDealerDaemon>;
@@ -242,7 +242,7 @@ fn closed(recs: &[Rec], s: SessionId) -> bool {
 
 fn reports(recs: &[Rec], to: SessionId) -> usize {
     recs.iter()
-        .filter(|rec| matches!(rec, Recorded::Send { session, cmd, .. } if *session == to && *cmd == MARKET_AGENT_REPORT_CMD))
+        .filter(|rec| matches!(rec, Recorded::Send { session, cmd, .. } if *session == to && *cmd == crate::postman::MARKET_AGENT_REPORT_CMD))
         .count()
 }
 
@@ -756,7 +756,9 @@ fn agent_hello_failures() {
         let recs = world.send(s, &req);
         assert_eq!(
             sent::<MarketDealerHelloFail>(&recs, s),
-            vec![MarketDealerHelloFail { fail_reason: reason }]
+            vec![MarketDealerHelloFail {
+                fail_reason: MarketDealerFailReason(reason)
+            }]
         );
         assert!(closed(&recs, s));
     }
@@ -766,7 +768,9 @@ fn agent_hello_failures() {
     let recs = world.raw(s, MarketDealerHelloReq::CMD, &[1]);
     assert_eq!(
         sent::<MarketDealerHelloFail>(&recs, s),
-        vec![MarketDealerHelloFail { fail_reason: 2 }]
+        vec![MarketDealerHelloFail {
+            fail_reason: MarketDealerFailReason(2)
+        }]
     );
     assert!(closed(&recs, s));
 }
@@ -778,7 +782,9 @@ fn agent_second_hello_and_second_market_agent_fail() {
     let recs = world.send(s, &agent_hello(1));
     assert_eq!(
         sent::<MarketDealerHelloFail>(&recs, s),
-        vec![MarketDealerHelloFail { fail_reason: 2 }]
+        vec![MarketDealerHelloFail {
+            fail_reason: MarketDealerFailReason(2)
+        }]
     );
     assert!(closed(&recs, s));
 
@@ -787,7 +793,9 @@ fn agent_second_hello_and_second_market_agent_fail() {
     let recs = world.send(second, &agent_hello(1));
     assert_eq!(
         sent::<MarketDealerHelloFail>(&recs, second),
-        vec![MarketDealerHelloFail { fail_reason: 2 }]
+        vec![MarketDealerHelloFail {
+            fail_reason: MarketDealerFailReason(2)
+        }]
     );
     assert!(closed(&recs, second));
     assert_eq!(world.svc().agent_channel_manager.market_agent_channel(), Some(s));
@@ -837,7 +845,7 @@ fn delivery_status_jobs_check_and_call_the_db() {
                 ),
                 s,
             );
-            assert_eq!((fail.tid, fail.fail_reason), (9, $reason));
+            assert_eq!((fail.tid, fail.fail_reason.0), (9, $reason));
             let ok: $ok = only(
                 &world.send(
                     s,
@@ -861,7 +869,7 @@ fn delivery_status_jobs_check_and_call_the_db() {
                 ),
                 s,
             );
-            assert_eq!(fail.fail_reason, 3);
+            assert_eq!(fail.fail_reason.0, 3);
             assert!(world.raw(s, $req::CMD, &[0; 3]).is_empty());
         }};
     }
@@ -906,7 +914,7 @@ fn post_registration_success_job() {
     };
     for bad in [req(0, 5), req(31, 0)] {
         let fail: MarketDealerUpdateStatusToPostRegistrationSuccessFail = only(&world.send(s, &bad), s);
-        assert_eq!(fail.fail_reason, 96);
+        assert_eq!(fail.fail_reason.0, 96);
     }
     let ok: MarketDealerUpdateStatusToPostRegistrationSuccessOk = only(&world.send(s, &req(31, 5)), s);
     assert_eq!(ok.tid, 9);
@@ -916,7 +924,7 @@ fn post_registration_success_job() {
     );
     world.store().fail_next = Some(DbError::Failed);
     let fail: MarketDealerUpdateStatusToPostRegistrationSuccessFail = only(&world.send(s, &req(31, 5)), s);
-    assert_eq!(fail.fail_reason, 3);
+    assert_eq!(fail.fail_reason.0, 3);
 }
 
 #[test]
@@ -931,12 +939,12 @@ fn report_success_job() {
     let s = world.agent(1, 1);
     let req = |delivery_id| MarketDealerUpdateStatusToReportSuccessReq { tid: 9, delivery_id };
     type Fail = MarketDealerUpdateStatusToReportSuccessFail;
-    assert_eq!(only::<Fail>(&world.send(s, &req(0)), s).fail_reason, 90);
-    assert_eq!(only::<Fail>(&world.send(s, &req(40)), s).fail_reason, 91);
-    assert_eq!(only::<Fail>(&world.send(s, &req(32)), s).fail_reason, 92);
+    assert_eq!(only::<Fail>(&world.send(s, &req(0)), s).fail_reason.0, 90);
+    assert_eq!(only::<Fail>(&world.send(s, &req(40)), s).fail_reason.0, 91);
+    assert_eq!(only::<Fail>(&world.send(s, &req(32)), s).fail_reason.0, 92);
     // A DB error keeps the context and frees it.
     world.store().fail_next = Some(DbError::Failed);
-    assert_eq!(only::<Fail>(&world.send(s, &req(31)), s).fail_reason, 3);
+    assert_eq!(only::<Fail>(&world.send(s, &req(31)), s).fail_reason.0, 3);
     assert!(!world.svc().delivery_context_manager.get_context(31).unwrap().busy);
     // The good path removes the context.
     let ok: MarketDealerUpdateStatusToReportSuccessOk = only(&world.send(s, &req(31)), s);

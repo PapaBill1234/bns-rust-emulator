@@ -4,7 +4,12 @@ use crate::delivery_context::JobStatus;
 use crate::error::DbResult;
 use crate::market_db::{DbCall, DbOut};
 use crate::market_dealer_daemon::{Job, MarketDealerDaemon, MdCx};
-use crate::packets::MARKET_AGENT_REPORT_CMD;
+
+/// PDB: the literal 3076 of `Postman::DeliverPost` (0x2aa60). The command id
+/// of the delivery report to the market agent. ❓ The name of the command
+/// (`MarketAgentPacketCommand` is not in the lift). The packet is a fragment
+/// packet; see [`crate::delivery_context::DeliveryContext::compose_report_packet`].
+pub(crate) const MARKET_AGENT_REPORT_CMD: u16 = 3076;
 
 impl MarketDealerDaemon {
     /// PDB: `Postman::DeliverPost` (0x2aa60). Sends the report of one

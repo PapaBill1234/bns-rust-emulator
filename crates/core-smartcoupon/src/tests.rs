@@ -193,6 +193,23 @@ struct NpSent {
     key: i64,
 }
 
+/// Gives the STS command of a send to the NP gateway.
+///
+/// The frame of the raw port is `[size][STS bytes]`: `cmd` is the size and the body is the STS bytes.
+fn np_cmd(a: &Rec) -> Option<u32> {
+    match a {
+        Recorded::Send {
+            session: s,
+            cmd,
+            body,
+        } if *s == session(NP) => {
+            assert_eq!(usize::from(*cmd), body.len() + 2);
+            Reader::new(body).u32().ok()
+        }
+        _ => None,
+    }
+}
+
 fn np_sent(actions: &[Rec]) -> Vec<NpSent> {
     actions
         .iter()
@@ -201,10 +218,11 @@ fn np_sent(actions: &[Rec]) -> Vec<NpSent> {
                 session: s,
                 cmd,
                 body,
-            } if *s == session(NP) && body.len() == 22 => {
-                let mut r = Reader::new(&body[2..]);
+            } if *s == session(NP) && body.len() == 24 => {
+                assert_eq!(*cmd, 26);
+                let mut r = Reader::new(body);
                 Some(NpSent {
-                    cmd: u32::from(*cmd),
+                    cmd: r.u32().unwrap(),
                     txn: r.u32().unwrap(),
                     code: r.i32().unwrap(),
                     event: r.i32().unwrap(),
@@ -360,8 +378,12 @@ impl Rig {
         bytes.extend(r.status.to_le_bytes());
         bytes.extend(r.error.to_le_bytes());
         bytes.extend(r.accept.to_le_bytes());
-        let cmd = u16::from_le_bytes([bytes[0], bytes[1]]);
-        self.raw(NP, cmd, &bytes[2..])
+        self.np_raw(&bytes)
+    }
+
+    /// Feeds one packet of the raw port: `[size][STS bytes]`.
+    fn np_raw(&mut self, bytes: &[u8]) -> Vec<Rec> {
+        self.raw(NP, u16::try_from(bytes.len() + 2).unwrap(), bytes)
     }
 
     fn gamed_hello_req(&mut self, s: u32, wid: i16) -> Vec<Rec> {
@@ -495,7 +517,7 @@ fn on_start_np_enabled_waits_for_initial_connect() {
 
     let connected = rig.np_connect(true);
     // The initial connect message, the ping timer, then the end of the wait.
-    assert!(matches!(&connected[0], Recorded::Send { session: s, cmd: 0x3E9, .. } if *s == session(NP)));
+    assert_eq!(np_cmd(&connected[0]), Some(0x3E9));
     assert!(matches!(
         connected[1],
         Recorded::SetTimer {
@@ -1422,7 +1444,8 @@ fn np_reconnect_sends_initial_connect_and_keeps_the_start_state() {
     let mut rig = Rig::started(true);
     assert_eq!(rig.closed(NP), []);
     let actions = rig.np_connect(false);
-    assert!(matches!(&actions[..], [Recorded::Send { cmd: 0x3E9, .. }]));
+    assert_eq!(actions.len(), 1);
+    assert_eq!(np_cmd(&actions[0]), Some(0x3E9));
     assert_eq!(rig.h.service.start_state(), StartState::Running);
 }
 
@@ -1463,11 +1486,10 @@ fn np_packet_in_two_parts() {
     bytes.extend(200u32.to_le_bytes());
     bytes.extend(0i32.to_le_bytes());
     bytes.extend(77i64.to_le_bytes());
-    assert_eq!(
-        rig.raw(NP, u16::from_le_bytes([bytes[0], bytes[1]]), &bytes[2..10]),
-        []
-    );
-    let rest = rig.raw(NP, u16::from_le_bytes([bytes[10], bytes[11]]), &bytes[12..]);
+    // One byte is one packet: the C++ raw port does not wait for a second byte.
+    assert_eq!(rig.np_raw(&bytes[..1]), []);
+    assert_eq!(rig.np_raw(&bytes[1..10]), []);
+    let rest = rig.np_raw(&bytes[10..]);
     assert_eq!(rest.len(), 1);
 }
 
@@ -1478,11 +1500,7 @@ fn np_ping_timer_sends_ping() {
     let actions = rig.feed(Event::Timer {
         token: TimerToken(KIND_NP_PING),
     });
-    assert!(
-        actions
-            .iter()
-            .any(|a| matches!(a, Recorded::Send { cmd: 0x3EA, .. }))
-    );
+    assert!(actions.iter().any(|a| np_cmd(a) == Some(0x3EA)));
     assert!(actions.iter().any(|a| matches!(
         a,
         Recorded::SetTimer {

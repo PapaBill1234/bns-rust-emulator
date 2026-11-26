@@ -2,8 +2,7 @@
 //! `UpdateSalePriceJob` and `AbandonSaleJob` (JobContext.obj, 0xb6d0 to
 //! 0xe4c0). The sale jobs of the agent port.
 //!
-//! Each job has three steps. See `docs/style/core-marketdealer.md`
-//! ("How to add a job").
+//! Each job has three steps. See `STYLE.md` (R6 and section 3).
 //!
 //! | Step | C++ | Rust |
 //! | --- | --- | --- |
@@ -23,8 +22,8 @@ use crate::market_dealer_daemon::{Handled, Job, MarketDealerDaemon, MdCx};
 use crate::market_dealer_define::{
     EconomyMarketDeliveryReason as DeliveryReason, EconomySaleType, MarketDealerFailReason as Reason,
 };
-use crate::packets::*;
 use crate::sale_context::{SaleContext, SaleInfo, SaleItemInfo, SaleStatus};
+use proto::market_dealer::*;
 
 /// PDB: `ReserveSaleJob`.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -303,7 +302,7 @@ fn reply_failure(
     tid: u64,
     reason: Reason,
 ) {
-    let fail_reason = reason.0;
+    let fail_reason = reason;
     match kind {
         Kind::Reserve => svc.send(cx, session, &MarketDealerReserveSaleFail { tid, fail_reason }),
         Kind::Cancel => svc.send(

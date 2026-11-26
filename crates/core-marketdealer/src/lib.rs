@@ -19,9 +19,11 @@
 //! | `TimeoutTimer.cpp`, `TimeoutEvent.cpp`, `DeliveryTimer.cpp` | `timeout_timer` |
 //! | `Postman.cpp` | `postman` |
 //! | `Packet/FragmentPacket.cpp` | `proto::fragment` |
+//! | The packets of the agent port (`MarketDealer_*Cmd`) | `proto::market_dealer` |
+//! | The packets of the manager port (`MarketManager_*Cmd`) | `proto::market_manager` |
 //! | `Shared/ThreadFreePacketPump.cpp` | `economy::tfpp_pump_packet` |
 //!
-//! The style notes of this crate are in `docs/style/core-marketdealer.md`.
+//! The style notes of this crate are in `STYLE.md` (the root of the repo).
 #![forbid(unsafe_code)]
 
 pub mod agent_channel;
@@ -36,7 +38,6 @@ pub mod manager_packet_handler;
 pub mod market_db;
 pub mod market_dealer_daemon;
 pub mod market_dealer_define;
-pub mod packets;
 mod postman;
 pub mod purchase_jobs;
 pub mod retrieve_jobs;

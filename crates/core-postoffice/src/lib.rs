@@ -3,7 +3,7 @@
 //! C++ source: `src/Server/Economy/PostOfficeDaemon` of bns-lift.
 //!
 //! The core has no sockets, no clock, no locks and no threads. See
-//! `docs/style/core-postoffice.md` for the choices and the patterns.
+//! `STYLE.md` for the choices and the patterns.
 #![forbid(unsafe_code)]
 
 mod agent_packet_handler;
