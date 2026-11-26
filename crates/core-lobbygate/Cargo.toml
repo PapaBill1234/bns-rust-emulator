@@ -11,6 +11,7 @@ publish.workspace = true
 contract.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
+proto.workspace = true
 
 [lints]
 workspace = true

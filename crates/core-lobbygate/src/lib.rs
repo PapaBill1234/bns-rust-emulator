@@ -27,6 +27,9 @@ mod client;
 mod contents_rule_config_definition;
 mod error;
 mod fragment_packet;
+#[cfg(test)]
+#[allow(dead_code)] // The swap uses all of it.
+mod frame_list;
 mod lobby_d_channel;
 mod lobby_d_packet_handler;
 mod lobby_gate;
@@ -35,6 +38,11 @@ mod lobby_gate_packet_handler;
 mod lobby_gate_predefine;
 mod packets;
 mod pc_cafe_mileage_fever_time_schedule_list;
+#[cfg(test)]
+mod proto_compare;
+#[cfg(test)]
+#[allow(dead_code)] // The swap uses all of it.
+mod relay;
 mod store;
 mod world_list_manager;
 

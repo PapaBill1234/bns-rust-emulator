@@ -605,7 +605,8 @@ record! {
         /// C++: `_db.name`.
         pub name: WStr<'a> [max 32],
         /// C++: `_db.showcase`.
-        pub showcase: &'a [u8],
+        // `char characterData[1024]` (LobbyGate/LobbyDPacketHandler.cpp:1153).
+        pub showcase: &'a [u8] [max 1024],
         /// C++: `_db.lastPlayEndTime`.
         pub last_play_end_time: i64,
         /// C++: `value`.
@@ -931,15 +932,17 @@ record! {
         /// C++: `deliveryDate`.
         pub delivery_date: i64,
         /// C++: `senderDesc`.
-        pub sender_desc: WStr<'a>,
+        // `wchar_t senderDesc[51]` (LobbyGate/LobbyGatePredefine.cpp:90). `Decompose` needs `len + 1` units
+        // (BloodLib/source/PacketBuffer.cpp, case 's').
+        pub sender_desc: WStr<'a> [max 50],
         /// C++: `senderMessage`.
-        pub sender_message: WStr<'a>,
+        pub sender_message: WStr<'a> [max 80],
         /// C++: `goodsIconId`.
         pub goods_icon_id: i32,
         /// C++: `goodsName`.
-        pub goods_name: WStr<'a>,
+        pub goods_name: WStr<'a> [max 80],
         /// C++: `goodsDesc`.
-        pub goods_desc: WStr<'a>,
+        pub goods_desc: WStr<'a> [max 200],
         /// C++: `goodsRestrictionCondition`.
         pub goods_restriction_condition: &'a [u8],
         /// C++: `customizedGoodsAttribute`.
