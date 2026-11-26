@@ -33,6 +33,8 @@ pub mod smart_coupon_daemon;
 pub mod smart_coupon_db;
 
 #[cfg(test)]
+mod proto_swap_tests;
+#[cfg(test)]
 mod tests;
 
 pub use error::ConfigError;

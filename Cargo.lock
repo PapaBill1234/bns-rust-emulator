@@ -264,6 +264,7 @@ name = "core-smartcoupon"
 version = "0.1.0"
 dependencies = [
  "contract",
+ "proto",
  "shared",
  "thiserror",
  "tracing",
