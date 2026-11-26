@@ -1,0 +1,384 @@
+# lobbydaemon.toml: the config of the LobbyDaemon exe.
+# C++ file: lobbyd.config.xml (name not verified). The [daemon] keys and values are the C++ keys and defaults.
+# Each key is optional. A key that is not known is an error.
+# Never write a key, a password or a certificate in this file. Write a path. This sample uses "keyhere".
+
+[host]
+# Shard threads. 0 = one for each core.
+shards = 0
+# The address that all listeners bind.
+bind-address = "0.0.0.0"
+# Job pool threads (database, files). 0 = the shard count.
+job-threads = 0
+# Size of each cross-shard queue, in messages.
+shard-queue-capacity = 65536
+# Size of the job queue, in jobs.
+job-queue-capacity = 65536
+# Period of the idle and reconnect tick, in milliseconds.
+tick-ms = 100
+# Home shard of all outgoing links.
+link-home-shard = 0
+# Wait before a new connect try of a failed link, in milliseconds.
+link-reconnect-ms = 5000
+# Longest wait for the shards to stop, in milliseconds.
+stop-timeout-ms = 10000
+
+[limits]
+# Byte limit of one socket send queue.
+send-queue-bytes = 1048576
+# Most frames that one session can give in one read.
+frames-per-read = 64
+# Size of the read buffer of a shard, in bytes.
+read-buffer-bytes = 65536
+
+[log]
+# Filter: error, warn, info, debug, trace, or "info,net=trace". BNS_LOG replaces it.
+level = "info"
+# text or json.
+stdout-format = "text"
+file-format = "json"
+stdout = true
+file = false
+# Log directory. "" = log-path of [daemon], then ./log.
+dir = ""
+
+[metrics]
+# File of the Prometheus text dump. "" = no dump.
+dump-path = ""
+# Period of the dump, in seconds. 0 = only at stop.
+dump-interval-secs = 0
+
+[daemon]
+# ---- path ----
+# full root path
+root-path = ""
+# full log path
+log-path = ""
+# full config path
+config-path = ""
+# full data path
+data-path = ""
+
+# ---- certification ----
+# certification file path
+cert = "keyhere"
+
+# ---- system configuration ----
+# 0 is system recommend
+worker-thread = 0
+# 0: no dump, 1: minimal dump(default), 2: full dump
+dump-type = 1
+# interval of timer(msec)
+timer-interval = 500
+# max time of timer(sec)
+timer-max-time = 20
+# msec. for debugging. 0 means pool object be reused immediately. caution, in service mode, pool object do not wait for reuse
+wait-time-for-reuse-pool-object = 0
+# min. of reserved lobby-gate world id range
+reserved-lobby-gate-wid-range-min = 0
+# max. of reserved lobby-gate world id range
+reserved-lobby-gate-wid-range-max = 0
+# min. of reserved game-world world id range
+reserved-game-world-wid-range-min = 0
+# max. of reserved game-world world id range
+reserved-game-world-wid-range-max = 0
+# min. of reserved info-gate world id range
+reserved-info-gate-wid-range-min = 0
+# max. of reserved info-gate world id range
+reserved-info-gate-wid-range-max = 0
+# event object bit flag for writing failed event object log, 3:session, 5:timer. default 40(101000 session and timer)
+type-for-failed-event-object-log = 40
+
+# ---- session configuration ----
+# 0 means default internal session count
+max-np-session-count = 0
+# 0 means default internal session count
+max-lobby-gate-session-count = 0
+# 0 means default internal session count
+max-info-gate-session-count = 0
+# 0 means default internal session count
+max-game-world-session-count = 0
+# 0 means default manage session count
+max-management-session-count = 0
+# 0 means default internal session count
+max-postoffice-session-count = 0
+
+# ---- network configuration ----
+# np ip address
+np-address = "127.0.0.1"
+# np port
+np-port = 6601
+# world port
+world-port = 21800
+# lobby gate port
+lobby-gate-port = 21801
+# manage port
+manage-port = 31800
+# post-office ip address
+post-office-address = "127.0.0.1"
+# post-office port
+post-office-port = 20500
+
+# ---- locale configuration ----
+# support languages. sperated by ';'. supports:[default(alphabet&korean)|korean|english|japanese|chineses|chineset|russian|french|german|thai|vietnamese|bportuguese]
+support-languages = "default"
+
+# ---- lobby configuration ----
+# world-id of lobby daemon
+lobby-world-id = 10050
+# cli-session hash count. 0 means system default.
+cli-session-hash-count = 0
+# cli-session initial object pool size. 0 means no preparance
+init-client-session-count = 0
+# lobby-job hash count. 0 means system default.
+lobby-job-hash-count = 0
+# lobby-job initial object pool size. 0 means no preparance
+init-lobby-job-count = 0
+# account hash count. 0 means system default.
+account-hash-count = 0
+# msec. life time of lobby job's transaction
+lobby-job-transaction-life-time = 30000
+# msec. life time of lobby token
+lobby-token-life-time = 600000
+# msec. update period of world-info-list
+world-info-list-update-period = 5000
+# msec. timeout of waiting stop play game-world
+stop-play-game-world-timeout = 30000
+# whether check ip mismatch or not
+check-ip-mismatch = false
+# 사용자의 IP 주소를 D/B에 수집할지 여부. yes이면, 수집한다. 한국의 경우 '정보통신망법 시행령 개정에 따른 개인정보 유효기간 단축'으로 수집하지 않도록 설정(no)하여야 한다.
+store-user-ip-address = false
+# 사용자의 계정명을 D/B에 수집할지 여부. yes이면, 수집한다. 한국의 경우 '정보통신망법 시행령 개정에 따른 개인정보 유효기간 단축'으로 수집하지 않도록 설정(no)하여야 한다.
+store-game-account-name = false
+# whether enable friend message notification or not
+enable-friend-message-notification = false
+# GUID. recipient app-id list for broadcasting message to friends. seperate by ';'. bnsclient:B0D42105-0CB6-BC9F-3CB2-BE28A0662340, bnstestclient:2F12DCE2-A63E-DF2C-1944-F2BF61049C05, plaync:206A130F-BF96-667A-4E4B-FE1A62583117, ncmessenger:452EB954-F453-3690-7C37-A810D2CC1BE5.
+friend-message-recipient-app-id-list = ""
+# whether enable second-password or not
+enable-second-password = false
+# type of second-password for lobby.
+second-password-type = 3
+# whether enable activity status or not
+enable-activity-status = false
+# sec. period to decide resting activity status.
+activity-resting-status-period = 2592000
+# sec. period to decide pre-resting activity status.
+activity-pre-resting-status-period = 1296000
+# whether enable content-ban or not.
+enable-content-ban = false
+# whether enable rms-inquery or not.
+enable-rms-inquiry = false
+# content ban id for restricting to create jumping character. 0 means no restriction
+content-ban-id-for-jumping-character = 5
+# whether enable game-time-schedule service or not
+enable-game-time-schedule = false
+# age. users under this age are classified as teen. 0 means no classification needed.
+teen-age-boundary = 0
+# whether enable np recv completion log or not.
+enable-np-recv-completion-log = false
+
+# ---- character configuration ----
+# allowed minimum length of character name
+allowed-min-character-name-length = 1
+# allowed maximum length of character name
+allowed-max-character-name-length = 12
+# allowed space amount of character name
+allowed-character-name-space-amount = 2
+# sec. duration of forbiding recycle renamed character name
+character-name-reuse-limit-duration = 31536000
+# yes:wait deletion, no:direct deletion
+wait-character-deletion = false
+# sec. short term wait character deletion time. below level criteria
+short-term-character-deletion-time = 600
+# sec. long term wait character deletion time. equal to or above level criteria
+long-term-character-deletion-time = 86400
+# criteria level for wait for short term or long term.
+long-term-character-deletion-criteria-level = 10
+# sec. period of character deletion scheduler.
+character-deletion-scheduler-period = 300
+# concurrent processing count of character deletion scheduler.
+character-deletion-scheduler-concurrent-processing-count = 50
+# enable/disable check character goods for character deletion.
+check-character-goods-for-character-deletion = false
+# max slot count.
+max-slot-count = 7
+# enable/disable numeric characters for name of character.
+enable-numeric-for-character-name = false
+# force sentence case for name of character.
+force-sentence-case-for-character-name = false
+# enable/disable multilingual for name of character.
+enable-multilingual-for-character-name = true
+# forbidden characters for name of character.
+forbidden-characters-for-character-name = ""
+# enable/disable jumping character creation
+enable-jumping-character-creation = true
+# enable/disable use of jumping character creation quota. including quota checking, quota consumption
+use-jumping-character-creation-quota = false
+# enable/disable use of jumping character creation quota in world.
+use-jumping-character-creation-quota-in-world = false
+
+# ---- guild configuration ----
+# allowed minimum length of guild name
+allowed-min-guild-name-length = 1
+# allowed maximum length of guild name
+allowed-max-guild-name-length = 32
+# allowed space amount of guild name
+allowed-guild-name-space-amount = 2
+# sec. duration of forbiding recycle renamed guild name
+guild-name-reuse-limit-duration = 604800
+# enable/disable numeric characters for name of guild name.
+enable-numeric-for-guild-name = false
+# force sentence case for name of guild name.
+force-sentence-case-for-guild-name = false
+# enable/disable multilingual for name of guild name.
+enable-multilingual-for-guild-name = true
+# forbidden characters for name of guild name.
+forbidden-characters-for-guild-name = ""
+
+# ---- user-name configuration ----
+# enable/disable initial user name. Default no
+initial-user-name-enable = false
+# initial user-name prefix list. seperated by ';'
+initial-user-name-prefix-list = "QQID_"
+# allowed minimum length of user name
+allowed-min-user-name-length = 2
+# allowed maximum length of user name
+allowed-max-user-name-length = 10
+# force sentence case for name of user name.
+force-sentence-case-for-user-name = false
+# enable/disable multilingual for name of user name.
+enable-multilingual-for-user-name = true
+
+# ---- account inventory configuration ----
+# whether use account inventory or not
+use-account-inventory = false
+# account inventory ip address
+account-inventory-adress = "127.0.0.1"
+# account inventory port
+account-inventory-port = 21700
+# 0 means default account inventory session count
+account-inventory-max-session-count = 0
+
+# ---- info-gate configuration ----
+# whether use info-gate or not
+use-info-gate = false
+# info-gate listen port for lobby accept
+info-gate-port = 21802
+# info-gate public ip address for client access
+info-gate-public-address = "127.0.0.1"
+# info-gate public port for client access
+info-gate-public-port = 12100
+
+# ---- charge configuration ----
+# whether apply charge process or not
+apply-charge = false
+# free play type. 0:none, 1:trial, 2:F2P
+free-play-type = 0
+# level limitation of trial play
+trial-play-limit-level = 0
+# whether enter world (no charge and in pc cafe and f2p) or not
+limit-not-charge-pc-cafe = false
+
+# ---- grade configuration ----
+# whether use grade(yes or no)
+use-grade = false
+# whether use grade level(yes or no)
+use-grade-level = false
+# grade level group id for getting grade level info. either 'grade-level-group-id' or 'game-grade-key-for-get-level' must be defined when 'use-grade-level' is 'yes'
+grade-level-group-id = 0
+# game grade key for getting grade level info. either 'grade-level-group-id' or 'game-grade-key-for-get-level' must be defined when 'use-grade-level' is 'yes'
+game-grade-key-for-get-level = 0
+# whether use grade priority queue(yes or no)
+use-grade-priority-queue = false
+# game grade key for using grade priority queue
+grade-priority-queue-game-grade-key = 0
+# whether enable reload grade-list while return to lobby or not
+enable-reload-grade-while-return-to-lobby = false
+
+# ---- service configuration ----
+# min. of lobby-service-item data-id
+min-lobby-service-item-data-id = 1
+# max. of lobby-service-item data-id
+max-lobby-service-item-data-id = 999
+# item data id candidates for change character appearance service. seperate by ';'
+change-character-appearance-item-data-ids = "102;106"
+# item data id candidates for change character sex service. seperate by ';'
+change-character-sex-item-data-ids = "112"
+# item data id candidates for change character race service. seperate by ';'
+change-character-race-item-data-ids = "113"
+# whether permit enter world or not for stuck character by change character appearance service
+permit-enter-world-in-change-character-appearance = true
+# item data id candidates for rename character service. seperate by ';'
+rename-character-item-data-ids = "105;109"
+# item data id candidates for rename character service by system . seperate by ';'
+rename-character-by-system-item-data-ids = "114"
+# item data id candidates for add slot service. seperate by ';'
+add-slot-item-data-ids = "104;108"
+# whether enable change user name service or not.
+enable-change-user-name-service = false
+# item data id candidates for change user name. seperate by ';'
+change-user-name-item-data-ids = "110"
+# whether check max capacity of slot for add slot service or not.
+check-slot-capacity = true
+# whether enable auction escrow service or not.
+enable-auction-escrow-service = false
+# minimum money for auction escrow
+auction-escrow-min-money = 10000
+# unit money for auction escrow
+auction-escrow-unit-money = 10000
+# money item key for auction escrow
+auction-escrow-money-item-key = "66001"
+# item data id candidates for extend jumping character creation quota service. seperate by ';'
+extend-jumping-character-creation-quota-item-data-ids = "111"
+
+# ---- mileage configuration ----
+# whether enable mileage service or not.
+enable-mileage = false
+# mileage deposit request-code for virtual currency service. default '9'
+mileage-deposit-request-code = 9
+# mileage deposit-reason-code for virtual currency service. default '5'
+mileage-deposit-reason = 5
+# min. deposit period of mileage. 'pc-cafe' mileage only. default 30 minutes.
+mileage-deposit-period = 30
+# week. scheduling weeks for mileage. default 4 weeks.
+mileage-schedule-week-count = 4
+# whether enable mileage deposit notification via np or not. 'pc-cafe' mileage only.
+enable-mileage-deposit-notification = false
+# whether mileage deposit batch retry on startup or not.
+enable-mileage-batch-retry-on-startup = false
+# count per tick(=timer-interval) for mileage deposit batch retry.
+mileage-batch-retry-concurrent-count = 50
+# whether enable game-mileage or not.
+enable-game-mileage = false
+# virtual-currency-id for game mileage.
+game-mileage-virtual-currency-id = 0
+# deposit-request-code for game mileage.
+game-mileage-deposit-request-code = 0
+# deposit-reason-code for game mileage
+game-mileage-deposit-reason-code = 0
+# days. effectivate-duration for game-mileage. 0 means unlimited.
+game-mileage-effective-duration-in-days = 0
+
+# ---- F2P configuration ----
+# virtual-currency-id for game cash(bcoin free).
+game-cash-virtual-currency-id = 0
+
+# ---- misc. configuration ----
+# sec. export lobby stats file period. 0 means no export.
+export-lobby-stats-file-period = 300
+# sec. full directory path of lobby stats file.
+export-lobby-stats-file-path = ""
+# where use performance monitor or not
+use-perf-monitor = false
+
+# ---- tencent uic ----
+# enable/disable tencent uic or not. Default no
+tencent-uic-enable = false
+# full config file name
+tencent-uic-config = "./bin/tss_sdk_plugin_uic_config.xml"
+# tencent uic check interval : Default 10 ms
+tencent-uic-inverval = 10
+
+# ---- Configuration for logs ----
+# allow client ip address in logs
+allow-client-ip-address-in-logs = true
