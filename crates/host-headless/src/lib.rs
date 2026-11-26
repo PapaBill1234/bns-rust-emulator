@@ -1,4 +1,36 @@
-//! Headless host: service main for each exe, config, structured logs, metrics.
+//! Headless host: the service main of each exe, config, structured logs, metrics.
 //!
-//! Status: empty. The crate agent fills it in step 2 of the Rust port brief.
+//! PDB: `Daemon`, `DaemonConfig`, `Log`, `TextConsole`, `WinServiceConsole`
+//! (`src/Server/BloodLib/source`).
+//!
+//! | Module | Content |
+//! | --- | --- |
+//! | [`config`] | TOML config: one file for each exe, with the C++ keys and defaults |
+//! | [`exe`] | One [`Exe`] type for each exe: names, listeners, links |
+//! | [`launch`] | [`run`], [`launch()`], the [`Launcher`] trait, the command line |
+//! | [`log`] | `tracing` output: text and JSON, stdout and file |
+//! | [`metrics`] | [`ShardMetrics`], [`Snapshot`], Prometheus text dump |
+//! | [`signal`] | Ctrl-C and SIGTERM set a [`Shutdown`] flag |
+//! | [`win_service`] | Windows service stub |
+//! | [`placeholder`] | The stand-in core of the binaries until step 3 |
+//!
+//! The crate does not depend on `runtime`, `net` or a core crate. A binary gives
+//! the core type and a [`Launcher`] to [`run`].
 #![forbid(unsafe_code)]
+
+pub mod config;
+pub mod error;
+pub mod exe;
+pub mod launch;
+pub mod log;
+pub mod metrics;
+pub mod placeholder;
+pub mod signal;
+pub mod win_service;
+
+pub use config::ExeConfig;
+pub use error::Error;
+pub use exe::{Exe, LinkPlan, ListenerPlan};
+pub use launch::{LaunchPlan, Launcher, PlanOnly, launch, run};
+pub use metrics::{MetricsBoard, ShardMetrics, Snapshot};
+pub use signal::Shutdown;

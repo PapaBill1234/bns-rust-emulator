@@ -1,0 +1,76 @@
+# cachegate.toml: the config of the CacheGate exe.
+# C++ file: cachegate.config.xml. The [daemon] keys and values are the C++ keys and defaults.
+# Each key is optional. A key that is not known is an error.
+# Never write a key, a password or a certificate in this file. Write a path. This sample uses "keyhere".
+
+[host]
+# Shard threads. 0 = one for each core.
+shards = 0
+# The address that all listeners bind.
+bind-address = "0.0.0.0"
+# Job pool threads (database, files). 0 = the shard count.
+job-threads = 0
+# Size of each cross-shard queue, in messages.
+shard-queue-capacity = 65536
+# Size of the job queue, in jobs.
+job-queue-capacity = 65536
+# Period of the idle and reconnect tick, in milliseconds.
+tick-ms = 100
+# Home shard of all outgoing links.
+link-home-shard = 0
+# Wait before a new connect try of a failed link, in milliseconds.
+link-reconnect-ms = 5000
+# Longest wait for the shards to stop, in milliseconds.
+stop-timeout-ms = 10000
+
+[limits]
+# Byte limit of one socket send queue.
+send-queue-bytes = 1048576
+# Most frames that one session can give in one read.
+frames-per-read = 64
+# Size of the read buffer of a shard, in bytes.
+read-buffer-bytes = 65536
+
+[log]
+# Filter: error, warn, info, debug, trace, or "info,net=trace". BNS_LOG replaces it.
+level = "info"
+# text or json.
+stdout-format = "text"
+file-format = "json"
+stdout = true
+file = false
+# Log directory. "" = log-path of [daemon], then ./log.
+dir = ""
+
+[metrics]
+# File of the Prometheus text dump. "" = no dump.
+dump-path = ""
+# Period of the dump, in seconds. 0 = only at stop.
+dump-interval-secs = 0
+
+[daemon]
+# ---- path ----
+# full root path
+root-path = ""
+# full log path
+log-path = ""
+# full config path
+config-path = ""
+
+# ---- system configuration ----
+# 0 is system recommend
+worker-thread = 0
+# 0: no dump, 1: minimal dump(default), 2: full dump
+dump-type = 1
+# max session count for connect to cached. 0 is system default.
+max-cached-session-count = 0
+# max session count for public port. 0 is system default.
+max-public-session-count = 0
+
+# ---- network configuration ----
+# daemon public access port
+public-port = 20800
+
+# ---- economy service configuration ----
+# cachegate wid
+wid = 0
