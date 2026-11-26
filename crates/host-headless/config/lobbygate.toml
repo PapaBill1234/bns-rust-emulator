@@ -86,6 +86,9 @@ client-close-timeout = 0
 internal-port = 20900
 # client port
 client-port = 10900
+# client wire of the client port: "kr167" (2016 KR client, default) or "r2019" (test reference).
+# Not a C++ key. Another value is a config error.
+client_dialect = "kr167"
 # lobby daemon ip address
 lobby-daemon-addr = "127.0.0.1"
 # lobby daemon port

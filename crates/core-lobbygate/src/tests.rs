@@ -19,7 +19,7 @@ use proto::lobby_lobby_gate::{
 
 use crate::client::Client;
 use crate::{
-    ClientEffect, Config, Handshake, HandshakeCrypts, HandshakeError, HomeMsg, Job,
+    ClientEffect, Config, DialectId, Handshake, HandshakeCrypts, HandshakeError, HomeMsg, Job,
     KIND_CLIENT_SESSION_TIMER_JOB, KIND_LOBBY_GATE_COOLDOWN_TIMER, LobbyGate, LobbyGateConfig, Msg,
 };
 
@@ -115,10 +115,14 @@ impl Handshake for FakeHandshake {
 }
 
 fn config() -> Config {
+    config_with(DialectId::R2019)
+}
+
+fn config_with(dialect: DialectId) -> Config {
     Config {
         client_listener: proto::client::ClientListener {
             listener: CLIENT_LISTENER,
-            dialect: proto::client::DialectId::R2019,
+            dialect,
         },
         lobby_d_link: LOBBY_D_LINK,
         lobby_gate: LobbyGateConfig {
@@ -256,7 +260,12 @@ fn fragment(recs: &[Rec], to: SessionId) -> (u16, Vec<u8>) {
 
 /// A home shard with the LobbyD link up.
 fn connected() -> H {
-    let mut h = H::new(&config());
+    connected_with(DialectId::R2019)
+}
+
+/// A home shard with the LobbyD link up and a client listener of `dialect`.
+fn connected_with(dialect: DialectId) -> H {
+    let mut h = H::new(&config_with(dialect));
     let recs = h.feed(Event::Connected {
         session: lobbyd(),
         link: LOBBY_D_LINK,
@@ -272,7 +281,12 @@ fn connected() -> H {
 
 /// A home shard after `LobbyLobbyGate_HelloOkCmd`.
 fn in_service() -> H {
-    let mut h = connected();
+    in_service_with(DialectId::R2019)
+}
+
+/// A home shard after `LobbyLobbyGate_HelloOkCmd`, with a client listener of `dialect`.
+fn in_service_with(dialect: DialectId) -> H {
+    let mut h = connected_with(dialect);
     assert_eq!(h.packet(lobbyd(), 2, &hello_ok_body()), []);
     h
 }
@@ -1834,4 +1848,105 @@ fn home_message_on_an_other_shard_does_nothing() {
         }),
     });
     assert_eq!(recs, []);
+}
+
+// ---------------------------------------------------------------------------
+// The `kr167` client listener (2016 KR client 0.0.167.5864). Expected bytes:
+// the 167 TSV field lists (`docs/plan/wire-167-vs-2019.md` section 2).
+// ---------------------------------------------------------------------------
+
+/// A home shard in service with one client of a `kr167` listener, after the NP token login.
+fn authed_kr167() -> (H, SessionId) {
+    let mut h = in_service_with(DialectId::Kr167);
+    let s = session(5);
+    accept(&mut h, s);
+    let gate_key = login_np_init(&mut h, s);
+    let ok = LobbyLobbyGateInitSessionWithNPTokenOk {
+        gate_key: gate_key.cast_unsigned(),
+        cli_key: CLI_KEY.cast_unsigned(),
+        np_token: NP_TOKEN,
+        portal_account_id: ACCOUNT,
+    };
+    assert_eq!(h.packet(lobbyd(), 7, &enc(&ok)).len(), 1);
+    let (payload, _) = start_np_ok(CLI_KEY);
+    let recs = h.packet(lobbyd(), 0xA, &payload);
+    // TSV row 4: the fields of LobbyD up to the quota, then the key. No exp info (0x14 bytes of 0xC5).
+    let expect = B::default()
+        .i64(CLI_KEY)
+        .fill(0xC1, 23)
+        .i16(1)
+        .fill(0xC2, 0x14)
+        .i16(2)
+        .fill(0xC3, 2 * 0x1D)
+        .fill(0xC4, 0xD)
+        .blob(&BROADCAST_KEY)
+        .0;
+    assert_eq!(fragment(&recs, s), (4, expect));
+    assert!(client(&h, s).is_authed());
+    (h, s)
+}
+
+/// One character record in the 167 form (`qohsbqQi`): [`character`] with no jumping state.
+fn character_167(b: B, name: &str) -> B {
+    b.i64(31)
+        .fill(0xF1, 16)
+        .i16(1101)
+        .wstr(name)
+        .blob(&[0xF2; 100])
+        .i64(5)
+        .u8(1)
+        .i32(60)
+}
+
+#[test]
+fn kr167_hello_49_passes_and_58_closes() {
+    let mut h = in_service_with(DialectId::Kr167);
+    let s = session(5);
+    accept(&mut h, s);
+    assert_eq!(
+        h.packet(s, 1, &hello_req(49, b"plain")),
+        [send(s, 2, B::default().blob(b"nialp").0)]
+    );
+    // The 2019 version is a bad version for this listener: the same branch as
+    // `handle_lobby_gate_hello_req_bad_input_closes` (`Invalid version`, then close).
+    let mut h = in_service_with(DialectId::Kr167);
+    accept(&mut h, s);
+    assert_eq!(h.packet(s, 1, &hello_req(58, b"abc")), [close(s)]);
+}
+
+#[test]
+fn kr167_login_with_np_token_ok_has_no_exp_info() {
+    let (h, s) = authed_kr167();
+    assert_eq!(client(&h, s).cli_key, CLI_KEY);
+}
+
+#[test]
+fn kr167_get_character_info_list_ok_has_the_167_form() {
+    let (mut h, s) = authed_kr167();
+    let rest = character(
+        character(B::default().i64(1_700_000).i16(-9).i16(2), "Ann"),
+        "Bob",
+    )
+    .0;
+    let body = B::default().i64(CLI_KEY).raw(&rest).frag();
+    let recs = h.packet(lobbyd(), 0x24, &body);
+    // TSV row 28: no `now` and `time_zone_bias`, no jumping state in a record.
+    let expect = character_167(character_167(B::default().i16(2), "Ann"), "Bob").0;
+    assert_eq!(fragment(&recs, s), (0x1C, expect));
+}
+
+#[test]
+fn kr167_bypass_of_lobby_d_39_is_client_31_with_no_jumping_state() {
+    let (mut h, s) = authed_kr167();
+    let body = character(B::default().i64(CLI_KEY), "Ann").0;
+    assert_eq!(
+        h.packet(lobbyd(), 39, &body),
+        [send(s, 31, character_167(B::default(), "Ann").0)]
+    );
+    // A body that does not decode: the core logs the compose fail and sends nothing.
+    let short = B::default().i64(CLI_KEY).i64(31).0;
+    assert_eq!(h.packet(lobbyd(), 39, &short), []);
+    // Another bypass command is a plain copy.
+    let body = B::default().i64(CLI_KEY).raw(&[5, 6, 7]).0;
+    assert_eq!(h.packet(lobbyd(), 26, &body), [send(s, 15, vec![5, 6, 7])]);
 }
