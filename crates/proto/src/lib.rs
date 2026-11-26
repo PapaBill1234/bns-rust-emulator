@@ -29,8 +29,15 @@ mod macros;
 pub mod field;
 pub mod fragment;
 
+pub mod cache_economy;
+pub mod cache_gate;
 pub mod lobby_gate;
 pub mod lobby_lobby_gate;
+pub mod market_manager;
+pub mod post_office;
+pub mod post_office_service;
+pub mod smart_coupon;
+pub mod smart_coupon_manager;
 
 #[cfg(test)]
 mod testing;
