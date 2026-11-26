@@ -197,7 +197,7 @@ cx.set_timer_in(TimerToken(KIND_CLIENT_SESSION_TIMER_JOB | u64::from(session.slo
 
 ### R8. Packets: types in `proto`, made with the macros
 
-A core has no packet definitions and no raw command numbers. Add a missing packet to the `proto` module of its command enum (`lobby_gate`, `lobby_lobby_gate`, `cache_gate`, `cache_economy`, `post_office`, `post_office_service`, `smart_coupon`, `smart_coupon_manager`, `market_manager`). A `packets.rs` in a core is temporary. Do not add to it.
+A core has no packet definitions and no raw command numbers. A core names no client packet type: the client wire is in `proto::client` (R18). Add a missing packet to the `proto` module of its command enum (`lobby_gate`, `lobby_lobby_gate`, `cache_gate`, `cache_economy`, `post_office`, `post_office_service`, `smart_coupon`, `smart_coupon_manager`, `market_manager`). A `packets.rs` in a core is temporary. Do not add to it.
 
 ```rust
 // Bad: raw bytes and a raw command in a handler.
@@ -492,6 +492,32 @@ assert_eq!(recs, [send(s, 0x6C, vec![0xEA, 0])]);
 
 Small helpers at the top of `tests.rs` (`send`, `close`, `accept`, `in_service`) keep each test short. Do not build the expected bytes with the encoder under test.
 
+### R18. Client wire: through a `ClientDialect`
+
+The client wire changes with the client build. The server logic does not. So a core names no client wire type. `proto::client` has the seam:
+
+| Item | Rule |
+| --- | --- |
+| Client packets | A core reads `ClientMsg` from `dialect.decode(frame)` and sends `ServerMsg` through `dialect.encode`. It never names a `proto::lobby_gate` type or a client command number. |
+| Dialect | One `ClientDialect` for each client listener (`Config::client_listener`). The core gets it from the listener of the session. No global dialect. A GM dialect is a separate listener with separate sessions. GM commands run only for accounts with builder rights. |
+| Content ids | A content id is a newtype in `proto::client::ids` (`RaceId`, `JobId`, `WorldId`, `ItemId`, ...). Give the C++ source and type in its doc. |
+| 2019-only content | Before a core sends 2019-only content (a class, a zone, an item), it asks `dialect.caps()` (`ClientCaps`). |
+| New client packet | Add a variant to `ClientMsg` or `ServerMsg`. Then add it to each dialect, with a byte test for each. |
+| Server-to-server | LobbyD bytes go into `ServerMsg` raw (`lobby_d`, or `lobby_d_cmd` + `body`). The dialect reads them, so it can write a different client layout. |
+
+```rust
+// Bad: the core names a 2019 client packet and its command.
+cx.send(session, &LobbyGateLoginWithNPTokenFail { reason })?;
+let cmd = switch_cmd_lobby_gate_to_lobby_daemon(frame.cmd);
+
+// Good: neutral messages. The dialect of the listener does the wire.
+self.send_client_msg(cx, session, &ServerMsg::LoginWithNPTokenFail { reason })?;
+match self.dialect.decode(frame) {
+    Ok(ClientMsg::Bypass { lobby_d_cmd, body }) => self.handle_lobby_gate_bypass_packet(cx, &client, lobby_d_cmd, body),
+    // ...
+}
+```
+
 ## 3. Recipe: port one C++ function
 
 1. Find the function in bns-lift `src/`. Read its comment lines: address, `// BUG:`, `// LIFT:`, `// ❓`. A line `#pragma comment(linker, "/INCLUDE:...") // LIFT: keep until the caller is lifted` means that the C++ caller is not lifted. Port the function alone and use the R16 row "a function whose C++ caller is not ported yet".
@@ -527,7 +553,7 @@ Small helpers at the top of `tests.rs` (`send`, `close`, `accept`, `in_service`)
 | C++ | bns-lift `src/Server/LobbyGate/LobbyGatePacketHandler.cpp`, 0x142e0 |
 | Rust | `crates/core-lobbygate/src/lobby_gate_packet_handler.rs`, `handle_lobby_gate_contents_rule_list_req` |
 | Dispatch | `crates/core-lobbygate/src/client.rs`, `client_session_handler_packet_handler` |
-| Packets | `crates/proto/src/lobby_gate.rs`: `LobbyGateContentsRuleListReq`, `LobbyGateContentsRuleListOk`, `LobbyGateContentsRuleListFail` |
+| Packets | `crates/proto/src/client.rs`: `ClientMsg::ContentsRuleList`, `ServerMsg::ContentsRuleListOk`, `ServerMsg::ContentsRuleListFail`. The `r2019` dialect writes the `lobby_gate` packets (R18). |
 | Tests | `crates/core-lobbygate/src/tests.rs`, `handle_lobby_gate_contents_rule_list_req_*` |
 
 C++, shortened:
@@ -570,7 +596,7 @@ Mapping:
 | `ListPacket` (a composed fragment packet) | `list_packet: Option<Arc<[u8]>>`: the frames, built once after the config job | R14 |
 | The send loop on `ListHead` (`... encrypt and send sendPacket ...`) | `proto::fragment::send_frames(cx.out, session, list)` | R8 |
 | The literal 30000 | `CONTENTS_RULE_LIST_INTERVAL_MS` with `// LIFT:` | R2 |
-| `session->Send("hE", ..)` | `cx.send(session, &LobbyGateContentsRuleListFail { reason })` | R8 |
+| `session->Send("hE", ..)` | `self.send_client_msg(cx, session, &ServerMsg::ContentsRuleListFail { reason })` | R18 |
 | The null read at 0x1438a | `if let Some(list)`, `// BUG(fixed):` | R2 |
 | `return true` | `Ok(())` | R9 |
 
@@ -602,8 +628,8 @@ pub(crate) fn handle_lobby_gate_contents_rule_list_req(
             tracing::debug!(session = %session, "[lobbygate], sent LobbyGate_ContentsRuleListOk");
         }
     } else {
-        let reason = LobbyGateFailReason::LOBBYGATE_CONTENTSRULELISTFAILREASON_RATE_LIMITED;
-        cx.send(session, &LobbyGateContentsRuleListFail { reason })?;
+        let reason = FailReason::LOBBYGATE_CONTENTSRULELISTFAILREASON_RATE_LIMITED;
+        self.send_client_msg(cx, session, &ServerMsg::ContentsRuleListFail { reason })?;
         tracing::debug!(session = %session, reason = reason.0, "[lobbygate], sent LobbyGate_ContentsRuleListFail");
     }
     Ok(())
@@ -672,3 +698,4 @@ Run this on each change.
 | 16 | No copy of a helper that `contract`, `proto`, `bloodlib`, `shared` or `economy` has (R15). |
 | 17 | No key, password, certificate, binary, PDB or IDA file in the change. Write `keyhere` for a key. |
 | 18 | Docs and comments are in ASD-STE100. A case that this file does not cover gets a new rule in this file, in the same change, in the rule where a porter uses it. |
+| 19 | A core names no client wire type. Client packets are `ClientMsg` and `ServerMsg` through the dialect of the listener. A new client packet is in each dialect. 2019-only content asks `ClientCaps` (R18). |
