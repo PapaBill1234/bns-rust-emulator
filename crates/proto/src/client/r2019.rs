@@ -74,47 +74,8 @@ impl ClientDialect for R2019 {
         PACKET_VERSION
     }
 
-    /// PDB: the three lists of `ClientSessionHandler::PacketHandler` (LobbyGate 0x6b70),
-    /// for the command id only. The core tests the session state.
     fn decode<'a>(&self, frame: Frame<'a>) -> Result<ClientMsg<'a>, DecodeError> {
-        let fail = |kind| move |error| DecodeError { kind, error };
-        Ok(match frame.cmd {
-            LobbyGateHelloReq::CMD => {
-                let req: LobbyGateHelloReq<'a> = frame.decode().map_err(fail(ClientMsgKind::Hello))?;
-                ClientMsg::Hello {
-                    packet_version: req.packet_version,
-                    handshake_data: req.handshake_data,
-                }
-            }
-            LobbyGateLoginWithNPTokenReq::CMD => {
-                let req: LobbyGateLoginWithNPTokenReq =
-                    frame.decode().map_err(fail(ClientMsgKind::LoginWithNPToken))?;
-                ClientMsg::LoginWithNPToken {
-                    np_game_token: req.np_game_token,
-                    portal_account_id: req.portal_account_id,
-                }
-            }
-            LobbyGateLoginWithLobbyTokenReq::CMD => {
-                let req: LobbyGateLoginWithLobbyTokenReq =
-                    frame.decode().map_err(fail(ClientMsgKind::LoginWithLobbyToken))?;
-                ClientMsg::LoginWithLobbyToken {
-                    cli_key: req.cli_key,
-                    lobby_token: req.lobby_token,
-                }
-            }
-            // The C++ handlers of these four do not read the body.
-            LobbyGatePingReq::CMD => ClientMsg::Ping,
-            LobbyGateContentsRuleListReq::CMD => ClientMsg::ContentsRuleList,
-            LobbyGateGetWorldInfoListReq::CMD => ClientMsg::WorldInfoList,
-            LobbyGateGetPcCafeMileageFeverTimeScheduleListReq::CMD => {
-                ClientMsg::PcCafeMileageFeverTimeScheduleList
-            }
-            cmd if is_authed_bypass_cmd(cmd) => ClientMsg::Bypass {
-                lobby_d_cmd: switch_cmd_lobby_gate_to_lobby_daemon(cmd),
-                body: frame.body,
-            },
-            cmd => ClientMsg::Unknown { cmd },
-        })
+        decode(frame)
     }
 
     fn encode_with(
@@ -123,94 +84,147 @@ impl ClientDialect for R2019 {
         scratch: &mut EncodeScratch,
         list: &mut Vec<u8>,
     ) -> Result<(), EncodeError> {
-        let fp = &mut scratch.fragment_packet;
-        match *msg {
-            ServerMsg::HelloOk { handshake_data } => push_frame(list, &LobbyGateHelloOk { handshake_data })?,
-            ServerMsg::ContentsRuleListOk {
-                config_reload_count,
-                options,
-            } => {
-                make_list_packet(fp, config_reload_count, options)?;
-                push_fragment_packet(list, fp)?;
-            }
-            ServerMsg::ContentsRuleListFail { reason } => {
-                push_frame(list, &LobbyGateContentsRuleListFail { reason })?
-            }
-            ServerMsg::ContentsRuleReloadNotify { config_reload_count } => {
-                push_frame(list, &LobbyGateContentsRuleReloadNotify { config_reload_count })?;
-            }
-            ServerMsg::LoginWithNPTokenOk {
-                lobby_d,
-                broadcast_key,
-            } => {
-                login_with_np_token_ok(&mut Reader::new(lobby_d), fp, broadcast_key)?;
-                push_fragment_packet(list, fp)?;
-            }
-            ServerMsg::LoginWithNPTokenFail { reason } => {
-                push_frame(list, &LobbyGateLoginWithNPTokenFail { reason })?
-            }
-            ServerMsg::LoginWithLobbyTokenOk {
-                lobby_d,
-                broadcast_key,
-            } => {
-                login_with_lobby_token_ok(&mut Reader::new(lobby_d), fp, broadcast_key)?;
-                push_fragment_packet(list, fp)?;
-            }
-            ServerMsg::LoginWithLobbyTokenFail { reason } => {
-                push_frame(list, &LobbyGateLoginWithLobbyTokenFail { reason })?;
-            }
-            ServerMsg::GetWorldInfoListOk { lobby_d } => {
-                world_list_set(&mut Reader::new(lobby_d), fp)?;
-                push_fragment_packet(list, fp)?;
-            }
-            // PARITY: the C++ sends `LobbyGate_GetWaitInfoFailCmd` (0x14fe3), not a world list
-            // fail command. The port keeps it.
-            ServerMsg::GetWorldInfoListFail { reason } => {
-                push_frame(list, &LobbyGateGetWaitInfoFail { reason })?
-            }
-            ServerMsg::GetPcCafeMileageFeverTimeScheduleListOk { lobby_d } => {
-                pc_cafe_mileage_fever_time_schedule_list_set(&mut Reader::new(lobby_d), fp)?;
-                push_fragment_packet(list, fp)?;
-            }
-            ServerMsg::GetPcCafeMileageFeverTimeScheduleListFail { reason } => {
-                push_frame(
-                    list,
-                    &LobbyGateGetPcCafeMileageFeverTimeScheduleListFail { reason },
-                )?;
-            }
-            ServerMsg::GetCharacterInfoListOk { lobby_d } => {
-                get_character_info_list_ok(&mut Reader::new(lobby_d), fp)?;
-                push_fragment_packet(list, fp)?;
-            }
-            ServerMsg::ListGoodsOk { lobby_d } => {
-                list_goods_ok(&mut Reader::new(lobby_d), fp)?;
-                push_fragment_packet(list, fp)?;
-            }
-            ServerMsg::TakeGoodsOk { lobby_d } => {
-                take_goods_ok(&mut Reader::new(lobby_d), fp)?;
-                push_fragment_packet(list, fp)?;
-            }
-            ServerMsg::ListLobbyServiceItemInfoOk { lobby_d } => {
-                list_lobby_service_item_info_ok(&mut Reader::new(lobby_d), fp)?;
-                push_fragment_packet(list, fp)?;
-            }
-            ServerMsg::GetServiceEntryListOk { lobby_d } => {
-                get_service_entry_list_ok(&mut Reader::new(lobby_d), fp)?;
-                push_fragment_packet(list, fp)?;
-            }
-            ServerMsg::KickNotify { reason } => push_frame(list, &LobbyGateKickNotify { reason })?,
-            ServerMsg::AnnounceNotify { message } => push_frame(list, &LobbyGateAnnounceNotify { message })?,
-            ServerMsg::GetEnterWorldTokenOk { lobby_token } => {
-                push_frame(list, &LobbyGateGetEnterWorldTokenOk { lobby_token })?;
-            }
-            // PDB: `HandleLobbyLobbyGate_BypassPacket` (LobbyGate 0x121d0): the client gets
-            // the body with the client command.
-            ServerMsg::Bypass { lobby_d_cmd, body } => {
-                push_bypass_frame(list, switch_cmd_lobby_daemon_to_lobby_gate(lobby_d_cmd), body)?;
+        encode(msg, scratch, list)
+    }
+}
+
+/// PDB: the three lists of `ClientSessionHandler::PacketHandler` (LobbyGate 0x6b70),
+/// for the command id only. The core tests the session state.
+///
+/// The `kr167` dialect uses this decode too.
+pub(super) fn decode<'a>(frame: Frame<'a>) -> Result<ClientMsg<'a>, DecodeError> {
+    let fail = |kind| move |error| DecodeError { kind, error };
+    Ok(match frame.cmd {
+        LobbyGateHelloReq::CMD => {
+            let req: LobbyGateHelloReq<'a> = frame.decode().map_err(fail(ClientMsgKind::Hello))?;
+            ClientMsg::Hello {
+                packet_version: req.packet_version,
+                handshake_data: req.handshake_data,
             }
         }
-        Ok(())
+        LobbyGateLoginWithNPTokenReq::CMD => {
+            let req: LobbyGateLoginWithNPTokenReq =
+                frame.decode().map_err(fail(ClientMsgKind::LoginWithNPToken))?;
+            ClientMsg::LoginWithNPToken {
+                np_game_token: req.np_game_token,
+                portal_account_id: req.portal_account_id,
+            }
+        }
+        LobbyGateLoginWithLobbyTokenReq::CMD => {
+            let req: LobbyGateLoginWithLobbyTokenReq =
+                frame.decode().map_err(fail(ClientMsgKind::LoginWithLobbyToken))?;
+            ClientMsg::LoginWithLobbyToken {
+                cli_key: req.cli_key,
+                lobby_token: req.lobby_token,
+            }
+        }
+        // The C++ handlers of these four do not read the body.
+        LobbyGatePingReq::CMD => ClientMsg::Ping,
+        LobbyGateContentsRuleListReq::CMD => ClientMsg::ContentsRuleList,
+        LobbyGateGetWorldInfoListReq::CMD => ClientMsg::WorldInfoList,
+        LobbyGateGetPcCafeMileageFeverTimeScheduleListReq::CMD => {
+            ClientMsg::PcCafeMileageFeverTimeScheduleList
+        }
+        cmd if is_authed_bypass_cmd(cmd) => ClientMsg::Bypass {
+            lobby_d_cmd: switch_cmd_lobby_gate_to_lobby_daemon(cmd),
+            body: frame.body,
+        },
+        cmd => ClientMsg::Unknown { cmd },
+    })
+}
+
+/// Appends the frames of `msg` in the 2019 form. The `kr167` dialect uses it for
+/// each message that has the same form in both dialects.
+pub(super) fn encode(
+    msg: &ServerMsg<'_>,
+    scratch: &mut EncodeScratch,
+    list: &mut Vec<u8>,
+) -> Result<(), EncodeError> {
+    let fp = &mut scratch.fragment_packet;
+    match *msg {
+        ServerMsg::HelloOk { handshake_data } => push_frame(list, &LobbyGateHelloOk { handshake_data })?,
+        ServerMsg::ContentsRuleListOk {
+            config_reload_count,
+            options,
+        } => {
+            make_list_packet(fp, config_reload_count, options)?;
+            push_fragment_packet(list, fp)?;
+        }
+        ServerMsg::ContentsRuleListFail { reason } => {
+            push_frame(list, &LobbyGateContentsRuleListFail { reason })?
+        }
+        ServerMsg::ContentsRuleReloadNotify { config_reload_count } => {
+            push_frame(list, &LobbyGateContentsRuleReloadNotify { config_reload_count })?;
+        }
+        ServerMsg::LoginWithNPTokenOk {
+            lobby_d,
+            broadcast_key,
+        } => {
+            login_with_np_token_ok(&mut Reader::new(lobby_d), fp, broadcast_key, ExpInfo::Send)?;
+            push_fragment_packet(list, fp)?;
+        }
+        ServerMsg::LoginWithNPTokenFail { reason } => {
+            push_frame(list, &LobbyGateLoginWithNPTokenFail { reason })?
+        }
+        ServerMsg::LoginWithLobbyTokenOk {
+            lobby_d,
+            broadcast_key,
+        } => {
+            login_with_lobby_token_ok(&mut Reader::new(lobby_d), fp, broadcast_key, ExpInfo::Send)?;
+            push_fragment_packet(list, fp)?;
+        }
+        ServerMsg::LoginWithLobbyTokenFail { reason } => {
+            push_frame(list, &LobbyGateLoginWithLobbyTokenFail { reason })?;
+        }
+        ServerMsg::GetWorldInfoListOk { lobby_d } => {
+            world_list_set(&mut Reader::new(lobby_d), fp)?;
+            push_fragment_packet(list, fp)?;
+        }
+        // PARITY: the C++ sends `LobbyGate_GetWaitInfoFailCmd` (0x14fe3), not a world list
+        // fail command. The port keeps it.
+        ServerMsg::GetWorldInfoListFail { reason } => push_frame(list, &LobbyGateGetWaitInfoFail { reason })?,
+        ServerMsg::GetPcCafeMileageFeverTimeScheduleListOk { lobby_d } => {
+            pc_cafe_mileage_fever_time_schedule_list_set(&mut Reader::new(lobby_d), fp)?;
+            push_fragment_packet(list, fp)?;
+        }
+        ServerMsg::GetPcCafeMileageFeverTimeScheduleListFail { reason } => {
+            push_frame(
+                list,
+                &LobbyGateGetPcCafeMileageFeverTimeScheduleListFail { reason },
+            )?;
+        }
+        ServerMsg::GetCharacterInfoListOk { lobby_d } => {
+            get_character_info_list_ok(&mut Reader::new(lobby_d), fp)?;
+            push_fragment_packet(list, fp)?;
+        }
+        ServerMsg::ListGoodsOk { lobby_d } => {
+            list_goods_ok(&mut Reader::new(lobby_d), fp)?;
+            push_fragment_packet(list, fp)?;
+        }
+        ServerMsg::TakeGoodsOk { lobby_d } => {
+            take_goods_ok(&mut Reader::new(lobby_d), fp)?;
+            push_fragment_packet(list, fp)?;
+        }
+        ServerMsg::ListLobbyServiceItemInfoOk { lobby_d } => {
+            list_lobby_service_item_info_ok(&mut Reader::new(lobby_d), fp)?;
+            push_fragment_packet(list, fp)?;
+        }
+        ServerMsg::GetServiceEntryListOk { lobby_d } => {
+            get_service_entry_list_ok(&mut Reader::new(lobby_d), fp)?;
+            push_fragment_packet(list, fp)?;
+        }
+        ServerMsg::KickNotify { reason } => push_frame(list, &LobbyGateKickNotify { reason })?,
+        ServerMsg::AnnounceNotify { message } => push_frame(list, &LobbyGateAnnounceNotify { message })?,
+        ServerMsg::GetEnterWorldTokenOk { lobby_token } => {
+            push_frame(list, &LobbyGateGetEnterWorldTokenOk { lobby_token })?;
+        }
+        // PDB: `HandleLobbyLobbyGate_BypassPacket` (LobbyGate 0x121d0): the client gets
+        // the body with the client command.
+        ServerMsg::Bypass { lobby_d_cmd, body } => {
+            push_bypass_frame(list, switch_cmd_lobby_daemon_to_lobby_gate(lobby_d_cmd), body)?;
+        }
     }
+    Ok(())
 }
 
 /// PDB: `ClientSessionHandler::SwitchCmdLobbyGateToLobbyDaemon` (LobbyGate 0x6f10).
@@ -293,7 +307,7 @@ fn is_authed_bypass_cmd(cmd: u16) -> bool {
 // PARITY: the C++ table has no case for 42 and 43 (`CheckCharacterNameOk`, `Fail`), but
 // `isBypassPacket` has them. The client then gets command 0. The table is the
 // C++ text (`LobbyGate/LobbyDChannel.cpp:247`), not changed.
-fn switch_cmd_lobby_daemon_to_lobby_gate(cmd: u16) -> u16 {
+pub(super) fn switch_cmd_lobby_daemon_to_lobby_gate(cmd: u16) -> u16 {
     match cmd {
         26 => 15,
         27 => 16,
@@ -410,7 +424,7 @@ fn repeat_count(r: &mut Reader<'_>) -> Result<usize, contract::DecodeError> {
 
 /// Copies a repeat of records (`C...;`) from LobbyD to the client packet.
 // LIFT: no PDB name. The C++ loop is inline in each handler of `LobbyDPacketHandler.cpp`.
-fn copy_repeat<'a, I: Decode<'a>, O: Fields>(
+pub(super) fn copy_repeat<'a, I: Decode<'a>, O: Fields>(
     r: &mut Reader<'a>,
     fp: &mut FragmentPacket,
     map: impl Fn(I) -> O,
@@ -514,6 +528,28 @@ fn grade_info(v: LobbyLobbyGateGradeInfo) -> LobbyGateGradeInfo {
     }
 }
 
+/// The exp info (`LobbyGate_AccountExpInfo`) in a login OK packet: the 2019
+/// client gets it, the 2016 client does not.
+// LIFT: no PDB name. The C++ server has one client build.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum ExpInfo {
+    /// The client packet has the exp info (2019).
+    Send,
+    /// The port reads the exp info of LobbyD and does not send it (2016).
+    Drop,
+}
+
+impl ExpInfo {
+    /// Reads the exp info of LobbyD (`"qiq"`). Writes it to `fp` for [`ExpInfo::Send`] only.
+    fn compose(self, r: &mut Reader<'_>, fp: &mut FragmentPacket) -> Result<(), EncodeError> {
+        let v = LobbyLobbyGateAccountExpInfo::decode(r)?;
+        if self == Self::Send {
+            fp.compose(&account_exp_info(v))?;
+        }
+        Ok(())
+    }
+}
+
 /// PDB: `AccountExpInfo` (`"qiq"`).
 fn account_exp_info(v: LobbyLobbyGateAccountExpInfo) -> LobbyGateAccountExpInfo {
     LobbyGateAccountExpInfo {
@@ -538,11 +574,12 @@ fn lobby_service_item(v: LobbyLobbyGateLobbyServiceItem) -> LobbyGateLobbyServic
 /// decode of `"qQoihCiiiii;CiiQiqq;Qqiqiq"` and the compose of
 /// `LobbyGate_LoginWithNPTokenOkCmd` (the same fields, then format `K`).
 ///
-/// Gives the packet in `fp`, not finalized.
-fn login_with_np_token_ok(
+/// Gives the packet in `fp`, not finalized. `exp_info` tells if the client gets the exp info.
+pub(super) fn login_with_np_token_ok(
     r: &mut Reader<'_>,
     fp: &mut FragmentPacket,
     broadcast_key: &[u8],
+    exp_info: ExpInfo,
 ) -> Result<(), EncodeError> {
     let head = LobbyLobbyGateStartSessionWithNPTokenOk::decode(r)?;
     fp.reset(LobbyGateLoginWithNPTokenOk::CMD);
@@ -563,7 +600,7 @@ fn login_with_np_token_ok(
         closest_end_time: tail.closest_end_time,
         remain_jumping_character_creation_quota: tail.remain_jumping_character_creation_quota,
     })?;
-    fp.compose(&account_exp_info(LobbyLobbyGateAccountExpInfo::decode(r)?))?;
+    exp_info.compose(r, fp)?;
     fp.compose(&LobbyGateBroadcastCryptKey { key: broadcast_key })?;
     Ok(())
 }
@@ -571,10 +608,12 @@ fn login_with_np_token_ok(
 /// PDB: `HandleLobbyLobbyGate_StartSessionWithLobbyTokenOk` (LobbyGate 0xf230): the
 /// decode of `"qCiiiii;CiiQiqq;iqiq"` and the compose of
 /// `LobbyGate_LoginWithLobbyTokenOkCmd` (the same fields, then format `K`).
-fn login_with_lobby_token_ok(
+/// `exp_info` tells if the client gets the exp info.
+pub(super) fn login_with_lobby_token_ok(
     r: &mut Reader<'_>,
     fp: &mut FragmentPacket,
     broadcast_key: &[u8],
+    exp_info: ExpInfo,
 ) -> Result<(), EncodeError> {
     let head = LobbyLobbyGateStartSessionWithLobbyTokenOk::decode(r)?;
     fp.reset(LobbyGateLoginWithLobbyTokenOk::CMD);
@@ -587,7 +626,7 @@ fn login_with_lobby_token_ok(
     fp.compose(&LobbyGateLoginWithLobbyTokenOkQuota {
         remain_jumping_character_creation_quota: quota.remain_jumping_character_creation_quota,
     })?;
-    fp.compose(&account_exp_info(LobbyLobbyGateAccountExpInfo::decode(r)?))?;
+    exp_info.compose(r, fp)?;
     fp.compose(&LobbyGateBroadcastCryptKey { key: broadcast_key })?;
     Ok(())
 }
