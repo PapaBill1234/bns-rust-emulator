@@ -18,9 +18,9 @@ use crate::market_dealer_daemon::{Handled, Job, MarketDealerDaemon, MdCx};
 use crate::market_dealer_define::{
     EconomyMarketDeliveryReason as DeliveryReason, EconomySaleType, MarketDealerFailReason as Reason,
 };
-use crate::packets::*;
 use crate::sale_context::{SaleContext, SaleInfo, SaleStatus};
 use crate::sale_jobs::{MEM_NO_ROW, Stop, db_failure, decompose, locked_context, unlock};
+use proto::market_dealer::*;
 
 /// PDB: `ReserveBidJob`.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -260,7 +260,7 @@ fn reply_failure(
     tid: u64,
     reason: Reason,
 ) {
-    let fail_reason = reason.0;
+    let fail_reason = reason;
     match kind {
         Kind::Reserve => svc.send(cx, session, &MarketDealerReserveBidFail { tid, fail_reason }),
         Kind::Cancel => svc.send(

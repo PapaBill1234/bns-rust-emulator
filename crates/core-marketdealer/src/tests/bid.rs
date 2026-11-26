@@ -73,7 +73,7 @@ macro_rules! fail_reason {
     ($fail:ident, $recs:expr, $s:expr) => {{
         let fail: $fail = only(&$recs, $s);
         assert_eq!(fail.tid, TID);
-        Reason(fail.fail_reason)
+        fail.fail_reason
     }};
 }
 
