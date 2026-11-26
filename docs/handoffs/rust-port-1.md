@@ -197,7 +197,7 @@ The Rust server speaks the wire of the 2016 client (KR 0.0.167.5864). Server log
 | 1. `ClientDialect` seam, LobbyGate codec behind it as `r2019` | Done. All expected bytes unchanged. 1 123 tests. | merge `547e5fa` |
 | 2. 167 lobby packet table | Done by the client lift (bns-client-lift `a0b1bd9`). | — |
 | 3. Wire diff 167 vs 2019 | Done: `docs/plan/wire-167-vs-2019.md`. Small gap: Hello version 49; 6 server-to-client commands lose fields (4, 7, 28 in the core; 31, 37, 55 through the LobbyD bypass). | `1bfce10` |
-| 4. `kr167` dialect | Next. Needs items K1-K7 of the step 3 file. K1 (`packet_version()` per dialect) is in step 1 already. | — |
+| 4. `kr167` dialect | Done. Version 49; no exp info in 4 and 7; cmd 28 without `now`, `time_zone_bias`, `jumping_character_state`; bypass rewrite for 31, 37, 55. Shares the unchanged code with `r2019`. Default of `lobbygate.toml` key `client_dialect`; `loadsim --dialect`. W1: 106 of 110 rows equal (`wire-167-vs-2019.md` section 4). 1 145 tests. | merge `d0a3be7` |
 
 What step 1 gives:
 
@@ -213,7 +213,12 @@ What step 1 gives:
 
 GM (plan section 5): `DialectId` is `#[non_exhaustive]` and reserves `Gm419`. No GM code. The client lift has the GM table (bns-client-lift `7ad3e84`: GameBuilder 211 commands with the 2019 GameDaemon ids, GameDebug 213 text commands, GB session version 51 with no crypt). It waits for the GameDaemon lift.
 
+Rule break in step 4: a subagent of the step-4 agent opened `ida/lift/LobbyDaemon/LobbyDaemon.exe.i64` (read only) for W1. The lead brief said "never open IDA", but the agent did not pass that rule to its subagent. The facts from that read have a ❓ mark. Rule for agent briefs: each agent must copy the "Never" rules into each subagent brief.
+
 Open (❓):
+
+- W1: 22 bypass requests have no Rust type. Their LobbyD handlers are `LIFT_STUB`. Only the IDA read gave their formats. Check them again when the lift has these handlers. Rows 33-35 (`CheckCharacterName*`) have no server site.
+- W3: wire order = field order. Plan step 6 (first login of a real 167 client) settles it.
 
 - The cached client lists (world list, PC cafe list, contents rule list, announce) hold the bytes of one dialect. A second client listener on one LobbyGate needs a cache for each dialect.
 - `RaceId` sign, `JobId` width (C++ `char` vs `short`), `GoodsId` (content or instance).
