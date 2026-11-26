@@ -8,6 +8,8 @@
 //! | `client-port` | `CLIENT_LISTENER` | handshake (RSA with the server key) | `ClientPacketBufferHandler`, port 1 |
 //! | `lobby-daemon-port` | `LOBBY_D_LINK` | trusted | `TrustedPacketBufferHandler`, port 2 |
 //!
+//! `client_dialect` sets the client wire of `client-port`: `kr167` (default) or `r2019`.
+//!
 //! `internal-port` is not a socket: the C++ opens no listen socket for it. The value goes to LobbyD in the hello.
 //!
 //! C++ source: `LobbyGate::init` (LobbyGate 0x12d90, `src/Server/LobbyGate/LobbyGate.cpp`).
@@ -17,9 +19,7 @@ use std::path::Path;
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use core_lobbygate::{
-    CLIENT_LISTENER, ClientListener, Config, DialectId, LOBBY_D_LINK, LobbyGateConfig, StoreRunner,
-};
+use core_lobbygate::{CLIENT_LISTENER, ClientListener, Config, LOBBY_D_LINK, LobbyGateConfig, StoreRunner};
 use crypto::broadcast_packet_crypt::BroadcastPacketCrypt;
 use crypto::handshake::HandshakeServer;
 use host_headless::config::lobbygate::LobbyGateSection;
@@ -87,10 +87,9 @@ fn make_config(file: &ExeConfig<LobbyGateSection>) -> Result<Config, Error> {
         Error::Unsupported("broadcast crypt")
     })?;
     Ok(Config {
-        // LIFT: r2019 until the kr167 dialect exists (docs/plan/client-167-target.md step 4).
         client_listener: ClientListener {
             listener: CLIENT_LISTENER,
-            dialect: DialectId::R2019,
+            dialect: d.client_dialect.id(),
         },
         lobby_d_link: LOBBY_D_LINK,
         lobby_gate: LobbyGateConfig {
