@@ -37,4 +37,6 @@ pub use error::{CachedListError, HandlerError, StoreError};
 pub use store::{CachedListStore, InMemoryCachedListStore, StoreJobRunner};
 
 #[cfg(test)]
+mod proto_compare;
+#[cfg(test)]
 mod tests;

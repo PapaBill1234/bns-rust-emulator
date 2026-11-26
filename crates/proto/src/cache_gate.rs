@@ -106,10 +106,58 @@ packet! {
     }
 }
 
+record! {
+    /// PDB: `OuterWorldDdataHeader` (CacheGate type 0x2B25, 22 bytes, pack 2). The body head of the relay packets.
+    ///
+    /// Site: `Economy/CacheGate/CacheGateSessionHandler.cpp`, `HandleCacheGateRelay` (read, format `"hhhqhq"`).
+    /// Site: `Economy/CacheGate/CacheGateSessionHandler.cpp`, `HandleCacheGateFragmentRelay` (read, format `"hihhqhq"`; send with `Packet::Add`).
+    ///
+    /// The fields are the same bytes as the first five fields of [`CacheGateRelay`]. The CacheGate PDB gives unsigned members. The PostOfficeDaemon PDB (`RelayHeader`) gives signed members.
+    pub struct OuterWorldDdataHeader: "hhqhq" {
+        /// C++: `fromWid`.
+        pub from_wid: u16,
+        /// C++: `toWid`.
+        pub to_wid: u16,
+        /// C++: `tid`.
+        pub tid: u64,
+        /// C++: `hint`.
+        pub hint: u16,
+        /// C++: `reserved`.
+        pub reserved: u64,
+    }
+}
+
+impl OuterWorldDdataHeader {
+    /// PDB: `sizeof(OuterWorldDdataHeader)`. The size on the wire in bytes.
+    pub const SIZE: usize = 22;
+}
+
+packet! {
+    /// Site: `Economy/CacheGate/CacheGateSessionHandler.cpp`, `HandleCacheGateFragmentRelay` (read, then send to the other side).
+    /// Site: `Economy/PostOfficeDaemon/CacheGateChannel.cpp`, `CacheGateChannel::SendFragmentRelayRequest` (send with `FragmentPacket`).
+    ///
+    /// `*` is not a C++ format character: it is the rest of the body. One frame of a fragment packet. `FragmentPacketSplitter::AddBuffer` and `Finalize` (`Packet/FragmentPacket.cpp`) write the size marker:
+    ///
+    /// | Frame | Size marker |
+    /// | --- | --- |
+    /// | first | the payload size of all frames (above 0) |
+    /// | middle | -1 |
+    /// | last (not the first) | 0 |
+    ///
+    /// The payload of the first frame starts with an [`OuterWorldDdataHeader`] (C++ format of the joined packet: `"hihhqhq"`).
+    pub struct CacheGateFragmentRelay<'a>: "CacheGate_FragmentRelayCmd"
+        = CacheGatePacketCommand::CACHE_GATE_FRAGMENT_RELAY_CMD, "hi*" {
+        /// C++: the size marker of `FragmentPacketSplitter`.
+        pub remain: i32,
+        /// C++: the payload of this frame.
+        pub data: Rest<'a>,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::check;
+    use crate::testing::{check, check_record};
 
     #[test]
     fn cache_gate_hello_bytes() {
@@ -195,6 +243,37 @@ mod tests {
                 0x09, 0x0A, 0x11, 0x12, 0x19, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x1F, 0x20, 0x21, 0x22, 0x29,
                 0x2A, 0x2B, 0x2C, 0x2D, 0x2E, 0x2F, 0x30, 0x31, 0x32, 0x39, 0x3A,
             ],
+        );
+    }
+
+    #[test]
+    fn outer_world_ddata_header_bytes() {
+        let bytes = [
+            0x09, 0x0A, 0x11, 0x12, 0x19, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x1F, 0x20, 0x21, 0x22, 0x29, 0x2A,
+            0x2B, 0x2C, 0x2D, 0x2E, 0x2F, 0x30,
+        ];
+        assert_eq!(bytes.len(), OuterWorldDdataHeader::SIZE);
+        check_record(
+            &OuterWorldDdataHeader {
+                from_wid: 0x0A09,
+                to_wid: 0x1211,
+                tid: 0x201F1E1D1C1B1A19,
+                hint: 0x2221,
+                reserved: 0x302F2E2D2C2B2A29,
+            },
+            &bytes,
+        );
+    }
+
+    #[test]
+    fn cache_gate_fragment_relay_bytes() {
+        check(
+            command_name,
+            &CacheGateFragmentRelay {
+                remain: 0x0C0B0A09,
+                data: Rest(&[0xE6, 0x09]),
+            },
+            &[0x09, 0x0A, 0x0B, 0x0C, 0xE6, 0x09],
         );
     }
 }
