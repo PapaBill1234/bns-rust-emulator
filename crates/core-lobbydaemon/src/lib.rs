@@ -18,6 +18,8 @@ pub mod lobby_predefine;
 pub mod lobby_token;
 pub mod logout_job;
 pub mod packets;
+#[cfg(test)]
+mod proto_compare;
 pub mod start_cli_session_wlobby_token_job;
 
 use contract::service::{CloseReason, Origin};
