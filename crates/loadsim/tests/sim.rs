@@ -161,8 +161,9 @@ fn lobbygate_clients_do_the_handshake_and_the_login() {
     assert_eq!(result.stats.encrypt_failures, 0);
     assert_eq!(result.open_sessions, 24);
     assert_eq!(result.ready_sessions, 24);
-    // Each session: the first crypt is replaced one time, by the session crypt.
-    assert_eq!(result.stats.set_crypts, 24);
+    // Each session: the reply crypt before `HelloOk`, then the session crypt
+    // (PDB: `Session::SetHandshakeParameter`, `Session::completeHandshake`).
+    assert_eq!(result.stats.set_crypts, 48);
     // Hello, rule list and login for each client, and some pings.
     assert!(result.stats.decrypt_ns.count() >= 72);
     assert!(result.stats.encrypt_ns.count() >= 72);
