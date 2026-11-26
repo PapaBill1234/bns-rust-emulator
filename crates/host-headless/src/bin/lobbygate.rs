@@ -17,7 +17,7 @@ use std::collections::hash_map::RandomState;
 use std::hash::{BuildHasher, Hasher};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
-use std::sync::{Arc, OnceLock};
+use std::sync::Arc;
 
 use contract::{CryptError, Entropy, PacketCrypt};
 use core_lobbygate::{
@@ -28,21 +28,10 @@ use crypto::handshake::HandshakeServer;
 use crypto::packet_buffer_handler::TrustedPacketCrypt;
 use host_headless::config::lobbygate::LobbyGateSection;
 use host_headless::exe::LobbyGate;
-use host_headless::{Error, LaunchPlan, Launcher, StackError, StackLauncher};
+use host_headless::{Error, ExeConfig, StackLauncher};
 use net::{CryptFactory, IdleConfig};
 
 type Core = core_lobbygate::LobbyGate;
-
-/// The values that the launcher needs from the config file.
-#[derive(Debug)]
-struct Late {
-    /// The handshake key of the client port.
-    handshake: HandshakeServer,
-    /// PDB: `Daemon::confDir`. The directory of the contents rule file.
-    config_path: PathBuf,
-    /// PDB: the arguments of `Network::SetMaxIdleTime(1, ..)`. `None` = `max-idle-time-enable` is off.
-    idle: Option<IdleConfig>,
-}
 
 // LIFT: move to `runtime::entropy::OsEntropy` (make that type `pub`). The host has no
 // other random source: `getrandom` is a dependency of `runtime` only. This stand-in
@@ -166,29 +155,36 @@ fn read_cert(cert_file: &str) -> Result<HandshakeServer, Error> {
     })
 }
 
+/// PDB: the arguments of `Network::SetMaxIdleTime(1, ..)`. `None` = `max-idle-time-enable` is off.
+// BUG(fixed): 0x134d9 and 0x13500 read `_maxIdleTime` (int) as a word. A value above
+// 65535 wraps. Fix: a value out of range is a config error. Client sees: same.
+fn idle(d: &LobbyGateSection) -> Result<Option<IdleConfig>, Error> {
+    if !d.max_idle_time_enable {
+        return Ok(None);
+    }
+    let max_idle_time = u16::try_from(d.max_idle_time).map_err(|_| Error::ConfigValue {
+        key: "max-idle-time",
+        value: i64::from(d.max_idle_time),
+    })?;
+    Ok(Some(IdleConfig {
+        max_idle_time: u32::from(max_idle_time),
+        disconnect: d.disconnect_after_idle_time,
+    }))
+}
+
 /// Makes the core config from the `[daemon]` section.
-fn make_config(d: &LobbyGateSection, late: &OnceLock<Late>) -> Result<Config, Error> {
+fn make_config(file: &ExeConfig<LobbyGateSection>) -> Result<Config, Error> {
+    let d = &file.daemon;
     let handshake = read_cert(&d.cert_file)?;
+    // A bad idle value stops the start here, also with `--check`.
+    idle(d)?;
     // LIFT: see `HostEntropy`. One warning for the stand-in.
     tracing::warn!("[lobbygate], the host random source is a stand-in (no system CSPRNG in the host)");
     let (_crypt, key) = BroadcastPacketCrypt::initialize(&mut HostEntropy).map_err(|error| {
         tracing::error!(?error, "[lobbygate], cannot make the broadcast key");
         Error::Unsupported("broadcast crypt")
     })?;
-    // BUG(fixed): 0x134d9 and 0x13500 read `_maxIdleTime` (int) as a word. A value above
-    // 65535 wraps. Fix: a value out of range is a config error. Client sees: same.
-    let idle = if d.max_idle_time_enable {
-        Some(IdleConfig {
-            max_idle_time: u32::from(u16::try_from(d.max_idle_time).map_err(|_| Error::ConfigValue {
-                key: "max-idle-time",
-                value: i64::from(d.max_idle_time),
-            })?),
-            disconnect: d.disconnect_after_idle_time,
-        })
-    } else {
-        None
-    };
-    let config = Config {
+    Ok(Config {
         client_listener: CLIENT_LISTENER,
         lobby_d_link: LOBBY_D_LINK,
         lobby_gate: LobbyGateConfig {
@@ -203,54 +199,39 @@ fn make_config(d: &LobbyGateSection, late: &OnceLock<Late>) -> Result<Config, Er
             client_close_timeout: d.close_timeout,
             cooldown_complete_delay: d.cooldown_complete_delay,
         },
-        handshake: Arc::new(handshake.clone()),
+        handshake: Arc::new(handshake),
         broadcast_key: Arc::from(key.as_slice()),
-    };
-    let _ = late.set(Late {
-        handshake,
-        config_path: d.config_path.clone(),
-        idle,
-    });
-    Ok(config)
+    })
 }
 
-/// Makes the stack launcher after the config is known.
-struct GateLauncher {
-    late: Arc<OnceLock<Late>>,
-}
-
-impl Launcher<Core> for GateLauncher {
-    type Error = StackError;
-
-    fn launch(self, plan: LaunchPlan<Core>) -> Result<(), StackError> {
-        let Some(late) = self.late.get() else {
-            return Err(StackError::NoCrypt("client-port"));
-        };
-        let config_path = late.config_path.clone();
-        let idle = late.idle;
-        StackLauncher::<Core, _>::new(move |_| {
-            StoreRunner(FileStore {
-                config_path: config_path.clone(),
-            })
+/// Makes the stack launcher: the file store, the crypt of each socket and the idle limit.
+///
+/// The core config has the handshake only as `dyn Handshake`, thus this function reads the
+/// certification file again for the first crypt of the client port.
+fn launcher(
+    file: &ExeConfig<LobbyGateSection>,
+    _: &Config,
+) -> Result<StackLauncher<Core, StoreRunner<FileStore>>, Error> {
+    let handshake = read_cert(&file.daemon.cert_file)?;
+    let config_path = file.daemon.config_path.clone();
+    let idle = idle(&file.daemon)?;
+    Ok(StackLauncher::<Core, _>::new(move |_| {
+        StoreRunner(FileStore {
+            config_path: config_path.clone(),
         })
-        .listener_crypt(CLIENT_LISTENER, client(late.handshake.clone()))
-        .link_crypt(LOBBY_D_LINK, trusted())
-        // PDB: `Network::SetMaxIdleTime(1, ..)` in `LobbyGate::init`: the client port only.
-        .tune(move |_, nc| {
-            for l in &mut nc.listeners {
-                if l.id == CLIENT_LISTENER {
-                    l.idle = idle;
-                }
+    })
+    .listener_crypt(CLIENT_LISTENER, client(handshake))
+    .link_crypt(LOBBY_D_LINK, trusted())
+    // PDB: `Network::SetMaxIdleTime(1, ..)` in `LobbyGate::init`: the client port only.
+    .tune(move |_, nc| {
+        for l in &mut nc.listeners {
+            if l.id == CLIENT_LISTENER {
+                l.idle = idle;
             }
-        })
-        .launch(plan)
-    }
+        }
+    }))
 }
 
 fn main() -> ExitCode {
-    let late = Arc::new(OnceLock::new());
-    let launcher = GateLauncher {
-        late: Arc::clone(&late),
-    };
-    host_headless::run::<LobbyGate, Core, _>(|file| make_config(&file.daemon, &late), launcher)
+    host_headless::run::<LobbyGate, _>(make_config, launcher)
 }

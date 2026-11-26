@@ -4,19 +4,20 @@
 //! (`src/Server/BloodLib/source/Daemon.cpp`).
 //!
 //! ```text
-//! bin/<exe>.rs --> run::<E, S, L>(make_config, launcher)
+//! bin/<exe>.rs --> run::<E, L>(make_config, make_launcher)
 //!                    | 1. command line (clap)
 //!                    | 2. ExeConfig<E::Daemon> from <exe>.toml
 //!                    | 3. log::init, config::dump
-//!                    | 4. LaunchPlan<S>   (listeners, links, shards, limits)
+//!                    | 4. core config, LaunchPlan<E::Core>   (listeners, links, shards, limits)
+//!                    |    make_launcher(file, core config)
 //!                    | 5. signal::install, metrics dump thread
 //!                    | 6. launch(plan, launcher) --> Launcher::launch
 //!                    v
 //!                 ExitCode
 //! ```
 //!
-//! This crate does not know `runtime` or `net`. The lead writes the real
-//! [`Launcher`] in step 3. Until then the binaries use [`PlanOnly`].
+//! This module does not know `runtime` or `net`. The real [`Launcher`] is
+//! `crate::stack::StackLauncher`. [`PlanOnly`] opens no socket.
 
 use std::ffi::OsString;
 use std::io::Write as _;
@@ -30,7 +31,7 @@ use contract::Service;
 
 use crate::config::{self, ExeConfig, HostSection, LimitsSection, LogFormat};
 use crate::error::Error;
-use crate::exe::{Exe, LinkPlan, ListenerPlan};
+use crate::exe::{CoreConfig, Exe, LinkPlan, ListenerPlan};
 use crate::metrics::MetricsBoard;
 use crate::signal::{self, Shutdown};
 use crate::win_service::{self, ServiceCommand};
@@ -92,15 +93,17 @@ pub struct LaunchPlan<S: Service> {
 
 impl<S: Service> LaunchPlan<S> {
     /// Makes the plan from the config file content and the core config.
-    pub fn new<E: Exe>(file: &ExeConfig<E::Daemon>, config: S::Config) -> Result<Self, Error> {
+    pub fn new<E: Exe<Core = S>>(file: &ExeConfig<E::Daemon>, config: S::Config) -> Result<Self, Error> {
         let shards = file.host.shard_count();
+        let mut links = E::links(&file.daemon)?;
+        links.extend(E::core_links(&config));
         Ok(Self {
             names: ExeNames::of::<E>(),
             shards,
             host: file.host.clone(),
             limits: file.limits.clone(),
             listeners: E::listeners(&file.daemon)?,
-            links: E::links(&file.daemon)?,
+            links,
             config: Arc::new(config),
             shutdown: Shutdown::new(),
             metrics: MetricsBoard::new(E::SHORT_NAME, shards),
@@ -135,7 +138,7 @@ impl<S: Service> LaunchPlan<S> {
 /// Runs an exe: makes the shard threads, the sockets and the job pool, and
 /// returns when the daemon has stopped.
 ///
-/// The lead implements this in step 3 with `runtime` and `net`. The contract of
+/// `crate::stack::StackLauncher` implements this with `runtime` and `net`. The contract of
 /// an implementation:
 ///
 /// 1. Make `plan.shards` shard threads. Each thread owns one `S::new(&plan.config, shard)`.
@@ -290,15 +293,15 @@ pub fn load_config<E: Exe>(args: &Args) -> Result<ExeConfig<E::Daemon>, Error> {
 
 /// The main function of each exe. See the module text for the steps.
 ///
-/// `make_config` builds the core config from the config file. `launcher` runs the core.
-pub fn run<E, S, L>(
-    make_config: impl FnOnce(&ExeConfig<E::Daemon>) -> Result<S::Config, Error>,
-    launcher: L,
+/// `make_config` builds the core config from the config file. `make_launcher` gets the config
+/// file and the core config, and makes the launcher that runs the core. `--check` does not call it.
+pub fn run<E, L>(
+    make_config: impl FnOnce(&ExeConfig<E::Daemon>) -> Result<CoreConfig<E>, Error>,
+    make_launcher: impl FnOnce(&ExeConfig<E::Daemon>, &CoreConfig<E>) -> Result<L, Error>,
 ) -> ExitCode
 where
     E: Exe,
-    S: Service,
-    L: Launcher<S>,
+    L: Launcher<E::Core>,
 {
     let args = match parse_args::<E>(std::env::args_os()) {
         Ok(args) => args,
@@ -321,7 +324,7 @@ where
         Ok(guard) => guard,
         Err(e) => return early_error(&e),
     };
-    match run_logged::<E, S, L>(&args, &file, make_config, launcher) {
+    match run_logged::<E, L>(&args, &file, make_config, make_launcher) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             tracing::error!("{e}");
@@ -339,27 +342,27 @@ fn early_error(e: &Error) -> ExitCode {
 }
 
 /// The part of [`run`] that has a log.
-fn run_logged<E, S, L>(
+fn run_logged<E, L>(
     args: &Args,
     file: &ExeConfig<E::Daemon>,
-    make_config: impl FnOnce(&ExeConfig<E::Daemon>) -> Result<S::Config, Error>,
-    launcher: L,
+    make_config: impl FnOnce(&ExeConfig<E::Daemon>) -> Result<CoreConfig<E>, Error>,
+    make_launcher: impl FnOnce(&ExeConfig<E::Daemon>, &CoreConfig<E>) -> Result<L, Error>,
 ) -> Result<(), Error>
 where
     E: Exe,
-    S: Service,
-    L: Launcher<S>,
+    L: Launcher<E::Core>,
 {
     if let Some(command) = args.service_command() {
         return win_service::run_command(E::NAME, &command);
     }
     config::dump(E::SHORT_NAME, &file.daemon);
-    let plan = LaunchPlan::<S>::new::<E>(file, make_config(file)?)?;
+    let plan = LaunchPlan::<E::Core>::new::<E>(file, make_config(file)?)?;
     if args.check {
         plan.log();
         tracing::info!("[{}], config check ok", E::SHORT_NAME);
         return Ok(());
     }
+    let launcher = make_launcher(file, &plan.config)?;
     signal::install(&plan.shutdown)?;
     let dump = if file.metrics.dump_path.as_os_str().is_empty() {
         None
@@ -387,8 +390,48 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::config::lobbydaemon::LobbyDaemonSection;
     use crate::exe::{LobbyDaemon, LobbyGate};
-    use crate::placeholder::Placeholder;
+
+    /// A core that holds no session. Its config is `()`, so a test can make a plan with no core config.
+    struct Placeholder;
+
+    impl Service for Placeholder {
+        type Config = ();
+        type Msg = ();
+        type Job = ();
+
+        fn new(_config: &(), _shard: contract::ShardInfo) -> Self {
+            Self
+        }
+
+        fn handle(&mut self, _cx: &mut contract::Cx<'_, (), ()>, _event: contract::Event<'_, ()>) {}
+    }
+
+    /// The sockets of LobbyDaemon on the [`Placeholder`] core.
+    struct TestExe;
+
+    impl Exe for TestExe {
+        const BIN: &'static str = LobbyDaemon::BIN;
+        const SHORT_NAME: &'static str = LobbyDaemon::SHORT_NAME;
+        const NAME: &'static str = LobbyDaemon::NAME;
+        const DESCRIPTIONS: &'static str = LobbyDaemon::DESCRIPTIONS;
+        const CPP_CONFIG_FILE: &'static str = LobbyDaemon::CPP_CONFIG_FILE;
+        type Daemon = LobbyDaemonSection;
+        type Core = Placeholder;
+
+        fn log_path(daemon: &Self::Daemon) -> &std::path::Path {
+            LobbyDaemon::log_path(daemon)
+        }
+
+        fn listeners(daemon: &Self::Daemon) -> Result<Vec<ListenerPlan>, Error> {
+            LobbyDaemon::listeners(daemon)
+        }
+
+        fn links(_: &Self::Daemon) -> Result<Vec<LinkPlan>, Error> {
+            Ok(Vec::new())
+        }
+    }
 
     fn args<E: Exe>(list: &[&str]) -> Result<Args, clap::Error> {
         parse_args::<E>(
@@ -462,8 +505,8 @@ mod tests {
 
     #[test]
     fn plan_has_the_sockets_of_the_exe() {
-        let file = ExeConfig::<<LobbyDaemon as Exe>::Daemon>::default();
-        let plan = LaunchPlan::<Placeholder>::new::<LobbyDaemon>(&file, ()).unwrap();
+        let file = ExeConfig::<LobbyDaemonSection>::default();
+        let plan = LaunchPlan::<Placeholder>::new::<TestExe>(&file, ()).unwrap();
         assert_eq!(plan.names.short_name, "lobbyd");
         assert_eq!(plan.shards, file.host.shard_count());
         assert_eq!(plan.listeners, LobbyDaemon::listeners(&file.daemon).unwrap());
@@ -473,8 +516,8 @@ mod tests {
 
     #[test]
     fn launch_with_plan_only_returns_ok() {
-        let file = ExeConfig::<<LobbyGate as Exe>::Daemon>::default();
-        let plan = LaunchPlan::<Placeholder>::new::<LobbyGate>(&file, ()).unwrap();
+        let file = ExeConfig::<LobbyDaemonSection>::default();
+        let plan = LaunchPlan::<Placeholder>::new::<TestExe>(&file, ()).unwrap();
         assert!(launch(plan, PlanOnly).is_ok());
     }
 
@@ -487,8 +530,8 @@ mod tests {
                 Err(std::io::Error::other("bind failed"))
             }
         }
-        let file = ExeConfig::<<LobbyGate as Exe>::Daemon>::default();
-        let plan = LaunchPlan::<Placeholder>::new::<LobbyGate>(&file, ()).unwrap();
+        let file = ExeConfig::<LobbyDaemonSection>::default();
+        let plan = LaunchPlan::<Placeholder>::new::<TestExe>(&file, ()).unwrap();
         let e = launch(plan, Fails).unwrap_err();
         assert_eq!(e.to_string(), "launch failed: bind failed");
     }

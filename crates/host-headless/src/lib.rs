@@ -6,17 +6,16 @@
 //! | Module | Content |
 //! | --- | --- |
 //! | [`config`] | TOML config: one file for each exe, with the C++ keys and defaults |
-//! | [`exe`] | One [`Exe`] type for each exe: names, listeners, links |
+//! | [`exe`] | One [`Exe`] type for each exe: names, core type, listeners, links |
 //! | [`launch`] | [`run`], [`launch()`], the [`Launcher`] trait, the command line |
 //! | [`log`] | `tracing` output: text and JSON, stdout and file |
 //! | [`metrics`] | [`ShardMetrics`], [`Snapshot`], Prometheus text dump |
 //! | [`signal`] | Ctrl-C and SIGTERM set a [`Shutdown`] flag |
 //! | [`win_service`] | Windows service stub |
-//! | [`placeholder`] | The stand-in core of the binaries until step 3 |
 //! | [`stack`] | [`StackLauncher`]: the real launcher on `runtime` and `net` |
 //!
 //! The library depends on `runtime` and `net` only through [`stack`]. A binary gives
-//! the core type and a [`Launcher`] to [`run`].
+//! the [`Exe`] type, the core config and a [`Launcher`] to [`run`].
 #![forbid(unsafe_code)]
 
 pub mod config;
@@ -25,14 +24,13 @@ pub mod exe;
 pub mod launch;
 pub mod log;
 pub mod metrics;
-pub mod placeholder;
 pub mod signal;
 pub mod stack;
 pub mod win_service;
 
 pub use config::ExeConfig;
 pub use error::Error;
-pub use exe::{Exe, LinkPlan, ListenerPlan};
+pub use exe::{CoreConfig, Exe, LinkPlan, ListenerPlan};
 pub use launch::{LaunchPlan, Launcher, PlanOnly, launch, run};
 pub use metrics::{MetricsBoard, ShardMetrics, Snapshot};
 pub use signal::Shutdown;

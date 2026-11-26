@@ -6,10 +6,8 @@
 //!                                 entries ──► one link for each CacheD (id = wid)
 //! ```
 //!
-//! The CacheD links come from [`cached_links`], not from `host_headless::exe::CacheGate::links`.
-//! Reason: `Exe::links` gets only the `[daemon]` section. The CacheD list is in a second file, and
-//! the core loader (`init_cached_list`) reads it into the core config. The launcher is the first
-//! place that has the core config and the plan.
+//! The CacheD links come from `host_headless::exe::CacheGate::core_links`. It reads the CacheD list
+//! from the core config.
 //!
 //! | Socket | Id | Crypt | C++ |
 //! | --- | --- | --- | --- |
@@ -18,12 +16,11 @@
 #![forbid(unsafe_code)]
 
 use std::io::Write as _;
-use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use contract::{LinkId, PacketCrypt};
+use contract::PacketCrypt;
 use core_cachegate::cache_gate::PUBLIC_PORT_ID;
 use core_cachegate::store::init_cached_list;
 use core_cachegate::{
@@ -32,7 +29,7 @@ use core_cachegate::{
 use crypto::packet_buffer_handler::TrustedPacketCrypt;
 use host_headless::config::cachegate::CacheGateSection;
 use host_headless::exe::CacheGate;
-use host_headless::{Error, ExeConfig, LaunchPlan, Launcher, LinkPlan, StackError, StackLauncher};
+use host_headless::{Error, Exe, ExeConfig, StackLauncher};
 use net::CryptFactory;
 
 type Core = core_cachegate::CacheGate;
@@ -97,50 +94,27 @@ fn make_config(file: &ExeConfig<CacheGateSection>) -> Result<Config, Error> {
     })
 }
 
-/// Makes one link for each CacheD of the list. The link id is the wid: the core asks for the
-/// connect of `LinkId(wid)`.
-///
-/// PDB: `CacheDList::MakeSessionAll` (0x27D0), `CacheD::MakeSession(2, ..)`.
-// LIFT: function. The C++ has one port id (2) for all CacheD sessions and finds the CacheD by its
-// address. The Rust runtime has one link id for each peer.
-fn cached_links(config: &Config) -> Vec<LinkPlan> {
-    config
-        .cached_list
-        .iter()
-        .map(|cached| LinkPlan {
-            id: LinkId(cached.wid),
-            key: "cached",
-            addr: SocketAddr::new(cached.addr.into(), cached.port),
-        })
-        .collect()
-}
-
-/// Adds the CacheD links of the config to the plan and runs the stack.
-struct CacheGateLauncher;
-
-impl Launcher<Core> for CacheGateLauncher {
-    type Error = StackError;
-
-    fn launch(self, mut plan: LaunchPlan<Core>) -> Result<(), StackError> {
-        // PDB: `TrustedPacketBufferHandler` for the two ports (`CacheGate::initNetwork` 0x4770).
-        let trusted: CryptFactory = Arc::new(|| Box::new(TrustedPacketCrypt) as Box<dyn PacketCrypt>);
-        let path = PathBuf::from(&plan.config.cache_gate.config_path).join(CACHED_LIST_CONFIG_FILE);
-        let mut launcher = StackLauncher::<Core, _>::new(move |_| {
-            StoreJobRunner::new(FileCachedListStore { path: path.clone() })
-        })
-        .listener_crypt(PUBLIC_PORT_ID, Arc::clone(&trusted));
-        for link in cached_links(&plan.config) {
-            tracing::info!(link = link.id.0, key = link.key, addr = %link.addr, "[cacheGate], plan, connect");
-            launcher = launcher.link_crypt(link.id, Arc::clone(&trusted));
-            plan.links.push(link);
-        }
-        // LIFT: no C++ source. The runtime has a fixed link list, so a reload of the cached list
-        // cannot connect a new or changed entry. The core gets `ConnectFailed` for such an entry.
-        tracing::warn!("[cacheGate], a reload of the cached list cannot add a link; start the daemon again");
-        launcher.launch(plan)
+/// Makes the stack launcher: the file store and the crypt of each socket.
+fn launcher(
+    file: &ExeConfig<CacheGateSection>,
+    config: &Config,
+) -> Result<StackLauncher<Core, StoreJobRunner<FileCachedListStore>>, Error> {
+    // PDB: `TrustedPacketBufferHandler` for the two ports (`CacheGate::initNetwork` 0x4770).
+    let trusted: CryptFactory = Arc::new(|| Box::new(TrustedPacketCrypt) as Box<dyn PacketCrypt>);
+    let path = file.daemon.config_path.join(CACHED_LIST_CONFIG_FILE);
+    let mut launcher = StackLauncher::<Core, _>::new(move |_| {
+        StoreJobRunner::new(FileCachedListStore { path: path.clone() })
+    })
+    .listener_crypt(PUBLIC_PORT_ID, Arc::clone(&trusted));
+    for link in CacheGate::core_links(config) {
+        launcher = launcher.link_crypt(link.id, Arc::clone(&trusted));
     }
+    // LIFT: no C++ source. The runtime has a fixed link list, so a reload of the cached list
+    // cannot connect a new or changed entry. The core gets `ConnectFailed` for such an entry.
+    tracing::warn!("[cacheGate], a reload of the cached list cannot add a link; start the daemon again");
+    Ok(launcher)
 }
 
 fn main() -> ExitCode {
-    host_headless::run::<CacheGate, Core, _>(make_config, CacheGateLauncher)
+    host_headless::run::<CacheGate, _>(make_config, launcher)
 }

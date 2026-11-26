@@ -42,7 +42,7 @@ use shared::np_channel2::{ECommand, EStsMsgError, IStsMsg, StsParse, StsRequest}
 type Core = SmartCouponDaemon;
 
 fn main() -> ExitCode {
-    host_headless::run::<SmartCoupon, Core, _>(core_config, launcher())
+    host_headless::run::<SmartCoupon, _>(core_config, |_, _| Ok(launcher()))
 }
 
 /// Makes the launcher of the exe.

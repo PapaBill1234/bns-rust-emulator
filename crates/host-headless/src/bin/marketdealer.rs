@@ -22,7 +22,7 @@ use core_marketdealer::{
 use crypto::packet_buffer_handler::TrustedPacketCrypt;
 use host_headless::config::marketdealer::MarketDealerSection;
 use host_headless::exe::MarketDealer;
-use host_headless::{Error, ExeConfig, LaunchPlan, Launcher, StackError, StackLauncher};
+use host_headless::{Error, ExeConfig, StackLauncher};
 use net::CryptFactory;
 
 type Core = MarketDealerDaemon;
@@ -73,23 +73,22 @@ fn make_config(file: &ExeConfig<MarketDealerSection>) -> Result<Config, Error> {
     })
 }
 
-struct MarketDealerLauncher;
-
-impl Launcher<Core> for MarketDealerLauncher {
-    type Error = StackError;
-
-    fn launch(self, plan: LaunchPlan<Core>) -> Result<(), StackError> {
-        let trusted: CryptFactory = Arc::new(|| Box::new(TrustedPacketCrypt) as Box<dyn PacketCrypt>);
-        tracing::warn!(
-            "[marketdealerd], no SQL store: the start load gives no rows and each other database call fails"
-        );
+/// Makes the stack launcher: the store stand-in and the crypt of each port.
+fn launcher(
+    _: &ExeConfig<MarketDealerSection>,
+    _: &Config,
+) -> Result<StackLauncher<Core, NoSqlJobRunner>, Error> {
+    let trusted: CryptFactory = Arc::new(|| Box::new(TrustedPacketCrypt) as Box<dyn PacketCrypt>);
+    tracing::warn!(
+        "[marketdealerd], no SQL store: the start load gives no rows and each other database call fails"
+    );
+    Ok(
         StackLauncher::<Core, _>::new(|_| NoSqlJobRunner(StoreJobRunner::new(InMemoryMarketDb::default())))
             .listener_crypt(AGENT_PORT_ID, Arc::clone(&trusted))
-            .listener_crypt(MANAGER_PORT_ID, trusted)
-            .launch(plan)
-    }
+            .listener_crypt(MANAGER_PORT_ID, trusted),
+    )
 }
 
 fn main() -> ExitCode {
-    host_headless::run::<MarketDealer, Core, _>(make_config, MarketDealerLauncher)
+    host_headless::run::<MarketDealer, _>(make_config, launcher)
 }

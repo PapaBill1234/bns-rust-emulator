@@ -21,7 +21,7 @@ use core_postoffice::{Job, MemoryStore, Msg, PostOfficeConfig, PostOfficeDaemon,
 use crypto::packet_buffer_handler::{TextStreamPacketCrypt, TrustedPacketCrypt};
 use host_headless::config::postoffice::PostOfficeSection;
 use host_headless::exe::PostOffice;
-use host_headless::{Error, ExeConfig, LaunchPlan, Launcher, StackError, StackLauncher};
+use host_headless::{Error, ExeConfig, StackLauncher};
 use net::CryptFactory;
 
 type Core = PostOfficeDaemon;
@@ -80,19 +80,18 @@ fn make_config(file: &ExeConfig<PostOfficeSection>) -> Result<Config, Error> {
 
 type Config = PostOfficeConfig;
 
-struct PostOfficeLauncher;
-
-impl Launcher<Core> for PostOfficeLauncher {
-    type Error = StackError;
-
-    fn launch(self, plan: LaunchPlan<Core>) -> Result<(), StackError> {
-        // PDB: `TrustedPacketBufferHandler` and `TextStreamPacketBufferHandler` (0x136ff).
-        let trusted: CryptFactory = Arc::new(|| Box::new(TrustedPacketCrypt) as Box<dyn PacketCrypt>);
-        let text: CryptFactory =
-            Arc::new(|| Box::new(TextStreamPacketCrypt::default()) as Box<dyn PacketCrypt>);
-        tracing::warn!(
-            "[postofficed], no SQL store: the start load gives no posts and each other database call fails"
-        );
+/// Makes the stack launcher: the store stand-in and the crypt of each socket.
+fn launcher(
+    _: &ExeConfig<PostOfficeSection>,
+    _: &Config,
+) -> Result<StackLauncher<Core, NoSqlJobRunner>, Error> {
+    // PDB: `TrustedPacketBufferHandler` and `TextStreamPacketBufferHandler` (0x136ff).
+    let trusted: CryptFactory = Arc::new(|| Box::new(TrustedPacketCrypt) as Box<dyn PacketCrypt>);
+    let text: CryptFactory = Arc::new(|| Box::new(TextStreamPacketCrypt::default()) as Box<dyn PacketCrypt>);
+    tracing::warn!(
+        "[postofficed], no SQL store: the start load gives no posts and each other database call fails"
+    );
+    Ok(
         StackLauncher::<Core, _>::new(|_| NoSqlJobRunner(StoreRunner(MemoryStore::new())))
             .listener_crypt(AGENT_LISTENER, Arc::clone(&trusted))
             .listener_crypt(WORLD_LISTENER, Arc::clone(&trusted))
@@ -105,11 +104,10 @@ impl Launcher<Core> for PostOfficeLauncher {
                         listener.min_packet_size = TextStreamPacketCrypt::MINIMAL_PACKET_SIZE;
                     }
                 }
-            })
-            .launch(plan)
-    }
+            }),
+    )
 }
 
 fn main() -> ExitCode {
-    host_headless::run::<PostOffice, Core, _>(make_config, PostOfficeLauncher)
+    host_headless::run::<PostOffice, _>(make_config, launcher)
 }

@@ -120,5 +120,5 @@ fn main() -> ExitCode {
         // ❓ The C++ NP port has a `RawPacketBufferHandler`. The `crypto` crate has no such
         // crypt. The core does not connect this link and closes each session on it.
         .link_crypt(NP_GAME_SERVICE_LINK, trusted());
-    host_headless::run::<LobbyDaemon, Core, _>(|file| make_config(&file.daemon), launcher)
+    host_headless::run::<LobbyDaemon, _>(|file| make_config(&file.daemon), |_, _| Ok(launcher))
 }
