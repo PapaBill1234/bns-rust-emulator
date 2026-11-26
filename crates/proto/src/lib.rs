@@ -30,6 +30,7 @@ pub mod field;
 pub mod fragment;
 
 pub mod lobby_gate;
+pub mod lobby_lobby_gate;
 
 #[cfg(test)]
 mod testing;

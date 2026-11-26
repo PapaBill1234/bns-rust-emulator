@@ -389,3 +389,219 @@ impl FragmentPacketConcatenater {
         Ok(())
     }
 }
+
+#[cfg(test)]
+#[allow(unreachable_pub)] // The `record!` macro writes `pub` items. These test records are private.
+mod tests {
+    use contract::testing::session;
+    use contract::wire::DecodeErrorKind;
+
+    use super::*;
+
+    record! {
+        pub struct Item<'a>: "qb" {
+            pub id: u64 [reserve 0x10],
+            pub data: &'a [u8],
+        }
+    }
+
+    record! {
+        pub struct Head: "hiq" {
+            pub key: u64,
+        }
+    }
+
+    fn frames(fp: &mut FragmentPacket) -> Vec<Vec<u8>> {
+        fp.frames().unwrap().map(<[u8]>::to_vec).collect()
+    }
+
+    fn join(cmd: u16, frames: &[Vec<u8>]) -> Vec<u8> {
+        let mut joiner = FragmentPacketConcatenater::new();
+        for (i, frame) in frames.iter().enumerate() {
+            assert_eq!(frame[..2], cmd.to_le_bytes());
+            match joiner.add(cmd, &frame[2..]).unwrap() {
+                FragmentAdd::Completed(payload) => {
+                    assert_eq!(i, frames.len() - 1);
+                    return payload.to_vec();
+                }
+                FragmentAdd::More => assert!(i < frames.len() - 1),
+            }
+        }
+        panic!("not complete");
+    }
+
+    #[test]
+    fn finalize_no_field_gives_one_empty_frame() {
+        let mut fp = FragmentPacket::new(0x19);
+        assert_eq!(frames(&mut fp), [vec![0x19, 0, 0, 0, 0, 0]]);
+    }
+
+    #[test]
+    fn compose_one_frame_marker_is_total_size() {
+        let mut fp = FragmentPacket::new(7);
+        fp.compose(&Head { key: 1 }).unwrap();
+        fp.start_repeat().unwrap();
+        for id in 0..3u64 {
+            fp.compose(&Item { id, data: &[9] }).unwrap();
+            fp.inc_repeat_count().unwrap();
+        }
+        fp.pop_repeat_count().unwrap();
+        let all = frames(&mut fp);
+        assert_eq!(all.len(), 1);
+        let payload = 8 + 2 + 3 * 11;
+        assert_eq!(all[0][2..6], i32::to_le_bytes(payload));
+        assert_eq!(all[0][14..16], [3, 0]);
+        assert_eq!(join(7, &all), all[0][6..]);
+    }
+
+    #[test]
+    fn compose_splits_between_fields_and_keeps_the_count_in_the_first_frame() {
+        let blob = [0x5A; 1000];
+        let mut fp = FragmentPacket::new(0x24);
+        fp.compose(&Head { key: 0x0102 }).unwrap();
+        fp.start_repeat().unwrap();
+        for id in 0..10u64 {
+            fp.compose(&Item { id, data: &blob }).unwrap();
+            fp.inc_repeat_count().unwrap();
+        }
+        fp.pop_repeat_count().unwrap();
+        let all = frames(&mut fp);
+        // One item = 8 + 2 + 1000 bytes. Frame 0: 6 + 8 + 2 + 3 items = 3046. The next id fits
+        // (3054), its blob does not (4056 > 3998): the blob starts frame 1. Frames 1 and 2 have
+        // one blob, two items and one id. Frame 3 has the last blob.
+        assert_eq!(all.len(), 4);
+        assert_eq!(all[0].len(), 6 + 8 + 2 + 3 * 1010 + 8);
+        assert_eq!(all[1].len(), 6 + 1002 + 2 * 1010 + 8);
+        assert_eq!(all[3].len(), 6 + 1002);
+        assert!(all.iter().all(|f| f.len() <= MAX_FRAME));
+        let total = 8 + 2 + 10 * 1010;
+        assert_eq!(all[0][2..6], i32::to_le_bytes(total));
+        assert_eq!(all[1][2..6], (-1i32).to_le_bytes());
+        assert_eq!(all[2][2..6], (-1i32).to_le_bytes());
+        assert_eq!(all[3][2..6], 0i32.to_le_bytes());
+        assert_eq!(all[0][14..16], [10, 0]);
+        // The joined payload is the same as one large encode.
+        let mut want = Vec::new();
+        let mut w = Writer::new(&mut want, 100_000);
+        w.u64(0x0102).unwrap().u16(10).unwrap();
+        for id in 0..10u64 {
+            w.u64(id).unwrap().blob(&blob).unwrap();
+        }
+        assert_eq!(join(0x24, &all), want);
+    }
+
+    #[test]
+    fn reserve_starts_a_new_frame_before_the_group() {
+        let mut fp = FragmentPacket::new(1);
+        // Fill the frame so that 12 bytes are free: the id (8 bytes) fits, but `[reserve 0x10]` does not.
+        fp.compose(&Item {
+            id: 0,
+            data: &[0; MAX_FRAME - 6 - 10 - 12],
+        })
+        .unwrap();
+        assert_eq!(fp.free_size(), 12);
+        fp.compose(&Item { id: 1, data: &[] }).unwrap();
+        let all = frames(&mut fp);
+        assert_eq!(all.len(), 2);
+        assert_eq!(all[1].len(), 6 + 10);
+        // Without the reserve, the id stays in frame 0.
+        let mut fp = FragmentPacket::new(1);
+        fp.compose(&Item {
+            id: 0,
+            data: &[0; MAX_FRAME - 6 - 10 - 12],
+        })
+        .unwrap();
+        fp.field(&1u64).unwrap();
+        assert_eq!(fp.frame_count(), 1);
+    }
+
+    #[test]
+    fn start_repeat_full_frame_starts_a_new_frame() {
+        let mut fp = FragmentPacket::new(1);
+        fp.field(&[0u8; MAX_FRAME - 6 - 2 - 1].as_slice()).unwrap();
+        assert_eq!(fp.free_size(), 1);
+        fp.start_repeat().unwrap();
+        fp.inc_repeat_count().unwrap();
+        fp.pop_repeat_count().unwrap();
+        let all = frames(&mut fp);
+        assert_eq!(all.len(), 2);
+        assert_eq!(all[1][6..], [1, 0]);
+    }
+
+    #[test]
+    fn repeat_errors() {
+        let mut fp = FragmentPacket::new(1);
+        assert_eq!(fp.inc_repeat_count(), Err(EncodeError::Overflow));
+        assert_eq!(fp.pop_repeat_count(), Err(EncodeError::Overflow));
+        for _ in 0..MAX_REPEAT_DEPTH {
+            fp.start_repeat().unwrap();
+        }
+        assert_eq!(fp.start_repeat(), Err(EncodeError::Overflow));
+        // A field that is larger than one frame is an error.
+        let big = vec![0u8; MAX_FRAGMENT_PAYLOAD];
+        assert!(fp.field(&big.as_slice()).is_err());
+    }
+
+    #[test]
+    fn reset_keeps_no_data() {
+        let mut fp = FragmentPacket::new(1);
+        fp.compose(&Head { key: 1 }).unwrap();
+        let _ = frames(&mut fp);
+        assert!(fp.compose(&Head { key: 1 }).is_err());
+        fp.reset(2);
+        fp.compose(&Head { key: 3 }).unwrap();
+        assert_eq!(frames(&mut fp), [vec![2, 0, 8, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0]]);
+    }
+
+    #[test]
+    fn send_queues_each_frame() {
+        let mut out = Outbox::<(), ()>::new();
+        let mut fp = FragmentPacket::new(5);
+        for _ in 0..3 {
+            fp.field(&[1u8; 3000].as_slice()).unwrap();
+        }
+        fp.send(&mut out, session(1)).unwrap();
+        assert_eq!(fp.frame_count(), 3);
+        assert_eq!(out.len(), 3);
+    }
+
+    #[test]
+    fn add_rejects_bad_frames() {
+        let mut j = FragmentPacketConcatenater::new();
+        // A short marker.
+        assert_eq!(j.add(1, &[0, 0]).unwrap_err().kind, DecodeErrorKind::Truncated);
+        // MORE_DATA with no first frame.
+        assert_eq!(
+            j.add(1, &(-1i32).to_le_bytes()).unwrap_err().kind,
+            DecodeErrorKind::BadValue
+        );
+        // A negative size.
+        assert_eq!(
+            j.add(1, &(-2i32).to_le_bytes()).unwrap_err().kind,
+            DecodeErrorKind::BadValue
+        );
+        // First frame of 4 bytes, 2 bytes come.
+        let mut first = 4i32.to_le_bytes().to_vec();
+        first.extend_from_slice(&[1, 2]);
+        assert_eq!(j.add(1, &first).unwrap(), FragmentAdd::More);
+        assert_eq!(j.command(), 1);
+        // Another command.
+        let mut last = 0i32.to_le_bytes().to_vec();
+        last.extend_from_slice(&[3, 4]);
+        assert_eq!(j.add(2, &last).unwrap_err().kind, DecodeErrorKind::BadCommand);
+        // Too many bytes.
+        let mut long = (-1i32).to_le_bytes().to_vec();
+        long.extend_from_slice(&[3, 4, 5]);
+        assert_eq!(j.add(1, &long).unwrap_err().kind, DecodeErrorKind::BadLength);
+        // The good last frame.
+        assert_eq!(j.add(1, &last).unwrap(), FragmentAdd::Completed(&[1, 2, 3, 4]));
+        j.clear();
+        assert_eq!(j.command(), 0);
+        // A last frame that leaves the packet short.
+        assert_eq!(j.add(1, &first).unwrap(), FragmentAdd::More);
+        assert_eq!(
+            j.add(1, &0i32.to_le_bytes()).unwrap_err().kind,
+            DecodeErrorKind::BadLength
+        );
+    }
+}

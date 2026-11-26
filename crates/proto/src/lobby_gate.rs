@@ -653,8 +653,6 @@ packet! {
     }
 }
 
-// HAND
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1525,5 +1523,4 @@ mod tests {
             &[0x09, 0x0A, 0x0B, 0x0C],
         );
     }
-    // HAND-TESTS
 }
