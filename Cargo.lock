@@ -38,6 +38,8 @@ name = "bloodlib"
 version = "0.1.0"
 dependencies = [
  "contract",
+ "proptest",
+ "thiserror",
 ]
 
 [[package]]
