@@ -6,7 +6,8 @@
 /// A 128-bit id in the memory layout of a Windows `GUID`.
 ///
 /// PDB: `id128` (union of `guid { id1, id2, id3, id4[8] }` and `id[2]`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+// The order is the byte order. The C++ has no `operator<`; a sorted table can use the id as a key.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Id128(pub [u8; 16]);
 
 /// PDB: `ID128_GUID_ZERO`.
@@ -28,6 +29,24 @@ impl Id128 {
     #[must_use]
     pub fn from_guid_string(guid_string: &str) -> Option<Self> {
         get_id128_from_guid_string(guid_string)
+    }
+
+    /// Makes an id from the two 64-bit halves. PDB: `id128::id[0]`, `id128::id[1]`.
+    #[must_use]
+    pub fn from_halves(lo: u64, hi: u64) -> Self {
+        let mut b = [0u8; 16];
+        let (l, h) = b.split_at_mut(8);
+        l.copy_from_slice(&lo.to_le_bytes());
+        h.copy_from_slice(&hi.to_le_bytes());
+        Self(b)
+    }
+
+    // LIFT: no PDB name. The key for `ShardInfo::owner_of`. It is the XOR of the two halves.
+    /// The key that selects the shard of this id.
+    #[must_use]
+    pub fn shard_key(&self) -> u64 {
+        let [lo, hi] = self.id();
+        lo ^ hi
     }
 
     /// PDB: `id128::id`. The two 64-bit halves, little endian.
@@ -151,6 +170,20 @@ mod tests {
             get_id128_from_guid_string("00000000-0000-0000-0000-000000000000"),
             Some(ID128_GUID_ZERO)
         );
+    }
+
+    #[test]
+    fn id128_from_halves_and_shard_key() {
+        let id = Id128::from_halves(0x0102_0304_0506_0708, 0x1112_1314_1516_1718);
+        assert_eq!(
+            id.0,
+            [
+                8, 7, 6, 5, 4, 3, 2, 1, 0x18, 0x17, 0x16, 0x15, 0x14, 0x13, 0x12, 0x11
+            ]
+        );
+        assert_eq!(id.id(), [0x0102_0304_0506_0708, 0x1112_1314_1516_1718]);
+        assert_eq!(id.shard_key(), 0x0102_0304_0506_0708 ^ 0x1112_1314_1516_1718);
+        assert!(Id128::from_halves(1, 0) < Id128::from_halves(2, 0));
     }
 
     #[test]

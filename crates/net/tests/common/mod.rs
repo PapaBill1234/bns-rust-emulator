@@ -25,6 +25,15 @@ impl PacketCrypt for PlainCrypt {
         "TEST_PLAIN"
     }
 
+    // Key 4 marks a crypt with a minimal packet size of 4.
+    fn minimal_packet_size(&self) -> usize {
+        if self.key == 4 {
+            4
+        } else {
+            contract::crypt::MINIMAL_PACKET_SIZE
+        }
+    }
+
     fn frame_len(&self, head: &[u8]) -> Result<Option<usize>, CryptError> {
         let (Some(lo), Some(hi)) = (head.first(), head.get(1)) else {
             return Ok(None);

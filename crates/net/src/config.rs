@@ -18,10 +18,6 @@ pub type CryptFactory = Arc<dyn Fn() -> Box<dyn PacketCrypt> + Send + Sync>;
 /// A frame that is larger can never be complete in the C++ server.
 pub const SESSION_RECV_BUFFER_SIZE: usize = 4008;
 
-/// PDB: `PacketBufferHandler::MinimalPacketSize` gives 2 for the trusted
-/// handler (SmartCouponDaemon 0x21600) and the client handler (LobbyGate 0x219A0).
-pub const MINIMAL_PACKET_SIZE: u32 = 2;
-
 /// LIFT: name; CacheGate .rdata 0x4e408 = {10000, 10000, 16, 16}, indexed by the
 /// `initialMode` argument of `Network::OpenPort`. Modes 0 and 1 are client
 /// ports. Modes 2 and 3 are daemon ports.
@@ -58,12 +54,11 @@ impl IdleConfig {
 pub struct ListenerConfig {
     /// The id that the runtime gives in `Stack::accept`.
     pub id: ListenerId,
-    /// Makes the first crypt of each accepted session.
+    /// Makes the first crypt of each accepted session. The crypt also gives the minimal packet
+    /// size (PDB: `Session::_minPacketSize`), see `PacketCrypt::minimal_packet_size`.
     pub crypt: CryptFactory,
     /// PDB: `Port::_maxSession`. The limit of sessions of this listener on one shard.
     pub max_session: u32,
-    /// PDB: `Session::_minPacketSize`. The split loop waits below this size.
-    pub min_packet_size: u32,
     /// The limit of frames that one `received` call handles for a session.
     /// 0 means no limit. The rest waits for the next tick.
     pub max_frames_per_received: u32,
@@ -79,7 +74,6 @@ impl ListenerConfig {
             id,
             crypt,
             max_session: DEFAULT_MAX_SESSION[0],
-            min_packet_size: MINIMAL_PACKET_SIZE,
             max_frames_per_received: DEFAULT_MAX_FRAMES_PER_RECEIVED,
             idle: None,
         }
@@ -91,7 +85,6 @@ impl fmt::Debug for ListenerConfig {
         f.debug_struct("ListenerConfig")
             .field("id", &self.id)
             .field("max_session", &self.max_session)
-            .field("min_packet_size", &self.min_packet_size)
             .field("max_frames_per_received", &self.max_frames_per_received)
             .field("idle", &self.idle)
             .finish_non_exhaustive()
@@ -105,8 +98,6 @@ pub struct LinkConfig {
     pub id: LinkId,
     /// Makes the first crypt of each connected session.
     pub crypt: CryptFactory,
-    /// PDB: `Session::_minPacketSize`.
-    pub min_packet_size: u32,
     /// The limit of frames that one `received` call handles for a session.
     /// 0 means no limit (the default: a daemon is a trusted peer).
     pub max_frames_per_received: u32,
@@ -119,7 +110,6 @@ impl LinkConfig {
         Self {
             id,
             crypt,
-            min_packet_size: MINIMAL_PACKET_SIZE,
             max_frames_per_received: 0,
         }
     }
@@ -129,7 +119,6 @@ impl fmt::Debug for LinkConfig {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("LinkConfig")
             .field("id", &self.id)
-            .field("min_packet_size", &self.min_packet_size)
             .field("max_frames_per_received", &self.max_frames_per_received)
             .finish_non_exhaustive()
     }

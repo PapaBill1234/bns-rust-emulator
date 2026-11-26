@@ -2,10 +2,10 @@
 
 use crate::character::{Character, CharacterState};
 use crate::cli_session_table::CliSessionIndex;
-use crate::id128::Id128;
 use crate::lobby_gate_channel::LobbyGateChannel;
 use crate::lobby_predefine::{CliState, get_lobby_gate_kick_reason};
 use crate::{Env, Job};
+use bloodlib::string_util::Id128;
 
 /// PDB: `LobbyError`. The C++ puts it in the thread-local `TLobbyError`.
 ///

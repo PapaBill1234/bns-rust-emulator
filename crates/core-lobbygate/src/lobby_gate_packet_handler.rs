@@ -12,8 +12,8 @@ use proto::lobby_gate::{
 
 use crate::client::{Client, switch_cmd_lobby_gate_to_lobby_daemon};
 use crate::error::HandlerError;
-use crate::frame_list::send_frames;
 use crate::{HomeMsg, Job, LOBBY_D_STATE_ENABLE_SERVICE, LobbyGate, Msg};
+use proto::fragment::send_frames;
 
 // LIFT: no PDB name. The literal 30000 is in HandleLobbyGate_ContentsRuleListReq (0x142e0).
 const CONTENTS_RULE_LIST_INTERVAL_MS: i64 = 30_000;
@@ -57,57 +57,20 @@ impl fmt::Debug for HandshakeCrypts {
 /// PDB: `Session::SetHandshakeParameter` and `Session::completeHandshake`.
 pub trait Handshake: Send + Sync + fmt::Debug {
     /// Reads the handshake data of the client and appends the reply of the
-    /// server to `reply`. The reply must not be longer than `max_reply` bytes.
-    ///
-    /// `Some(crypt)` = the session uses `crypt` after the reply
-    /// (PDB: `Session::_cryptMode == 3`). `None` = the wire format stays.
-    // LIFT: the first form of the seam. It cannot give the crypt of the reply
-    // packet. The core calls `handshake`; remove this function when no caller
-    // implements it.
-    fn set_handshake_parameter(
-        &self,
-        entropy: &mut dyn Entropy,
-        data: &[u8],
-        reply: &mut Vec<u8>,
-        max_reply: usize,
-    ) -> Result<Option<Box<dyn PacketCrypt>>, HandshakeError>;
-
-    /// Reads the handshake data of the client and appends the reply of the
     /// server to `reply`. Gives the crypt of the reply packet and the crypt
-    /// of all later packets.
-    ///
-    /// The default calls [`Handshake::set_handshake_parameter`]: the reply
-    /// packet keeps the wire format.
+    /// of all later packets. The reply must not be longer than `max_reply` bytes.
     fn handshake(
         &self,
         entropy: &mut dyn Entropy,
         data: &[u8],
         reply: &mut Vec<u8>,
         max_reply: usize,
-    ) -> Result<HandshakeCrypts, HandshakeError> {
-        let session_crypt = self.set_handshake_parameter(entropy, data, reply, max_reply)?;
-        Ok(HandshakeCrypts {
-            reply_crypt: None,
-            session_crypt,
-        })
-    }
+    ) -> Result<HandshakeCrypts, HandshakeError>;
 }
 
 /// The C++ handshake: `Session::SetHandshakeParameter`
 /// (`BloodLib/source/Session.cpp`) with the crypts of `BloodPacketCrypt`.
 impl Handshake for HandshakeServer {
-    // The reply packet of this function has the wrong crypt: the caller gets
-    // only the session crypt. Use `handshake`.
-    fn set_handshake_parameter(
-        &self,
-        entropy: &mut dyn Entropy,
-        data: &[u8],
-        reply: &mut Vec<u8>,
-        max_reply: usize,
-    ) -> Result<Option<Box<dyn PacketCrypt>>, HandshakeError> {
-        Ok(self.handshake(entropy, data, reply, max_reply)?.session_crypt)
-    }
-
     fn handshake(
         &self,
         entropy: &mut dyn Entropy,

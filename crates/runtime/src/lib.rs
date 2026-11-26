@@ -26,6 +26,7 @@
 //! | `send_queue` | The send queue of a socket and the buffer pool. |
 //! | [`metrics`] | Counters for each shard and their snapshot. |
 //! | `handle` | [`RuntimeHandle`]: shutdown, host messages, metrics. |
+//! | [`entropy`] | [`OsEntropy`]: random bytes from the system CSPRNG. |
 //!
 //! Start with [`run`]. The file `STYLE.md` (section 1) gives the design
 //! choices and the patterns of this crate.
@@ -34,7 +35,7 @@
 mod affinity;
 mod clock;
 pub mod config;
-mod entropy;
+pub mod entropy;
 pub mod error;
 mod handle;
 mod hash;
@@ -49,6 +50,7 @@ mod shard;
 mod timer;
 
 pub use config::{AcceptMode, JobConfig, LinkConfig, ListenerConfig, RuntimeConfig};
+pub use entropy::OsEntropy;
 pub use error::Error;
 pub use handle::{PostError, RuntimeHandle, ShutdownHandle};
 pub use jobs::{NoJobs, StackJobRunner};

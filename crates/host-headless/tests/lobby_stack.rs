@@ -111,10 +111,7 @@ fn lobby_plan_ids_are_the_core_consts() {
     let ids = |v: Vec<host_headless::ListenerPlan>| v.into_iter().map(|l| (l.key, l.id)).collect::<Vec<_>>();
     assert_eq!(
         ids(LobbyGate::listeners(&LobbyGateSection::default()).unwrap()),
-        [
-            ("internal-port", core_lobbygate::INTERNAL_LISTENER),
-            ("client-port", core_lobbygate::CLIENT_LISTENER),
-        ]
+        [("client-port", core_lobbygate::CLIENT_LISTENER)]
     );
     let links = LobbyGate::links(&LobbyGateSection::default()).unwrap();
     assert_eq!(links.len(), 1);

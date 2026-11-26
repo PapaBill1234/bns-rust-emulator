@@ -7,34 +7,32 @@
 //!
 //! | Port id | C++ `initNetwork` (0x155F0) | Crypt |
 //! | --- | --- | --- |
-//! | 1 | link to the NP gateway, only with `np-enabled` | `RawPacketBufferHandler`, `min_packet_size` 0 |
+//! | 1 | link to the NP gateway, only with `np-enabled` | `RawPacketBufferHandler` (minimal packet size 0) |
 //! | 2 | `daemon-listen-port` | `TrustedPacketBufferHandler` |
 //! | 3 | `manage-listen-port` | `TrustedPacketBufferHandler` |
 //!
-//! | Host seam | Stand-in in this file |
+//! | Host seam | Stand-in |
 //! | --- | --- |
-//! | Database (`SmartCouponDB`) | [`NoDb`] |
+//! | Database (`SmartCouponDB`) | `host_headless::no_db::NoCouponDb` (not in this file) |
 //! | STS codec (`StsMsgSrv64.dll`) | [`NoSts`] |
 #![forbid(unsafe_code)]
 
 use std::path::Path;
 use std::process::ExitCode;
-use std::sync::Arc;
 
-use bloodlib::string_util::Id128;
-use contract::{LinkId, ListenerId, PacketCrypt};
+use contract::{LinkId, ListenerId};
 use core_smartcoupon::daemon_channel::{DAEMON_LIST_XML_TEMPLATE, GAMED_LIST_CONFIG_FILE};
-use core_smartcoupon::error::DbError;
 use core_smartcoupon::np_service_channel::{NpRequestBody, NpResponse, StsCodec};
 use core_smartcoupon::smart_coupon_daemon::{
     ConfigTexts, DAEMON_PORT_ID, MANAGE_PORT_ID, NP_PORT_ID, SmartCouponConfig, SmartCouponDaemon,
 };
-use core_smartcoupon::smart_coupon_db::{EventLogInfo, PublicationInfo, SmartCouponDb, SmartCouponDbRunner};
-use crypto::packet_buffer_handler::{RawPacketCrypt, TrustedPacketCrypt};
+use core_smartcoupon::smart_coupon_db::SmartCouponDbRunner;
 use host_headless::config::smartcoupon::SmartCouponSection;
+use host_headless::config::word;
 use host_headless::exe::SmartCoupon;
 use host_headless::launch::{LaunchPlan, Launcher};
-use host_headless::{Error, ExeConfig, StackError, StackLauncher};
+use host_headless::no_db::NoCouponDb;
+use host_headless::{Error, ExeConfig, StackError, StackLauncher, crypt};
 use shared::bns_common_config_definition::BNS_COMMON_CONFIG_FILE;
 use shared::coupon_game_event_config::GAME_EVENT_CONFIG_FILE;
 use shared::np_channel2::{ECommand, EStsMsgError, IStsMsg, StsParse, StsRequest};
@@ -42,7 +40,7 @@ use shared::np_channel2::{ECommand, EStsMsgError, IStsMsg, StsParse, StsRequest}
 type Core = SmartCouponDaemon;
 
 fn main() -> ExitCode {
-    host_headless::run::<SmartCoupon, Core, _>(core_config, launcher())
+    host_headless::run::<SmartCoupon, _>(core_config, |_, _| Ok(launcher()))
 }
 
 /// Makes the launcher of the exe.
@@ -71,9 +69,9 @@ pub(crate) fn core_config(file: &ExeConfig<SmartCouponSection>) -> Result<core_s
         job_hash_count: d.job_hash_count,
         np_enabled: d.np_enabled,
         np_address: d.np_address.to_string(),
-        np_port: port("np-port", d.np_port)?,
-        daemon_listen_port: port("daemon-listen-port", d.daemon_listen_port)?,
-        manage_listen_port: port("manage-listen-port", d.manage_listen_port)?,
+        np_port: word("np-port", d.np_port)?,
+        daemon_listen_port: word("daemon-listen-port", d.daemon_listen_port)?,
+        manage_listen_port: word("manage-listen-port", d.manage_listen_port)?,
         service_wid: d.service_wid,
         np_reward_changeover_enable: d.np_reward_changeover_enable,
     };
@@ -103,13 +101,6 @@ pub(crate) fn core_config(file: &ExeConfig<SmartCouponSection>) -> Result<core_s
     let np_local_ip = file.host.bind_address.to_string();
     core_smartcoupon::Config::from_options(options, texts, &np_local_ip, no_sts)
         .map_err(|e| Error::Launch(Box::new(e)))
-}
-
-fn port(key: &'static str, value: i32) -> Result<u16, Error> {
-    u16::try_from(value).map_err(|_| Error::ConfigValue {
-        key,
-        value: i64::from(value),
-    })
 }
 
 /// Reads a text file. A file that does not exist gives empty text: the core
@@ -150,77 +141,13 @@ impl Launcher<Core> for CouponLauncher {
         if plan.config.options.np_enabled {
             tracing::warn!("[scd], no STS codec: the NP channel cannot start");
         }
-        let trusted = || Arc::new(|| Box::new(TrustedPacketCrypt) as Box<dyn PacketCrypt>);
         let pin_threads = self.pin_threads;
-        StackLauncher::<Core, _>::new(|_| SmartCouponDbRunner(NoDb))
-            .listener_crypt(ListenerId(DAEMON_PORT_ID), trusted())
-            .listener_crypt(ListenerId(MANAGE_PORT_ID), trusted())
-            .link_crypt(
-                LinkId(NP_PORT_ID),
-                Arc::new(|| Box::new(RawPacketCrypt) as Box<dyn PacketCrypt>),
-            )
-            .tune(move |rt, net| {
-                rt.pin_threads = pin_threads;
-                // PDB: `RawPacketBufferHandler::MinimalPacketSize` gives 0: one byte is a packet.
-                for link in &mut net.links {
-                    if link.id == LinkId(NP_PORT_ID) {
-                        link.min_packet_size = RawPacketCrypt::MINIMAL_PACKET_SIZE;
-                    }
-                }
-            })
+        StackLauncher::<Core, _>::new(|_| SmartCouponDbRunner(NoCouponDb))
+            .listener_crypt(ListenerId(DAEMON_PORT_ID), crypt::trusted())
+            .listener_crypt(ListenerId(MANAGE_PORT_ID), crypt::trusted())
+            .link_crypt(LinkId(NP_PORT_ID), crypt::raw())
+            .tune(move |rt, _| rt.pin_threads = pin_threads)
             .launch(plan)
-    }
-}
-
-/// The C++ result of a database call that fails before the stored procedure
-/// gives a result: `false`, `dbRetValue` 0.
-const DB_FAIL: DbError = DbError { db_ret_value: 0 };
-
-/// The database stand-in. PDB: `SmartCouponDB`.
-// LIFT: stand-in for the host database (ODBC, the DSN of `cert-file`). Each call
-// fails with the C++ failure code. The two load calls of `onStart` (0x159E0) give
-// an empty list (a database with no open rows): a failure there stops the daemon
-// before it opens a port.
-#[derive(Clone, Copy, Debug, Default)]
-pub(crate) struct NoDb;
-
-impl SmartCouponDb for NoDb {
-    fn register_game_event_log(&mut self, _: Id128, _: i16, _: i64, _: i32) -> Result<i64, DbError> {
-        Err(DB_FAIL)
-    }
-    fn update_status_to_process_failure(&mut self, _: &EventLogInfo) -> Result<(), DbError> {
-        Err(DB_FAIL)
-    }
-    fn process_character_game_event_log(
-        &mut self,
-        _: &EventLogInfo,
-    ) -> Result<Vec<PublicationInfo>, DbError> {
-        Err(DB_FAIL)
-    }
-    fn process_account_game_event_log(&mut self, _: &EventLogInfo) -> Result<Vec<PublicationInfo>, DbError> {
-        Err(DB_FAIL)
-    }
-    fn update_status_to_publication_success(
-        &mut self,
-        _: &PublicationInfo,
-        _: Option<i64>,
-    ) -> Result<(), DbError> {
-        Err(DB_FAIL)
-    }
-    fn update_status_to_publication_failure(&mut self, _: &PublicationInfo) -> Result<(), DbError> {
-        Err(DB_FAIL)
-    }
-    fn load_game_event_log_list(&mut self) -> Result<Vec<EventLogInfo>, DbError> {
-        Ok(Vec::new())
-    }
-    fn load_coupon_publication_list(&mut self) -> Result<Vec<PublicationInfo>, DbError> {
-        Ok(Vec::new())
-    }
-    fn load_single_coupon_publication(&mut self, _: i64, _: Id128) -> Result<i32, DbError> {
-        Err(DB_FAIL)
-    }
-    fn load_retry_ready_game_event_log_list(&mut self) -> Result<Vec<EventLogInfo>, DbError> {
-        Err(DB_FAIL)
     }
 }
 

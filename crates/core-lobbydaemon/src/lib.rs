@@ -1,6 +1,6 @@
 //! The LobbyDaemon core. C++ directory: `src/Server/LobbyDaemon`.
 //!
-//! The core has no socket, no clock, no lock and no thread. See `docs/style/core-lobbydaemon.md` for the
+//! The core has no socket, no clock, no lock and no thread. See `STYLE.md` for the
 //! choices and the patterns of this crate.
 
 #![forbid(unsafe_code)]
@@ -8,7 +8,6 @@
 pub mod character;
 pub mod cli_session;
 pub mod cli_session_table;
-pub mod id128;
 pub mod init_cli_session_wlobby_token_job;
 pub mod kick_job;
 pub mod lobby_db;
@@ -25,7 +24,6 @@ use contract::{Address, CloseMode, Cx, Event, LinkId, ListenerId, Service, Sessi
 
 use crate::cli_session::{CliSession, Presence};
 use crate::cli_session_table::{CliSessionIndex, CliSessionTable};
-use crate::id128::Id128;
 use crate::kick_job::{Demander, KickJob};
 use crate::lobby_gate_channel::{LobbyGateChannel, LobbyGateChannelManager};
 use crate::lobby_job::{
@@ -33,23 +31,24 @@ use crate::lobby_job::{
 };
 use crate::lobby_lobby_gate_packet_handler::GateRequest;
 use crate::lobby_token::{Kind, LobbyTokenDesk};
+use bloodlib::string_util::Id128;
 
-// LIFT: no PDB name. The socket ids of the host plan. The C++ port ids are in `LobbyDaemon::initNetwork`
-// (`Network::OpenPort`, `LobbyDaemon.cpp`): 1 manage, 2 NP, 3 account inventory, 4 LobbyGate,
-// 5 game world, 6 info gate, 7 post office. The Rust plan has one id space for listeners and one for links.
-/// The id of the `world-port` listener in the host plan.
-pub const GAMED_LISTENER: ListenerId = ListenerId(1);
-/// The id of the `lobby-gate-port` listener in the host plan.
-pub const LOBBY_GATE_LISTENER: ListenerId = ListenerId(2);
-/// The id of the `manage-port` listener in the host plan.
-pub const MANAGE_LISTENER: ListenerId = ListenerId(3);
-/// The id of the `info-gate-port` listener in the host plan.
-pub const LOBBY_INFO_GATE_LISTENER: ListenerId = ListenerId(4);
-/// The id of the `np-port` link in the host plan.
-pub const NP_GAME_SERVICE_LINK: LinkId = LinkId(1);
-/// The id of the `post-office-port` link in the host plan.
-pub const POST_OFFICE_LINK: LinkId = LinkId(2);
-/// The id of the `account-inventory-port` link in the host plan.
+// LIFT: no PDB name for the constants. The values are the C++ port ids: the first argument of
+// `Network::OpenPort` in `LobbyDaemon::initNetwork` (`LobbyDaemon.cpp`).
+/// PDB: `Network::OpenPort(5, _worldPort, ..)`. The id of the `world-port` listener.
+pub const GAMED_LISTENER: ListenerId = ListenerId(5);
+/// PDB: `Network::OpenPort(4, _lobbyGatePort, ..)`. The id of the `lobby-gate-port` listener.
+pub const LOBBY_GATE_LISTENER: ListenerId = ListenerId(4);
+/// PDB: `Network::OpenPort(1, _managePort, ..)`. The id of the `manage-port` listener.
+pub const MANAGE_LISTENER: ListenerId = ListenerId(1);
+/// PDB: `Network::OpenPort(6, _infoGatePort, ..)`. The id of the `info-gate-port` listener.
+pub const LOBBY_INFO_GATE_LISTENER: ListenerId = ListenerId(6);
+/// PDB: `Network::OpenPort(2, 0, ..)` with `NPChannel::_sessionHandler`. The id of the `np-port` link.
+pub const NP_GAME_SERVICE_LINK: LinkId = LinkId(2);
+/// PDB: `Network::OpenPort(7, 0, ..)` with `_postOfficeSessionHandler`. The id of the `post-office-port` link.
+pub const POST_OFFICE_LINK: LinkId = LinkId(7);
+/// PDB: `Network::OpenPort(3, 0, ..)` with `_accountInventorySessionHandler`. The id of the
+/// `account-inventory-port` link.
 pub const ACCOUNT_INVENTORY_LINK: LinkId = LinkId(3);
 
 /// The config of the LobbyDaemon. PDB: `LobbyConfig`, the fields that the ported code reads.

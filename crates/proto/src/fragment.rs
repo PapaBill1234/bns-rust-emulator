@@ -1,7 +1,8 @@
 //! Fragment packets: one logical packet in one or more frames.
 //!
 //! PDB: `FragmentPacket`, `FragmentPacketSplitter`, `RepeatPacketComposer`,
-//! `FragmentPacketConcatenater` (`src/Server/Packet/FragmentPacket.cpp`).
+//! `FragmentPacketConcatenater` (`src/Server/Packet/FragmentPacket.cpp`),
+//! `SendFragmentPacketConcatenater` (`BloodLib/include/PacketUtil.h`).
 //!
 //! The C++ format of a fragment packet starts with `"hi"`: the command and a
 //! size marker. Each frame has this form:
@@ -395,6 +396,114 @@ impl FragmentPacketConcatenater {
     }
 }
 
+/// The largest joined size that a receiver accepts from a peer.
+///
+/// The C++ has no limit: `PacketConcatenateBuffer::Add` (`BloodLib/source/PacketUtil.cpp`, LobbyGate 0x1BB00)
+/// makes its buffer two times larger until the data fits.
+// LIFT: no PDB name. Safety limit of the Rust port; a peer can not make a shard allocate 2 GB.
+pub const FRAGMENT_TOTAL_LIMIT: i32 = 1 << 20;
+
+/// True when the size marker of a fragment frame is above [`FRAGMENT_TOTAL_LIMIT`].
+///
+/// `body` is the frame body after the command id (`[marker][payload]`). Call this before
+/// [`FragmentPacketConcatenater::add`] on a port where the peer is not trusted.
+// LIFT: no PDB name. No C++ code; see `FRAGMENT_TOTAL_LIMIT`.
+#[must_use]
+pub fn total_over_limit(body: &[u8]) -> bool {
+    body.first_chunk::<4>()
+        .is_some_and(|marker| i32::from_le_bytes(*marker) > FRAGMENT_TOTAL_LIMIT)
+}
+
+/// Keeps the fragments of one relay as they came, for a send with no new split.
+///
+/// PDB: `SendFragmentPacketConcatenater` (`BloodLib/include/PacketUtil.h`; CacheGate 0x6f10,
+/// used in `HandleCacheGateFragmentRelay` 0x5880).
+///
+/// PDB: `_packet` (`PacketConcatenateBuffer`) is a chain of packet buffers. Here it is one
+/// frame list (see [`frame_list`]): each fragment is stored as `[u16 frame size][u16 cmd][body]`.
+/// `clear` keeps the capacity: after the first relay, a session does not allocate for fragments.
+#[derive(Debug, Default)]
+pub struct SendFragmentPacketConcatenater {
+    packet: Vec<u8>,
+}
+
+impl SendFragmentPacketConcatenater {
+    /// Makes an empty value.
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { packet: Vec::new() }
+    }
+
+    /// PDB: `SendFragmentPacketConcatenater::Clear` (CacheGate 0x6f10).
+    pub fn clear(&mut self) {
+        self.packet.clear();
+    }
+
+    /// True when no fragment is stored (`_packet.CurHeader == nullptr`).
+    #[must_use]
+    pub const fn is_empty(&self) -> bool {
+        self.packet.is_empty()
+    }
+
+    /// The stored bytes of all fragments.
+    #[must_use]
+    pub const fn len(&self) -> usize {
+        self.packet.len()
+    }
+
+    /// PDB: `PacketConcatenateBuffer::Concatenate` (CacheGate 0x7300).
+    /// Returns `false` when the body is too large for a frame.
+    pub fn concatenate(&mut self, cmd: u16, body: &[u8]) -> bool {
+        if body.len() > MAX_PLAIN_BODY {
+            return false;
+        }
+        let Ok(size) = u16::try_from(body.len() + 2) else {
+            return false;
+        };
+        self.packet.extend_from_slice(&size.to_le_bytes());
+        self.packet.extend_from_slice(&cmd.to_le_bytes());
+        self.packet.extend_from_slice(body);
+        true
+    }
+
+    /// The stored fragments as a frame list (see [`frame_list`]).
+    #[must_use]
+    pub fn as_bytes(&self) -> &[u8] {
+        &self.packet
+    }
+
+    /// The first stored fragment: `[cmd: u16][body]`. `None` = no fragment is stored.
+    #[must_use]
+    pub fn first(&self) -> Option<&[u8]> {
+        frame_list(&self.packet).next()
+    }
+}
+
+/// Gives each plain frame of a frame list.
+///
+/// A frame list is `[len: u16][plain frame]` for each frame. A plain frame is `[cmd: u16][body]`.
+/// A damaged record ends the walk.
+// LIFT: no PDB name. The C++ keeps finished packet buffers in a chain and sends the chain. The
+// port keeps the frames as plain bytes, so a list can go to another shard in a message.
+pub fn frame_list(mut list: &[u8]) -> impl Iterator<Item = &[u8]> {
+    core::iter::from_fn(move || {
+        let (len, rest) = list.split_first_chunk::<2>()?;
+        let len = usize::from(u16::from_le_bytes(*len));
+        let (frame, rest) = rest.split_at_checked(len)?;
+        list = rest;
+        Some(frame)
+    })
+}
+
+/// Queues each frame of a frame list (see [`frame_list`]) for a session.
+// LIFT: no PDB name. The C++ sends a cached `FragmentPacket` object with `Session::Send(Packet const*)`.
+pub fn send_frames<M, J>(out: &mut Outbox<M, J>, session: SessionId, list: &[u8]) -> Result<(), EncodeError> {
+    for frame in frame_list(list) {
+        out.send_frame(session, frame)?;
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 #[allow(unreachable_pub)] // The `record!` macro writes `pub` items. These test records are private.
 mod tests {
@@ -608,5 +717,49 @@ mod tests {
             j.add(1, &0i32.to_le_bytes()).unwrap_err().kind,
             DecodeErrorKind::BadLength
         );
+    }
+
+    #[test]
+    fn send_concatenater_keeps_each_fragment() {
+        let mut c = SendFragmentPacketConcatenater::new();
+        assert!(c.is_empty());
+        assert_eq!(c.first(), None);
+        assert!(c.concatenate(9, &[1, 2, 3]));
+        assert!(c.concatenate(9, &[]));
+        assert_eq!(c.len(), 4 + 3 + 4);
+        let all: Vec<&[u8]> = frame_list(c.as_bytes()).collect();
+        assert_eq!(all, vec![&[9u8, 0, 1, 2, 3][..], &[9u8, 0][..]]);
+        assert_eq!(c.first(), Some(&[9u8, 0, 1, 2, 3][..]));
+        c.clear();
+        assert!(c.is_empty());
+    }
+
+    #[test]
+    fn send_concatenater_refuses_a_body_above_the_frame_limit() {
+        let mut c = SendFragmentPacketConcatenater::new();
+        assert!(!c.concatenate(9, &vec![0; MAX_PLAIN_BODY + 1]));
+        assert!(c.concatenate(9, &vec![0; MAX_PLAIN_BODY]));
+    }
+
+    #[test]
+    fn frame_list_stops_at_a_damaged_record() {
+        assert_eq!(frame_list(&[5, 0, 1]).count(), 0);
+        assert_eq!(frame_list(&[1]).count(), 0);
+        assert_eq!(frame_list(&[2, 0, 7, 0, 9]).count(), 1);
+    }
+
+    #[test]
+    fn send_frames_queues_each_frame() {
+        let mut out = Outbox::<(), ()>::new();
+        send_frames(&mut out, session(1), &[2, 0, 7, 0, 3, 0, 8, 0, 1]).unwrap();
+        assert_eq!(out.len(), 2);
+    }
+
+    #[test]
+    fn total_over_limit_reads_the_marker() {
+        assert!(!total_over_limit(&FRAGMENT_TOTAL_LIMIT.to_le_bytes()));
+        assert!(total_over_limit(&(FRAGMENT_TOTAL_LIMIT + 1).to_le_bytes()));
+        assert!(!total_over_limit(&[0xFF, 0xFF, 0xFF]));
+        assert!(!total_over_limit(&(-1i32).to_le_bytes()));
     }
 }

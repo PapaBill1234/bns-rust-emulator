@@ -31,17 +31,14 @@
 //! The real LobbyDaemon checks the NP token and reads the account from the
 //! database for cmd 7 and cmd 10. The fake one accepts each token.
 
-use std::cell::RefCell;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, AtomicU64, Ordering};
 
 use contract::entropy::SeqEntropy;
 use contract::{
-    CloseReason, CryptError, EncodeError, Entropy, Frame, LinkId, ListenerId, PacketCrypt, Reader, Writer,
+    CloseReason, CryptError, EncodeError, Frame, LinkId, ListenerId, PacketCrypt, Reader, Writer,
 };
-use core_lobbygate::{
-    Config, Handshake, HandshakeError, LobbyGate, LobbyGateConfig, MemoryStore, StoreRunner,
-};
+use core_lobbygate::{Config, LobbyGate, LobbyGateConfig, MemoryStore, StoreRunner};
 use crypto::handshake::HandshakeServer;
 use crypto::handshake_client::{ClientKeys, HandshakeClient};
 use crypto::packet_crypt::{HandshakePacketCrypt, SessionPacketCrypt};
@@ -129,69 +126,6 @@ impl RunKeys {
     }
 }
 
-thread_local! {
-    // LIFT: remove after core-lobbygate does `SetCrypt` in the order of
-    // `STYLE.md` (R10). Reason: the core on main sends `HelloOk` before
-    // its one `SetCrypt`, so the reply crypt must come to the listener crypt
-    // by a side way. One shard is one thread, and the simulator applies the
-    // actions of an event before the next event.
-    static REPLY_CRYPT: RefCell<Option<Box<HandshakePacketCrypt>>> = const { RefCell::new(None) };
-}
-
-// LIFT: remove after core-lobbygate calls `crypto::handshake` itself.
-/// The `Handshake` of the core config, made from `crypto::handshake::HandshakeServer`.
-#[derive(Debug)]
-struct SimHandshake {
-    server: HandshakeServer,
-}
-
-impl Handshake for SimHandshake {
-    fn set_handshake_parameter(
-        &self,
-        entropy: &mut dyn Entropy,
-        data: &[u8],
-        reply: &mut Vec<u8>,
-        max_reply: usize,
-    ) -> Result<Option<Box<dyn PacketCrypt>>, HandshakeError> {
-        let accept = self.server.accept(data, entropy).map_err(|_| HandshakeError)?;
-        if accept.reply_param().len() > max_reply {
-            return Err(HandshakeError);
-        }
-        reply.extend_from_slice(accept.reply_param());
-        REPLY_CRYPT.with(|c| *c.borrow_mut() = Some(accept.reply_crypt));
-        Ok(Some(accept.session_crypt))
-    }
-}
-
-// LIFT: remove together with `REPLY_CRYPT`.
-/// The first crypt of a client session: it opens the hello frame, and it
-/// seals the reply with the reply crypt of the handshake.
-#[derive(Debug)]
-struct ListenerCrypt {
-    initial: Box<HandshakePacketCrypt>,
-}
-
-impl PacketCrypt for ListenerCrypt {
-    fn name(&self) -> &'static str {
-        self.initial.name()
-    }
-
-    fn frame_len(&self, head: &[u8]) -> Result<Option<usize>, CryptError> {
-        self.initial.frame_len(head)
-    }
-
-    fn decrypt<'b>(&mut self, wire: &'b mut [u8], scratch: &'b mut Vec<u8>) -> Result<&'b [u8], CryptError> {
-        self.initial.decrypt(wire, scratch)
-    }
-
-    fn encrypt(&mut self, plain: &[u8], out: &mut Vec<u8>) -> Result<(), CryptError> {
-        match REPLY_CRYPT.with(|c| c.borrow_mut().take()) {
-            Some(mut reply) => reply.encrypt(plain, out),
-            None => self.initial.encrypt(plain, out),
-        }
-    }
-}
-
 /// Makes the core config. The lead changes this one function when the
 /// `Config` of the core changes.
 fn core_config(listener: ListenerId, server: HandshakeServer) -> Config {
@@ -199,7 +133,9 @@ fn core_config(listener: ListenerId, server: HandshakeServer) -> Config {
         client_listener: listener,
         lobby_d_link: LOBBY_D_LINK,
         lobby_gate: LobbyGateConfig::default(),
-        handshake: Arc::new(SimHandshake { server }),
+        // PDB: `Session::SetHandshakeParameter`: the core sets the reply crypt, sends `HelloOk`
+        // and then sets the session crypt.
+        handshake: Arc::new(server),
         // Not a secret: the client gets these bytes in the login reply.
         broadcast_key: Arc::from(*b"keyherekeyhere16"),
     }
@@ -227,7 +163,7 @@ pub fn spec(listener: ListenerId, seed: u64) -> Option<(ServiceSpec<LobbyGate>, 
         .with_wire(move || {
             let mut entropy = SeqEntropy(next.fetch_add(1, Ordering::Relaxed));
             match factory_server.initial_crypt(&mut entropy) {
-                Ok(initial) => Box::new(ListenerCrypt { initial }),
+                Ok(initial) => initial as Box<dyn PacketCrypt>,
                 // The session then closes at its first frame (`BadFrame`).
                 Err(_) => Box::new(NoFrames) as Box<dyn PacketCrypt>,
             }

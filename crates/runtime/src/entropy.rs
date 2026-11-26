@@ -5,18 +5,35 @@ use contract::Entropy;
 // LIFT: buffer size. One system call gives the bytes for many small requests.
 const BUF: usize = 256;
 
-/// The [`Entropy`] of a shard. It reads the system CSPRNG in blocks.
-pub(crate) struct OsEntropy {
+/// The [`Entropy`] of a shard or of the host thread. It reads the system CSPRNG in blocks.
+///
+/// A failure of the system CSPRNG stops the process: a daemon must not continue with weak keys.
+pub struct OsEntropy {
     buf: [u8; BUF],
     pos: usize,
 }
 
 impl OsEntropy {
-    pub(crate) const fn new() -> Self {
+    /// Makes a source with an empty buffer. The first `fill` reads the system.
+    #[must_use]
+    pub const fn new() -> Self {
         Self {
             buf: [0; BUF],
             pos: BUF,
         }
+    }
+}
+
+impl Default for OsEntropy {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+// The buffer has key material: the text does not show it.
+impl core::fmt::Debug for OsEntropy {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("OsEntropy").finish_non_exhaustive()
     }
 }
 

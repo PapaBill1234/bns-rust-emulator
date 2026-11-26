@@ -10,39 +10,15 @@
 #![forbid(unsafe_code)]
 
 use std::process::ExitCode;
-use std::sync::Arc;
 
-use contract::PacketCrypt;
-use contract::service::JobRunner;
 use core_marketdealer::manager_packet_handler::ECONOMY_COMMON_PACKET_VERSION;
-use core_marketdealer::{
-    AGENT_PORT_ID, Config, DbCall, DbError, InMemoryMarketDb, Job, MANAGER_PORT_ID, MarketDealerConfig,
-    MarketDealerDaemon, Msg, StoreJobRunner,
-};
-use crypto::packet_buffer_handler::TrustedPacketCrypt;
+use core_marketdealer::{AGENT_PORT_ID, Config, MANAGER_PORT_ID, MarketDealerConfig, MarketDealerDaemon};
 use host_headless::config::marketdealer::MarketDealerSection;
 use host_headless::exe::MarketDealer;
-use host_headless::{Error, ExeConfig, LaunchPlan, Launcher, StackError, StackLauncher};
-use net::CryptFactory;
+use host_headless::no_db::NoMarketDb;
+use host_headless::{Error, ExeConfig, StackLauncher, crypt};
 
 type Core = MarketDealerDaemon;
-
-// LIFT: no C++ source. Stand-in for the SQL store (`MarketDB` on `SQLTransaction`): the host has no
-// SQL client yet. The start load gives empty tables, so the daemon starts. Each other call gives
-// the C++ failure of a call that did not run (`false`, `dbRetValue` 0).
-struct NoSqlJobRunner(StoreJobRunner<InMemoryMarketDb>);
-
-impl JobRunner<Core> for NoSqlJobRunner {
-    fn run(&mut self, job: Job) -> Option<Msg> {
-        let store = self.0.store_mut();
-        store.calls.clear();
-        store.fail_next = match job {
-            Job::Db(DbCall::Load) => None,
-            Job::Db(_) => Some(DbError::Failed),
-        };
-        self.0.run(job)
-    }
-}
 
 fn make_config(file: &ExeConfig<MarketDealerSection>) -> Result<Config, Error> {
     let d = &file.daemon;
@@ -73,23 +49,19 @@ fn make_config(file: &ExeConfig<MarketDealerSection>) -> Result<Config, Error> {
     })
 }
 
-struct MarketDealerLauncher;
-
-impl Launcher<Core> for MarketDealerLauncher {
-    type Error = StackError;
-
-    fn launch(self, plan: LaunchPlan<Core>) -> Result<(), StackError> {
-        let trusted: CryptFactory = Arc::new(|| Box::new(TrustedPacketCrypt) as Box<dyn PacketCrypt>);
-        tracing::warn!(
-            "[marketdealerd], no SQL store: the start load gives no rows and each other database call fails"
-        );
-        StackLauncher::<Core, _>::new(|_| NoSqlJobRunner(StoreJobRunner::new(InMemoryMarketDb::default())))
-            .listener_crypt(AGENT_PORT_ID, Arc::clone(&trusted))
-            .listener_crypt(MANAGER_PORT_ID, trusted)
-            .launch(plan)
-    }
+/// Makes the stack launcher: the store stand-in and the crypt of each port.
+fn launcher(
+    _: &ExeConfig<MarketDealerSection>,
+    _: &Config,
+) -> Result<StackLauncher<Core, NoMarketDb>, Error> {
+    tracing::warn!(
+        "[marketdealerd], no SQL store: the start load gives no rows and each other database call fails"
+    );
+    Ok(StackLauncher::<Core, _>::new(|_| NoMarketDb::new())
+        .listener_crypt(AGENT_PORT_ID, crypt::trusted())
+        .listener_crypt(MANAGER_PORT_ID, crypt::trusted()))
 }
 
 fn main() -> ExitCode {
-    host_headless::run::<MarketDealer, Core, _>(make_config, MarketDealerLauncher)
+    host_headless::run::<MarketDealer, _>(make_config, launcher)
 }

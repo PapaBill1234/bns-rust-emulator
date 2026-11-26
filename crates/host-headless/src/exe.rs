@@ -7,8 +7,13 @@
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::path::Path;
 
-use contract::{LinkId, ListenerId};
+use contract::{LinkId, ListenerId, Service};
 use core_cachegate::cache_gate::PUBLIC_PORT_ID;
+use core_lobbydaemon::{
+    ACCOUNT_INVENTORY_LINK, GAMED_LISTENER, LOBBY_GATE_LISTENER, LOBBY_INFO_GATE_LISTENER, MANAGE_LISTENER,
+    NP_GAME_SERVICE_LINK, POST_OFFICE_LINK,
+};
+use core_lobbygate::{CLIENT_LISTENER, LOBBY_D_LINK};
 use core_marketdealer::{AGENT_PORT_ID, MANAGER_PORT_ID};
 use core_postoffice::post_office_daemon::{
     AGENT_LISTENER, CACHEGATE_LINK, MANAGEMENT_LISTENER, WORLD_LISTENER,
@@ -63,6 +68,8 @@ pub trait Exe: 'static {
     const CPP_CONFIG_FILE: &'static str;
     /// The `[daemon]` section type.
     type Daemon: DeserializeOwned + Serialize + Default + Send + Sync + 'static;
+    /// The core of the exe.
+    type Core: Service;
 
     /// The C++ `log-path` value.
     fn log_path(daemon: &Self::Daemon) -> &Path;
@@ -72,7 +79,18 @@ pub trait Exe: 'static {
 
     /// The outgoing links from the daemon config.
     fn links(daemon: &Self::Daemon) -> Result<Vec<LinkPlan>, Error>;
+
+    /// The outgoing links from the core config. The plan has them after [`Exe::links`].
+    ///
+    /// The core config has the lists that a core loader reads from a second file
+    /// (for example the CacheD list of CacheGate). The default is no link.
+    fn core_links(_core: &CoreConfig<Self>) -> Vec<LinkPlan> {
+        Vec::new()
+    }
 }
+
+/// The config type of the core of the exe `E`.
+pub type CoreConfig<E> = <<E as Exe>::Core as Service>::Config;
 
 /// Changes a C++ `CFG_INT` port to `u16`. 0 and values out of range are errors.
 fn port(key: &'static str, value: i32) -> Result<u16, Error> {
@@ -112,13 +130,8 @@ fn link(id: u16, key: &'static str, addr: Ipv4Addr, value: i32) -> Result<LinkPl
 
 // The listener ids and link ids below are the C++ port ids: the first argument of
 // `Network::OpenPort` and of `Channel::MakeSession`. Each core crate owns its ids as constants.
-// A listener and a link can have the same number only in the Rust types: the C++ has one id
-// space for the two.
-//
-// | Exe | Ids |
-// | --- | --- |
-// | CacheGate, MarketDealer, SmartCoupon, PostOffice | The constants of the core crate |
-// | LobbyGate, LobbyDaemon | Literals. ❓ The values count from 1 in the order of the C++ config rows |
+// The C++ has one id space for listeners and links, thus no listener id is equal to a link id
+// in one exe. (CacheGate is the exception: see `CacheGate::links`.)
 
 /// LobbyGate. PDB: `LobbyGate` (`src/Server/LobbyGate/LobbyGate.cpp`).
 #[derive(Clone, Copy, Debug)]
@@ -131,25 +144,31 @@ impl Exe for LobbyGate {
     const DESCRIPTIONS: &'static str = "Blade&Soul Lobby Gate";
     const CPP_CONFIG_FILE: &'static str = "lobbygate.config.xml";
     type Daemon = LobbyGateSection;
+    type Core = core_lobbygate::LobbyGate;
 
     fn log_path(daemon: &Self::Daemon) -> &Path {
         &daemon.log_path
     }
 
     fn listeners(d: &Self::Daemon) -> Result<Vec<ListenerPlan>, Error> {
-        Ok(vec![
-            listener(1, "internal-port", d.internal_port, 0)?,
-            listener(
-                2,
-                "client-port",
-                d.client_port,
-                limit("max-client", d.max_client_session)?,
-            )?,
-        ])
+        // PDB: `LobbyGate::init` (0x12d90) has two `Network::OpenPort` calls: port 2 (the LobbyD
+        // link, no listen socket) and port 1 (`_clientPort`). No call opens `internal-port`: the
+        // value only goes to LobbyD in the hello (`LobbyDChannel.cpp`, `LobbyD::hello`).
+        Ok(vec![listener(
+            CLIENT_LISTENER.0,
+            "client-port",
+            d.client_port,
+            limit("max-client", d.max_client_session)?,
+        )?])
     }
 
     fn links(d: &Self::Daemon) -> Result<Vec<LinkPlan>, Error> {
-        Ok(vec![link(1, "lobby-daemon-port", d.lobby_addr, d.lobby_port)?])
+        Ok(vec![link(
+            LOBBY_D_LINK.0,
+            "lobby-daemon-port",
+            d.lobby_addr,
+            d.lobby_port,
+        )?])
     }
 }
 
@@ -164,6 +183,7 @@ impl Exe for LobbyDaemon {
     const DESCRIPTIONS: &'static str = "Blade&Soul Lobby Daemon";
     const CPP_CONFIG_FILE: &'static str = "lobbyd.config.xml"; // ❓ The lift does not show the Load call.
     type Daemon = LobbyDaemonSection;
+    type Core = core_lobbydaemon::LobbyDaemon;
 
     fn log_path(daemon: &Self::Daemon) -> &Path {
         &daemon.log_path
@@ -172,19 +192,19 @@ impl Exe for LobbyDaemon {
     fn listeners(d: &Self::Daemon) -> Result<Vec<ListenerPlan>, Error> {
         let mut list = vec![
             listener(
-                1,
+                GAMED_LISTENER.0,
                 "world-port",
                 d.world_port,
                 limit("max-game-world-session-count", d.max_game_world_session_count)?,
             )?,
             listener(
-                2,
+                LOBBY_GATE_LISTENER.0,
                 "lobby-gate-port",
                 d.lobby_gate_port,
                 limit("max-lobby-gate-session-count", d.max_lobby_gate_session_count)?,
             )?,
             listener(
-                3,
+                MANAGE_LISTENER.0,
                 "manage-port",
                 d.manage_port,
                 limit("max-management-session-count", d.max_manage_session_count)?,
@@ -192,7 +212,7 @@ impl Exe for LobbyDaemon {
         ];
         if d.use_info_gate {
             list.push(listener(
-                4,
+                LOBBY_INFO_GATE_LISTENER.0,
                 "info-gate-port",
                 d.info_gate_port,
                 limit("max-info-gate-session-count", d.max_info_gate_session_count)?,
@@ -203,12 +223,17 @@ impl Exe for LobbyDaemon {
 
     fn links(d: &Self::Daemon) -> Result<Vec<LinkPlan>, Error> {
         let mut list = vec![
-            link(1, "np-port", d.np_addr, d.np_port)?,
-            link(2, "post-office-port", d.post_office_addr, d.post_office_port)?,
+            link(NP_GAME_SERVICE_LINK.0, "np-port", d.np_addr, d.np_port)?,
+            link(
+                POST_OFFICE_LINK.0,
+                "post-office-port",
+                d.post_office_addr,
+                d.post_office_port,
+            )?,
         ];
         if d.use_account_inventory {
             list.push(link(
-                3,
+                ACCOUNT_INVENTORY_LINK.0,
                 "account-inventory-port",
                 d.account_inventory_addr,
                 d.account_inventory_port,
@@ -229,6 +254,7 @@ impl Exe for CacheGate {
     const DESCRIPTIONS: &'static str = "Blade&Soul OuterWorld CacheGate";
     const CPP_CONFIG_FILE: &'static str = "cachegate.config.xml";
     type Daemon = CacheGateSection;
+    type Core = core_cachegate::CacheGate;
 
     fn log_path(daemon: &Self::Daemon) -> &Path {
         &daemon.log_path
@@ -245,12 +271,27 @@ impl Exe for CacheGate {
     }
 
     fn links(_: &Self::Daemon) -> Result<Vec<LinkPlan>, Error> {
-        // The `[daemon]` section has no link. CacheGate connects to each CacheD of
-        // `CacheGate::_cachedList` (`CacheDList::MakeSessionAll`, 0x27D0). That list comes from
-        // `cached-list.config.xml`, and the core loader reads it into the core config. This
-        // function does not get the core config. Thus the launcher of the exe
-        // (`bin/cachegate.rs`, `cached_links`) adds one link for each entry.
+        // The `[daemon]` section has no link.
         Ok(Vec::new())
+    }
+
+    /// One link for each CacheD of the list. The link id is the wid: the core asks for the
+    /// connect of `LinkId(wid)`.
+    ///
+    /// PDB: `CacheDList::MakeSessionAll` (0x27D0), `CacheD::MakeSession(2, ..)`. The list comes
+    /// from `cached-list.config.xml`. The core loader reads it into the core config.
+    // LIFT: the C++ has one port id (2) for all CacheD sessions and finds the CacheD by its
+    // address. The Rust runtime has one link id for each peer. Thus a link id can be equal to
+    // the listener id here.
+    fn core_links(core: &CoreConfig<Self>) -> Vec<LinkPlan> {
+        core.cached_list
+            .iter()
+            .map(|cached| LinkPlan {
+                id: LinkId(cached.wid),
+                key: "cached",
+                addr: SocketAddr::new(cached.addr.into(), cached.port),
+            })
+            .collect()
     }
 }
 
@@ -267,6 +308,7 @@ impl Exe for MarketDealer {
     const DESCRIPTIONS: &'static str = "Blade&Soul MarketDealer Daemon";
     const CPP_CONFIG_FILE: &'static str = "marketdealerd.config.xml"; // ❓ As above.
     type Daemon = MarketDealerSection;
+    type Core = core_marketdealer::MarketDealerDaemon;
 
     fn log_path(daemon: &Self::Daemon) -> &Path {
         &daemon.log_path
@@ -302,6 +344,7 @@ impl Exe for SmartCoupon {
     const DESCRIPTIONS: &'static str = "Blade&Soul SmartCoupon Daemon";
     const CPP_CONFIG_FILE: &'static str = "smartcoupond.config.xml";
     type Daemon = SmartCouponSection;
+    type Core = core_smartcoupon::smart_coupon_daemon::SmartCouponDaemon;
 
     fn log_path(daemon: &Self::Daemon) -> &Path {
         &daemon.log_path
@@ -349,6 +392,7 @@ impl Exe for PostOffice {
     const DESCRIPTIONS: &'static str = "Blade&Soul PostOffice Daemon";
     const CPP_CONFIG_FILE: &'static str = "postofficed.config.xml";
     type Daemon = PostOfficeSection;
+    type Core = core_postoffice::PostOfficeDaemon;
 
     fn log_path(daemon: &Self::Daemon) -> &Path {
         &daemon.log_path
@@ -403,7 +447,7 @@ mod tests {
 
     #[test]
     fn default_ports_are_the_cpp_defaults() {
-        assert_eq!(ports::<LobbyGate>(), (vec![20_900, 10_900], vec![local(21_801)]));
+        assert_eq!(ports::<LobbyGate>(), (vec![10_900], vec![local(21_801)]));
         assert_eq!(
             ports::<LobbyDaemon>(),
             (vec![21_800, 21_801, 31_800], vec![local(6_601), local(20_500)])
@@ -483,6 +527,28 @@ mod tests {
         assert_eq!((listeners[0].1, links.len()), (1, 0));
         let (listeners, _) = ids::<MarketDealer>(&MarketDealerSection::default());
         assert_eq!(listeners.iter().map(|l| l.1).collect::<Vec<_>>(), [1, 2]);
+        let (listeners, links) = ids::<LobbyGate>(&LobbyGateSection::default());
+        assert_eq!(
+            listeners.iter().map(|l| (l.0, l.1)).collect::<Vec<_>>(),
+            [("client-port", 1)]
+        );
+        assert_eq!(links, [2]);
+        let d = LobbyDaemonSection {
+            use_info_gate: true,
+            use_account_inventory: true,
+            ..Default::default()
+        };
+        let (listeners, links) = ids::<LobbyDaemon>(&d);
+        assert_eq!(
+            listeners.iter().map(|l| (l.0, l.1)).collect::<Vec<_>>(),
+            [
+                ("world-port", 5),
+                ("lobby-gate-port", 4),
+                ("manage-port", 1),
+                ("info-gate-port", 6)
+            ]
+        );
+        assert_eq!(links, [2, 7, 3]);
     }
 
     #[test]

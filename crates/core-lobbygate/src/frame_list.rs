@@ -7,21 +7,11 @@
 //!
 //! A frame list is `[len: u16][plain frame]` for each frame. A plain frame is
 //! `[cmd: u16][body]`. The fragment frames come from `proto::FragmentPacket`.
+//! The read side (`frame_list`, `send_frames`) is in `proto::fragment`.
 
 use contract::wire::MAX_BODY;
-use contract::{Command, Encode, EncodeError, Outbox, SessionId, Writer};
+use contract::{Command, Encode, EncodeError, Writer};
 use proto::FragmentPacket;
-
-/// Gives each plain frame of a frame list.
-pub(crate) fn frames(mut list: &[u8]) -> impl Iterator<Item = &[u8]> {
-    core::iter::from_fn(move || {
-        let (len, rest) = list.split_first_chunk::<2>()?;
-        let len = usize::from(u16::from_le_bytes(*len));
-        let (frame, rest) = rest.split_at_checked(len)?;
-        list = rest;
-        Some(frame)
-    })
-}
 
 fn push_plain_frame(list: &mut Vec<u8>, frame: &[u8]) -> Result<(), EncodeError> {
     let len = u16::try_from(frame.len()).map_err(|_| EncodeError::Overflow)?;
@@ -86,21 +76,10 @@ pub(crate) fn push_fragment_packet(list: &mut Vec<u8>, fp: &mut FragmentPacket) 
     res
 }
 
-/// Queues each frame of a frame list for a session.
-pub(crate) fn send_frames<M, J>(
-    out: &mut Outbox<M, J>,
-    session: SessionId,
-    list: &[u8],
-) -> Result<(), EncodeError> {
-    for frame in frames(list) {
-        out.send_frame(session, frame)?;
-    }
-    Ok(())
-}
-
 #[cfg(test)]
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)] // Test code may stop on a wrong value.
 pub(crate) mod tests {
+    use proto::fragment::frame_list as frames;
     use proto::lobby_gate::{LobbyGateGetWorldInfoListOk, LobbyGateKickNotify};
     use proto::{FragmentAdd, FragmentPacketConcatenater};
 

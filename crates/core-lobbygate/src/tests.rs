@@ -61,36 +61,27 @@ impl PacketCrypt for FakeCrypt {
 struct FakeHandshake;
 
 impl Handshake for FakeHandshake {
-    fn set_handshake_parameter(
+    fn handshake(
         &self,
         _entropy: &mut dyn Entropy,
         data: &[u8],
         reply: &mut Vec<u8>,
         max_reply: usize,
-    ) -> Result<Option<Box<dyn PacketCrypt>>, HandshakeError> {
+    ) -> Result<HandshakeCrypts, HandshakeError> {
         if data == b"bad" {
             return Err(HandshakeError);
         }
-        if data == b"long" {
+        let session_crypt: Option<Box<dyn PacketCrypt>> = if data == b"long" {
             reply.resize(max_reply + 1, 0);
-            return Ok(None);
-        }
-        reply.extend(data.iter().rev());
-        Ok(if data.starts_with(b"plain") {
             None
         } else {
-            Some(Box::new(FakeCrypt("fake")))
-        })
-    }
-
-    fn handshake(
-        &self,
-        entropy: &mut dyn Entropy,
-        data: &[u8],
-        reply: &mut Vec<u8>,
-        max_reply: usize,
-    ) -> Result<HandshakeCrypts, HandshakeError> {
-        let session_crypt = self.set_handshake_parameter(entropy, data, reply, max_reply)?;
+            reply.extend(data.iter().rev());
+            if data.starts_with(b"plain") {
+                None
+            } else {
+                Some(Box::new(FakeCrypt("fake")))
+            }
+        };
         let reply_crypt: Option<Box<dyn PacketCrypt>> = if data.starts_with(b"two") {
             Some(Box::new(FakeCrypt("fake-reply")))
         } else {

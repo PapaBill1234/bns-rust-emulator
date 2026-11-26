@@ -3,12 +3,12 @@
 use crate::cache_d::{CacheD, CacheDList, CachedListEntry, CachedListFile};
 use crate::client_manager::ClientManager;
 use crate::error::CachedListError;
-use crate::fragment_packet::{SendFragmentPacketConcatenater, frames};
-use crate::session_map::SessionMap;
+use bloodlib::session_map::SessionMap;
 use contract::{
     Action, Address, CloseMode, Cx, Event, LinkId, ListenerId, Origin, Service, SessionId, ShardId, ShardInfo,
 };
 use proto::cache_gate::CacheGateFailReason;
+use proto::fragment::{SendFragmentPacketConcatenater, frame_list};
 use std::sync::Arc;
 
 /// LIFT: no PDB name. The port id 1 of `Network::OpenPort`
@@ -427,7 +427,7 @@ impl CacheGate {
                 if self.sessions.get(session).is_none() {
                     return;
                 }
-                for frame in frames(&bytes) {
+                for frame in frame_list(&bytes) {
                     if let Err(error) = cx.out.send_frame(session, frame) {
                         tracing::error!(%session, %error, "[cg], relay send fail");
                     }

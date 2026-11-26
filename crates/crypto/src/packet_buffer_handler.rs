@@ -12,10 +12,10 @@
 //! `frame_len` of `HandshakePacketCrypt` and `SessionPacketCrypt`.
 //!
 //! A raw port and a text port have no command id. The first `u16` of their plain frame is at the
-//! place of the command id (`Frame::cmd`). The host must set `min_packet_size` of such a port to
-//! the `MINIMAL_PACKET_SIZE` of the type: the default of `net` is 2.
+//! place of the command id (`Frame::cmd`). The `minimal_packet_size` of these two types is 0
+//! (`PacketBufferHandler::MinimalPacketSize`); `net` reads it from the crypt of the session.
 
-use contract::wire::MAX_BODY;
+use contract::wire::MAX_RAW_BODY;
 use contract::{CryptError, PacketCrypt};
 
 use crate::packet_crypt::{MAX_SIZE, packet_size_field, read_header};
@@ -83,13 +83,14 @@ pub struct RawPacketCrypt;
 
 impl RawPacketCrypt {
     /// PDB: `RawPacketBufferHandler::MinimalPacketSize` (SmartCouponDaemon 0x1D7A0) gives 0.
-    pub const MINIMAL_PACKET_SIZE: u32 = 0;
+    pub const MINIMAL_PACKET_SIZE: usize = 0;
 
     /// The most bytes of one frame.
-    // LIFT: no PDB name. `ToPacket` (0x21860) takes all received bytes (4008 at most) and
-    // `NPChannel` sends 3998 bytes at most in one packet (0x53D0). The body limit of the
-    // contract is 3996. The bytes are a stream, so the place of a split has no effect on the peer.
-    pub const MAX_BYTES: usize = MAX_BODY;
+    // LIFT: no PDB name. `NPChannel::sendMsg` (LobbyDaemon 0x53D0) sends 3998 bytes at most in
+    // one packet: a `PacketBuffer` of 4000 bytes less the size field. `ToPacket` (0x21860) takes
+    // all received bytes (4008 at most) and grows its buffer. The receive side keeps the 3998
+    // limit: the bytes are a stream, so the place of a receive split has no effect on the peer.
+    pub const MAX_BYTES: usize = MAX_RAW_BODY;
 
     /// Makes the plain frame `[size][bytes]` for a send. Returns `None` when `bytes` is empty
     /// or longer than [`Self::MAX_BYTES`].
@@ -106,6 +107,11 @@ impl RawPacketCrypt {
 impl PacketCrypt for RawPacketCrypt {
     fn name(&self) -> &'static str {
         "RAW"
+    }
+
+    /// PDB: `RawPacketBufferHandler::MinimalPacketSize` (SmartCouponDaemon 0x1D7A0): one byte is a packet.
+    fn minimal_packet_size(&self) -> usize {
+        Self::MINIMAL_PACKET_SIZE
     }
 
     /// PDB: `RawPacketBufferHandler::ToPacket` (SmartCouponDaemon 0x21860), the return value:
@@ -170,12 +176,17 @@ fn line_end(bytes: &[u8]) -> Option<usize> {
 
 impl TextStreamPacketCrypt {
     /// PDB: `TextStreamPacketBufferHandler::MinimalPacketSize` (PostOfficeDaemon 0x5D860) gives 0.
-    pub const MINIMAL_PACKET_SIZE: u32 = 0;
+    pub const MINIMAL_PACKET_SIZE: usize = 0;
 }
 
 impl PacketCrypt for TextStreamPacketCrypt {
     fn name(&self) -> &'static str {
         "TEXT_STREAM"
+    }
+
+    /// PDB: `TextStreamPacketBufferHandler::MinimalPacketSize` (PostOfficeDaemon 0x5D860).
+    fn minimal_packet_size(&self) -> usize {
+        Self::MINIMAL_PACKET_SIZE
     }
 
     /// PDB: `TextStreamPacketBufferHandler::ToPacket` (PostOfficeDaemon 0x2C570), the scan.
@@ -263,7 +274,7 @@ mod tests {
         let plain = crypt
             .decrypt(&mut long[..RawPacketCrypt::MAX_BYTES], &mut scratch)
             .unwrap();
-        assert_eq!(plain.len(), MAX_BODY + 2);
+        assert_eq!(plain.len(), MAX_RAW_BODY + 2);
     }
 
     #[test]
@@ -284,7 +295,7 @@ mod tests {
     fn raw_size_field() {
         assert_eq!(RawPacketCrypt::size_field(&[]), None);
         assert_eq!(RawPacketCrypt::size_field(&[7]), Some([3, 0]));
-        assert_eq!(RawPacketCrypt::size_field(&vec![0; MAX_BODY + 1]), None);
+        assert_eq!(RawPacketCrypt::size_field(&vec![0; MAX_RAW_BODY + 1]), None);
     }
 
     fn text_plain(text: &str) -> Vec<u8> {

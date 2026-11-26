@@ -1,38 +1,57 @@
 //! A per-shard table of session state, indexed by the session slot.
 //!
 //! LIFT: no PDB name. The C++ keeps per-session state behind `Session*`
-//! (`_extraData`, `_channel`, `_concatenater`). A core has no `Session`
-//! object, so it keeps the state here. `core-marketdealer` has a copy of this
-//! file. `STYLE.md` (R4) gives the rule for session state.
+//! (`Session::_extraData` in `BloodLib/include/Session.h`, and `_channel`,
+//! `_concatenater` of the session handlers). A core has no `Session` object,
+//! so it keeps the state here. `core-cachegate` and `core-marketdealer` use
+//! this type. `STYLE.md` (R4) gives the rule for session state.
 
 use contract::SessionId;
 
 /// Session state by slot. A lookup is one index and one id compare: no hash.
 /// A stale id (old generation) never matches.
 #[derive(Debug)]
-pub(crate) struct SessionMap<T> {
+pub struct SessionMap<T> {
     slots: Vec<Option<(SessionId, T)>>,
     len: usize,
 }
 
 impl<T> Default for SessionMap<T> {
     fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl<T> SessionMap<T> {
+    /// Makes an empty table.
+    #[must_use]
+    pub const fn new() -> Self {
         Self {
             slots: Vec::new(),
             len: 0,
         }
     }
-}
 
-impl<T> SessionMap<T> {
     /// The number of sessions.
-    #[cfg_attr(not(test), allow(dead_code))] // Tests and metrics read it.
-    pub(crate) fn len(&self) -> usize {
+    #[must_use]
+    pub const fn len(&self) -> usize {
         self.len
     }
 
+    /// True when the table has no session.
+    #[must_use]
+    pub const fn is_empty(&self) -> bool {
+        self.len == 0
+    }
+
+    /// True when the table has the session.
+    #[must_use]
+    pub fn contains(&self, session: SessionId) -> bool {
+        self.get(session).is_some()
+    }
+
     /// Puts the state of a new session. Returns the old state of the slot.
-    pub(crate) fn insert(&mut self, session: SessionId, value: T) -> Option<T> {
+    pub fn insert(&mut self, session: SessionId, value: T) -> Option<T> {
         let slot = session.slot() as usize;
         if slot >= self.slots.len() {
             self.slots.resize_with(slot + 1, || None);
@@ -45,7 +64,8 @@ impl<T> SessionMap<T> {
     }
 
     /// The state of a session.
-    pub(crate) fn get(&self, session: SessionId) -> Option<&T> {
+    #[must_use]
+    pub fn get(&self, session: SessionId) -> Option<&T> {
         match self.slots.get(session.slot() as usize) {
             Some(Some((id, value))) if *id == session => Some(value),
             _ => None,
@@ -53,7 +73,7 @@ impl<T> SessionMap<T> {
     }
 
     /// The state of a session, for a change.
-    pub(crate) fn get_mut(&mut self, session: SessionId) -> Option<&mut T> {
+    pub fn get_mut(&mut self, session: SessionId) -> Option<&mut T> {
         match self.slots.get_mut(session.slot() as usize) {
             Some(Some((id, value))) if *id == session => Some(value),
             _ => None,
@@ -61,7 +81,7 @@ impl<T> SessionMap<T> {
     }
 
     /// Removes a session. Returns its state.
-    pub(crate) fn remove(&mut self, session: SessionId) -> Option<T> {
+    pub fn remove(&mut self, session: SessionId) -> Option<T> {
         let entry = self.slots.get_mut(session.slot() as usize)?;
         match entry {
             Some((id, _)) if *id == session => {
@@ -88,9 +108,12 @@ mod tests {
         assert!(m.get(session(2)).is_none());
         assert!(m.get(session(9)).is_none());
         *m.get_mut(session(3)).unwrap() = 'b';
+        assert!(m.contains(session(3)));
+        assert!(!m.is_empty());
         assert_eq!(m.remove(session(3)), Some('b'));
         assert_eq!(m.remove(session(3)), None);
         assert_eq!(m.len(), 0);
+        assert!(m.is_empty());
     }
 
     #[test]

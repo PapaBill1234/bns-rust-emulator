@@ -7,7 +7,7 @@
 use crate::crypt::PacketCrypt;
 use crate::id::{LinkId, ListenerId, SessionId, ShardId, TimerToken};
 use crate::time::Millis;
-use crate::wire::{Command, Encode, EncodeError, MAX_BODY, Writer};
+use crate::wire::{Command, Encode, EncodeError, MAX_BODY, MAX_RAW_BODY, Writer};
 use core::fmt;
 use std::sync::Arc;
 
@@ -237,6 +237,22 @@ impl<M, J> Outbox<M, J> {
         self.push_span(session, start)
     }
 
+    /// Queues one packet of a raw port: the frame `[size: u16][bytes]`, where `size` is the number
+    /// of bytes + 2. The raw crypt puts only `bytes` on the socket. An empty packet or a packet of
+    /// more than [`MAX_RAW_BODY`] bytes is an error. On error nothing is queued.
+    ///
+    /// PDB: the packet loop of `NPChannel::sendMsg` (LobbyDaemon 0x53D0) builds this packet.
+    pub fn send_raw(&mut self, session: SessionId, bytes: &[u8]) -> Result<(), EncodeError> {
+        if bytes.is_empty() || bytes.len() > MAX_RAW_BODY {
+            return Err(EncodeError::Overflow);
+        }
+        let size = u16::try_from(bytes.len() + 2).map_err(|_| EncodeError::Overflow)?;
+        let start = self.arena.len();
+        self.arena.extend_from_slice(&size.to_le_bytes());
+        self.arena.extend_from_slice(bytes);
+        self.push_span(session, start)
+    }
+
     fn push_span(&mut self, session: SessionId, start: usize) -> Result<(), EncodeError> {
         let len = self.arena.len() - start;
         match (u32::try_from(start), u32::try_from(len)) {
@@ -326,6 +342,26 @@ mod tests {
         });
         assert_eq!(frames, vec![vec![7, 0, 5, 0, 0, 0]]);
         assert!(out.is_empty());
+    }
+
+    #[test]
+    fn send_raw_makes_size_and_bytes_and_keeps_the_3998_limit() {
+        let mut out: Outbox<(), ()> = Outbox::new();
+        assert_eq!(out.send_raw(session(1), &[]), Err(EncodeError::Overflow));
+        assert_eq!(out.send_raw(session(1), &[0; 3999]), Err(EncodeError::Overflow));
+        assert!(out.is_empty());
+        out.send_raw(session(1), &[0x41]).unwrap();
+        out.send_raw(session(1), &[7; 3998]).unwrap();
+        let mut frames = Vec::new();
+        out.drain_with(|a| {
+            if let ActionRef::Send { frame, .. } = a {
+                frames.push(frame.to_vec());
+            }
+        });
+        assert_eq!(frames.len(), 2);
+        assert_eq!(frames[0], [3, 0, 0x41]);
+        assert_eq!(frames[1].len(), 4000);
+        assert_eq!(frames[1][..2], 4000u16.to_le_bytes());
     }
 
     #[test]

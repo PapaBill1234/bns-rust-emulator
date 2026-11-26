@@ -557,6 +557,7 @@ Mapping:
 | `GetTickCount64() - StartSystemTick64` | `cx.now.as_i64()` | R5 |
 | `ContentsRuleConfig::ConfigLastReloadTime`, `ListPacket` (globals) | `self.contents_rule: ContentsRuleConfig`, one copy per shard | R4 |
 | `ListPacket` (a composed fragment packet) | `list_packet: Option<Arc<[u8]>>`: the frames, built once after the config job | R14 |
+| The send loop on `ListHead` (`... encrypt and send sendPacket ...`) | `proto::fragment::send_frames(cx.out, session, list)` | R8 |
 | The literal 30000 | `CONTENTS_RULE_LIST_INTERVAL_MS` with `// LIFT:` | R2 |
 | `session->Send("hE", ..)` | `cx.send(session, &LobbyGateContentsRuleListFail { reason })` | R8 |
 | The null read at 0x1438a | `if let Some(list)`, `// BUG(fixed):` | R2 |
@@ -586,7 +587,7 @@ pub(crate) fn handle_lobby_gate_contents_rule_list_req(
         // BUG(fixed): 0x1438a: the C++ reads a null ListHead when ListPacket is null and
         // stops the daemon. Fix: send nothing. Client sees: no reply (the C++ crashed).
         if let Some(list) = self.contents_rule.list_packet.as_deref() {
-            send_frames(cx.out, session, list)?;
+            proto::fragment::send_frames(cx.out, session, list)?;
             tracing::debug!(session = %session, "[lobbygate], sent LobbyGate_ContentsRuleListOk");
         }
     } else {
@@ -598,7 +599,7 @@ pub(crate) fn handle_lobby_gate_contents_rule_list_req(
 }
 ```
 
-`send_frames` calls `cx.out.send_frame` for each frame of the cached list. On `main` it is in the temporary module `core-lobbygate/src/fragment_packet.rs`.
+`proto::fragment::send_frames` calls `cx.out.send_frame` for each frame of the cached list. The list is a frame list (`proto::fragment::frame_list`): `[len: u16][cmd: u16][body]` for each frame.
 
 Tests (`in_service`, `load_contents_rule`, `accept`, `fragment` and `send` are helpers in `tests.rs`):
 

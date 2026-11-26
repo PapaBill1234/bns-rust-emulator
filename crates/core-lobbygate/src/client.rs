@@ -11,8 +11,8 @@ use proto::lobby_gate::{
 };
 
 use crate::error::HandlerError;
-use crate::frame_list::send_frames;
 use crate::{HomeMsg, Job, KIND_CLIENT_SESSION_TIMER_JOB, LobbyGate, Msg};
+use proto::fragment::send_frames;
 
 /// PDB: `Client::_state` value after `StartSessionWith*Ok`: the client is authed.
 pub(crate) const CLIENT_STATE_AUTHED: u8 = 1;

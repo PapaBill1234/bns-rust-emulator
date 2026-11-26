@@ -32,8 +32,6 @@ pub(crate) struct Session {
     pub(crate) last_recv_time: Millis,
     /// The listener or the link.
     pub(crate) owner: SessionOwner,
-    /// PDB: `Session::_minPacketSize`.
-    pub(crate) min_packet_size: u32,
     /// The frame limit for one `received` call. 0 means no limit.
     pub(crate) max_frames_per_received: u32,
     /// PDB: the 2 bits of this session in `IdleStateTable::_table`.

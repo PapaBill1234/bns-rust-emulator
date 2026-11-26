@@ -262,10 +262,9 @@ pub struct NpReceived<M, T> {
 
 /// PDB: `NPPing::_interval` (set in `NPChannel::Setup`).
 pub const NP_PING_INTERVAL_MS: u64 = 30_000;
-/// The most STS bytes in one packet. C++: `remain < 3998 ? remain : 3998`.
-// LIFT: the value. The body limit of the contract is 3996. The STS bytes are a
-// stream on the socket, so the place of a split has no effect on the gateway.
-pub const NP_PACKET_BODY_MAX: usize = contract::wire::MAX_BODY;
+/// The most STS bytes in one packet: 3998. C++: `remain < 3998 ? remain : 3998`
+/// (`NPChannel::sendMsg`, LobbyDaemon 0x53D0; lift `Server/Shared/NPChannel2.cpp`).
+pub const NP_PACKET_BODY_MAX: usize = contract::wire::MAX_RAW_BODY;
 /// PDB: `NPChannel::_buffer` size.
 pub const NP_BUILD_BUFFER_SIZE: usize = 64_000;
 /// The longest game code. C++: `wchar_t _gameCode[9]`.
@@ -537,10 +536,7 @@ impl<S: IStsMsg, T: Clone> NpChannel<S, T> {
         }
         // PDB: the packet loop of `NPChannel::sendMsg` (0x53D0): `size` = 2 + the bytes.
         for chunk in self.buffer.chunks(NP_PACKET_BODY_MAX) {
-            let sent = u16::try_from(chunk.len() + 2)
-                .map_err(|_| contract::wire::EncodeError::Overflow)
-                .and_then(|size| out.send_with(session, size, |w| w.put(chunk).map(|_| ())));
-            if sent.is_err() {
+            if out.send_raw(session, chunk).is_err() {
                 tracing::error!("[np], send fail; packet overflow");
                 break;
             }
@@ -1021,9 +1017,9 @@ mod tests {
         let (mut ch, mut out) = connected();
         for (size, want) in [
             (1, vec![1]),
-            (3996, vec![3996]),
-            (3997, vec![3996, 1]),
-            (8000, vec![3996, 3996, 8]),
+            (3998, vec![3998]),
+            (3999, vec![3998, 1]),
+            (8000, vec![3998, 3998, 4]),
         ] {
             let mut msg = service(ECommand(5), size);
             assert!(ch.send_msg(&mut out, &mut msg, false, None));

@@ -9,7 +9,7 @@ use crate::cache_gate::{
     hello_fail_reason,
 };
 use crate::error::HandlerError;
-use crate::fragment_packet::{FRAGMENT_CMD, frames, one_frame};
+use crate::fragment_packet::{FRAGMENT_CMD, header, one_frame};
 use contract::{Address, CloseMode, Command, Decode, Frame, Reader, SessionId};
 use proto::cache_gate::{
     CacheGateFailReason, CacheGateFragmentRelay, CacheGateHello, CacheGateHelloFail, CacheGateHelloOk,
@@ -319,7 +319,7 @@ impl CacheGate {
         if !last {
             return Ok(());
         }
-        let header = match concatenater.header() {
+        let header = match header(concatenater) {
             Ok(header) => header,
             Err(error) => {
                 tracing::error!(%session, "[cg], fragment relay recv, decompose fail");
@@ -394,7 +394,7 @@ impl CacheGate {
                     .out
                     .send_with(target, CacheGateRelay::CMD, |w| w.put(body).map(|_| ()))?,
                 Target::Fragments => {
-                    for fragment in frames(state.concatenater.as_bytes()) {
+                    for fragment in proto::fragment::frame_list(state.concatenater.as_bytes()) {
                         cx.out.send_frame(target, fragment)?;
                     }
                 }

@@ -7,15 +7,8 @@
 //! of fragments.
 
 use contract::DecodeError;
-use proto::fragment::{FragmentAdd, FragmentPacketConcatenater};
+use proto::fragment::{FragmentAdd, FragmentPacketConcatenater, total_over_limit};
 use thiserror::Error;
-
-/// The largest joined size that the pump accepts.
-///
-/// The C++ has no limit: `PacketConcatenateBuffer::Add` (`BloodLib/source/PacketUtil.cpp`, LobbyGate 0x1BB00)
-/// makes its buffer two times larger until the data fits.
-// LIFT: move to proto::fragment. Safety limit of the Rust port; a peer can not make a shard allocate 2 GB.
-pub const FRAGMENT_TOTAL_LIMIT: i32 = 1 << 20;
 
 /// Why the pump refused a fragment frame.
 #[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
@@ -23,7 +16,7 @@ pub enum PumpError {
     /// PDB: `FragmentPacketConcatenater::Add` (LobbyGate 0x25d0) returned `false`.
     #[error("FragmentPacketConcatenater::Add() failed, {0:?}")]
     Add(DecodeError),
-    /// The size marker of the first frame is above [`FRAGMENT_TOTAL_LIMIT`].
+    /// The size marker of the first frame is above [`proto::fragment::FRAGMENT_TOTAL_LIMIT`] (a limit of the Rust port).
     #[error("FragmentPacketConcatenater::Add() failed, total over limit")]
     OverLimit,
 }
@@ -63,7 +56,7 @@ pub fn tfpp_pump_packet<T>(
     if !is_fragment {
         return Pumped::Packet;
     }
-    let result = if over_limit(body) {
+    let result = if total_over_limit(body) {
         Err(PumpError::OverLimit)
     } else {
         match concatenater.add(cmd, body) {
@@ -82,15 +75,10 @@ pub fn tfpp_pump_packet<T>(
     }
 }
 
-/// True when the size marker of the frame is above the limit.
-// LIFT: move to proto::fragment. No C++ code; see `FRAGMENT_TOTAL_LIMIT`.
-fn over_limit(body: &[u8]) -> bool {
-    body.first_chunk::<4>()
-        .is_some_and(|marker| i32::from_le_bytes(*marker) > FRAGMENT_TOTAL_LIMIT)
-}
-
 #[cfg(test)]
 mod tests {
+    use proto::fragment::FRAGMENT_TOTAL_LIMIT;
+
     use super::*;
 
     fn pump(c: &mut FragmentPacketConcatenater, is_fragment: bool, body: &[u8]) -> Pumped<Vec<u8>> {
