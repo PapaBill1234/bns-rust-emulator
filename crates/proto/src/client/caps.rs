@@ -2,7 +2,7 @@
 //!
 //! A core asks [`ClientCaps`] before it sends 2019-only content (a class, a
 //! zone, an item) to a client. No core uses it yet. The first use comes with
-//! the `kr167` dialect (`docs/plan/client-167-target.md`, step 4).
+//! the dialect of the target client (NEO, R-6).
 //!
 //! GM rights are not here: they are an account check on the server (default
 //! off, the server logs each GM command), not a client capability.

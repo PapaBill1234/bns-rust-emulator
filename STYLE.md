@@ -503,7 +503,6 @@ The client wire changes with the client build. The server logic does not. So a c
 | Content ids | A content id is a newtype in `proto::client::ids` (`RaceId`, `JobId`, `WorldId`, `ItemId`, ...). Give the C++ source and type in its doc. |
 | 2019-only content | Before a core sends 2019-only content (a class, a zone, an item), it asks `dialect.caps()` (`ClientCaps`). |
 | New client packet | Add a variant to `ClientMsg` or `ServerMsg`. Then add it to each dialect, with a byte test for each. |
-| Shared code | A dialect encodes only the messages that it changes, and sends all other messages to the `pub(super)` functions of the reference dialect (`kr167` calls `r2019::encode`). |
 | Server-to-server | LobbyD bytes go into `ServerMsg` raw (`lobby_d`, or `lobby_d_cmd` + `body`). The dialect reads them, so it can write a different client layout. |
 
 ```rust

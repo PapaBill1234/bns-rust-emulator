@@ -9,7 +9,6 @@ publish.workspace = true
 [dependencies]
 contract.workspace = true
 core-lobbygate.workspace = true
-proto.workspace = true
 crypto.workspace = true
 serde.workspace = true
 thiserror.workspace = true

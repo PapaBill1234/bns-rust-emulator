@@ -1,5 +1,7 @@
 # Plan: the Rust emulator targets the 2016 client (KR 0.0.167.5864)
 
+> **Dropped 2026-11-26 (owner decision): the 2016 client is not a target. The future client is NEO (UE4); its packet table comes later (R-6).** Kept from this plan: step 1 (the `ClientDialect` seam, `r2019`, content id newtypes, `ClientCaps`). Stopped: steps 3 and 4 (`kr167`, reverted). The GM part (section 5) waits for a new owner decision.
+
 Owner order, 2026-11-26: the modern Rust server must speak the packets of the 2016 client from the start. The 2016 client is the C++ lift `bns-client-lift` (recompiled `Client.exe`). The Rust server and the modern client are built to work together. Later, 2019 content (dungeons, raids, maps, classes, skills) goes back into the 2016 client.
 
 ## 1. Which version decides what

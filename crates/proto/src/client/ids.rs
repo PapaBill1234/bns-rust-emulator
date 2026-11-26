@@ -1,7 +1,7 @@
 //! Content ids: integer newtypes, not closed enums.
 //!
-//! Content (races, jobs, zones, items, worlds) comes from data tables. The
-//! 2016 client and the 2019 server know different sets. A newtype keeps the
+//! Content (races, jobs, zones, items, worlds) comes from data tables. A
+//! client build and the 2019 server can know different sets. A newtype keeps the
 //! kinds apart and keeps each set open. `ClientCaps` tells which ids a client knows.
 //!
 //! Each width comes from a field of `proto::lobby_gate`, `proto::lobby_lobby_gate`
