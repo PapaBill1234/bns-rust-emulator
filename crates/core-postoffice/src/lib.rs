@@ -11,7 +11,6 @@ mod cache_gate_packet_handler;
 mod cached_watchdog;
 pub mod error;
 mod management_packet_handler;
-pub mod packets;
 pub mod post_context;
 pub mod post_office_config;
 pub mod post_office_daemon;
@@ -21,8 +20,6 @@ mod unsent_post_context;
 pub mod world_config_manager;
 mod world_packet_handler;
 
-#[cfg(test)]
-mod proto_compare;
 #[cfg(test)]
 mod tests;
 

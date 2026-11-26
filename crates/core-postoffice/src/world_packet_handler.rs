@@ -5,19 +5,24 @@
 
 use contract::{Command, Decode, Reader, SessionId};
 use economy::{Pumped, tfpp_pump_packet};
+use proto::post_office::{
+    PostOfficeFailReason as AgentReason, PostOfficeRegisterPostFail, PostOfficeRegisterPostOk,
+};
+use proto::post_office_service::{
+    PostOfficeServiceCheckPostCapacityFail, PostOfficeServiceCheckPostCapacityReq,
+    PostOfficeServiceFailReason as Reason, PostOfficeServiceHelloFail, PostOfficeServiceHelloOk,
+    PostOfficeServiceHelloReq, PostOfficeServiceRegisterPostFail, PostOfficeServiceRegisterPostOk,
+    PostOfficeServiceRegisterPostReq, PostOfficeServiceRetrieveCharacterInfoFail,
+    PostOfficeServiceRetrieveCharacterInfoReq,
+};
 use tracing::{error, info};
 
 use crate::error::HandlerError;
-use crate::packets::{
-    ECONOMY_COMMON_PACKET_VERSION, POSTOFFICE_SERVICE_PACKET_VERSION, PostOfficeFailReason as AgentReason,
-    PostOfficeRegisterPostFail, PostOfficeRegisterPostOk, PostOfficeServiceCheckPostCapacityFail,
-    PostOfficeServiceCheckPostCapacityReq, PostOfficeServiceFailReason as Reason, PostOfficeServiceHelloFail,
-    PostOfficeServiceHelloOk, PostOfficeServiceHelloReq, PostOfficeServiceRegisterPostFail,
-    PostOfficeServiceRegisterPostOk, PostOfficeServiceRetrieveCharacterInfoFail,
-    PostOfficeServiceRetrieveCharacterInfoReq, cmd,
-};
 use crate::post_context::{PostInfo, RegisterPostError, decompose_register_post};
-use crate::post_office_daemon::{Msg, PoCx, PostOfficeDaemon, PostOrigin, PostSource, SessionKind};
+use crate::post_office_daemon::{
+    ECONOMY_COMMON_PACKET_VERSION, Msg, POSTOFFICE_SERVICE_PACKET_VERSION, PoCx, PostOfficeDaemon,
+    PostOrigin, PostSource, SessionKind,
+};
 use crate::post_office_db::{DB_RET_DUPLICATED_INVOICE_ID, DbRetValue, Job};
 use crate::relay_context::{CharacterName, RelayRequest, RelayRequestKind};
 use crate::world_config_manager::check_world_config;
@@ -51,13 +56,14 @@ impl PostOfficeDaemon {
                 self.handle_post_office_service_check_post_capacity_req(cx, session, request_wid, body);
                 Ok(())
             }
-            cmd::POSTOFFICE_SERVICE_REGISTER_POST_REQ => {
+            PostOfficeServiceRegisterPostReq::CMD => {
                 let Some(state) = self.sessions.get_mut(&session) else {
                     return Ok(());
                 };
-                if tfpp_pump_packet(&mut state.fpc, true, command, body) == Pumped::Fragment {
-                    let (tid, parsed) = decompose_register_post(state.fpc.payload());
-                    state.fpc.clear();
+                let pumped = tfpp_pump_packet(&mut state.fpc, true, command, body, |payload| {
+                    decompose_register_post(PostSource::World, payload)
+                });
+                if let Pumped::Fragment((tid, parsed)) = pumped {
                     self.handle_register_post_req(cx, session, PostSource::World, tid, parsed);
                 }
                 Ok(())
@@ -79,39 +85,40 @@ impl PostOfficeDaemon {
         let (reason, wid) = match PostOfficeServiceHelloReq::decode(&mut Reader::new(body)) {
             Err(_) => {
                 error!("[world-packet], failed to decompose packet");
-                (Reason::POSTOFFICE_SERVICE_SYSTEM_ERROR, 0)
+                (Reason::POSTOFFICESERVICE_SYSTEM_ERROR, 0)
             }
             Ok(req) => {
+                // PDB: `_wid` is `unsigned short`, `_ipAddress` is `unsigned int`, `_portNo` is `unsigned short`.
+                let (wid, ip_address, port_no) = (
+                    req.wid.cast_unsigned(),
+                    req.ip_address.cast_unsigned(),
+                    req.port_no.cast_unsigned(),
+                );
                 let reason = if req.postoffice_service_packet_version <= 0
                     || req.economy_common_packet_version <= 0
-                    || req.wid == 0
-                    || req.ip_address == 0
-                    || req.port_no == 0
+                    || wid == 0
+                    || ip_address == 0
+                    || port_no == 0
                 {
-                    Reason::POSTOFFICE_SERVICE_HELLOFAIL_INVALID_PARAMETER
+                    Reason::POSTOFFICESERVICE_HELLOFAIL_INVALID_PARAMETER
                 } else if req.postoffice_service_packet_version != POSTOFFICE_SERVICE_PACKET_VERSION {
-                    Reason::POSTOFFICE_SERVICE_HELLOFAIL_POSTOFFICE_SERVICE_PACKET_VERSION_MISMATCH
+                    Reason::POSTOFFICESERVICE_HELLOFAIL_POSTOFFICE_SERVICE_PACKET_VERSION_MISMATCH
                 } else if req.economy_common_packet_version != ECONOMY_COMMON_PACKET_VERSION {
-                    Reason::POSTOFFICE_SERVICE_HELLOFAIL_ECONOMY_COMMON_PACKET_VERSION_MISMATCH
-                } else if !check_world_config(&self.cfg.worlds, req.wid, req.ip_address, req.port_no) {
-                    Reason::POSTOFFICE_SERVICE_HELLOFAIL_WORLD_CONFIG_MISMATCH
+                    Reason::POSTOFFICESERVICE_HELLOFAIL_ECONOMY_COMMON_PACKET_VERSION_MISMATCH
+                } else if !check_world_config(&self.cfg.worlds, wid, ip_address, port_no) {
+                    Reason::POSTOFFICESERVICE_HELLOFAIL_WORLD_CONFIG_MISMATCH
                 } else {
-                    Reason::POSTOFFICE_SERVICE_NO_ERROR
+                    Reason::POSTOFFICESERVICE_NO_ERROR
                 };
-                (reason, req.wid)
+                (reason, wid)
             }
         };
-        if reason != Reason::POSTOFFICE_SERVICE_NO_ERROR {
+        if reason != Reason::POSTOFFICESERVICE_NO_ERROR {
             error!(
                 "[world-packet], hello failure, wid:{wid}, failReason:{}",
                 reason.0
             );
-            cx.send(
-                session,
-                &PostOfficeServiceHelloFail {
-                    fail_reason: reason.0,
-                },
-            )?;
+            cx.send(session, &PostOfficeServiceHelloFail { fail_reason: reason })?;
             return Err(HandlerError::Refused(reason.0));
         }
         let owner = Self::owner_of(cx, wid);
@@ -122,16 +129,16 @@ impl PostOfficeDaemon {
     /// PDB: `WorldChannelManager::AddWorldChannel`, on `owner_of(wid)`.
     pub(crate) fn add_world_channel(&mut self, cx: &mut PoCx<'_>, wid: u16, session: SessionId) {
         let fail_reason = match self.world_channels.get(&wid).copied() {
-            Some(old) if old == session => Reason::POSTOFFICE_SERVICE_NO_ERROR,
+            Some(old) if old == session => Reason::POSTOFFICESERVICE_NO_ERROR,
             Some(old) => {
                 error!("[world-packet], world channel duplication; kick old world channel, wid:{wid}");
                 self.world_channels.remove(&wid);
                 self.close_session(cx, old);
-                Reason::POSTOFFICE_SERVICE_HELLOFAIL_DUPLICATED_CONNECTION
+                Reason::POSTOFFICESERVICE_HELLOFAIL_DUPLICATED_CONNECTION
             }
             None => {
                 self.world_channels.insert(wid, session);
-                Reason::POSTOFFICE_SERVICE_NO_ERROR
+                Reason::POSTOFFICESERVICE_NO_ERROR
             }
         };
         let msg = Msg::WorldHelloResult {
@@ -164,7 +171,13 @@ impl PostOfficeDaemon {
             self.send_to(cx, session, &PostOfficeServiceHelloOk {});
         } else {
             error!("[world-packet], hello failure, wid:{wid}, failReason:{fail_reason}");
-            self.send_to(cx, session, &PostOfficeServiceHelloFail { fail_reason });
+            self.send_to(
+                cx,
+                session,
+                &PostOfficeServiceHelloFail {
+                    fail_reason: Reason(fail_reason),
+                },
+            );
             cx.close(session, contract::CloseMode::Graceful);
         }
     }
@@ -201,31 +214,32 @@ impl PostOfficeDaemon {
             match PostOfficeServiceRetrieveCharacterInfoReq::decode(&mut Reader::new(body)) {
                 Err(_) => {
                     error!("[world-packet], failed to decompose packet");
-                    (0, Reason::POSTOFFICE_SERVICE_SYSTEM_ERROR)
+                    (0, Reason::POSTOFFICESERVICE_SYSTEM_ERROR)
                 }
                 Ok(req)
                     if req.game_tid == 0 || req.target_wid == 0 || req.target_character_name.is_empty() =>
                 {
                     (
-                        req.game_tid,
-                        Reason::POSTOFFICE_SERVICE_RETRIEVECHARACTERINFOFAILREASON_INVALID_PARAMETER,
+                        req.game_tid.cast_unsigned(),
+                        Reason::POSTOFFICESERVICE_RETRIEVECHARACTERINFOFAILREASON_INVALID_PARAMETER,
                     )
                 }
-                Ok(req) if request_wid == req.target_wid => (
-                    req.game_tid,
-                    Reason::POSTOFFICE_SERVICE_RETRIEVECHARACTERINFOFAILREASON_SAME_WORLD,
+                Ok(req) if request_wid == req.target_wid.cast_unsigned() => (
+                    req.game_tid.cast_unsigned(),
+                    Reason::POSTOFFICESERVICE_RETRIEVECHARACTERINFOFAILREASON_SAME_WORLD,
                 ),
                 Ok(req) => {
+                    let target_wid = req.target_wid.cast_unsigned();
                     let request = RelayRequest {
                         session,
                         request_wid,
-                        game_tid: req.game_tid,
-                        target_wid: req.target_wid,
+                        game_tid: req.game_tid.cast_unsigned(),
+                        target_wid,
                         kind: RelayRequestKind::RetrieveCharacterInfo {
-                            target_character_name: CharacterName::new(req.target_character_name.units()),
+                            target_character_name: CharacterName::new(req.target_character_name),
                         },
                     };
-                    let owner = Self::owner_of(cx, req.target_wid);
+                    let owner = Self::owner_of(cx, target_wid);
                     self.route(cx, owner, Msg::RelayRequest(request));
                     return;
                 }
@@ -238,8 +252,8 @@ impl PostOfficeDaemon {
             cx,
             session,
             &PostOfficeServiceRetrieveCharacterInfoFail {
-                game_tid,
-                fail_reason: reason.0,
+                game_tid: game_tid.cast_signed(),
+                fail_reason: reason,
             },
         );
     }
@@ -255,27 +269,28 @@ impl PostOfficeDaemon {
         let (game_tid, reason) = match PostOfficeServiceCheckPostCapacityReq::decode(&mut Reader::new(body)) {
             Err(_) => {
                 error!("[world-packet], failed to decompose packet");
-                (0, Reason::POSTOFFICE_SERVICE_SYSTEM_ERROR)
+                (0, Reason::POSTOFFICESERVICE_SYSTEM_ERROR)
             }
             Ok(req) if req.game_tid == 0 || req.target_wid == 0 || req.target_pc_id == 0 => (
-                req.game_tid,
-                Reason::POSTOFFICE_SERVICE_CHECKPOSTCAPACITYFAILREASON_INVALID_PARAMETER,
+                req.game_tid.cast_unsigned(),
+                Reason::POSTOFFICESERVICE_CHECKPOSTCAPACITYFAILREASON_INVALID_PARAMETER,
             ),
-            Ok(req) if request_wid == req.target_wid => (
-                req.game_tid,
-                Reason::POSTOFFICE_SERVICE_CHECKPOSTCAPACITYFAILREASON_SAME_WORLD,
+            Ok(req) if request_wid == req.target_wid.cast_unsigned() => (
+                req.game_tid.cast_unsigned(),
+                Reason::POSTOFFICESERVICE_CHECKPOSTCAPACITYFAILREASON_SAME_WORLD,
             ),
             Ok(req) => {
+                let target_wid = req.target_wid.cast_unsigned();
                 let request = RelayRequest {
                     session,
                     request_wid,
-                    game_tid: req.game_tid,
-                    target_wid: req.target_wid,
+                    game_tid: req.game_tid.cast_unsigned(),
+                    target_wid,
                     kind: RelayRequestKind::CheckPostCapacity {
                         target_pc_id: req.target_pc_id,
                     },
                 };
-                let owner = Self::owner_of(cx, req.target_wid);
+                let owner = Self::owner_of(cx, target_wid);
                 self.route(cx, owner, Msg::RelayRequest(request));
                 return;
             }
@@ -288,8 +303,8 @@ impl PostOfficeDaemon {
             cx,
             session,
             &PostOfficeServiceCheckPostCapacityFail {
-                game_tid,
-                fail_reason: reason.0,
+                game_tid: game_tid.cast_signed(),
+                fail_reason: reason,
             },
         );
     }
@@ -324,16 +339,19 @@ impl PostOfficeDaemon {
                     cx,
                     session,
                     &PostOfficeRegisterPostFail {
-                        tid,
+                        tid: tid.cast_signed(),
                         post_id: 0,
-                        fail_reason,
+                        fail_reason: AgentReason(fail_reason),
                     },
                 );
             }
             PostSource::World => self.send_to(
                 cx,
                 session,
-                &PostOfficeServiceRegisterPostFail { tid, fail_reason },
+                &PostOfficeServiceRegisterPostFail {
+                    tid: tid.cast_signed(),
+                    fail_reason: Reason(fail_reason),
+                },
             ),
         }
     }
@@ -358,9 +376,9 @@ impl PostOfficeDaemon {
                     }
                     (PostSource::Agent, false) => AgentReason::POSTOFFICE_DB_ERROR.0,
                     (PostSource::World, true) => {
-                        Reason::POSTOFFICE_SERVICE_REGISTERPOSTFAILREASON_DUPLICATED_INVOICE_ID.0
+                        Reason::POSTOFFICESERVICE_REGISTERPOSTFAILREASON_DUPLICATED_INVOICE_ID.0
                     }
-                    (PostSource::World, false) => Reason::POSTOFFICE_SERVICE_DB_ERROR.0,
+                    (PostSource::World, false) => Reason::POSTOFFICESERVICE_DB_ERROR.0,
                 };
                 self.send_register_post_fail(cx, origin, reason);
                 return;
@@ -368,8 +386,22 @@ impl PostOfficeDaemon {
         };
         post.post_id = post_id;
         match source {
-            PostSource::Agent => self.send_to(cx, session, &PostOfficeRegisterPostOk { tid, post_id }),
-            PostSource::World => self.send_to(cx, session, &PostOfficeServiceRegisterPostOk { tid, post_id }),
+            PostSource::Agent => self.send_to(
+                cx,
+                session,
+                &PostOfficeRegisterPostOk {
+                    tid: tid.cast_signed(),
+                    post_id,
+                },
+            ),
+            PostSource::World => self.send_to(
+                cx,
+                session,
+                &PostOfficeServiceRegisterPostOk {
+                    tid: tid.cast_signed(),
+                    post_id,
+                },
+            ),
         }
         let owner = Self::owner_of(cx, post.recipient_wid);
         self.route(cx, owner, Msg::DeliverNewPost { post });
@@ -395,16 +427,16 @@ fn register_post_fail_reason(source: PostSource, error: RegisterPostError) -> u1
         }
         PostSource::World => {
             match error {
-                E::Decompose => Reason::POSTOFFICE_SERVICE_SYSTEM_ERROR,
-                E::PostData => Reason::POSTOFFICE_SERVICE_REGISTERPOSTFAILREASON_INVALID_POST_DATA,
+                E::Decompose => Reason::POSTOFFICESERVICE_SYSTEM_ERROR,
+                E::PostData => Reason::POSTOFFICESERVICE_REGISTERPOSTFAILREASON_INVALID_POST_DATA,
                 E::ItemCount | E::Item(1) => {
-                    Reason::POSTOFFICE_SERVICE_REGISTERPOSTFAILREASON_INVALID_ITEM_DATA
+                    Reason::POSTOFFICESERVICE_REGISTERPOSTFAILREASON_INVALID_ITEM_DATA
                 }
-                E::Item(2) => Reason::POSTOFFICE_SERVICE_REGISTERPOSTFAILREASON_INVALID_MONEY_ITEM_DATA,
-                E::Item(3) => Reason::POSTOFFICE_SERVICE_REGISTERPOSTFAILREASON_INVALID_DEFAULT_ITEM_DATA,
-                E::Item(4) => Reason::POSTOFFICE_SERVICE_REGISTERPOSTFAILREASON_INVALID_CUSTOM_ITEM_DATA,
-                E::Item(5) => Reason::POSTOFFICE_SERVICE_REGISTERPOSTFAILREASON_NO_SUCH_ITEM_TYPE,
-                E::Item(_) => Reason::POSTOFFICE_SERVICE_UNKNOWN_ERROR,
+                E::Item(2) => Reason::POSTOFFICESERVICE_REGISTERPOSTFAILREASON_INVALID_MONEY_ITEM_DATA,
+                E::Item(3) => Reason::POSTOFFICESERVICE_REGISTERPOSTFAILREASON_INVALID_DEFAULT_ITEM_DATA,
+                E::Item(4) => Reason::POSTOFFICESERVICE_REGISTERPOSTFAILREASON_INVALID_CUSTOM_ITEM_DATA,
+                E::Item(5) => Reason::POSTOFFICESERVICE_REGISTERPOSTFAILREASON_NO_SUCH_ITEM_TYPE,
+                E::Item(_) => Reason::POSTOFFICESERVICE_UNKNOWN_ERROR,
             }
             .0
         }
