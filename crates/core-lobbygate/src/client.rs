@@ -4,13 +4,14 @@ use std::collections::BTreeMap;
 
 use contract::{CloseMode, Command, Cx, Frame, SessionId, TimerToken};
 
-use crate::error::HandlerError;
-use crate::fragment_packet::send_frames;
-use crate::packets::{
+use proto::lobby_gate::{
     LobbyGateContentsRuleListReq, LobbyGateContentsRuleReloadNotify,
     LobbyGateGetPcCafeMileageFeverTimeScheduleListReq, LobbyGateGetWorldInfoListReq, LobbyGateHelloReq,
     LobbyGateLoginWithLobbyTokenReq, LobbyGateLoginWithNPTokenReq, LobbyGatePingReq,
 };
+
+use crate::error::HandlerError;
+use crate::frame_list::send_frames;
 use crate::{HomeMsg, Job, KIND_CLIENT_SESSION_TIMER_JOB, LobbyGate, Msg};
 
 /// PDB: `Client::_state` value after `StartSessionWith*Ok`: the client is authed.
@@ -230,8 +231,8 @@ pub enum ClientEffect {
 /// PDB: `ClientSessionHandler::SwitchCmdLobbyGateToLobbyDaemon` (LobbyGate 0x6f10).
 ///
 /// Gives the LobbyD command for a client command. 0 = no command.
-// ❓ The lift has no case for 33 (`CheckCharacterNameReq`) and has `41 => 41`.
-// 41 is not a client request. The table is the lift text, not changed.
+// PARITY: the C++ table has no case for 33 (`CheckCharacterNameReq`) and has `41 => 41`.
+// 41 is not a client request. The table is the C++ text (`LobbyGate/Client.cpp:831`), not changed.
 pub(crate) fn switch_cmd_lobby_gate_to_lobby_daemon(lobby_gate_cmd: u16) -> u16 {
     match lobby_gate_cmd {
         12 => 23,
@@ -471,7 +472,7 @@ impl LobbyGate {
                 // PDB: `sendContentsRuleReloadNotify` is inlined (LobbyGate 0xe6d0).
                 if last_send_time > 0 && last_send_time < self.contents_rule.config_last_reload_time {
                     let notify = LobbyGateContentsRuleReloadNotify {
-                        reload_count: self.contents_rule.config_reload_count,
+                        config_reload_count: self.contents_rule.config_reload_count,
                     };
                     if let Err(e) = cx.send(session, &notify) {
                         tracing::error!(session = %session, error = %e, "[lobbyd], client send fail");

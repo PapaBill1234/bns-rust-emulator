@@ -605,7 +605,8 @@ record! {
         /// C++: `_db.name`.
         pub name: WStr<'a> [max 32],
         /// C++: `_db.showcase`.
-        pub showcase: &'a [u8],
+        // `char characterData[1024]` (LobbyGate/LobbyDPacketHandler.cpp:1153).
+        pub showcase: &'a [u8] [max 1024],
         /// C++: `_db.lastPlayEndTime`.
         pub last_play_end_time: i64,
         /// C++: `value`.
@@ -636,6 +637,37 @@ packet! {
         pub cli_key: u64,
         /// C++: `slotid`.
         pub slotid: [u8; 16],
+    }
+}
+
+packet! {
+    /// Site: `LobbyDaemon/LobbyLobbyGatePacketHandler.cpp:248`, `HandleLobbyLobbyGate_GetCharacterInfoReq` (send).
+    /// Site: `LobbyDaemon/Character.cpp:148`, `Character::FetchCharacterInfo(Packet*, PacketComposer*)` (send).
+    ///
+    /// The fields after `cli_key` are the fields of [`LobbyLobbyGateGetCharacterInfoListOkItem`].
+    /// LobbyGate has an empty handler for this command (`LobbyGate/LobbyDPacketHandler.cpp:1558`).
+    pub struct LobbyLobbyGateGetCharacterInfoOk<'a>: "LobbyLobbyGate_GetCharacterInfoOkCmd"
+        = LobbyLobbyGateMainPacketCommand::LOBBY_LOBBY_GATE_GET_CHARACTER_INFO_OK_CMD, "hqqohsbqQQi" {
+        /// C++: `clikey`.
+        pub cli_key: u64,
+        /// C++: `_db.pcid`.
+        pub pcid: u64,
+        /// C++: `_db.slotid`.
+        pub slotid: [u8; 16],
+        /// C++: `_db.belongingWorld`.
+        pub belonging_world: i16,
+        /// C++: `_db.name`.
+        pub name: WStr<'a>,
+        /// C++: `_db.showcase`.
+        pub showcase: &'a [u8],
+        /// C++: `_db.lastPlayEndTime`.
+        pub last_play_end_time: i64,
+        /// C++: `value`.
+        pub state: u8,
+        /// C++: `_db.jumpingCharacterState`.
+        pub jumping_character_state: u8,
+        /// C++: `remain`.
+        pub delete_remain_time: i32,
     }
 }
 
@@ -931,15 +963,17 @@ record! {
         /// C++: `deliveryDate`.
         pub delivery_date: i64,
         /// C++: `senderDesc`.
-        pub sender_desc: WStr<'a>,
+        // `wchar_t senderDesc[51]` (LobbyGate/LobbyGatePredefine.cpp:90). `Decompose` needs `len + 1` units
+        // (BloodLib/source/PacketBuffer.cpp, case 's').
+        pub sender_desc: WStr<'a> [max 50],
         /// C++: `senderMessage`.
-        pub sender_message: WStr<'a>,
+        pub sender_message: WStr<'a> [max 80],
         /// C++: `goodsIconId`.
         pub goods_icon_id: i32,
         /// C++: `goodsName`.
-        pub goods_name: WStr<'a>,
+        pub goods_name: WStr<'a> [max 80],
         /// C++: `goodsDesc`.
-        pub goods_desc: WStr<'a>,
+        pub goods_desc: WStr<'a> [max 200],
         /// C++: `goodsRestrictionCondition`.
         pub goods_restriction_condition: &'a [u8],
         /// C++: `customizedGoodsAttribute`.
@@ -1081,6 +1115,21 @@ packet! {
         = LobbyLobbyGateMainPacketCommand::LOBBY_LOBBY_GATE_GET_SERVICE_ENTRY_LIST_REQ_CMD, "hq" {
         /// C++: `clikey`.
         pub cli_key: u64,
+    }
+}
+
+packet! {
+    /// Site: `LobbyDaemon/LobbyGateChannel.cpp:981`, `LobbyGateChannel::SendGetServiceEntryListFail` (send, 0xbf3c0).
+    /// Site: `LobbyDaemon/LobbyLobbyGatePacketHandler.cpp:381`, `HandleLobbyLobbyGate_GetServiceEntryListReq` (caller).
+    ///
+    // ❓ The C++ body of the sender is a `LIFT_STUB`. The fields are from the signature
+    // `(unsigned long long, short)` and from the 18 other `"hqE"` fail senders of the same file.
+    pub struct LobbyLobbyGateGetServiceEntryListFail: "LobbyLobbyGate_GetServiceEntryListFailCmd"
+        = LobbyLobbyGateMainPacketCommand::LOBBY_LOBBY_GATE_GET_SERVICE_ENTRY_LIST_FAIL_CMD, "hqE" {
+        /// C++: `clikey`.
+        pub cli_key: u64,
+        /// C++: `reason`.
+        pub reason: LobbyLobbyGateFailReason,
     }
 }
 
@@ -2378,6 +2427,18 @@ mod tests {
     }
 
     #[test]
+    fn lobby_lobby_gate_get_service_entry_list_fail_bytes() {
+        check(
+            command_name,
+            &LobbyLobbyGateGetServiceEntryListFail {
+                cli_key: 0x100F0E0D0C0B0A09,
+                reason: LobbyLobbyGateFailReason(0x1211),
+            },
+            &[0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x10, 0x11, 0x12],
+        );
+    }
+
+    #[test]
     fn lobby_lobby_gate_get_character_info_req_bytes() {
         check(
             command_name,
@@ -2440,6 +2501,34 @@ mod tests {
                 0x27, 0x28, 0x21, 0x22, 0x02, 0x00, 0x46, 0x00, 0x7A, 0x00, 0x03, 0x00, 0xB6, 0x02, 0x03,
                 0x39, 0x3A, 0x3B, 0x3C, 0x3D, 0x3E, 0x3F, 0x40, 0x41, 0x49, 0x51, 0x52, 0x53, 0x54, 0x59,
                 0x5A, 0x5B, 0x5C,
+            ],
+        );
+    }
+
+    #[test]
+    fn lobby_lobby_gate_get_character_info_ok_bytes() {
+        check(
+            command_name,
+            &LobbyLobbyGateGetCharacterInfoOk {
+                cli_key: 0x100F0E0D0C0B0A09,
+                pcid: 0x1817161514131211,
+                slotid: [
+                    0x19, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x1F, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27,
+                    0x28,
+                ],
+                belonging_world: 0x2221,
+                name: w(b"F\0z\0"),
+                showcase: &[0xB6, 0x02, 0x03],
+                last_play_end_time: 0x403F3E3D3C3B3A39,
+                state: 0x41,
+                jumping_character_state: 0x49,
+                delete_remain_time: 0x5C5B5A59,
+            },
+            &[
+                0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17,
+                0x18, 0x19, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x1F, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26,
+                0x27, 0x28, 0x21, 0x22, 0x02, 0x00, 0x46, 0x00, 0x7A, 0x00, 0x03, 0x00, 0xB6, 0x02, 0x03,
+                0x39, 0x3A, 0x3B, 0x3C, 0x3D, 0x3E, 0x3F, 0x40, 0x41, 0x49, 0x59, 0x5A, 0x5B, 0x5C,
             ],
         );
     }

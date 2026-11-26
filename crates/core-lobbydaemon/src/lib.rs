@@ -8,6 +8,7 @@
 pub mod character;
 pub mod cli_session;
 pub mod cli_session_table;
+pub mod id128;
 pub mod init_cli_session_wlobby_token_job;
 pub mod kick_job;
 pub mod lobby_db;
@@ -17,7 +18,6 @@ pub mod lobby_lobby_gate_packet_handler;
 pub mod lobby_predefine;
 pub mod lobby_token;
 pub mod logout_job;
-pub mod packets;
 pub mod start_cli_session_wlobby_token_job;
 
 use contract::service::{CloseReason, Origin};
@@ -25,6 +25,7 @@ use contract::{Address, CloseMode, Cx, Event, LinkId, ListenerId, Service, Sessi
 
 use crate::cli_session::{CliSession, Presence};
 use crate::cli_session_table::{CliSessionIndex, CliSessionTable};
+use crate::id128::Id128;
 use crate::kick_job::{Demander, KickJob};
 use crate::lobby_gate_channel::{LobbyGateChannel, LobbyGateChannelManager};
 use crate::lobby_job::{
@@ -32,7 +33,24 @@ use crate::lobby_job::{
 };
 use crate::lobby_lobby_gate_packet_handler::GateRequest;
 use crate::lobby_token::{Kind, LobbyTokenDesk};
-use crate::packets::Id128;
+
+// LIFT: no PDB name. The socket ids of the host plan. The C++ port ids are in `LobbyDaemon::initNetwork`
+// (`Network::OpenPort`, `LobbyDaemon.cpp`): 1 manage, 2 NP, 3 account inventory, 4 LobbyGate,
+// 5 game world, 6 info gate, 7 post office. The Rust plan has one id space for listeners and one for links.
+/// The id of the `world-port` listener in the host plan.
+pub const GAMED_LISTENER: ListenerId = ListenerId(1);
+/// The id of the `lobby-gate-port` listener in the host plan.
+pub const LOBBY_GATE_LISTENER: ListenerId = ListenerId(2);
+/// The id of the `manage-port` listener in the host plan.
+pub const MANAGE_LISTENER: ListenerId = ListenerId(3);
+/// The id of the `info-gate-port` listener in the host plan.
+pub const LOBBY_INFO_GATE_LISTENER: ListenerId = ListenerId(4);
+/// The id of the `np-port` link in the host plan.
+pub const NP_GAME_SERVICE_LINK: LinkId = LinkId(1);
+/// The id of the `post-office-port` link in the host plan.
+pub const POST_OFFICE_LINK: LinkId = LinkId(2);
+/// The id of the `account-inventory-port` link in the host plan.
+pub const ACCOUNT_INVENTORY_LINK: LinkId = LinkId(3);
 
 /// The config of the LobbyDaemon. PDB: `LobbyConfig`, the fields that the ported code reads.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -69,9 +87,6 @@ pub struct Config {
     pub enable_reload_grade_while_return_to_lobby: bool,
     /// PDB: `LobbyConfig::_lobbyTokenLifeTime`. Milliseconds.
     pub lobby_token_life_time: u64,
-    /// LIFT: the UTC time in seconds at monotonic time 0. The C++ calls `_time64`. The core has no wall clock,
-    /// so the host gives the start time here. See [`Env::unix_now`].
-    pub start_unix_time: i64,
 }
 
 /// A message between shards, or from the host.
@@ -146,20 +161,11 @@ pub struct Env<'a, 'c> {
 }
 
 impl Env<'_, '_> {
-    /// LIFT: the C++ `_time64(nullptr)`. See [`unix_now`].
+    /// PDB: `_time64(nullptr)`: the UTC time in seconds.
     #[must_use]
     pub fn unix_now(&self) -> i64 {
-        unix_now(self.config, self.cx)
+        self.cx.wall.0
     }
-}
-
-/// LIFT: the C++ `_time64(nullptr)`: the UTC time in seconds. The value is the start time from the config plus
-/// the monotonic time.
-#[must_use]
-pub fn unix_now(config: &Config, cx: &Cx<'_, Msg, Job>) -> i64 {
-    config
-        .start_unix_time
-        .saturating_add(i64::try_from(cx.now.0 / 1000).unwrap_or(i64::MAX))
 }
 
 /// PDB: `LobbyDaemon`. One instance for each shard.

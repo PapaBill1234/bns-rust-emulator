@@ -2,21 +2,16 @@
 
 use std::sync::Arc;
 
-use contract::Reader;
+use contract::{Command, Decode, Reader};
+use proto::FragmentPacket;
+use proto::lobby_gate::{
+    LobbyGateGetPcCafeMileageFeverTimeScheduleListOk, LobbyGateGetPcCafeMileageFeverTimeScheduleListOkItem,
+};
+use proto::lobby_lobby_gate::{LobbyLobbyGateHelloOkFeverTimeSchedule, LobbyLobbyGateHelloOkPcCafeMileage};
 
 use crate::error::HandlerError;
-use crate::fragment_packet::FragmentPacket;
-use crate::packets::LobbyGateGetPcCafeMileageFeverTimeScheduleListOk;
-use crate::world_list_manager::repeat_count;
-
-// LIFT: no PDB name. The size of `"QQq"`: enablePcCafeMileage,
-// enablePcCafeMileageDeposit, pcCafeMileageSeasonExpireTime.
-const HEAD_SIZE: usize = 10;
-
-// LIFT: no PDB name. The literal 0x1E is in `PcCafeMileageFeverTimeScheduleList::Set`
-// (LobbyGate 0x15e80): the size of one record `"qqiQiic"` (startTime, endTime,
-// feverPoints, repeatType, repeatStartTime, repeatDuration, daysOfWeek).
-const SCHEDULE_RECORD_SIZE: usize = 0x1E;
+use crate::frame_list::push_fragment_packet;
+use crate::relay::copy_repeat;
 
 /// PDB: `PcCafeMileageFeverTimeScheduleList::Set` (LobbyGate 0x15e80), with the
 /// decode loop of `HandleLobbyLobbyGate_HelloOk` (0xaf20).
@@ -26,17 +21,28 @@ const SCHEDULE_RECORD_SIZE: usize = 0x1E;
 /// has the same fields.
 pub(crate) fn pc_cafe_mileage_fever_time_schedule_list_set(
     r: &mut Reader<'_>,
+    fp: &mut FragmentPacket,
 ) -> Result<(usize, Arc<[u8]>), HandlerError> {
+    fp.reset(LobbyGateGetPcCafeMileageFeverTimeScheduleListOk::CMD);
+    let head = LobbyLobbyGateHelloOkPcCafeMileage::decode(r)?;
+    fp.compose(&LobbyGateGetPcCafeMileageFeverTimeScheduleListOk {
+        enable_pc_cafe_mileage: head.enable_pc_cafe_mileage,
+        enable_pc_cafe_mileage_deposit: head.enable_pc_cafe_mileage_deposit,
+        season_expire_time: head.pc_cafe_mileage_season_expire_time,
+    })?;
+    let schedule_count = copy_repeat(r, fp, |s: LobbyLobbyGateHelloOkFeverTimeSchedule| {
+        LobbyGateGetPcCafeMileageFeverTimeScheduleListOkItem {
+            start_time: s.start_time,
+            end_time: s.end_time,
+            fever_points: s.fever_points,
+            repeat_type: s.repeat_type,
+            repeat_start_time: s.repeat_start_time,
+            repeat_duration: s.repeat_duration,
+            days_of_week: s.days_of_week,
+        }
+    })?;
     let mut list = Vec::new();
-    let mut fp = FragmentPacket::new::<LobbyGateGetPcCafeMileageFeverTimeScheduleListOk>(&mut list);
-    fp.put(r.take(HEAD_SIZE)?)?;
-    fp.start_repeat()?;
-    let schedule_count = repeat_count(r)?;
-    for _ in 0..schedule_count {
-        fp.put(r.take(SCHEDULE_RECORD_SIZE)?)?.inc_repeat_count()?;
-    }
-    fp.pop_repeat_count();
-    fp.finalize()?;
+    push_fragment_packet(&mut list, fp)?;
     Ok((schedule_count, list.into()))
 }
 

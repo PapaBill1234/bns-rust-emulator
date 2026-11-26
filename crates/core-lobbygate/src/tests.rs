@@ -12,15 +12,16 @@ use contract::{
     PacketCrypt, SessionId, ShardId, ShardInfo, TimerToken, Writer,
 };
 
-use crate::client::Client;
-use crate::fragment_packet::tests::concat;
-use crate::packets::{
-    LobbyGateLoginWithLobbyTokenReq, LobbyGateLoginWithNPTokenReq, LobbyLobbyGateInitSessionWithLobbyTokenOk,
-    LobbyLobbyGateInitSessionWithNPTokenOk,
+use proto::lobby_gate::{LobbyGateLoginWithLobbyTokenReq, LobbyGateLoginWithNPTokenReq};
+use proto::lobby_lobby_gate::{
+    LobbyLobbyGateInitSessionWithLobbyTokenOk, LobbyLobbyGateInitSessionWithNPTokenOk,
 };
+
+use crate::client::Client;
+use crate::frame_list::tests::concat;
 use crate::{
-    ClientEffect, Config, Handshake, HandshakeError, HomeMsg, Job, KIND_CLIENT_SESSION_TIMER_JOB,
-    KIND_LOBBY_GATE_COOLDOWN_TIMER, LobbyGate, LobbyGateConfig, Msg,
+    ClientEffect, Config, Handshake, HandshakeCrypts, HandshakeError, HomeMsg, Job,
+    KIND_CLIENT_SESSION_TIMER_JOB, KIND_LOBBY_GATE_COOLDOWN_TIMER, LobbyGate, LobbyGateConfig, Msg,
 };
 
 type H = Harness<LobbyGate>;
@@ -35,11 +36,11 @@ const CLI_KEY: i64 = 0x7001;
 const CLOSE_TIMEOUT_MS: u64 = 5000;
 
 #[derive(Debug)]
-struct FakeCrypt;
+struct FakeCrypt(&'static str);
 
 impl PacketCrypt for FakeCrypt {
     fn name(&self) -> &'static str {
-        "fake"
+        self.0
     }
     fn frame_len(&self, _head: &[u8]) -> Result<Option<usize>, CryptError> {
         Ok(None)
@@ -54,7 +55,8 @@ impl PacketCrypt for FakeCrypt {
 }
 
 /// The reply is the data in the opposite order. `bad` fails, `plain...`
-/// keeps the wire format, `long` gives a reply that is too long.
+/// keeps the wire format, `long` gives a reply that is too long, `two...`
+/// gives a crypt for the reply packet also.
 #[derive(Debug)]
 struct FakeHandshake;
 
@@ -77,7 +79,26 @@ impl Handshake for FakeHandshake {
         Ok(if data.starts_with(b"plain") {
             None
         } else {
-            Some(Box::new(FakeCrypt))
+            Some(Box::new(FakeCrypt("fake")))
+        })
+    }
+
+    fn handshake(
+        &self,
+        entropy: &mut dyn Entropy,
+        data: &[u8],
+        reply: &mut Vec<u8>,
+        max_reply: usize,
+    ) -> Result<HandshakeCrypts, HandshakeError> {
+        let session_crypt = self.set_handshake_parameter(entropy, data, reply, max_reply)?;
+        let reply_crypt: Option<Box<dyn PacketCrypt>> = if data.starts_with(b"two") {
+            Some(Box::new(FakeCrypt("fake-reply")))
+        } else {
+            None
+        };
+        Ok(HandshakeCrypts {
+            reply_crypt,
+            session_crypt,
         })
     }
 }
@@ -310,9 +331,9 @@ fn login_np_init(h: &mut H, s: SessionId) -> i64 {
 fn login_np(h: &mut H, s: SessionId, cli_key: i64) {
     let gate_key = login_np_init(h, s);
     let ok = LobbyLobbyGateInitSessionWithNPTokenOk {
-        gate_key,
-        cli_key,
-        np_game_token: NP_TOKEN,
+        gate_key: gate_key.cast_unsigned(),
+        cli_key: cli_key.cast_unsigned(),
+        np_token: NP_TOKEN,
         portal_account_id: ACCOUNT,
     };
     let recs = h.packet(lobbyd(), 7, &enc(&ok));
@@ -594,9 +615,9 @@ fn client_session_handler_on_close_anonymous_sends_lost_anonymous_connection_not
     assert_eq!(recs, [send(lobbyd(), 0x12, B::default().i64(gate_key).0)]);
     // A late answer of LobbyD finds no gate key and no session.
     let ok = LobbyLobbyGateInitSessionWithNPTokenOk {
-        gate_key,
-        cli_key: CLI_KEY,
-        np_game_token: NP_TOKEN,
+        gate_key: gate_key.cast_unsigned(),
+        cli_key: CLI_KEY.cast_unsigned(),
+        np_token: NP_TOKEN,
         portal_account_id: ACCOUNT,
     };
     assert_eq!(h.packet(lobbyd(), 7, &enc(&ok)), []);
@@ -640,6 +661,28 @@ fn handle_lobby_gate_hello_req_ok_sets_the_crypt_after_the_reply() {
         recs,
         [
             send(s, 2, B::default().blob(b"cba").0),
+            Recorded::SetCrypt {
+                session: s,
+                name: "fake"
+            }
+        ]
+    );
+}
+
+#[test]
+fn handle_lobby_gate_hello_req_ok_sets_the_reply_crypt_before_the_reply() {
+    let mut h = in_service();
+    let s = session(5);
+    accept(&mut h, s);
+    let recs = h.packet(s, 1, &hello_req(58, b"two"));
+    assert_eq!(
+        recs,
+        [
+            Recorded::SetCrypt {
+                session: s,
+                name: "fake-reply"
+            },
+            send(s, 2, B::default().blob(b"owt").0),
             Recorded::SetCrypt {
                 session: s,
                 name: "fake"
@@ -761,7 +804,7 @@ fn handle_lobby_gate_login_with_np_token_req_lobby_d_down_fails() {
 
 fn lobby_req() -> Vec<u8> {
     enc(&LobbyGateLoginWithLobbyTokenReq {
-        cli_key: CLI_KEY,
+        cli_key: CLI_KEY.cast_unsigned(),
         lobby_token: 0x0102_0304_0506_0708,
     })
 }
@@ -787,8 +830,8 @@ fn handle_lobby_gate_login_with_lobby_token_req_full_flow() {
     accept(&mut h, s);
     let gate_key = login_lobby_init(&mut h, s);
     let ok = LobbyLobbyGateInitSessionWithLobbyTokenOk {
-        gate_key,
-        cli_key: CLI_KEY,
+        gate_key: gate_key.cast_unsigned(),
+        cli_key: CLI_KEY.cast_unsigned(),
     };
     let recs = h.packet(lobbyd(), 0xD, &enc(&ok));
     assert_eq!(recs, [send(lobbyd(), 0xF, B::default().i64(CLI_KEY).0)]);
@@ -1041,8 +1084,8 @@ fn handle_lobby_lobby_gate_init_session_with_np_token_ok_unknown_gate_key() {
     let mut h = in_service();
     let ok = LobbyLobbyGateInitSessionWithNPTokenOk {
         gate_key: 55,
-        cli_key: CLI_KEY,
-        np_game_token: NP_TOKEN,
+        cli_key: CLI_KEY.cast_unsigned(),
+        np_token: NP_TOKEN,
         portal_account_id: ACCOUNT,
     };
     assert_eq!(h.packet(lobbyd(), 7, &enc(&ok)), []);
@@ -1057,9 +1100,9 @@ fn handle_lobby_lobby_gate_init_session_with_np_token_ok_client_key_in_use() {
     let gate_key = login_np_init(&mut h, other);
     // LobbyD gives a client key that an other session has.
     let ok = LobbyLobbyGateInitSessionWithNPTokenOk {
-        gate_key,
-        cli_key: CLI_KEY,
-        np_game_token: NP_TOKEN,
+        gate_key: gate_key.cast_unsigned(),
+        cli_key: CLI_KEY.cast_unsigned(),
+        np_token: NP_TOKEN,
         portal_account_id: ACCOUNT,
     };
     // The C++ sent no reason value here. The port sends LOBBYGATE_SYSTEM_ERROR.
@@ -1090,9 +1133,9 @@ fn handle_lobby_lobby_gate_start_session_with_np_token_ok_bad_payload_keeps_the_
     accept(&mut h, s);
     let gate_key = login_np_init(&mut h, s);
     let ok = LobbyLobbyGateInitSessionWithNPTokenOk {
-        gate_key,
-        cli_key: CLI_KEY,
-        np_game_token: NP_TOKEN,
+        gate_key: gate_key.cast_unsigned(),
+        cli_key: CLI_KEY.cast_unsigned(),
+        np_token: NP_TOKEN,
         portal_account_id: ACCOUNT,
     };
     let _ = h.packet(lobbyd(), 7, &enc(&ok));
@@ -1122,9 +1165,9 @@ fn handle_lobby_lobby_gate_start_session_with_np_token_fail_maps_the_reason() {
         accept(&mut h, s);
         let gate_key = login_np_init(&mut h, s);
         let ok = LobbyLobbyGateInitSessionWithNPTokenOk {
-            gate_key,
-            cli_key: CLI_KEY,
-            np_game_token: NP_TOKEN,
+            gate_key: gate_key.cast_unsigned(),
+            cli_key: CLI_KEY.cast_unsigned(),
+            np_token: NP_TOKEN,
             portal_account_id: ACCOUNT,
         };
         let _ = h.packet(lobbyd(), 7, &enc(&ok));
@@ -1163,8 +1206,8 @@ fn handle_lobby_lobby_gate_init_session_with_lobby_token_ok_bad_keys() {
     accept(&mut h, other);
     let gate_key = login_lobby_init(&mut h, other);
     let ok = LobbyLobbyGateInitSessionWithLobbyTokenOk {
-        gate_key,
-        cli_key: CLI_KEY,
+        gate_key: gate_key.cast_unsigned(),
+        cli_key: CLI_KEY.cast_unsigned(),
     };
     // The client key is in use.
     assert_eq!(h.packet(lobbyd(), 0xD, &enc(&ok)), [send(other, 8, vec![2, 0])]);
@@ -1195,8 +1238,8 @@ fn handle_lobby_lobby_gate_start_session_with_lobby_token_fail_removes_the_clien
     accept(&mut h, s);
     let gate_key = login_lobby_init(&mut h, s);
     let ok = LobbyLobbyGateInitSessionWithLobbyTokenOk {
-        gate_key,
-        cli_key: CLI_KEY,
+        gate_key: gate_key.cast_unsigned(),
+        cli_key: CLI_KEY.cast_unsigned(),
     };
     let _ = h.packet(lobbyd(), 0xD, &enc(&ok));
     let body = B::default().i64(CLI_KEY).i16(7).0;
@@ -1593,9 +1636,9 @@ fn cross_shard_login_relay_and_close() {
 
     // LobbyD answers on shard 0. The client key goes to the owner shard.
     let ok = LobbyLobbyGateInitSessionWithNPTokenOk {
-        gate_key,
-        cli_key: CLI_KEY,
-        np_game_token: NP_TOKEN,
+        gate_key: gate_key.cast_unsigned(),
+        cli_key: CLI_KEY.cast_unsigned(),
+        np_token: NP_TOKEN,
         portal_account_id: ACCOUNT,
     };
     let recs = sh.h0.packet(lobbyd(), 7, &enc(&ok));

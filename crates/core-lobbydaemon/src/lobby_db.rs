@@ -5,7 +5,7 @@
 
 use contract::service::JobRunner;
 
-use crate::packets::Id128;
+use crate::id128::Id128;
 use crate::{Job, LobbyDaemon, Msg};
 
 /// A failure of a store call.

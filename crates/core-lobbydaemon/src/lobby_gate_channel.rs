@@ -3,15 +3,18 @@
 //! The packet dispatch (`LobbyGateChannelManager::PacketHandler`) is in `lobby_lobby_gate_packet_handler`.
 
 use contract::wire::MAX_BODY;
-use contract::{Address, Command, Cx, Encode, SessionId, Writer};
-
-use crate::packets::{
-    Id128, LobbyLobbyGateCloseAnonymousSessionNotify, LobbyLobbyGateCloseSessionNotify,
-    LobbyLobbyGateFailReason, LobbyLobbyGateGetCharacterInfoFail, LobbyLobbyGateGetCharacterInfoListFail,
-    LobbyLobbyGateGetServiceEntryListFail, LobbyLobbyGateInitSessionWithLobbyTokenFail,
-    LobbyLobbyGateInitSessionWithLobbyTokenOk, LobbyLobbyGateKickNotify,
-    LobbyLobbyGateStartSessionWithLobbyTokenFail, LobbyLobbyGateStartSessionWithLobbyTokenOk,
+use contract::{Address, Command, Cx, Encode, EncodeError, SessionId, Writer};
+use proto::FragmentPacket;
+use proto::lobby_lobby_gate::{
+    LobbyLobbyGateAccountExpInfo, LobbyLobbyGateCloseAnonymousSessionNotify,
+    LobbyLobbyGateCloseSessionNotify, LobbyLobbyGateFailReason, LobbyLobbyGateGetCharacterInfoFail,
+    LobbyLobbyGateGetCharacterInfoListFail, LobbyLobbyGateGetServiceEntryListFail,
+    LobbyLobbyGateInitSessionWithLobbyTokenFail, LobbyLobbyGateInitSessionWithLobbyTokenOk,
+    LobbyLobbyGateKickNotify, LobbyLobbyGateStartSessionWithLobbyTokenFail,
+    LobbyLobbyGateStartSessionWithLobbyTokenOk, LobbyLobbyGateStartSessionWithLobbyTokenOkQuota,
 };
+
+use crate::id128::Id128;
 use crate::{Job, Msg};
 
 /// PDB: `LobbyGateChannel`. One registered LobbyGate.
@@ -62,6 +65,42 @@ impl LobbyGateChannel {
         true
     }
 
+    /// PDB: `SharedChannel::Send` for a `FragmentPacket` (`fp.Finalize()`, then one `Send` for each packet of
+    /// `fp.Packets()`). Returns false if the packet is not sent.
+    ///
+    /// LIFT: `compose` writes the fields into `fp`. The shard that owns the gate session writes the frames into
+    /// its outbox. Each other shard posts one [`Msg::GateFrame`] for each frame; the order of the posts is the
+    /// order of the frames.
+    pub fn send_fragment(
+        &self,
+        cx: &mut Cx<'_, Msg, Job>,
+        cmd: u16,
+        name: &'static str,
+        compose: impl FnOnce(&mut FragmentPacket) -> Result<(), EncodeError>,
+    ) -> bool {
+        let mut fp = FragmentPacket::new(cmd);
+        let res = compose(&mut fp).and_then(|()| {
+            if self.session.shard() == cx.shard.id {
+                return fp.send(cx.out, self.session);
+            }
+            for frame in fp.frames()? {
+                cx.post(
+                    Address::SessionOwner(self.session),
+                    Msg::GateFrame {
+                        session: self.session,
+                        frame: frame.to_vec(),
+                    },
+                );
+            }
+            Ok(())
+        });
+        if let Err(error) = res {
+            tracing::error!(cmd, name, gate_wid = self.wid, %error, "[lobby-gate], send fail");
+            return false;
+        }
+        true
+    }
+
     /// PDB: `LobbyGateChannel::SendInitSessionWithLobbyTokenOk` (LobbyDaemon 0xbc080).
     pub fn send_init_session_with_lobby_token_ok(
         &self,
@@ -69,7 +108,13 @@ impl LobbyGateChannel {
         gatekey: u64,
         clikey: u64,
     ) -> bool {
-        self.send(cx, &LobbyLobbyGateInitSessionWithLobbyTokenOk { gatekey, clikey })
+        self.send(
+            cx,
+            &LobbyLobbyGateInitSessionWithLobbyTokenOk {
+                gate_key: gatekey,
+                cli_key: clikey,
+            },
+        )
     }
 
     /// PDB: `LobbyGateChannel::SendInitSessionWithLobbyTokenFail` (LobbyDaemon 0xbc150).
@@ -81,17 +126,43 @@ impl LobbyGateChannel {
     ) -> bool {
         self.send(
             cx,
-            &LobbyLobbyGateInitSessionWithLobbyTokenFail { gatekey, reason },
+            &LobbyLobbyGateInitSessionWithLobbyTokenFail {
+                gate_key: gatekey,
+                reason,
+            },
         )
     }
 
     /// PDB: `LobbyGateChannel::SendStartSessionWithLobbyTokenOk` (LobbyDaemon 0xbc610).
+    /// C++: `LobbyDaemon/LobbyGateChannel.cpp:221`. Fragment format `"hiqCiiiii;CiiQiqq;iqiq"`.
+    ///
+    /// LIFT: `GradeService` is not ported. The two grade lists are empty; this is the C++ form for
+    /// `enableGrade == false`.
     pub fn send_start_session_with_lobby_token_ok(
         &self,
         cx: &mut Cx<'_, Msg, Job>,
-        packet: &LobbyLobbyGateStartSessionWithLobbyTokenOk,
+        clikey: u64,
+        remain_jumping_character_creation_quota: i32,
+        account_exp_info: &LobbyLobbyGateAccountExpInfo,
     ) -> bool {
-        self.send(cx, packet)
+        self.send_fragment(
+            cx,
+            LobbyLobbyGateStartSessionWithLobbyTokenOk::CMD,
+            LobbyLobbyGateStartSessionWithLobbyTokenOk::NAME,
+            |fp| {
+                fp.compose(&LobbyLobbyGateStartSessionWithLobbyTokenOk { cli_key: clikey })?;
+                // The grade level list.
+                fp.start_repeat()?;
+                fp.pop_repeat_count()?;
+                // The grade list.
+                fp.start_repeat()?;
+                fp.pop_repeat_count()?;
+                fp.compose(&LobbyLobbyGateStartSessionWithLobbyTokenOkQuota {
+                    remain_jumping_character_creation_quota,
+                })?;
+                fp.compose(account_exp_info)
+            },
+        )
     }
 
     /// PDB: `LobbyGateChannel::SendStartSessionWithLobbyTokenFail` (LobbyDaemon 0xbc8f0).
@@ -103,23 +174,35 @@ impl LobbyGateChannel {
     ) -> bool {
         self.send(
             cx,
-            &LobbyLobbyGateStartSessionWithLobbyTokenFail { clikey, reason },
+            &LobbyLobbyGateStartSessionWithLobbyTokenFail {
+                cli_key: clikey,
+                reason,
+            },
         )
     }
 
     /// PDB: `LobbyGateChannel::SendCloseAnonymousSessionNotify` (LobbyDaemon 0xbc9c0).
     pub fn send_close_anonymous_session_notify(&self, cx: &mut Cx<'_, Msg, Job>, gatekey: u64) -> bool {
-        self.send(cx, &LobbyLobbyGateCloseAnonymousSessionNotify { gatekey })
+        self.send(
+            cx,
+            &LobbyLobbyGateCloseAnonymousSessionNotify { gate_key: gatekey },
+        )
     }
 
     /// PDB: `LobbyGateChannel::SendCloseSessionNotify` (LobbyDaemon 0xbca80).
     pub fn send_close_session_notify(&self, cx: &mut Cx<'_, Msg, Job>, clikey: u64) -> bool {
-        self.send(cx, &LobbyLobbyGateCloseSessionNotify { clikey })
+        self.send(cx, &LobbyLobbyGateCloseSessionNotify { cli_key: clikey })
     }
 
     /// PDB: `LobbyGateChannel::SendKickNotify` (LobbyDaemon 0xbcb40).
     pub fn send_kick_notify(&self, cx: &mut Cx<'_, Msg, Job>, clikey: u64, reason: i8) -> bool {
-        self.send(cx, &LobbyLobbyGateKickNotify { clikey, reason })
+        self.send(
+            cx,
+            &LobbyLobbyGateKickNotify {
+                cli_key: clikey,
+                reason: reason.cast_unsigned(),
+            },
+        )
     }
 
     /// PDB: `LobbyGateChannel::SendGetCharacterInfoListFail` (LobbyDaemon 0xbcc10).
@@ -129,7 +212,13 @@ impl LobbyGateChannel {
         clikey: u64,
         reason: LobbyLobbyGateFailReason,
     ) -> bool {
-        self.send(cx, &LobbyLobbyGateGetCharacterInfoListFail { clikey, reason })
+        self.send(
+            cx,
+            &LobbyLobbyGateGetCharacterInfoListFail {
+                cli_key: clikey,
+                reason,
+            },
+        )
     }
 
     /// PDB: `LobbyGateChannel::SendGetCharacterInfoFail` (LobbyDaemon 0xbcce0).
@@ -143,8 +232,8 @@ impl LobbyGateChannel {
         self.send(
             cx,
             &LobbyLobbyGateGetCharacterInfoFail {
-                clikey,
-                slotid,
+                cli_key: clikey,
+                slot: slotid.0,
                 reason,
             },
         )
@@ -157,7 +246,13 @@ impl LobbyGateChannel {
         clikey: u64,
         reason: LobbyLobbyGateFailReason,
     ) -> bool {
-        self.send(cx, &LobbyLobbyGateGetServiceEntryListFail { clikey, reason })
+        self.send(
+            cx,
+            &LobbyLobbyGateGetServiceEntryListFail {
+                cli_key: clikey,
+                reason,
+            },
+        )
     }
 }
 

@@ -5,7 +5,7 @@ use crate::cli_session::{CliSession, Presence};
 use crate::lobby_gate_channel::LobbyGateChannel;
 use crate::lobby_job::{LobbyJob, LobbyJobDef, job_log};
 use crate::lobby_predefine::CliState;
-use crate::packets::{LobbyLobbyGateFailReason, LobbyLobbyGateStartSessionWithLobbyTokenOk};
+use proto::lobby_lobby_gate::{LobbyLobbyGateAccountExpInfo, LobbyLobbyGateFailReason};
 
 /// PDB: `StartCliSessionWlobbyTokenJob`.
 #[derive(Debug, PartialEq, Eq)]
@@ -106,7 +106,7 @@ impl StartCliSessionWlobbyTokenJob {
             self.lgate.send_start_session_with_lobby_token_fail(
                 env.cx,
                 owner.clikey,
-                LobbyLobbyGateFailReason::INVALID_SESSION_STATE,
+                LobbyLobbyGateFailReason::LOBBYLOBBYGATE_INVALID_SESSION_STATE,
             );
             return false;
         }
@@ -127,7 +127,7 @@ impl StartCliSessionWlobbyTokenJob {
         self.lgate.send_start_session_with_lobby_token_fail(
             env.cx,
             owner.clikey,
-            LobbyLobbyGateFailReason::SYSTEM_ERROR,
+            LobbyLobbyGateFailReason::LOBBYLOBBYGATE_SYSTEM_ERROR,
         );
         owner.state = CliState::S6_0;
         owner.finalize(env);
@@ -184,7 +184,7 @@ impl StartCliSessionWlobbyTokenJob {
             self.lgate.send_start_session_with_lobby_token_fail(
                 env.cx,
                 owner.clikey,
-                LobbyLobbyGateFailReason::SYSTEM_ERROR,
+                LobbyLobbyGateFailReason::LOBBYLOBBYGATE_SYSTEM_ERROR,
             );
             return false;
         }
@@ -193,11 +193,9 @@ impl StartCliSessionWlobbyTokenJob {
         let quota = owner.jumping_character_creation_quota;
         self.lgate.send_start_session_with_lobby_token_ok(
             env.cx,
-            &LobbyLobbyGateStartSessionWithLobbyTokenOk {
-                clikey: owner.clikey,
-                remain_jumping_character_creation_quota: quota
-                    .creation_quota
-                    .wrapping_sub(quota.creation_count),
+            owner.clikey,
+            quota.creation_quota.wrapping_sub(quota.creation_count),
+            &LobbyLobbyGateAccountExpInfo {
                 exp: owner.acb.account_exp.exp,
                 exp_quota_per_day: owner.acb.account_exp.exp_quota_per_day,
                 last_update_time: owner.acb.account_exp.last_update_time,

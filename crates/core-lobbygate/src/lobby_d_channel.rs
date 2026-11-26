@@ -1,14 +1,11 @@
 //! `LobbyDChannel.cpp`: the link to LobbyDaemon. Only the home shard has it.
 
 use contract::{CloseMode, Command, Cx, Encode, Frame, SessionId};
-
-use crate::client::{ClientEffect, ClientManager, GateKeyManager};
-use crate::error::HandlerError;
-use crate::fragment_packet::{Added, FragmentPacketConcatenater};
-use crate::lobby_gate_packet_handler::PACKET_VERSION;
-use crate::packets::{
+use proto::lobby_gate::{
     LobbyGateFailReason, LobbyGateLoginWithLobbyTokenFail, LobbyGateLoginWithNPTokenFail,
-    LobbyLobbyGateAnnounceNotify, LobbyLobbyGateCloseAnonymousSessionNotify,
+};
+use proto::lobby_lobby_gate::{
+    LobbyLobbyGateAnnounceNotify, LobbyLobbyGateBypassPacket, LobbyLobbyGateCloseAnonymousSessionNotify,
     LobbyLobbyGateCloseSessionNotify, LobbyLobbyGateGetCharacterInfoListOk,
     LobbyLobbyGateGetEnterWorldTokenOk, LobbyLobbyGateGetServiceEntryListOk, LobbyLobbyGateHelloFail,
     LobbyLobbyGateHelloOk, LobbyLobbyGateHelloReq, LobbyLobbyGateInitSessionWithLobbyTokenFail,
@@ -21,6 +18,11 @@ use crate::packets::{
     LobbyLobbyGateStartSessionWithNPTokenOk, LobbyLobbyGateTakeGoodsOk,
     LobbyLobbyGateUpdateWorldInfoListNotify,
 };
+use proto::{FragmentAdd, FragmentPacketConcatenater, Rest};
+
+use crate::client::{ClientEffect, ClientManager, GateKeyManager};
+use crate::error::HandlerError;
+use crate::lobby_gate_packet_handler::PACKET_VERSION;
 use crate::{HomeMsg, Job, LOBBY_D_STATE_ENABLE_SERVICE, LobbyGate, Msg};
 
 /// PDB: `LobbyD` (a `Channel`) with the state of the home shard.
@@ -99,9 +101,9 @@ pub(crate) fn is_bypass_packet(cmd: u16) -> bool {
 /// PDB: `LobbyDSessionHandler::SwitchCmdLobbyDaemonToLobbyGate` (LobbyGate 0x98a0).
 ///
 /// Gives the client command for a LobbyD command. 0 = no command.
-// ❓ The lift has no case for 42 and 43 (`CheckCharacterNameOk`, `Fail`), but
+// PARITY: the C++ table has no case for 42 and 43 (`CheckCharacterNameOk`, `Fail`), but
 // `isBypassPacket` has them. The client then gets command 0. The table is the
-// lift text, not changed.
+// C++ text (`LobbyGate/LobbyDChannel.cpp:247`), not changed.
 pub(crate) fn switch_cmd_lobby_daemon_to_lobby_gate(cmd: u16) -> u16 {
     match cmd {
         26 => 15,
@@ -218,8 +220,12 @@ impl LobbyGate {
             tracing::error!(cli_key, cmd, "[lobbygate], failed to send, not connected");
             return Err(HandlerError::LobbyDNotConnected);
         };
+        let packet = LobbyLobbyGateBypassPacket {
+            cli_key: cli_key.cast_unsigned(),
+            body: Rest(body),
+        };
         cx.out
-            .send_with(session, cmd, |w| w.i64(cli_key)?.put(body).map(|_| ()))
+            .send_with(session, cmd, |w| packet.encode(w))
             .inspect_err(|_| {
                 tracing::error!(cli_key, cmd, "[lobbygate], failed to compose packet");
             })?;
@@ -281,26 +287,24 @@ impl LobbyGate {
             return self.handle_lobby_lobby_gate_bypass_packet(cx, frame);
         }
         if is_fragment_cmd(cmd) {
-            let home = self.home_mut()?;
-            return match home
-                .concatenater
-                .add(cmd, frame.body)
-                .ok_or(HandlerError::Fragment)?
-            {
-                Added::More => Ok(()),
-                Added::CompletedInPlace => {
-                    self.lobby_d_fragment_handler(cx, cmd, frame.body.get(4..).unwrap_or(&[]))
+            // The concatenater leaves the home state for the time of the
+            // handler: the handler needs `self` and the joined packet.
+            let mut concatenater = core::mem::take(&mut self.home_mut()?.concatenater);
+            let res = match concatenater.add(cmd, frame.body) {
+                Ok(FragmentAdd::More) => {
+                    self.home_mut()?.concatenater = concatenater;
+                    return Ok(());
                 }
-                Added::Completed => {
-                    let buffer = core::mem::take(&mut home.concatenater.buffer);
-                    let res = self.lobby_d_fragment_handler(cx, cmd, &buffer);
-                    if let Some(home) = self.home.as_deref_mut() {
-                        home.concatenater.buffer = buffer;
-                        home.concatenater.clear();
-                    }
-                    res
-                }
+                Ok(FragmentAdd::Completed(payload)) => self.lobby_d_fragment_handler(cx, cmd, payload),
+                Err(_) => Err(HandlerError::Fragment),
             };
+            // PDB: `FragmentPacketConcatenater::Clear` after each complete
+            // packet and each error (`Packet/FragmentPacket.cpp:307`).
+            concatenater.clear();
+            if let Some(home) = self.home.as_deref_mut() {
+                home.concatenater = concatenater;
+            }
+            return res;
         }
         match cmd {
             LobbyLobbyGateHelloFail::CMD => self.handle_lobby_lobby_gate_hello_fail(frame),
@@ -395,10 +399,10 @@ impl LobbyGate {
                 ip,
             } => {
                 let req = LobbyLobbyGateInitSessionWithNPTokenReq {
-                    gate_key,
+                    gate_key: gate_key.cast_unsigned(),
                     np_token,
                     portal_account_id,
-                    ip_address: ip,
+                    ip_address: ip.cast_signed(),
                 };
                 if !home.gatekey_manager.add_gate_key(gate_key, session)
                     || self.lobby_d_send(cx, &req).is_err()
@@ -423,10 +427,10 @@ impl LobbyGate {
                 ip,
             } => {
                 let req = LobbyLobbyGateInitSessionWithLobbyTokenReq {
-                    gate_key,
-                    cli_key,
+                    gate_key: gate_key.cast_unsigned(),
+                    cli_key: cli_key.cast_unsigned(),
                     lobby_token,
-                    ip_address: ip,
+                    ip_address: ip.cast_signed(),
                 };
                 if !home.gatekey_manager.add_gate_key(gate_key, session)
                     || self.lobby_d_send(cx, &req).is_err()
@@ -450,14 +454,16 @@ impl LobbyGate {
                 if entry.cli_key != 0 {
                     home.client_manager.remove_client(entry.cli_key);
                     let notify = LobbyLobbyGateLostConnectionNotify {
-                        cli_key: entry.cli_key,
+                        cli_key: entry.cli_key.cast_unsigned(),
                     };
                     if self.lobby_d_send(cx, &notify).is_err() {
                         tracing::error!(session = %session, gate_key, cli_key = entry.cli_key,
                             "[client session handler], OnClose; sendLostConnectionNotify fail");
                     }
                 } else {
-                    let notify = LobbyLobbyGateLostAnonymousConnectionNotify { gate_key };
+                    let notify = LobbyLobbyGateLostAnonymousConnectionNotify {
+                        gate_key: gate_key.cast_unsigned(),
+                    };
                     if self.lobby_d_send(cx, &notify).is_err() {
                         tracing::error!(session = %session, gate_key,
                             "[client session handler], OnClose; sendLostAnonymousConnectionNotify fail");

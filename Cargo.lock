@@ -228,6 +228,7 @@ name = "core-lobbydaemon"
 version = "0.1.0"
 dependencies = [
  "contract",
+ "proto",
  "thiserror",
  "tracing",
 ]
@@ -237,6 +238,8 @@ name = "core-lobbygate"
 version = "0.1.0"
 dependencies = [
  "contract",
+ "crypto",
+ "proto",
  "thiserror",
  "tracing",
 ]

@@ -3,19 +3,14 @@
 use std::sync::Arc;
 
 use contract::wire::DecodeErrorKind;
-use contract::{DecodeError, Reader};
+use contract::{Command, Decode, DecodeError, Reader};
+
+use proto::FragmentPacket;
+use proto::lobby_gate::{LobbyGateGetWorldInfoListOk, LobbyGateGetWorldInfoListOkItem};
+use proto::lobby_lobby_gate::LobbyLobbyGateWorldInfo;
 
 use crate::error::HandlerError;
-use crate::fragment_packet::FragmentPacket;
-use crate::packets::LobbyGateGetWorldInfoListOk;
-
-// LIFT: no PDB name. `wchar_t worldName[17]` in PDB `WorldInfo`; the last unit is the 0.
-// ❓ The C++ `Decompose` limit can be 17 units. The port takes buffer size - 1.
-const MAX_WORLD_NAME: usize = 16;
-
-// LIFT: no PDB name. The literal 0x3D is in `WorldList::Set` (LobbyGate 0x16280):
-// the largest size of one world record in the client packet.
-const WORLD_RECORD_RESERVE: usize = 0x3D;
+use crate::frame_list::push_fragment_packet;
 
 /// Reads a repeat count (format `C`). A count less than 0 is an error.
 pub(crate) fn repeat_count(r: &mut Reader<'_>) -> Result<usize, DecodeError> {
@@ -30,39 +25,42 @@ pub(crate) fn repeat_count(r: &mut Reader<'_>) -> Result<usize, DecodeError> {
 /// gives the frame list of `LobbyGate_GetWorldInfoListOkCmd`
 /// (C++ format `"hiChhsQQihiQQQQQQQ;"`). The internal address and the mobile
 /// port do not go to the client.
-pub(crate) fn world_list_set(r: &mut Reader<'_>) -> Result<(usize, Arc<[u8]>), HandlerError> {
-    let mut list = Vec::new();
-    let mut fp = FragmentPacket::new::<LobbyGateGetWorldInfoListOk>(&mut list);
+///
+/// The name limit is 16 units: the C++ buffer is `wchar_t worldName[17]` and
+/// `Decompose` refuses a string when `destSize < len + 1`
+/// (`BloodLib/source/PacketBuffer.cpp`, case `'s'`). The reserve of 0x3D bytes
+/// for each record is in `proto` (`LobbyGateGetWorldInfoListOkItem`).
+pub(crate) fn world_list_set(
+    r: &mut Reader<'_>,
+    fp: &mut FragmentPacket,
+) -> Result<(usize, Arc<[u8]>), HandlerError> {
+    fp.reset(LobbyGateGetWorldInfoListOk::CMD);
     fp.start_repeat()?;
     let world_count = repeat_count(r)?;
     for _ in 0..world_count {
-        let world_id = r.i16()?;
-        let world_cluster_id = r.i16()?;
-        let world_name = r.wstr_max(MAX_WORLD_NAME)?;
-        let world_type = r.u8()?;
-        let play_type = r.u8()?;
-        let public_address = r.i32()?;
-        let _internal_address = r.i32()?;
-        let public_port = r.i16()?;
-        let _mobile_port = r.i16()?;
-        let world_score = r.i32()?;
-        // worldLive, entrance, characterCreation, characterCreationLimitedOnNewAccount,
-        // recommend, brandnew, crowdness.
-        let flags = r.take(7)?;
-        fp.reserve(WORLD_RECORD_RESERVE);
-        fp.i16(world_id)?
-            .i16(world_cluster_id)?
-            .wstr(world_name)?
-            .u8(world_type)?
-            .u8(play_type)?;
-        fp.i32(public_address)?.i16(public_port)?.i32(world_score)?;
-        for flag in flags {
-            fp.u8(*flag)?;
-        }
+        let w = LobbyLobbyGateWorldInfo::decode(r)?;
+        fp.compose(&LobbyGateGetWorldInfoListOkItem {
+            world_id: w.world_id,
+            world_cluster_id: w.world_cluster_id,
+            world_name: w.world_name,
+            world_type: w.world_type,
+            play_type: w.play_type,
+            public_address: w.public_address,
+            public_port: w.public_port,
+            world_score: w.world_score,
+            world_live: w.world_live,
+            entrance: w.entrance,
+            character_creation: w.character_creation,
+            character_creation_limited_on_new_account: w.character_creation_limited_on_new_account,
+            recommend: w.recommend,
+            brandnew: w.brandnew,
+            crowdness: w.crowdness,
+        })?;
         fp.inc_repeat_count()?;
     }
-    fp.pop_repeat_count();
-    fp.finalize()?;
+    fp.pop_repeat_count()?;
+    let mut list = Vec::new();
+    push_fragment_packet(&mut list, fp)?;
     Ok((world_count, list.into()))
 }
 
