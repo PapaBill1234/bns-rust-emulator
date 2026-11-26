@@ -13,13 +13,11 @@
 //! C++ source: `LobbyGate::init` (LobbyGate 0x12d90, `src/Server/LobbyGate/LobbyGate.cpp`).
 #![forbid(unsafe_code)]
 
-use std::collections::hash_map::RandomState;
-use std::hash::{BuildHasher, Hasher};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use contract::{CryptError, Entropy, PacketCrypt};
+use contract::{CryptError, PacketCrypt};
 use core_lobbygate::{
     CLIENT_LISTENER, CONTENTS_RULE_CONFIG_FILENAME, Config, LOBBY_D_LINK, LobbyGateConfig, Store, StoreRunner,
 };
@@ -30,26 +28,9 @@ use host_headless::config::lobbygate::LobbyGateSection;
 use host_headless::exe::LobbyGate;
 use host_headless::{Error, ExeConfig, StackLauncher};
 use net::{CryptFactory, IdleConfig};
+use runtime::OsEntropy;
 
 type Core = core_lobbygate::LobbyGate;
-
-// LIFT: move to `runtime::entropy::OsEntropy` (make that type `pub`). The host has no
-// other random source: `getrandom` is a dependency of `runtime` only. This stand-in
-// takes its bytes from the `RandomState` keys of `std` (SipHash with keys from the system).
-/// The random source of the host thread.
-#[derive(Clone, Copy, Debug)]
-struct HostEntropy;
-
-impl Entropy for HostEntropy {
-    fn fill(&mut self, dst: &mut [u8]) {
-        for chunk in dst.chunks_mut(8) {
-            let word = RandomState::new().build_hasher().finish().to_le_bytes();
-            for (d, s) in chunk.iter_mut().zip(word) {
-                *d = s;
-            }
-        }
-    }
-}
 
 // LIFT: no PDB name. The crypt factory of `net` cannot fail, but
 // `HandshakeServer::initial_crypt` can. This crypt makes `net` close the session at its first byte.
@@ -107,7 +88,8 @@ fn trusted() -> CryptFactory {
 
 /// The first crypt of a client session. PDB: `PacketCrypt::Create` with `HANDSHAKE_CRYPT`.
 fn client(handshake: HandshakeServer) -> CryptFactory {
-    Arc::new(move || match handshake.initial_crypt(&mut HostEntropy) {
+    // One system read for each accept: the factory has no state.
+    Arc::new(move || match handshake.initial_crypt(&mut OsEntropy::new()) {
         Ok(crypt) => crypt as Box<dyn PacketCrypt>,
         Err(error) => {
             tracing::error!(?error, "[lobbygate], cannot make the handshake crypt");
@@ -178,9 +160,7 @@ fn make_config(file: &ExeConfig<LobbyGateSection>) -> Result<Config, Error> {
     let handshake = read_cert(&d.cert_file)?;
     // A bad idle value stops the start here, also with `--check`.
     idle(d)?;
-    // LIFT: see `HostEntropy`. One warning for the stand-in.
-    tracing::warn!("[lobbygate], the host random source is a stand-in (no system CSPRNG in the host)");
-    let (_crypt, key) = BroadcastPacketCrypt::initialize(&mut HostEntropy).map_err(|error| {
+    let (_crypt, key) = BroadcastPacketCrypt::initialize(&mut OsEntropy::new()).map_err(|error| {
         tracing::error!(?error, "[lobbygate], cannot make the broadcast key");
         Error::Unsupported("broadcast crypt")
     })?;
