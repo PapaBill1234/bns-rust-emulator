@@ -77,6 +77,16 @@ pub(crate) const LOBBY_D_STATE_ENABLE_SERVICE: u8 = 1;
 // LIFT: no PDB name. The shard that owns the LobbyD link (ARCHITECTURE: links).
 const HOME_SHARD: ShardId = ShardId(0);
 
+// LIFT: no PDB name. The socket ids of the host plan. The C++ port ids are 1 (client) and 2 (LobbyD):
+// `Network::OpenPort` in `LobbyGate::init` (LobbyGate 0x12d90). The Rust plan has one id space for
+// listeners and one for links.
+/// The id of the `internal-port` listener in the host plan. The core closes each session on it.
+pub const INTERNAL_LISTENER: ListenerId = ListenerId(1);
+/// The id of the `client-port` listener in the host plan.
+pub const CLIENT_LISTENER: ListenerId = ListenerId(2);
+/// The id of the `lobby-daemon-port` link in the host plan.
+pub const LOBBY_D_LINK: LinkId = LinkId(1);
+
 /// The config of the LobbyGate core. Plain data; the host makes it.
 #[derive(Clone, Debug)]
 pub struct Config {
