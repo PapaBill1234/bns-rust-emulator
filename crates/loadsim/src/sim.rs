@@ -155,6 +155,12 @@ impl<S: Service> ServiceSpec<S> {
         }
     }
 
+    /// The config of the service.
+    #[must_use]
+    pub fn config(&self) -> &S::Config {
+        &self.config
+    }
+
     /// Starts the wire mode (see the module text). `make` gives the crypt that
     /// a new client session has before the first `Action::SetCrypt`.
     #[must_use]

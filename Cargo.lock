@@ -484,6 +484,8 @@ version = "0.1.0"
 dependencies = [
  "clap",
  "contract",
+ "core-lobbygate",
+ "crypto",
  "serde",
  "serde_json",
  "thiserror",

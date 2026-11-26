@@ -10,11 +10,13 @@
 use std::fmt::Debug;
 
 use contract::Service;
+use core_lobbygate::LobbyGate;
 
 use crate::error::Error;
 use crate::replay::{self, Level, Outcome, Recording};
 use crate::script::NoLinks;
 use crate::services::echo::{Echo, EchoScript};
+use crate::services::lobbygate::{self, LobbyDScript};
 use crate::services::login::{Login, LoginConfig, LoginScript};
 use crate::sim::{self, RunResult, ServiceSpec, SimConfig};
 
@@ -25,6 +27,8 @@ pub enum ServiceKind {
     Echo,
     /// Login with a cross-shard post, timers and pings.
     Login,
+    /// The real LobbyGate core: crypto handshake, NP token login, pings.
+    Lobbygate,
 }
 
 impl ServiceKind {
@@ -34,6 +38,7 @@ impl ServiceKind {
         match self {
             Self::Echo => "echo",
             Self::Login => "login",
+            Self::Lobbygate => "lobbygate",
         }
     }
 }
@@ -75,6 +80,24 @@ pub fn run(kind: ServiceKind, cfg: &SimConfig, options: ScriptOptions) -> Result
             let spec = ServiceSpec::<Login>::new(LoginConfig::default()).with_broadcast();
             sim::run(&spec, script, NoLinks, cfg)
         }
+        ServiceKind::Lobbygate => {
+            // The script has the client period (30 s). It ignores `options`.
+            let (spec, script) =
+                lobbygate::spec(cfg.listener, cfg.seed).ok_or(Error::BadConfig(NO_TEST_KEYS))?;
+            sim::run(&spec, script, LobbyDScript::default(), cfg)
+        }
+    }
+}
+
+const NO_TEST_KEYS: &str = "the crypto code refused the test keys of the lobbygate run";
+
+/// The sizes of the records for each session that the service `kind` keeps,
+/// as (name, bytes). Empty for a service with no list.
+#[must_use]
+pub fn table_bytes(kind: ServiceKind) -> Vec<(&'static str, u64)> {
+    match kind {
+        ServiceKind::Echo | ServiceKind::Login => Vec::new(),
+        ServiceKind::Lobbygate => lobbygate::table_bytes(),
     }
 }
 
@@ -92,5 +115,9 @@ pub fn replay(kind: ServiceKind, recording: &Recording, level: Level) -> Outcome
     match kind {
         ServiceKind::Echo => replay_one::<Echo>(&(), recording, level),
         ServiceKind::Login => replay_one::<Login>(&LoginConfig::default(), recording, level),
+        ServiceKind::Lobbygate => match lobbygate::spec(contract::ListenerId(1), 0) {
+            Some((spec, _)) => replay_one::<LobbyGate>(spec.config(), recording, level),
+            None => Outcome::default(),
+        },
     }
 }

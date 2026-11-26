@@ -2,6 +2,7 @@
 //!
 //! ```text
 //! loadsim --sessions 100000 --shards 8 --seconds 30 --service login
+//! loadsim --sessions 100000 --shards 8 --seconds 30 --service lobbygate
 //! loadsim replay replays/login.replay --service login --all
 //! ```
 #![forbid(unsafe_code)]
@@ -47,7 +48,8 @@ struct Args {
     /// Make each tick wait for the wall clock.
     #[arg(long)]
     realtime: bool,
-    /// The time between two packets of one client, in milliseconds.
+    /// The time between two packets of one client, in milliseconds
+    /// (`echo` and `login`; `lobbygate` has the client period of 30 s).
     #[arg(long, default_value_t = 3_000)]
     interval_ms: u64,
     /// Of 1000 pings, this many are a close and a new connect (`login` only).
@@ -96,7 +98,8 @@ fn run_load(args: &Args) -> Result<bool, Error> {
         churn_per_mille: args.churn_per_mille,
     };
     let result = registry::run(args.service, &cfg, options)?;
-    let report = Report::new(args.service.name(), &cfg, &result);
+    let report =
+        Report::new(args.service.name(), &cfg, &result).with_table_bytes(registry::table_bytes(args.service));
     let mut out = std::io::stdout().lock();
     report.write_table(&mut out)?;
     writeln!(out, "{}", report.json_line())?;

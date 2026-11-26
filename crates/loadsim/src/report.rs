@@ -104,6 +104,21 @@ pub struct Report {
     /// The memory growth for each session, in bytes. It includes the state of
     /// the fake client and the queues of the simulator.
     pub rss_bytes_per_session: Option<u64>,
+    /// The size of the simulator record of one fake client, in bytes. It is a
+    /// part of `rss_bytes_per_session`. A real server does not have it.
+    pub sim_client_bytes: u64,
+    /// The sizes of the records for each session that the service keeps, as
+    /// (name, bytes). From `size_of`, not measured. Empty: no list for this service.
+    pub table_bytes: Vec<(&'static str, u64)>,
+    /// Wire mode: the time of the crypt for one packet (`decrypt`: client to
+    /// service, `encrypt`: service to client), in nanoseconds. It is not in `handle_ns`.
+    pub crypt_ns: BTreeMap<&'static str, Latency>,
+    /// `Action::SetCrypt` count.
+    pub set_crypts: u64,
+    /// Wire mode: client frames that the crypt refused.
+    pub bad_frames: u64,
+    /// Wire mode: packets to a client that the crypt could not encrypt.
+    pub encrypt_failures: u64,
 }
 
 #[allow(clippy::cast_precision_loss)] // Report numbers: 52 bits are enough.
@@ -170,13 +185,33 @@ impl Report {
             rss_before_bytes: result.rss_before,
             rss_after_bytes: result.rss_after,
             rss_bytes_per_session,
+            sim_client_bytes: result.sim_client_bytes,
+            table_bytes: Vec::new(),
+            crypt_ns: [("decrypt", &stats.decrypt_ns), ("encrypt", &stats.encrypt_ns)]
+                .into_iter()
+                .filter(|(_, h)| h.count() > 0)
+                .map(|(name, h)| (name, Latency::of(h)))
+                .collect(),
+            set_crypts: stats.set_crypts,
+            bad_frames: stats.bad_frames,
+            encrypt_failures: stats.encrypt_failures,
         }
     }
 
-    /// True when no script counted a failure and no post was lost.
+    /// Adds the sizes of the records that the service keeps for each session.
+    #[must_use]
+    pub fn with_table_bytes(mut self, table: Vec<(&'static str, u64)>) -> Self {
+        self.table_bytes = table;
+        self
+    }
+
+    /// True when no script counted a failure, no post was lost and the crypt refused no frame.
     #[must_use]
     pub const fn is_clean(&self) -> bool {
-        self.script_failures == 0 && self.posts_lost == 0
+        self.script_failures == 0
+            && self.posts_lost == 0
+            && self.bad_frames == 0
+            && self.encrypt_failures == 0
     }
 
     /// Writes the table for a person.
@@ -204,6 +239,9 @@ impl Report {
             row(w, name, l)?;
         }
         row(w, "all", &self.handle_ns)?;
+        for (name, l) in &self.crypt_ns {
+            row(w, &format!("crypt {name}"), l)?;
+        }
         writeln!(
             w,
             "events/s         {:>12}   (wall time, all shards)",
@@ -236,6 +274,21 @@ impl Report {
             self.rss_bytes_per_session
                 .map_or_else(na, |b| format!("{b} bytes"))
         )?;
+        writeln!(
+            w,
+            "sim client       {:>12} bytes for each session (the simulator record; a part of the memory row)",
+            self.sim_client_bytes
+        )?;
+        for (name, bytes) in &self.table_bytes {
+            writeln!(w, "record           {bytes:>12} bytes   {name}")?;
+        }
+        if !self.crypt_ns.is_empty() {
+            writeln!(
+                w,
+                "crypt            {:>12} set, {} bad frames, {} encrypt failures",
+                self.set_crypts, self.bad_frames, self.encrypt_failures
+            )?;
+        }
         writeln!(w, "script failures  {:>12}", self.script_failures)
     }
 

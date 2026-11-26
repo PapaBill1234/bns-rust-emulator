@@ -151,3 +151,64 @@ fn run_panic_in_a_service_stops_all_shards() {
     let r = sim::run(&ServiceSpec::<Bomb>::new(()), script, NoLinks, &small(30, 3));
     assert!(matches!(r, Err(Error::ShardPanic(1))), "{:?}", r.err());
 }
+
+#[test]
+fn lobbygate_clients_do_the_handshake_and_the_login() {
+    let cfg = small(24, 3);
+    let result = registry::run(ServiceKind::Lobbygate, &cfg, fast()).unwrap();
+    assert_eq!(result.stats.script_failures, 0);
+    assert_eq!(result.stats.bad_frames, 0);
+    assert_eq!(result.stats.encrypt_failures, 0);
+    assert_eq!(result.open_sessions, 24);
+    assert_eq!(result.ready_sessions, 24);
+    // Each session: the first crypt is replaced one time, by the session crypt.
+    assert_eq!(result.stats.set_crypts, 24);
+    // Hello, rule list and login for each client, and some pings.
+    assert!(result.stats.decrypt_ns.count() >= 72);
+    assert!(result.stats.encrypt_ns.count() >= 72);
+}
+
+/// A client that sends one frame that the crypt of the service refuses.
+struct BadFrameScript;
+
+impl loadsim::script::ClientScript for BadFrameScript {
+    type State = ();
+
+    fn on_open(&self, _state: &mut (), cx: &mut loadsim::script::ClientCx<'_>) {
+        // The header of a hello frame (code 4, 256 bytes) with data that is not RSA data.
+        let mut wire = vec![0x40, 0x40];
+        wire.resize(2 + 256, 0xEE);
+        cx.send_wire(&wire);
+    }
+
+    fn on_reply(&self, _state: &mut (), cx: &mut loadsim::script::ClientCx<'_>, _cmd: u16, _body: &[u8]) {
+        cx.fail();
+    }
+
+    fn on_closed(
+        &self,
+        _state: &mut (),
+        cx: &mut loadsim::script::ClientCx<'_>,
+        reason: contract::CloseReason,
+    ) {
+        if reason != contract::CloseReason::BadFrame {
+            cx.fail();
+        }
+    }
+}
+
+#[test]
+fn wire_mode_closes_a_session_for_a_bad_frame() {
+    let cfg = small(6, 2);
+    let (spec, _) = loadsim::services::lobbygate::spec(cfg.listener, 1).unwrap();
+    let links = loadsim::services::lobbygate::LobbyDScript::default();
+    let result = sim::run(&spec, BadFrameScript, links, &cfg).unwrap();
+    assert_eq!(result.stats.bad_frames, 6);
+    assert_eq!(result.open_sessions, 0);
+    // The script counts a failure for each other close reason.
+    assert_eq!(result.stats.script_failures, 0);
+    // The service gets no packet event for a bad frame, and one close event.
+    // The one packet event is `HelloOk` from the fake LobbyDaemon.
+    assert_eq!(result.stats.handle_ns[EventKind::Packet as usize].count(), 1);
+    assert_eq!(result.stats.handle_ns[EventKind::Closed as usize].count(), 6);
+}
