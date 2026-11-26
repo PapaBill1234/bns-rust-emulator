@@ -13,6 +13,7 @@
 //! | [`smart_coupon`] | `SmartCouponPacketCommand.h` | a daemon and SmartCouponDaemon |
 //! | [`smart_coupon_manager`] | `SmartCouponManagerPacketCommand.h` | a manager and SmartCouponDaemon |
 //! | [`market_manager`] | `MarketManagerPacketCommand.h` | a manager and MarketDealerDaemon |
+//! | [`market_dealer`] | `MarketDealerDefine.h` (no command header in the lift) | an agent and MarketDealerDaemon |
 //!
 //! Each module has the command ids, the fail reasons, `command_name` and one
 //! packet type for each command that the lift sends or reads. A packet type
@@ -33,6 +34,7 @@ pub mod cache_economy;
 pub mod cache_gate;
 pub mod lobby_gate;
 pub mod lobby_lobby_gate;
+pub mod market_dealer;
 pub mod market_manager;
 pub mod post_office;
 pub mod post_office_service;

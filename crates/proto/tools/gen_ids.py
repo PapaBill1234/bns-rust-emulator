@@ -27,7 +27,19 @@ MODULES = [
      "SmartCouponManagerFailReason"),
     ("market_manager", "Packet/MarketManagerPacketCommand.h", "MarketManagerPacketCommand",
      "Economy/MarketDealerDaemon/MarketDealerDefine.h", "MarketManagerFailReason"),
+    ("market_dealer", "Economy/MarketDealerDaemon/MarketDealerDefine.h", "MarketDealerPacketCommand", None,
+     "MarketDealerFailReason"),
 ]
+
+# Commands that the lifted header does not have. module -> (note, [(name, value)]).
+EXTRA_COMMANDS = {
+    "market_dealer": (
+        "The header does not have the three hello commands. The value 1 is in "
+        "`AgentSessionHandler::PacketHandler` (0x3cd0). The names and the values 2 and 3 follow "
+        "`MarketManagerPacketCommand`.",
+        [("MarketDealer_HelloReqCmd", 1), ("MarketDealer_HelloOkCmd", 2), ("MarketDealer_HelloFailCmd", 3)],
+    ),
+}
 
 
 def read_enum(path, name):
@@ -58,12 +70,18 @@ def main():
     root = Path(sys.argv[1])
     for module, header, cmd_enum, reason_header, reason_enum in MODULES:
         cmds = read_enum(root / header, cmd_enum)
+        note, extra = EXTRA_COMMANDS.get(module, (None, []))
+        have = {name for name, _ in cmds}
+        cmds = [c for c in extra if c[0] not in have] + cmds
         reasons = read_enum(root / (reason_header or header), reason_enum)
         o = []
         o.append(f"//! Command ids and fail reasons of `{module}`. Made by `tools/gen_ids.py`. Do not edit.")
         o.append("//!")
         o.append(f"//! Source: bns-lift `src/Server/{header}`"
                  + (f" and `src/Server/{reason_header}`." if reason_header else "."))
+        if note:
+            o.append("//!")
+            o.append(f"//! \u2753 {note}")
         o.append("")
         o.append("command_ids! {")
         o.append(f"    /// PDB: `{cmd_enum}`. A command id on the wire.")
