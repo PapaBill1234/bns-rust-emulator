@@ -15,7 +15,7 @@
 //! place of the command id (`Frame::cmd`). The `minimal_packet_size` of these two types is 0
 //! (`PacketBufferHandler::MinimalPacketSize`); `net` reads it from the crypt of the session.
 
-use contract::wire::MAX_BODY;
+use contract::wire::MAX_RAW_BODY;
 use contract::{CryptError, PacketCrypt};
 
 use crate::packet_crypt::{MAX_SIZE, packet_size_field, read_header};
@@ -86,10 +86,11 @@ impl RawPacketCrypt {
     pub const MINIMAL_PACKET_SIZE: usize = 0;
 
     /// The most bytes of one frame.
-    // LIFT: no PDB name. `ToPacket` (0x21860) takes all received bytes (4008 at most) and
-    // `NPChannel` sends 3998 bytes at most in one packet (0x53D0). The body limit of the
-    // contract is 3996. The bytes are a stream, so the place of a split has no effect on the peer.
-    pub const MAX_BYTES: usize = MAX_BODY;
+    // LIFT: no PDB name. `NPChannel::sendMsg` (LobbyDaemon 0x53D0) sends 3998 bytes at most in
+    // one packet: a `PacketBuffer` of 4000 bytes less the size field. `ToPacket` (0x21860) takes
+    // all received bytes (4008 at most) and grows its buffer. The receive side keeps the 3998
+    // limit: the bytes are a stream, so the place of a receive split has no effect on the peer.
+    pub const MAX_BYTES: usize = MAX_RAW_BODY;
 
     /// Makes the plain frame `[size][bytes]` for a send. Returns `None` when `bytes` is empty
     /// or longer than [`Self::MAX_BYTES`].
@@ -273,7 +274,7 @@ mod tests {
         let plain = crypt
             .decrypt(&mut long[..RawPacketCrypt::MAX_BYTES], &mut scratch)
             .unwrap();
-        assert_eq!(plain.len(), MAX_BODY + 2);
+        assert_eq!(plain.len(), MAX_RAW_BODY + 2);
     }
 
     #[test]
@@ -294,7 +295,7 @@ mod tests {
     fn raw_size_field() {
         assert_eq!(RawPacketCrypt::size_field(&[]), None);
         assert_eq!(RawPacketCrypt::size_field(&[7]), Some([3, 0]));
-        assert_eq!(RawPacketCrypt::size_field(&vec![0; MAX_BODY + 1]), None);
+        assert_eq!(RawPacketCrypt::size_field(&vec![0; MAX_RAW_BODY + 1]), None);
     }
 
     fn text_plain(text: &str) -> Vec<u8> {

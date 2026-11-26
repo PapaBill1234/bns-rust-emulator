@@ -31,6 +31,12 @@ use core::fmt;
 /// value as `fragment::MAX_PLAIN_BODY`.
 pub const MAX_BODY: usize = 3996;
 
+/// The most bytes of one packet of a raw port (`RawPacketBufferHandler`), in bytes.
+///
+/// PDB: `PacketBuffer` holds 4000 bytes. The size header takes 2 and a raw packet has no command,
+/// so `NPChannel::sendMsg` (LobbyDaemon 0x53D0) puts 3998 bytes at most in one packet.
+pub const MAX_RAW_BODY: usize = MAX_BODY + 2;
+
 /// A packet decode error. It names the byte offset where the read failed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DecodeError {
