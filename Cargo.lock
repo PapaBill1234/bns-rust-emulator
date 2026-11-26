@@ -414,12 +414,23 @@ checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 name = "host-headless"
 version = "0.1.0"
 dependencies = [
+ "bloodlib",
  "clap",
  "contract",
+ "core-cachegate",
+ "core-lobbydaemon",
+ "core-lobbygate",
+ "core-marketdealer",
+ "core-postoffice",
+ "core-smartcoupon",
+ "crypto",
  "ctrlc",
+ "economy",
  "net",
+ "proto",
  "runtime",
  "serde",
+ "shared",
  "thiserror",
  "toml",
  "tracing",

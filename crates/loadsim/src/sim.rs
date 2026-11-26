@@ -737,6 +737,7 @@ impl<S: Service, C: ClientScript, L: LinkScript> Shard<S, C, L> {
         let kind = EventKind::of(&event);
         let mut cx = Cx {
             now: self.world.now,
+            wall: contract::UnixTime::after(contract::UnixTime::TEST_START, self.world.now),
             shard: self.world.info,
             entropy: &mut self.entropy,
             out: &mut self.out,

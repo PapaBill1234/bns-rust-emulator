@@ -55,3 +55,29 @@ impl Sub for Millis {
         self.since(rhs)
     }
 }
+
+/// Seconds since 1970-01-01 00:00:00 UTC. The calendar time of the host.
+///
+/// PDB: the C++ code uses `_time64(NULL)` (`__time64_t`). Use it only for
+/// values that the client or the database sees as a date (expiry, log
+/// time). Use [`Millis`] for all waits and time-outs.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct UnixTime(pub i64);
+
+impl UnixTime {
+    /// 2019-01-01 00:00:00 UTC. The start time of [`crate::testing::Harness`].
+    pub const TEST_START: Self = Self(1_546_300_800);
+
+    /// `start` plus the whole seconds of `since_start`. A host or a test that
+    /// keeps one start time uses this.
+    #[must_use]
+    pub const fn after(start: Self, since_start: Millis) -> Self {
+        let secs = since_start.0 / 1000;
+        let secs = if secs > i64::MAX as u64 {
+            i64::MAX
+        } else {
+            secs as i64
+        };
+        Self(start.0.saturating_add(secs))
+    }
+}

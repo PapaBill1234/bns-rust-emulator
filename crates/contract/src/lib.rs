@@ -33,5 +33,5 @@ pub use crypt::{CryptError, PacketCrypt};
 pub use entropy::{Entropy, SeqEntropy};
 pub use id::{LinkId, ListenerId, SessionId, ShardId, TimerToken};
 pub use service::{CloseReason, Cx, Event, Frame, Origin, Service, ShardInfo};
-pub use time::Millis;
+pub use time::{Millis, UnixTime};
 pub use wire::{Codec, Command, Decode, DecodeError, Encode, EncodeError, Reader, WStr, Writer};

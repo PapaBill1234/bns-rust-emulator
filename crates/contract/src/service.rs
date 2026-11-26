@@ -9,7 +9,7 @@
 use crate::action::{Action, Address, CloseMode, Outbox};
 use crate::entropy::Entropy;
 use crate::id::{LinkId, ListenerId, SessionId, ShardId, TimerToken};
-use crate::time::Millis;
+use crate::time::{Millis, UnixTime};
 use crate::wire::{Command, Decode, DecodeError, DecodeErrorKind, Encode, EncodeError, Reader};
 use core::net::SocketAddr;
 
@@ -172,6 +172,8 @@ pub enum Event<'a, M> {
 pub struct Cx<'a, M, J> {
     /// The time of this event.
     pub now: Millis,
+    /// The calendar time of this event. See [`UnixTime`].
+    pub wall: UnixTime,
     /// The shard of this service instance.
     pub shard: ShardInfo,
     /// Random bytes.

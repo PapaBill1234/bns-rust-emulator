@@ -313,6 +313,7 @@ impl Rig {
         self.out.clear();
         let mut io = IoCx {
             now: self.now,
+            wall: contract::UnixTime::after(contract::UnixTime::TEST_START, self.now),
             shard: Self::shard(),
             entropy: &mut self.entropy,
             out: &mut self.out,

@@ -166,6 +166,7 @@ fn drive<R>(h: &mut H, f: impl FnOnce(&mut LobbyDaemon, &mut Cx<'_, Msg, Job>) -
     let mut out = Outbox::new();
     let mut cx = Cx {
         now: h.now,
+        wall: contract::UnixTime::after(h.start_wall, h.now),
         shard: h.shard,
         entropy: &mut h.entropy,
         out: &mut out,

@@ -248,6 +248,7 @@ fn dispatch<S: Service>(
 ) {
     let mut cx = Cx {
         now: io.now,
+        wall: io.wall,
         shard: io.shard,
         entropy: &mut *io.entropy,
         out: &mut *outbox,
@@ -271,6 +272,7 @@ fn settle<S: Service>(
         };
         let mut cx = Cx {
             now: io.now,
+            wall: io.wall,
             shard: io.shard,
             entropy: &mut *io.entropy,
             out: &mut *outbox,

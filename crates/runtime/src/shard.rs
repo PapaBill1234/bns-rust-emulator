@@ -30,7 +30,7 @@ use crate::send_queue::{BufPool, SendQueue};
 use crate::timer::TimerWheel;
 use contract::stack::{IoAction, IoCx, IoOutbox, Stack};
 use contract::{
-    CloseMode, CloseReason, LinkId, ListenerId, Millis, SessionId, ShardId, ShardInfo, TimerToken,
+    CloseMode, CloseReason, LinkId, ListenerId, Millis, SessionId, ShardId, ShardInfo, TimerToken, UnixTime,
 };
 use core::net::SocketAddr;
 use core::time::Duration;
@@ -141,6 +141,7 @@ macro_rules! io_cx {
     ($s:ident) => {
         IoCx {
             now: $s.now,
+            wall: $s.wall,
             shard: $s.info,
             entropy: &mut $s.entropy,
             out: &mut $s.out,
@@ -155,6 +156,8 @@ pub(crate) struct Shard<'c, S: Stack, R: Reactor> {
     reactor: R,
     clock: Clock,
     now: Millis,
+    /// The calendar time of this loop turn.
+    wall: UnixTime,
     entropy: OsEntropy,
     out: IoOutbox<S::Msg, S::Job>,
     callbacks: VecDeque<Callback>,
@@ -220,6 +223,7 @@ where
             reactor,
             clock,
             now: Millis::ZERO,
+            wall: system_wall(),
             entropy: OsEntropy::new(),
             out: IoOutbox::default(),
             callbacks: VecDeque::new(),
@@ -258,6 +262,7 @@ where
     /// Runs the loop until the shutdown is done.
     pub(crate) fn run(mut self) -> Result<(), Error> {
         self.now = self.clock.now();
+        self.wall = system_wall();
         self.next_tick = self.now + self.config.tick_ms;
         {
             let mut io = io_cx!(self);
@@ -270,6 +275,7 @@ where
             self.reactor.poll(&mut events, Some(timeout))?;
             let turn_start = Instant::now();
             self.now = self.clock.at(turn_start);
+            self.wall = system_wall();
             for ev in events.drain(..) {
                 self.on_ready(ev);
             }
@@ -1101,4 +1107,12 @@ impl<St> Conn<St> {
             in_dirty_list: false,
         }
     }
+}
+
+/// The calendar time of the host. A clock before 1970 gives 0.
+fn system_wall() -> UnixTime {
+    let secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    UnixTime(i64::try_from(secs).unwrap_or(i64::MAX))
 }

@@ -16,7 +16,7 @@ use crate::action::{Address, CloseMode};
 use crate::entropy::Entropy;
 use crate::id::{LinkId, ListenerId, SessionId, TimerToken};
 use crate::service::{CloseReason, Origin, ShardInfo};
-use crate::time::Millis;
+use crate::time::{Millis, UnixTime};
 use core::net::SocketAddr;
 
 /// One action for the runtime.
@@ -147,6 +147,8 @@ impl<M, J> IoOutbox<M, J> {
 pub struct IoCx<'a, M, J> {
     /// The time of this call.
     pub now: Millis,
+    /// The calendar time of this call.
+    pub wall: UnixTime,
     /// The shard.
     pub shard: ShardInfo,
     /// Random bytes.

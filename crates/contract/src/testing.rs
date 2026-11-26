@@ -22,7 +22,7 @@ use crate::action::{Action, ActionRef, Address, CloseMode, Outbox};
 use crate::entropy::SeqEntropy;
 use crate::id::{LinkId, ListenerId, SessionId, ShardId, TimerToken};
 use crate::service::{Cx, Event, Frame, Service, ShardInfo};
-use crate::time::Millis;
+use crate::time::{Millis, UnixTime};
 
 /// A session id on shard 0 for tests. `n` is the slot; the generation is 1.
 #[must_use]
@@ -118,6 +118,8 @@ pub struct Harness<S: Service> {
     pub service: S,
     /// The time of the next event. Change it to move time.
     pub now: Millis,
+    /// The calendar time at `now == 0`. [`Cx::wall`] is this value plus `now`.
+    pub start_wall: UnixTime,
     /// The shard facts given to the service.
     pub shard: ShardInfo,
     /// The entropy given to the service.
@@ -145,6 +147,7 @@ impl<S: Service> Harness<S> {
         Self {
             service: S::new(config, shard),
             now: Millis::ZERO,
+            start_wall: UnixTime::TEST_START,
             shard,
             entropy: SeqEntropy(0x5EED),
             out: Outbox::new(),
@@ -161,6 +164,7 @@ impl<S: Service> Harness<S> {
     pub fn feed(&mut self, event: Event<'_, S::Msg>) -> Vec<Recorded<S::Msg, S::Job>> {
         let mut cx = Cx {
             now: self.now,
+            wall: UnixTime::after(self.start_wall, self.now),
             shard: self.shard,
             entropy: &mut self.entropy,
             out: &mut self.out,
@@ -179,6 +183,7 @@ impl<S: Service> Harness<S> {
     ) -> (R, Records<S>) {
         let mut cx = Cx {
             now: self.now,
+            wall: UnixTime::after(self.start_wall, self.now),
             shard: self.shard,
             entropy: &mut self.entropy,
             out: &mut self.out,
