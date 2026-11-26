@@ -4,7 +4,7 @@ The lead wrote this brief on 2026-11-26. All 10 step-2 branches are on `main`. T
 
 ## Rules
 
-All rules of `bns-lift/Docs/Plan/rust-port-brief.md` ("Rules (all agents)") apply. Also read `ARCHITECTURE.md`, `STYLE.md` and `docs/style/<your crates>.md`.
+All rules of `bns-lift/Docs/Plan/rust-port-brief.md` ("Rules (all agents)") apply. Also read `ARCHITECTURE.md` and `STYLE.md`. (`docs/style/` was merged into `STYLE.md` in `877b91f`.)
 
 | Rule | Detail |
 | --- | --- |
