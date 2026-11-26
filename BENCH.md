@@ -81,7 +81,7 @@ Source of the steps: `Client.exe` build 381 (`OnConnect` 0xc979f0; ping timer 0x
 | Step | Client sends | Crypt of the frame | Service answers |
 | --- | --- | --- | --- |
 | 1 | Connects | | The first crypt of the session (RSA) |
-| 2 | `LobbyGate_HelloReq` (cmd 1): version 58, handshake data of 160 bytes | RSA 1024, public key of the server | `LobbyGate_HelloOk` (cmd 2): 32 bytes. RSA 512, public key of the client. Then `SetCrypt` (AES session key). |
+| 2 | `LobbyGate_HelloReq` (cmd 1): version 58, handshake data of 160 bytes | RSA 1024, public key of the server | `SetCrypt` (RSA 512, public key of the client), `LobbyGate_HelloOk` (cmd 2): 32 bytes, then `SetCrypt` (AES session key). The run of this report had the core before `334dfdf`: one `SetCrypt`, and the sim made the RSA 512 reply crypt. |
 | 3 | `LobbyGate_ContentsRuleListReq` (cmd 106) | AES session key | `LobbyGate_ContentsRuleListOk` (cmd 107), 1 fragment |
 | 4 | `LobbyGate_LoginWithNPTokenReq` (cmd 3): token, account | AES session key | Asks LobbyDaemon 2 times (see 4.2). Then `LobbyGate_LoginWithNPTokenOk` (cmd 4), 1 fragment. |
 | 5 | `LobbyGate_PingReq` (cmd 9) at each 30 000 ms | AES session key | Nothing |
@@ -147,7 +147,7 @@ How to read these rows:
 | Events for each second in the service, 1 shard | 108 080 |
 | Sessions open and logged in at the end | 100 000 of 100 000 |
 | Script failures, lost posts, bad frames, encrypt failures | 0, 0, 0, 0 |
-| `SetCrypt` actions | 100 000 |
+| `SetCrypt` actions | 100 000 (core before `334dfdf`; the core now gives 2 for each session, 200 000; not measured again) |
 | RSS before, after | 3 338 240 bytes, 236 294 144 bytes |
 | RSS delta for each session | 2 329 bytes |
 
