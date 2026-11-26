@@ -9,6 +9,11 @@ use std::path::Path;
 
 use contract::{LinkId, ListenerId};
 use core_cachegate::cache_gate::PUBLIC_PORT_ID;
+use core_lobbydaemon::{
+    ACCOUNT_INVENTORY_LINK, GAMED_LISTENER, LOBBY_GATE_LISTENER, LOBBY_INFO_GATE_LISTENER, MANAGE_LISTENER,
+    NP_GAME_SERVICE_LINK, POST_OFFICE_LINK,
+};
+use core_lobbygate::{CLIENT_LISTENER, LOBBY_D_LINK};
 use core_marketdealer::{AGENT_PORT_ID, MANAGER_PORT_ID};
 use core_postoffice::post_office_daemon::{
     AGENT_LISTENER, CACHEGATE_LINK, MANAGEMENT_LISTENER, WORLD_LISTENER,
@@ -112,13 +117,8 @@ fn link(id: u16, key: &'static str, addr: Ipv4Addr, value: i32) -> Result<LinkPl
 
 // The listener ids and link ids below are the C++ port ids: the first argument of
 // `Network::OpenPort` and of `Channel::MakeSession`. Each core crate owns its ids as constants.
-// A listener and a link can have the same number only in the Rust types: the C++ has one id
-// space for the two.
-//
-// | Exe | Ids |
-// | --- | --- |
-// | CacheGate, MarketDealer, SmartCoupon, PostOffice | The constants of the core crate |
-// | LobbyGate, LobbyDaemon | Literals. ❓ The values count from 1 in the order of the C++ config rows |
+// The C++ has one id space for listeners and links, thus no listener id is equal to a link id
+// in one exe. (CacheGate is the exception: see `CacheGate::links`.)
 
 /// LobbyGate. PDB: `LobbyGate` (`src/Server/LobbyGate/LobbyGate.cpp`).
 #[derive(Clone, Copy, Debug)]
@@ -137,19 +137,24 @@ impl Exe for LobbyGate {
     }
 
     fn listeners(d: &Self::Daemon) -> Result<Vec<ListenerPlan>, Error> {
-        Ok(vec![
-            listener(1, "internal-port", d.internal_port, 0)?,
-            listener(
-                2,
-                "client-port",
-                d.client_port,
-                limit("max-client", d.max_client_session)?,
-            )?,
-        ])
+        // PDB: `LobbyGate::init` (0x12d90) has two `Network::OpenPort` calls: port 2 (the LobbyD
+        // link, no listen socket) and port 1 (`_clientPort`). No call opens `internal-port`: the
+        // value only goes to LobbyD in the hello (`LobbyDChannel.cpp`, `LobbyD::hello`).
+        Ok(vec![listener(
+            CLIENT_LISTENER.0,
+            "client-port",
+            d.client_port,
+            limit("max-client", d.max_client_session)?,
+        )?])
     }
 
     fn links(d: &Self::Daemon) -> Result<Vec<LinkPlan>, Error> {
-        Ok(vec![link(1, "lobby-daemon-port", d.lobby_addr, d.lobby_port)?])
+        Ok(vec![link(
+            LOBBY_D_LINK.0,
+            "lobby-daemon-port",
+            d.lobby_addr,
+            d.lobby_port,
+        )?])
     }
 }
 
@@ -172,19 +177,19 @@ impl Exe for LobbyDaemon {
     fn listeners(d: &Self::Daemon) -> Result<Vec<ListenerPlan>, Error> {
         let mut list = vec![
             listener(
-                1,
+                GAMED_LISTENER.0,
                 "world-port",
                 d.world_port,
                 limit("max-game-world-session-count", d.max_game_world_session_count)?,
             )?,
             listener(
-                2,
+                LOBBY_GATE_LISTENER.0,
                 "lobby-gate-port",
                 d.lobby_gate_port,
                 limit("max-lobby-gate-session-count", d.max_lobby_gate_session_count)?,
             )?,
             listener(
-                3,
+                MANAGE_LISTENER.0,
                 "manage-port",
                 d.manage_port,
                 limit("max-management-session-count", d.max_manage_session_count)?,
@@ -192,7 +197,7 @@ impl Exe for LobbyDaemon {
         ];
         if d.use_info_gate {
             list.push(listener(
-                4,
+                LOBBY_INFO_GATE_LISTENER.0,
                 "info-gate-port",
                 d.info_gate_port,
                 limit("max-info-gate-session-count", d.max_info_gate_session_count)?,
@@ -203,12 +208,17 @@ impl Exe for LobbyDaemon {
 
     fn links(d: &Self::Daemon) -> Result<Vec<LinkPlan>, Error> {
         let mut list = vec![
-            link(1, "np-port", d.np_addr, d.np_port)?,
-            link(2, "post-office-port", d.post_office_addr, d.post_office_port)?,
+            link(NP_GAME_SERVICE_LINK.0, "np-port", d.np_addr, d.np_port)?,
+            link(
+                POST_OFFICE_LINK.0,
+                "post-office-port",
+                d.post_office_addr,
+                d.post_office_port,
+            )?,
         ];
         if d.use_account_inventory {
             list.push(link(
-                3,
+                ACCOUNT_INVENTORY_LINK.0,
                 "account-inventory-port",
                 d.account_inventory_addr,
                 d.account_inventory_port,
@@ -403,7 +413,7 @@ mod tests {
 
     #[test]
     fn default_ports_are_the_cpp_defaults() {
-        assert_eq!(ports::<LobbyGate>(), (vec![20_900, 10_900], vec![local(21_801)]));
+        assert_eq!(ports::<LobbyGate>(), (vec![10_900], vec![local(21_801)]));
         assert_eq!(
             ports::<LobbyDaemon>(),
             (vec![21_800, 21_801, 31_800], vec![local(6_601), local(20_500)])
@@ -483,6 +493,28 @@ mod tests {
         assert_eq!((listeners[0].1, links.len()), (1, 0));
         let (listeners, _) = ids::<MarketDealer>(&MarketDealerSection::default());
         assert_eq!(listeners.iter().map(|l| l.1).collect::<Vec<_>>(), [1, 2]);
+        let (listeners, links) = ids::<LobbyGate>(&LobbyGateSection::default());
+        assert_eq!(
+            listeners.iter().map(|l| (l.0, l.1)).collect::<Vec<_>>(),
+            [("client-port", 1)]
+        );
+        assert_eq!(links, [2]);
+        let d = LobbyDaemonSection {
+            use_info_gate: true,
+            use_account_inventory: true,
+            ..Default::default()
+        };
+        let (listeners, links) = ids::<LobbyDaemon>(&d);
+        assert_eq!(
+            listeners.iter().map(|l| (l.0, l.1)).collect::<Vec<_>>(),
+            [
+                ("world-port", 5),
+                ("lobby-gate-port", 4),
+                ("manage-port", 1),
+                ("info-gate-port", 6)
+            ]
+        );
+        assert_eq!(links, [2, 7, 3]);
     }
 
     #[test]

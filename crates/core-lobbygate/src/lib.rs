@@ -22,7 +22,7 @@
 //!
 //! Shards: each shard owns its client sessions. Shard 0 (the home shard)
 //! owns the LobbyD link, the gate key map and the client key map. See
-//! `docs/style/core-lobbygate.md`.
+//! `STYLE.md` (the root of the repo).
 #![forbid(unsafe_code)]
 
 mod client;
@@ -77,15 +77,13 @@ pub(crate) const LOBBY_D_STATE_ENABLE_SERVICE: u8 = 1;
 // LIFT: no PDB name. The shard that owns the LobbyD link (ARCHITECTURE: links).
 const HOME_SHARD: ShardId = ShardId(0);
 
-// LIFT: no PDB name. The socket ids of the host plan. The C++ port ids are 1 (client) and 2 (LobbyD):
-// `Network::OpenPort` in `LobbyGate::init` (LobbyGate 0x12d90). The Rust plan has one id space for
-// listeners and one for links.
-/// The id of the `internal-port` listener in the host plan. The core closes each session on it.
-pub const INTERNAL_LISTENER: ListenerId = ListenerId(1);
-/// The id of the `client-port` listener in the host plan.
-pub const CLIENT_LISTENER: ListenerId = ListenerId(2);
-/// The id of the `lobby-daemon-port` link in the host plan.
-pub const LOBBY_D_LINK: LinkId = LinkId(1);
+// LIFT: no PDB name for the two constants. The values are the C++ port ids: the first argument of
+// `Network::OpenPort` in `LobbyGate::init` (LobbyGate 0x12d90). The C++ opens no listen socket for
+// `internal-port`: that value only goes to LobbyD in the hello (`LobbyD::hello`).
+/// PDB: `Network::OpenPort(1, _clientPort, ..)`. The id of the `client-port` listener.
+pub const CLIENT_LISTENER: ListenerId = ListenerId(1);
+/// PDB: `Network::OpenPort(2, 0, ..)` and port id 2 in `LobbyD::Hello`. The id of the `lobby-daemon-port` link.
+pub const LOBBY_D_LINK: LinkId = LinkId(2);
 
 /// The config of the LobbyGate core. Plain data; the host makes it.
 #[derive(Clone, Debug)]

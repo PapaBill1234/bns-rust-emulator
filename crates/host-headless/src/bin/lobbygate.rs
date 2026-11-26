@@ -7,7 +7,8 @@
 //! | --- | --- | --- | --- |
 //! | `client-port` | `CLIENT_LISTENER` | handshake (RSA with the server key) | `ClientPacketBufferHandler`, port 1 |
 //! | `lobby-daemon-port` | `LOBBY_D_LINK` | trusted | `TrustedPacketBufferHandler`, port 2 |
-//! | `internal-port` | `INTERNAL_LISTENER` | trusted | none: see the `// ❓` below |
+//!
+//! `internal-port` is not a socket: the C++ opens no listen socket for it. The value goes to LobbyD in the hello.
 //!
 //! C++ source: `LobbyGate::init` (LobbyGate 0x12d90, `src/Server/LobbyGate/LobbyGate.cpp`).
 #![forbid(unsafe_code)]
@@ -20,8 +21,7 @@ use std::sync::{Arc, OnceLock};
 
 use contract::{CryptError, Entropy, PacketCrypt};
 use core_lobbygate::{
-    CLIENT_LISTENER, CONTENTS_RULE_CONFIG_FILENAME, Config, INTERNAL_LISTENER, LOBBY_D_LINK, LobbyGateConfig,
-    Store, StoreRunner,
+    CLIENT_LISTENER, CONTENTS_RULE_CONFIG_FILENAME, Config, LOBBY_D_LINK, LobbyGateConfig, Store, StoreRunner,
 };
 use crypto::broadcast_packet_crypt::BroadcastPacketCrypt;
 use crypto::handshake::HandshakeServer;
@@ -234,10 +234,6 @@ impl Launcher<Core> for GateLauncher {
             })
         })
         .listener_crypt(CLIENT_LISTENER, client(late.handshake.clone()))
-        // ❓ The C++ `LobbyGate::init` opens no listen socket for `internal-port`: the value only
-        // goes to LobbyD in the hello. The plan of `host_headless::exe::LobbyGate` has this
-        // listener, thus it gets the trusted crypt. The core closes each session on it.
-        .listener_crypt(INTERNAL_LISTENER, trusted())
         .link_crypt(LOBBY_D_LINK, trusted())
         // PDB: `Network::SetMaxIdleTime(1, ..)` in `LobbyGate::init`: the client port only.
         .tune(move |_, nc| {

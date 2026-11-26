@@ -1,7 +1,7 @@
 //! The job frame. C++ files: `LobbyJob.cpp` and `CliSessionJob.cpp`.
 //!
 //! A C++ job is a class with a state number and a `work(task, param)` function. The Rust form keeps the state
-//! number, the task number and the `work` function. See `docs/style/core-lobbydaemon.md` for the pattern.
+//! number, the task number and the `work` function. See `STYLE.md` (R6) for the pattern.
 
 use std::collections::BTreeMap;
 
