@@ -83,3 +83,77 @@ impl SessionList {
         self.slots.get_mut(slot)?.session.as_mut()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::idle_watcher::IdleState;
+    use crate::session::SessionOwner;
+    use contract::crypt::{CryptError, PacketCrypt};
+    use contract::time::Millis;
+
+    struct NoCrypt;
+
+    impl PacketCrypt for NoCrypt {
+        fn name(&self) -> &'static str {
+            "TEST_NONE"
+        }
+        fn frame_len(&self, _head: &[u8]) -> Result<Option<usize>, CryptError> {
+            Ok(None)
+        }
+        fn decrypt<'b>(&mut self, wire: &'b mut [u8], _s: &'b mut Vec<u8>) -> Result<&'b [u8], CryptError> {
+            Ok(wire)
+        }
+        fn encrypt(&mut self, _plain: &[u8], _out: &mut Vec<u8>) -> Result<(), CryptError> {
+            Ok(())
+        }
+    }
+
+    fn session(id: SessionId) -> Session {
+        Session {
+            id,
+            crypt: Box::new(NoCrypt),
+            recv_buffer: Vec::new(),
+            last_recv_time: Millis(0),
+            owner: SessionOwner::Listener(0),
+            min_packet_size: 2,
+            max_frames_per_received: 0,
+            idle_state: IdleState::NOT_AVAILABLE,
+            idle_watch: false,
+            postponed: false,
+        }
+    }
+
+    #[test]
+    fn remove_session_generation_wraps_past_zero() {
+        let mut list = SessionList::default();
+        let mut last = None;
+        for _ in 0..70_000u32 {
+            let id = list.make_session(ShardId(0), session).unwrap();
+            assert_eq!(id.slot(), 0);
+            assert_ne!(id.generation(), 0);
+            assert_ne!(Some(id), last);
+            assert!(list.get_session(id).is_some());
+            if let Some(old) = last {
+                assert!(list.get_session(old).is_none());
+                assert!(list.remove_session(old).is_none());
+            }
+            assert!(list.remove_session(id).is_some());
+            last = Some(id);
+        }
+        assert_eq!(list.slot_count(), 1);
+    }
+
+    #[test]
+    fn make_session_uses_the_oldest_free_slot() {
+        let mut list = SessionList::default();
+        let a = list.make_session(ShardId(0), session).unwrap();
+        let b = list.make_session(ShardId(0), session).unwrap();
+        list.remove_session(b);
+        list.remove_session(a);
+        let c = list.make_session(ShardId(0), session).unwrap();
+        assert_eq!(c.slot(), b.slot());
+        assert!(list.get_session(a).is_none());
+        assert!(list.get_session(b).is_none());
+    }
+}

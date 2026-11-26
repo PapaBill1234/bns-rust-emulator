@@ -8,6 +8,9 @@ use crate::config::IDLE_SCAN_INTERVAL_MS;
 use contract::time::Millis;
 
 /// PDB: the unnamed enum in `IdleStateTable` (2 bits for each session).
+///
+// BUG(fixed): 0x24CD0: `IdleStateTable::Create` writes to a null table when Alloc fails. Fix: the
+// state is a field of the session, so no table allocation exists. Client sees: same.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct IdleState(u8);
 
