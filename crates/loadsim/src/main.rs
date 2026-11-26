@@ -3,6 +3,7 @@
 //! ```text
 //! loadsim --sessions 100000 --shards 8 --seconds 30 --service login
 //! loadsim --sessions 100000 --shards 8 --seconds 30 --service lobbygate
+//! loadsim --sessions 100000 --shards 8 --seconds 30 --service lobbygate --dialect r2019
 //! loadsim replay replays/login.replay --service login --all
 //! ```
 #![forbid(unsafe_code)]
@@ -13,7 +14,7 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 use loadsim::Error;
-use loadsim::registry::{self, ScriptOptions, ServiceKind};
+use loadsim::registry::{self, DialectKind, ScriptOptions, ServiceKind};
 use loadsim::replay::{Level, Recording};
 use loadsim::report::Report;
 use loadsim::sim::SimConfig;
@@ -55,6 +56,9 @@ struct Args {
     /// Of 1000 pings, this many are a close and a new connect (`login` only).
     #[arg(long, default_value_t = 0)]
     churn_per_mille: u64,
+    /// The client dialect of the client listener and of the fake client (`lobbygate` only).
+    #[arg(long, value_enum, default_value = "kr167")]
+    dialect: DialectKind,
     /// The size of each cross-shard queue, in messages.
     #[arg(long, default_value_t = 65_536)]
     queue_capacity: usize,
@@ -96,6 +100,7 @@ fn run_load(args: &Args) -> Result<bool, Error> {
     let options = ScriptOptions {
         interval_ms: args.interval_ms,
         churn_per_mille: args.churn_per_mille,
+        dialect: args.dialect,
     };
     let result = registry::run(args.service, &cfg, options)?;
     let report =

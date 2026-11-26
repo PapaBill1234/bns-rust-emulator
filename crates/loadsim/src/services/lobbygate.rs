@@ -10,6 +10,9 @@
 //! Source of the steps: `Client.exe` build 381 (`OnConnect` 0xc979f0; ping
 //! timer 0x5d28f0).
 //!
+//! The client listener has the dialect of the run (`--dialect`, default
+//! `kr167`). The fake client sends the packet version of that dialect.
+//!
 //! | Step | Client sends | Crypt | Service answers |
 //! | --- | --- | --- | --- |
 //! | 1 | `LobbyGate_HelloReq` (cmd 1) | RSA 1024, key of the server | `LobbyGate_HelloOk` (cmd 2), RSA 512, key of the client |
@@ -45,15 +48,13 @@ use crypto::handshake::HandshakeServer;
 use crypto::handshake_client::{ClientKeys, HandshakeClient};
 use crypto::packet_crypt::{HandshakePacketCrypt, SessionPacketCrypt};
 use crypto::prng::Prng;
+use proto::client::dialect;
 
 use crate::script::{ClientCx, ClientScript, LinkCx, LinkScript};
 use crate::sim::ServiceSpec;
 
 /// The link to the fake LobbyDaemon.
 pub const LOBBY_D_LINK: LinkId = LinkId(1);
-
-/// The packet version of the client and of LobbyGate (`PACKET_VERSION`).
-const PACKET_VERSION: i16 = 58;
 
 /// The time between two `LobbyGate_PingReq` packets, in milliseconds.
 /// Source: `Client.exe` build 381, 0x5d28f0 (30.0 s).
@@ -130,12 +131,9 @@ impl RunKeys {
 
 /// Makes the core config. The lead changes this one function when the
 /// `Config` of the core changes.
-fn core_config(listener: ListenerId, server: HandshakeServer) -> Config {
+fn core_config(listener: ListenerId, dialect: DialectId, server: HandshakeServer) -> Config {
     Config {
-        client_listener: ClientListener {
-            listener,
-            dialect: DialectId::R2019,
-        },
+        client_listener: ClientListener { listener, dialect },
         lobby_d_link: LOBBY_D_LINK,
         lobby_gate: LobbyGateConfig::default(),
         // PDB: `Session::SetHandshakeParameter`: the core sets the reply crypt, sends `HelloOk`
@@ -146,18 +144,24 @@ fn core_config(listener: ListenerId, server: HandshakeServer) -> Config {
     }
 }
 
-/// Makes the service spec of a run and the client script. Gives `None` when
-/// the crypto code refuses the test numbers.
+/// Makes the service spec of a run and the client script. The client
+/// listener and the fake client use `dialect_id`. Gives `None` when the crypto
+/// code refuses the test numbers.
 #[must_use]
-pub fn spec(listener: ListenerId, seed: u64) -> Option<(ServiceSpec<LobbyGate>, LobbyGateScript)> {
+pub fn spec(
+    listener: ListenerId,
+    seed: u64,
+    dialect_id: DialectId,
+) -> Option<(ServiceSpec<LobbyGate>, LobbyGateScript)> {
     let keys = RunKeys::load()?;
     let server = HandshakeServer::new(&keys.server_blob).ok()?;
     let script = LobbyGateScript {
         side: HandshakeClient::new(&keys.client)?,
+        packet_version: dialect(dialect_id).packet_version(),
     };
     let factory_server = server.clone();
     let next = AtomicU64::new(seed);
-    let spec = ServiceSpec::<LobbyGate>::new(core_config(listener, server))
+    let spec = ServiceSpec::<LobbyGate>::new(core_config(listener, dialect_id, server))
         .with_broadcast()
         .with_jobs(|_| {
             Box::new(StoreRunner(MemoryStore {
@@ -258,6 +262,8 @@ pub struct LobbyClient {
 #[derive(Debug)]
 pub struct LobbyGateScript {
     side: HandshakeClient,
+    /// The packet version of the dialect of the run (`ClientDialect::packet_version`).
+    packet_version: i16,
 }
 
 impl LobbyGateScript {
@@ -289,7 +295,7 @@ impl LobbyGateScript {
         let param = self.side.hello_param(state.secret)?;
         let mut plain = CMD_HELLO_REQ.to_le_bytes().to_vec();
         let mut w = Writer::new(&mut plain, contract::wire::MAX_BODY + 2);
-        w.i16(PACKET_VERSION).ok()?;
+        w.i16(self.packet_version).ok()?;
         w.blob(&param).ok()?;
         let mut prng = Prng::from_entropy(&mut SeqEntropy(cx.rand())).ok()?;
         let mut wire = Vec::new();

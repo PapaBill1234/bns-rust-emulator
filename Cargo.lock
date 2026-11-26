@@ -498,6 +498,7 @@ dependencies = [
  "contract",
  "core-lobbygate",
  "crypto",
+ "proto",
  "serde",
  "serde_json",
  "thiserror",

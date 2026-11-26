@@ -3,7 +3,7 @@
 
 use contract::{Cx, Event, Service, ShardInfo};
 use loadsim::Error;
-use loadsim::registry::{self, ScriptOptions, ServiceKind};
+use loadsim::registry::{self, DialectKind, ScriptOptions, ServiceKind};
 use loadsim::report::Report;
 use loadsim::script::NoLinks;
 use loadsim::services::echo::EchoScript;
@@ -23,6 +23,7 @@ fn fast() -> ScriptOptions {
     ScriptOptions {
         interval_ms: 300,
         churn_per_mille: 0,
+        ..ScriptOptions::default()
     }
 }
 
@@ -62,6 +63,7 @@ fn run_same_seed_gives_same_counters() {
     let options = ScriptOptions {
         interval_ms: 200,
         churn_per_mille: 100,
+        ..ScriptOptions::default()
     };
     let a = registry::run(ServiceKind::Login, &cfg, options).unwrap();
     let b = registry::run(ServiceKind::Login, &cfg, options).unwrap();
@@ -76,6 +78,7 @@ fn run_login_with_churn_reconnects() {
     let options = ScriptOptions {
         interval_ms: 100,
         churn_per_mille: 200,
+        ..ScriptOptions::default()
     };
     let r = registry::run(ServiceKind::Login, &cfg, options).unwrap();
     assert!(r.stats.accepts > 200, "{}", r.stats.accepts);
@@ -169,6 +172,18 @@ fn lobbygate_clients_do_the_handshake_and_the_login() {
     assert!(result.stats.encrypt_ns.count() >= 72);
 }
 
+#[test]
+fn lobbygate_r2019_clients_do_the_handshake_and_the_login() {
+    let cfg = small(12, 2);
+    let options = ScriptOptions {
+        dialect: DialectKind::R2019,
+        ..fast()
+    };
+    let result = registry::run(ServiceKind::Lobbygate, &cfg, options).unwrap();
+    assert_eq!(result.stats.script_failures, 0);
+    assert_eq!(result.ready_sessions, 12);
+}
+
 /// A client that sends one frame that the crypt of the service refuses.
 struct BadFrameScript;
 
@@ -201,7 +216,8 @@ impl loadsim::script::ClientScript for BadFrameScript {
 #[test]
 fn wire_mode_closes_a_session_for_a_bad_frame() {
     let cfg = small(6, 2);
-    let (spec, _) = loadsim::services::lobbygate::spec(cfg.listener, 1).unwrap();
+    let (spec, _) =
+        loadsim::services::lobbygate::spec(cfg.listener, 1, core_lobbygate::DialectId::Kr167).unwrap();
     let links = loadsim::services::lobbygate::LobbyDScript::default();
     let result = sim::run(&spec, BadFrameScript, links, &cfg).unwrap();
     assert_eq!(result.stats.bad_frames, 6);
