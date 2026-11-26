@@ -397,6 +397,8 @@ dependencies = [
  "clap",
  "contract",
  "ctrlc",
+ "net",
+ "runtime",
  "serde",
  "thiserror",
  "toml",

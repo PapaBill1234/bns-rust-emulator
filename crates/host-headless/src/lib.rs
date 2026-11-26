@@ -13,8 +13,9 @@
 //! | [`signal`] | Ctrl-C and SIGTERM set a [`Shutdown`] flag |
 //! | [`win_service`] | Windows service stub |
 //! | [`placeholder`] | The stand-in core of the binaries until step 3 |
+//! | [`stack`] | [`StackLauncher`]: the real launcher on `runtime` and `net` |
 //!
-//! The crate does not depend on `runtime`, `net` or a core crate. A binary gives
+//! The library depends on `runtime` and `net` only through [`stack`]. A binary gives
 //! the core type and a [`Launcher`] to [`run`].
 #![forbid(unsafe_code)]
 
@@ -26,6 +27,7 @@ pub mod log;
 pub mod metrics;
 pub mod placeholder;
 pub mod signal;
+pub mod stack;
 pub mod win_service;
 
 pub use config::ExeConfig;
@@ -34,3 +36,4 @@ pub use exe::{Exe, LinkPlan, ListenerPlan};
 pub use launch::{LaunchPlan, Launcher, PlanOnly, launch, run};
 pub use metrics::{MetricsBoard, ShardMetrics, Snapshot};
 pub use signal::Shutdown;
+pub use stack::{StackError, StackLauncher};

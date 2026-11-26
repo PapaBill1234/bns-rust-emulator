@@ -8,6 +8,8 @@ publish.workspace = true
 
 [dependencies]
 contract.workspace = true
+net.workspace = true
+runtime.workspace = true
 serde.workspace = true
 toml.workspace = true
 thiserror.workspace = true
