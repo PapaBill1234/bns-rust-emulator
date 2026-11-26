@@ -85,20 +85,7 @@ struct PostOfficeLauncher;
 impl Launcher<Core> for PostOfficeLauncher {
     type Error = StackError;
 
-    fn launch(self, mut plan: LaunchPlan<Core>) -> Result<(), StackError> {
-        // LIFT: `host_headless::exe::PostOffice` counts the listeners from 1. The C++ port ids are
-        // 2, 3 and 4 (port 1 is the CacheGate link). The core has the C++ ids.
-        for listener in &mut plan.listeners {
-            listener.id = match listener.key {
-                "agent-listen-port" => AGENT_LISTENER,
-                "world-listen-port" => WORLD_LISTENER,
-                "manage-port" => MANAGEMENT_LISTENER,
-                _ => listener.id,
-            };
-        }
-        for link in &mut plan.links {
-            link.id = CACHEGATE_LINK;
-        }
+    fn launch(self, plan: LaunchPlan<Core>) -> Result<(), StackError> {
         // PDB: `TrustedPacketBufferHandler` and `TextStreamPacketBufferHandler` (0x136ff).
         let trusted: CryptFactory = Arc::new(|| Box::new(TrustedPacketCrypt) as Box<dyn PacketCrypt>);
         let text: CryptFactory =

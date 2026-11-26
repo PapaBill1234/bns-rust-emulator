@@ -8,6 +8,12 @@ use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::path::Path;
 
 use contract::{LinkId, ListenerId};
+use core_cachegate::cache_gate::PUBLIC_PORT_ID;
+use core_marketdealer::{AGENT_PORT_ID, MANAGER_PORT_ID};
+use core_postoffice::post_office_daemon::{
+    AGENT_LISTENER, CACHEGATE_LINK, MANAGEMENT_LISTENER, WORLD_LISTENER,
+};
+use core_smartcoupon::smart_coupon_daemon::{DAEMON_PORT_ID, MANAGE_PORT_ID, NP_PORT_ID};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
@@ -104,12 +110,15 @@ fn link(id: u16, key: &'static str, addr: Ipv4Addr, value: i32) -> Result<LinkPl
     })
 }
 
-// LIFT: the listener ids and link ids below. The C++ gives a `portId` to
-// `Channel::MakeSession` and to each listen call, but the lift does not have an
-// enum for each exe (only `MarketDealerDaemon::Port`). The values count from 1 in
-// the order of the C++ config rows.
-// ❓ Each core crate must own these numbers as constants. In step 3, replace the
-// literals here with the core constants.
+// The listener ids and link ids below are the C++ port ids: the first argument of
+// `Network::OpenPort` and of `Channel::MakeSession`. Each core crate owns its ids as constants.
+// A listener and a link can have the same number only in the Rust types: the C++ has one id
+// space for the two.
+//
+// | Exe | Ids |
+// | --- | --- |
+// | CacheGate, MarketDealer, SmartCoupon, PostOffice | The constants of the core crate |
+// | LobbyGate, LobbyDaemon | Literals. ❓ The values count from 1 in the order of the C++ config rows |
 
 /// LobbyGate. PDB: `LobbyGate` (`src/Server/LobbyGate/LobbyGate.cpp`).
 #[derive(Clone, Copy, Debug)]
@@ -226,8 +235,9 @@ impl Exe for CacheGate {
     }
 
     fn listeners(d: &Self::Daemon) -> Result<Vec<ListenerPlan>, Error> {
+        // PDB: `Network::OpenPort(1, ..)` in `CacheGate::initNetwork` (0x4770).
         Ok(vec![listener(
-            1,
+            PUBLIC_PORT_ID.0,
             "public-port",
             d.public_port,
             limit("max-public-session-count", d.max_public_session_count)?,
@@ -235,9 +245,11 @@ impl Exe for CacheGate {
     }
 
     fn links(_: &Self::Daemon) -> Result<Vec<LinkPlan>, Error> {
-        // ❓ CacheGate connects to each cached of `CacheGate::_cachedList`
-        // (`MakeSessionAll`). The list comes from a second config file. The core
-        // config must give it; this plan has no link until then.
+        // The `[daemon]` section has no link. CacheGate connects to each CacheD of
+        // `CacheGate::_cachedList` (`CacheDList::MakeSessionAll`, 0x27D0). That list comes from
+        // `cached-list.config.xml`, and the core loader reads it into the core config. This
+        // function does not get the core config. Thus the launcher of the exe
+        // (`bin/cachegate.rs`, `cached_links`) adds one link for each entry.
         Ok(Vec::new())
     }
 }
@@ -264,13 +276,13 @@ impl Exe for MarketDealer {
         Ok(vec![
             // PDB: `MarketDealerDaemon::AGENT_PORT_ID` = 1.
             listener(
-                1,
+                AGENT_PORT_ID.0,
                 "agent-listen-port",
                 d.agent_listen_port,
                 limit("max-agent-session-count", d.max_agent_session_count)?,
             )?,
             // PDB: `MarketDealerDaemon::MANAGER_PORT_ID` = 2.
-            listener(2, "manager-listen-port", d.manager_listen_port, 0)?,
+            listener(MANAGER_PORT_ID.0, "manager-listen-port", d.manager_listen_port, 0)?,
         ])
     }
 
@@ -296,20 +308,30 @@ impl Exe for SmartCoupon {
     }
 
     fn listeners(d: &Self::Daemon) -> Result<Vec<ListenerPlan>, Error> {
+        // PDB: `SmartCouponDaemon::initNetwork` (0x155F0): `Network::OpenPort(2, ..)` for the game
+        // daemons and `Network::OpenPort(3, ..)` for the manager. The session limit of port 2 is
+        // `_maxDaemonSessionCount + 1`. 0 stays 0 (no limit).
+        let max_world = limit("max-world", d.max_daemon_session_count)?;
+        let max_sessions = if max_world == 0 {
+            0
+        } else {
+            max_world.saturating_add(1)
+        };
         Ok(vec![
-            listener(1, "manage-listen-port", d.manage_listen_port, 0)?,
             listener(
-                2,
+                DAEMON_PORT_ID,
                 "daemon-listen-port",
                 d.daemon_listen_port,
-                limit("max-world", d.max_daemon_session_count)?,
+                max_sessions,
             )?,
+            listener(MANAGE_PORT_ID, "manage-listen-port", d.manage_listen_port, 0)?,
         ])
     }
 
     fn links(d: &Self::Daemon) -> Result<Vec<LinkPlan>, Error> {
         if d.np_enabled {
-            Ok(vec![link(1, "np-port", d.np_address, d.np_port)?])
+            // PDB: `Network::OpenPort(1, 0, ..)` with `RawPacketBufferHandler` (0x155F0).
+            Ok(vec![link(NP_PORT_ID, "np-port", d.np_address, d.np_port)?])
         } else {
             Ok(Vec::new())
         }
@@ -333,27 +355,29 @@ impl Exe for PostOffice {
     }
 
     fn listeners(d: &Self::Daemon) -> Result<Vec<ListenerPlan>, Error> {
+        // PDB: `Network::OpenPort(2, ..)`, `(3, ..)` and `(4, ..)` in `PostOfficeDaemon.cpp`.
+        // Port id 1 is the CacheGate link.
         Ok(vec![
             listener(
-                1,
+                AGENT_LISTENER.0,
                 "agent-listen-port",
                 d.agent_listen_port,
                 limit("max-agent-session-count", d.max_agent_session_count)?,
             )?,
             listener(
-                2,
+                WORLD_LISTENER.0,
                 "world-listen-port",
                 d.world_listen_port,
                 limit("max-world-session-count", d.max_world_session_count)?,
             )?,
-            listener(3, "manage-port", d.manage_port, 0)?,
+            listener(MANAGEMENT_LISTENER.0, "manage-port", d.manage_port, 0)?,
         ])
     }
 
     fn links(d: &Self::Daemon) -> Result<Vec<LinkPlan>, Error> {
         // PDB: `PostOfficeDaemon` calls `cachegateChannel->MakeSession(1, _cachegateIpAddr, _cachegateListenPort, ..)`.
         Ok(vec![link(
-            1,
+            CACHEGATE_LINK.0,
             "cachegate_listen-port",
             d.cachegate_ip_addr,
             d.cachegate_listen_port,
@@ -385,7 +409,7 @@ mod tests {
             (vec![21_800, 21_801, 31_800], vec![local(6_601), local(20_500)])
         );
         assert_eq!(ports::<CacheGate>(), (vec![20_800], vec![]));
-        assert_eq!(ports::<SmartCoupon>(), (vec![32_000, 22_000], vec![]));
+        assert_eq!(ports::<SmartCoupon>(), (vec![22_000, 32_000], vec![]));
         assert_eq!(
             ports::<PostOffice>(),
             (vec![20_500, 20_501, 30_500], vec![local(20_800)])
@@ -414,6 +438,51 @@ mod tests {
                 addr: local(6_601)
             }]
         );
+    }
+
+    #[test]
+    fn ids_are_the_cpp_port_ids() {
+        fn ids<E: Exe>(d: &E::Daemon) -> (Vec<(&'static str, u16, u32)>, Vec<u16>) {
+            (
+                E::listeners(d)
+                    .unwrap()
+                    .iter()
+                    .map(|l| (l.key, l.id.0, l.max_sessions))
+                    .collect(),
+                E::links(d).unwrap().iter().map(|l| l.id.0).collect(),
+            )
+        }
+        let d = SmartCouponSection {
+            np_enabled: true,
+            max_daemon_session_count: 4,
+            ..Default::default()
+        };
+        assert_eq!(
+            ids::<SmartCoupon>(&d),
+            (
+                vec![("daemon-listen-port", 2, 5), ("manage-listen-port", 3, 0)],
+                vec![1]
+            )
+        );
+        let d = SmartCouponSection {
+            max_daemon_session_count: 0,
+            ..Default::default()
+        };
+        assert_eq!(SmartCoupon::listeners(&d).unwrap()[0].max_sessions, 0);
+        let (listeners, links) = ids::<PostOffice>(&PostOfficeSection::default());
+        assert_eq!(
+            listeners.iter().map(|l| (l.0, l.1)).collect::<Vec<_>>(),
+            [
+                ("agent-listen-port", 2),
+                ("world-listen-port", 3),
+                ("manage-port", 4)
+            ]
+        );
+        assert_eq!(links, [1]);
+        let (listeners, links) = ids::<CacheGate>(&CacheGateSection::default());
+        assert_eq!((listeners[0].1, links.len()), (1, 0));
+        let (listeners, _) = ids::<MarketDealer>(&MarketDealerSection::default());
+        assert_eq!(listeners.iter().map(|l| l.1).collect::<Vec<_>>(), [1, 2]);
     }
 
     #[test]

@@ -6,6 +6,11 @@
 //!                                 entries ──► one link for each CacheD (id = wid)
 //! ```
 //!
+//! The CacheD links come from [`cached_links`], not from `host_headless::exe::CacheGate::links`.
+//! Reason: `Exe::links` gets only the `[daemon]` section. The CacheD list is in a second file, and
+//! the core loader (`init_cached_list`) reads it into the core config. The launcher is the first
+//! place that has the core config and the plan.
+//!
 //! | Socket | Id | Crypt | C++ |
 //! | --- | --- | --- | --- |
 //! | `public-port` | `PUBLIC_PORT_ID` | trusted | `Network::OpenPort(1, ..)` in `CacheGate::initNetwork` (0x4770) |
@@ -92,6 +97,24 @@ fn make_config(file: &ExeConfig<CacheGateSection>) -> Result<Config, Error> {
     })
 }
 
+/// Makes one link for each CacheD of the list. The link id is the wid: the core asks for the
+/// connect of `LinkId(wid)`.
+///
+/// PDB: `CacheDList::MakeSessionAll` (0x27D0), `CacheD::MakeSession(2, ..)`.
+// LIFT: function. The C++ has one port id (2) for all CacheD sessions and finds the CacheD by its
+// address. The Rust runtime has one link id for each peer.
+fn cached_links(config: &Config) -> Vec<LinkPlan> {
+    config
+        .cached_list
+        .iter()
+        .map(|cached| LinkPlan {
+            id: LinkId(cached.wid),
+            key: "cached",
+            addr: SocketAddr::new(cached.addr.into(), cached.port),
+        })
+        .collect()
+}
+
 /// Adds the CacheD links of the config to the plan and runs the stack.
 struct CacheGateLauncher;
 
@@ -106,13 +129,7 @@ impl Launcher<Core> for CacheGateLauncher {
             StoreJobRunner::new(FileCachedListStore { path: path.clone() })
         })
         .listener_crypt(PUBLIC_PORT_ID, Arc::clone(&trusted));
-        // PDB: `CacheDList::MakeSessionAll` (0x27D0). The core asks for the connect of `LinkId(wid)`.
-        for cached in &plan.config.cached_list {
-            let link = LinkPlan {
-                id: LinkId(cached.wid),
-                key: "cached",
-                addr: SocketAddr::new(cached.addr.into(), cached.port),
-            };
+        for link in cached_links(&plan.config) {
             tracing::info!(link = link.id.0, key = link.key, addr = %link.addr, "[cacheGate], plan, connect");
             launcher = launcher.link_crypt(link.id, Arc::clone(&trusted));
             plan.links.push(link);

@@ -3,6 +3,8 @@
 //! The binary loads `smartcoupon.toml`, reads the three list files from `config-path`
 //! and runs the core on `runtime` and `net`.
 //!
+//! The plan of `host_headless::exe::SmartCoupon` has the C++ port ids.
+//!
 //! | Port id | C++ `initNetwork` (0x155F0) | Crypt |
 //! | --- | --- | --- |
 //! | 1 | link to the NP gateway, only with `np-enabled` | `RawPacketBufferHandler`, `min_packet_size` 0 |
@@ -134,7 +136,6 @@ impl Launcher<Core> for CouponLauncher {
     type Error = StackError;
 
     fn launch(self, mut plan: LaunchPlan<Core>) -> Result<(), StackError> {
-        use_core_port_ids(&mut plan);
         if plan.shards != 1 {
             // LIFT: the core has one state for all sessions (the C++ singletons).
             tracing::warn!(
@@ -168,35 +169,6 @@ impl Launcher<Core> for CouponLauncher {
                 }
             })
             .launch(plan)
-    }
-}
-
-/// Gives each listener and link of the plan the port id of the core.
-///
-/// PDB: `SmartCouponDaemon::initNetwork` (0x155F0): port id 2 = gamed, 3 = manager.
-/// The session limit of the gamed port is `max-world` + 1 when `max-world` is not 0.
-// LIFT: move to host_headless::exe::SmartCoupon::listeners. That table gives
-// id 1 to `manage-listen-port` and does not add 1 to `max-world`.
-fn use_core_port_ids(plan: &mut LaunchPlan<Core>) {
-    let max_world = u32::try_from(plan.config.options.max_daemon_session_count).unwrap_or(0);
-    for l in &mut plan.listeners {
-        match l.key {
-            "daemon-listen-port" => {
-                l.id = ListenerId(DAEMON_PORT_ID);
-                l.max_sessions = if max_world == 0 {
-                    0
-                } else {
-                    max_world.saturating_add(1)
-                };
-            }
-            "manage-listen-port" => l.id = ListenerId(MANAGE_PORT_ID),
-            _ => {}
-        }
-    }
-    for l in &mut plan.links {
-        if l.key == "np-port" {
-            l.id = LinkId(NP_PORT_ID);
-        }
     }
 }
 
