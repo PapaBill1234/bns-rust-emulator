@@ -2,9 +2,9 @@
 
 use crate::character::{Character, CharacterState};
 use crate::cli_session_table::CliSessionIndex;
+use crate::id128::Id128;
 use crate::lobby_gate_channel::LobbyGateChannel;
 use crate::lobby_predefine::{CliState, get_lobby_gate_kick_reason};
-use crate::packets::Id128;
 use crate::{Env, Job};
 
 /// PDB: `LobbyError`. The C++ puts it in the thread-local `TLobbyError`.

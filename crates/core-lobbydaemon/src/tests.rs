@@ -4,20 +4,23 @@ use contract::service::{CloseReason, Origin};
 use contract::testing::{Harness, Recorded, session};
 use contract::wire::MAX_BODY;
 use contract::{
-    Action, ActionRef, Address, CloseMode, Command, Cx, Encode, Event, Frame, LinkId, ListenerId, Millis,
-    Outbox, SessionId, ShardId, ShardInfo, Writer,
+    Action, ActionRef, Address, CloseMode, Command, Cx, Decode, Encode, Event, Frame, LinkId, ListenerId,
+    Millis, Outbox, SessionId, ShardId, ShardInfo, UnixTime, Writer,
 };
+use proto::FragmentPacket;
+use proto::lobby_lobby_gate::*;
 
 use crate::character::CharacterState;
 use crate::character::tests::character;
 use crate::cli_session::{CliSession, Presence};
+use crate::id128::Id128;
 use crate::kick_job::{Demander, KickJob, KickResult};
 use crate::lobby_gate_channel::LobbyGateChannel;
 use crate::lobby_job::{CliSessionJobKind, TaskParam, shard_key};
 use crate::lobby_lobby_gate_packet_handler::GateRequest;
+use crate::lobby_lobby_gate_packet_handler::LOBBYLOBBYGATE_PACKET_VERSION;
 use crate::lobby_predefine::CliState;
 use crate::logout_job::LogoutJob;
-use crate::packets::*;
 use crate::start_cli_session_wlobby_token_job::StartCliSessionWlobbyTokenJob;
 use crate::{Config, Job, LobbyDaemon, Msg};
 
@@ -46,7 +49,6 @@ fn config() -> Config {
         use_grade_level: false,
         enable_reload_grade_while_return_to_lobby: false,
         lobby_token_life_time: 60_000,
-        start_unix_time: 1_600_000_000,
     }
 }
 
@@ -62,6 +64,63 @@ fn send<P: Command + Encode>(to: SessionId, p: &P) -> Rec {
         cmd: P::CMD,
         body: body(p),
     }
+}
+
+/// The sends of one fragment packet.
+fn fragment(to: SessionId, fp: &mut FragmentPacket) -> Vec<Rec> {
+    let cmd = fp.command();
+    fp.frames()
+        .unwrap()
+        .map(|frame| Recorded::Send {
+            session: to,
+            cmd,
+            body: frame.get(2..).unwrap().to_vec(),
+        })
+        .collect()
+}
+
+/// The `HelloOk` of the daemon: no world, no mileage, no schedule.
+fn hello_ok(to: SessionId) -> Rec {
+    let mut fp = FragmentPacket::new(LobbyLobbyGateHelloOk::CMD);
+    fp.compose(&LobbyLobbyGateHelloOk {}).unwrap();
+    fp.start_repeat().unwrap();
+    fp.pop_repeat_count().unwrap();
+    fp.compose(&LobbyLobbyGateHelloOkPcCafeMileage {
+        enable_pc_cafe_mileage: 0,
+        enable_pc_cafe_mileage_deposit: 0,
+        pc_cafe_mileage_season_expire_time: 0,
+    })
+    .unwrap();
+    fp.start_repeat().unwrap();
+    fp.pop_repeat_count().unwrap();
+    fragment(to, &mut fp).remove(0)
+}
+
+/// The `GetServiceEntryListOk` of the daemon: an empty list.
+fn service_entry_list_ok(to: SessionId, cli_key: u64) -> Rec {
+    let mut fp = FragmentPacket::new(LobbyLobbyGateGetServiceEntryListOk::CMD);
+    fp.compose(&LobbyLobbyGateGetServiceEntryListOk { cli_key })
+        .unwrap();
+    fp.start_repeat().unwrap();
+    fp.pop_repeat_count().unwrap();
+    fragment(to, &mut fp).remove(0)
+}
+
+/// The `StartSessionWithLobbyTokenOk` of the daemon: no grade data.
+fn start_session_ok(to: SessionId, cli_key: u64, quota: i32, exp: LobbyLobbyGateAccountExpInfo) -> Rec {
+    let mut fp = FragmentPacket::new(LobbyLobbyGateStartSessionWithLobbyTokenOk::CMD);
+    fp.compose(&LobbyLobbyGateStartSessionWithLobbyTokenOk { cli_key })
+        .unwrap();
+    fp.start_repeat().unwrap();
+    fp.pop_repeat_count().unwrap();
+    fp.start_repeat().unwrap();
+    fp.pop_repeat_count().unwrap();
+    fp.compose(&LobbyLobbyGateStartSessionWithLobbyTokenOkQuota {
+        remain_jumping_character_creation_quota: quota,
+    })
+    .unwrap();
+    fp.compose(&exp).unwrap();
+    fragment(to, &mut fp).remove(0)
 }
 
 fn feed_packet<P: Command + Encode>(h: &mut H, from: SessionId, p: &P) -> Vec<Rec> {
@@ -81,7 +140,7 @@ fn lgate() -> LobbyGateChannel {
 
 fn hello(h: &mut H, from: SessionId, gate_wid: i16) -> Vec<Rec> {
     let req = LobbyLobbyGateHelloReq {
-        gate_wid,
+        predefined_world_id: gate_wid,
         packet_version: LOBBYLOBBYGATE_PACKET_VERSION,
         internal_port: 10_100,
     };
@@ -166,7 +225,7 @@ fn drive<R>(h: &mut H, f: impl FnOnce(&mut LobbyDaemon, &mut Cx<'_, Msg, Job>) -
     let mut out = Outbox::new();
     let mut cx = Cx {
         now: h.now,
-        wall: contract::UnixTime::after(h.start_wall, h.now),
+        wall: UnixTime::after(h.start_wall, h.now),
         shard: h.shard,
         entropy: &mut h.entropy,
         out: &mut out,
@@ -315,7 +374,7 @@ fn packet_handler_no_hello_closes_session() {
     let rec = feed_packet(
         &mut h,
         session(2),
-        &LobbyLobbyGateGetCharacterInfoListReq { clikey },
+        &LobbyLobbyGateGetCharacterInfoListReq { cli_key: clikey },
     );
     assert_eq!(
         rec,
@@ -360,7 +419,7 @@ fn handle_lobby_lobby_gate_hello_req_ok() {
                 to: Address::AllShards,
                 msg: Msg::LobbyGateUp { channel: lgate() }
             },
-            send(gate(), &LobbyLobbyGateHelloOk),
+            hello_ok(gate()),
         ]
     );
     assert_eq!(h.service.lobby_gates().acquire(GATE_WID), Some(lgate()));
@@ -370,12 +429,12 @@ fn handle_lobby_lobby_gate_hello_req_ok() {
 fn handle_lobby_lobby_gate_hello_req_invalid_packet_version() {
     let mut h = H::new(&config());
     let req = LobbyLobbyGateHelloReq {
-        gate_wid: GATE_WID,
+        predefined_world_id: GATE_WID,
         packet_version: 57,
         internal_port: 1,
     };
     let fail = LobbyLobbyGateHelloFail {
-        reason: LobbyLobbyGateFailReason::HELLOFAIL_INVALID_PACKET_VERSION,
+        reason: LobbyLobbyGateFailReason::LOBBYLOBBYGATE_HELLOFAIL_INVALID_PACKET_VERSION,
     };
     assert_eq!(feed_packet(&mut h, gate(), &req), vec![send(gate(), &fail)]);
     assert_eq!(h.service.lobby_gates().acquire(GATE_WID), None);
@@ -385,7 +444,7 @@ fn handle_lobby_lobby_gate_hello_req_invalid_packet_version() {
 fn handle_lobby_lobby_gate_hello_req_no_such_lobby_gate() {
     let mut h = H::new(&config());
     let fail = LobbyLobbyGateHelloFail {
-        reason: LobbyLobbyGateFailReason::HELLOFAIL_NO_SUCH_LOBBY_GATE,
+        reason: LobbyLobbyGateFailReason::LOBBYLOBBYGATE_HELLOFAIL_NO_SUCH_LOBBY_GATE,
     };
     for wid in [0, -1, 9, 20] {
         assert_eq!(hello(&mut h, gate(), wid), vec![send(gate(), &fail)]);
@@ -396,7 +455,7 @@ fn handle_lobby_lobby_gate_hello_req_no_such_lobby_gate() {
 fn handle_lobby_lobby_gate_hello_req_already_exists() {
     let mut h = daemon(&config());
     let fail = LobbyLobbyGateHelloFail {
-        reason: LobbyLobbyGateFailReason::HELLOFAIL_ALREADY_EXISTS,
+        reason: LobbyLobbyGateFailReason::LOBBYLOBBYGATE_HELLOFAIL_ALREADY_EXISTS,
     };
     // The same wid from a second session.
     assert_eq!(hello(&mut h, session(2), GATE_WID), vec![send(session(2), &fail)]);
@@ -422,8 +481,8 @@ fn handle_lobby_lobby_gate_hello_req_decompose_fail_closes_session() {
 
 fn init_req(clikey: u64, lobby_token: u64) -> LobbyLobbyGateInitSessionWithLobbyTokenReq {
     LobbyLobbyGateInitSessionWithLobbyTokenReq {
-        gatekey: GATE_KEY,
-        clikey,
+        gate_key: GATE_KEY,
+        cli_key: clikey,
         lobby_token,
         ip_address: 0x0A00_0005,
     }
@@ -433,7 +492,7 @@ fn init_fail(reason: LobbyLobbyGateFailReason) -> Vec<Rec> {
     vec![send(
         gate(),
         &LobbyLobbyGateInitSessionWithLobbyTokenFail {
-            gatekey: GATE_KEY,
+            gate_key: GATE_KEY,
             reason,
         },
     )]
@@ -449,7 +508,7 @@ fn handle_lobby_lobby_gate_init_session_with_lobby_token_req_no_such_session() {
     let mut h = daemon(&config());
     assert_eq!(
         feed_packet(&mut h, gate(), &init_req(77, 1)),
-        init_fail(LobbyLobbyGateFailReason::NO_SUCH_SESSION)
+        init_fail(LobbyLobbyGateFailReason::LOBBYLOBBYGATE_NO_SUCH_SESSION)
     );
 }
 
@@ -467,7 +526,7 @@ fn handle_lobby_lobby_gate_init_session_with_lobby_token_req_invalid_token() {
     for bad in [0, 999, other_token] {
         assert_eq!(
             feed_packet(&mut h, gate(), &init_req(clikey, bad)),
-            init_fail(LobbyLobbyGateFailReason::INVALID_PARAMETER)
+            init_fail(LobbyLobbyGateFailReason::LOBBYLOBBYGATE_INVALID_PARAMETER)
         );
     }
     assert_eq!(state_of(&h, clikey), Some(CliState::S5_1));
@@ -485,7 +544,7 @@ fn handle_lobby_lobby_gate_init_session_with_lobby_token_req_expired_token() {
     h.advance(60_000);
     assert_eq!(
         feed_packet(&mut h, gate(), &init_req(clikey, t)),
-        init_fail(LobbyLobbyGateFailReason::INVALID_PARAMETER)
+        init_fail(LobbyLobbyGateFailReason::LOBBYLOBBYGATE_INVALID_PARAMETER)
     );
     assert_eq!(state_of(&h, clikey), Some(CliState::S5_1));
 }
@@ -496,12 +555,12 @@ fn handle_lobby_lobby_gate_init_session_with_lobby_token_req_zero_gatekey() {
     let clikey = seed(&mut h, CliState::S5_1, in_world());
     let t = token(&mut h, clikey);
     let req = LobbyLobbyGateInitSessionWithLobbyTokenReq {
-        gatekey: 0,
+        gate_key: 0,
         ..init_req(clikey, t)
     };
     let fail = LobbyLobbyGateInitSessionWithLobbyTokenFail {
-        gatekey: 0,
-        reason: LobbyLobbyGateFailReason::INVALID_PARAMETER,
+        gate_key: 0,
+        reason: LobbyLobbyGateFailReason::LOBBYLOBBYGATE_INVALID_PARAMETER,
     };
     assert_eq!(feed_packet(&mut h, gate(), &req), vec![send(gate(), &fail)]);
     assert_eq!(state_of(&h, clikey), Some(CliState::S5_1));
@@ -515,7 +574,7 @@ fn init_cli_session_wlobby_token_job_init_invalid_state() {
         let t = token(&mut h, clikey);
         assert_eq!(
             feed_packet(&mut h, gate(), &init_req(clikey, t)),
-            init_fail(LobbyLobbyGateFailReason::INVALID_SESSION_STATE)
+            init_fail(LobbyLobbyGateFailReason::LOBBYLOBBYGATE_INVALID_SESSION_STATE)
         );
         assert_eq!(state_of(&h, clikey), Some(state));
         // The session keeps its account index, so the next seed needs a new account: remove the session.
@@ -538,8 +597,8 @@ fn init_cli_session_wlobby_token_job_init_ok_respawns_session() {
         vec![send(
             gate(),
             &LobbyLobbyGateInitSessionWithLobbyTokenOk {
-                gatekey: GATE_KEY,
-                clikey
+                gate_key: GATE_KEY,
+                cli_key: clikey
             }
         )]
     );
@@ -555,7 +614,7 @@ fn init_cli_session_wlobby_token_job_init_ok_respawns_session() {
     // The token works one time only.
     assert_eq!(
         feed_packet(&mut h, gate(), &init_req(clikey, t)),
-        init_fail(LobbyLobbyGateFailReason::INVALID_PARAMETER)
+        init_fail(LobbyLobbyGateFailReason::LOBBYLOBBYGATE_INVALID_PARAMETER)
     );
 }
 
@@ -572,7 +631,7 @@ fn init_cli_session_wlobby_token_job_init_ok_set_presence_fail_finalizes_session
             .insert_index_gatekey(GATE_WID, GATE_KEY, 0xDEAD)
     );
     let mut expect = vec![logout_job(&h)];
-    expect.extend(init_fail(LobbyLobbyGateFailReason::SYSTEM_ERROR));
+    expect.extend(init_fail(LobbyLobbyGateFailReason::LOBBYLOBBYGATE_SYSTEM_ERROR));
     assert_eq!(feed_packet(&mut h, gate(), &init_req(clikey, t)), expect);
     assert_eq!(state_of(&h, clikey), None);
     assert_eq!(
@@ -589,7 +648,10 @@ fn init_cli_session_wlobby_token_job_init_ok_set_presence_fail_finalizes_session
 fn start_fail(clikey: u64, reason: LobbyLobbyGateFailReason) -> Rec {
     send(
         gate(),
-        &LobbyLobbyGateStartSessionWithLobbyTokenFail { clikey, reason },
+        &LobbyLobbyGateStartSessionWithLobbyTokenFail {
+            cli_key: clikey,
+            reason,
+        },
     )
 }
 
@@ -600,9 +662,12 @@ fn handle_lobby_lobby_gate_start_session_with_lobby_token_req_no_such_session() 
         feed_packet(
             &mut h,
             gate(),
-            &LobbyLobbyGateStartSessionWithLobbyTokenReq { clikey: 77 }
+            &LobbyLobbyGateStartSessionWithLobbyTokenReq { cli_key: 77 }
         ),
-        vec![start_fail(77, LobbyLobbyGateFailReason::NO_SUCH_SESSION)]
+        vec![start_fail(
+            77,
+            LobbyLobbyGateFailReason::LOBBYLOBBYGATE_NO_SUCH_SESSION
+        )]
     );
 }
 
@@ -616,13 +681,13 @@ fn handle_lobby_lobby_gate_start_session_with_lobby_token_req_not_at_this_gate()
         feed_packet(
             &mut h,
             session(2),
-            &LobbyLobbyGateStartSessionWithLobbyTokenReq { clikey }
+            &LobbyLobbyGateStartSessionWithLobbyTokenReq { cli_key: clikey }
         ),
         vec![send(
             session(2),
             &LobbyLobbyGateStartSessionWithLobbyTokenFail {
-                clikey,
-                reason: LobbyLobbyGateFailReason::INVALID_SESSION_STATE
+                cli_key: clikey,
+                reason: LobbyLobbyGateFailReason::LOBBYLOBBYGATE_INVALID_SESSION_STATE
             }
         )]
     );
@@ -637,11 +702,11 @@ fn start_cli_session_wlobby_token_job_init_invalid_state() {
         feed_packet(
             &mut h,
             gate(),
-            &LobbyLobbyGateStartSessionWithLobbyTokenReq { clikey }
+            &LobbyLobbyGateStartSessionWithLobbyTokenReq { cli_key: clikey }
         ),
         vec![start_fail(
             clikey,
-            LobbyLobbyGateFailReason::INVALID_SESSION_STATE
+            LobbyLobbyGateFailReason::LOBBYLOBBYGATE_INVALID_SESSION_STATE
         )]
     );
     assert_eq!(state_of(&h, clikey), Some(CliState::S1_1));
@@ -651,20 +716,23 @@ fn start_cli_session_wlobby_token_job_init_invalid_state() {
 fn start_cli_session_wlobby_token_job_start_ok() {
     let mut h = daemon(&config());
     let clikey = seed(&mut h, CliState::S5_2, anonymous());
-    let ok = LobbyLobbyGateStartSessionWithLobbyTokenOk {
+    let ok = start_session_ok(
+        gate(),
         clikey,
-        remain_jumping_character_creation_quota: 3,
-        exp: 1234,
-        exp_quota_per_day: 50,
-        last_update_time: 99,
-    };
+        3,
+        LobbyLobbyGateAccountExpInfo {
+            exp: 1234,
+            exp_quota_per_day: 50,
+            last_update_time: 99,
+        },
+    );
     assert_eq!(
         feed_packet(
             &mut h,
             gate(),
-            &LobbyLobbyGateStartSessionWithLobbyTokenReq { clikey }
+            &LobbyLobbyGateStartSessionWithLobbyTokenReq { cli_key: clikey }
         ),
-        vec![send(gate(), &ok)]
+        vec![ok]
     );
     assert_eq!(state_of(&h, clikey), Some(CliState::S2_0));
     assert_eq!(
@@ -694,10 +762,10 @@ fn start_cli_session_wlobby_token_job_get_grade_level_req_no_np_channel() {
         feed_packet(
             &mut h,
             gate(),
-            &LobbyLobbyGateStartSessionWithLobbyTokenReq { clikey }
+            &LobbyLobbyGateStartSessionWithLobbyTokenReq { cli_key: clikey }
         ),
         vec![
-            start_fail(clikey, LobbyLobbyGateFailReason::SYSTEM_ERROR),
+            start_fail(clikey, LobbyLobbyGateFailReason::LOBBYLOBBYGATE_SYSTEM_ERROR),
             logout_job(&h)
         ]
     );
@@ -725,10 +793,10 @@ fn start_cli_session_wlobby_token_job_list_all_grades_req_no_np_channel() {
         feed_packet(
             &mut h,
             gate(),
-            &LobbyLobbyGateStartSessionWithLobbyTokenReq { clikey }
+            &LobbyLobbyGateStartSessionWithLobbyTokenReq { cli_key: clikey }
         ),
         vec![
-            start_fail(clikey, LobbyLobbyGateFailReason::SYSTEM_ERROR),
+            start_fail(clikey, LobbyLobbyGateFailReason::LOBBYLOBBYGATE_SYSTEM_ERROR),
             logout_job(&h)
         ]
     );
@@ -745,7 +813,7 @@ fn start_cli_session_wlobby_token_job_use_grade_only_goes_to_start() {
     let rec = feed_packet(
         &mut h,
         gate(),
-        &LobbyLobbyGateStartSessionWithLobbyTokenReq { clikey },
+        &LobbyLobbyGateStartSessionWithLobbyTokenReq { cli_key: clikey },
     );
     assert!(matches!(rec.as_slice(), [Recorded::Send { cmd: 0x10, .. }]));
     assert_eq!(state_of(&h, clikey), Some(CliState::S2_0));
@@ -768,7 +836,7 @@ fn start_cli_session_wlobby_token_job_start_set_presence_fail_finalizes_session(
         rec,
         vec![
             logout_job(&h),
-            start_fail(clikey, LobbyLobbyGateFailReason::SYSTEM_ERROR)
+            start_fail(clikey, LobbyLobbyGateFailReason::LOBBYLOBBYGATE_SYSTEM_ERROR)
         ]
     );
     assert_eq!(state_of(&h, clikey), None);
@@ -811,7 +879,7 @@ fn start_cli_session_wlobby_token_job_get_grade_level_expire_finalizes_session()
         assert_eq!(
             rec,
             vec![
-                start_fail(clikey, LobbyLobbyGateFailReason::SYSTEM_ERROR),
+                start_fail(clikey, LobbyLobbyGateFailReason::LOBBYLOBBYGATE_SYSTEM_ERROR),
                 logout_job(&h)
             ]
         );
@@ -824,7 +892,11 @@ fn start_cli_session_wlobby_token_job_get_grade_level_expire_finalizes_session()
 fn handle_lobby_lobby_gate_lost_connection_notify_no_such_session() {
     let mut h = daemon(&config());
     assert_eq!(
-        feed_packet(&mut h, gate(), &LobbyLobbyGateLostConnectionNotify { clikey: 77 }),
+        feed_packet(
+            &mut h,
+            gate(),
+            &LobbyLobbyGateLostConnectionNotify { cli_key: 77 }
+        ),
         vec![]
     );
 }
@@ -835,7 +907,11 @@ fn handle_lobby_lobby_gate_lost_connection_notify_not_at_this_gate() {
     assert_eq!(hello(&mut h, session(2), 12).len(), 2);
     let clikey = seed(&mut h, CliState::S2_0, at_gate());
     assert_eq!(
-        feed_packet(&mut h, session(2), &LobbyLobbyGateLostConnectionNotify { clikey }),
+        feed_packet(
+            &mut h,
+            session(2),
+            &LobbyLobbyGateLostConnectionNotify { cli_key: clikey }
+        ),
         vec![]
     );
     assert_eq!(state_of(&h, clikey), Some(CliState::S2_0));
@@ -852,7 +928,11 @@ fn handle_lobby_lobby_gate_lost_connection_notify_logs_out_session() {
         let clikey = seed(&mut h, state, presence);
         // `close` is false: the gate gets no packet.
         assert_eq!(
-            feed_packet(&mut h, gate(), &LobbyLobbyGateLostConnectionNotify { clikey }),
+            feed_packet(
+                &mut h,
+                gate(),
+                &LobbyLobbyGateLostConnectionNotify { cli_key: clikey }
+            ),
             vec![logout_job(&h)]
         );
         assert_eq!(state_of(&h, clikey), None);
@@ -879,7 +959,7 @@ fn logout_job_logout_anonymous_states_close_presence() {
             vec![
                 send(
                     gate(),
-                    &LobbyLobbyGateCloseAnonymousSessionNotify { gatekey: GATE_KEY }
+                    &LobbyLobbyGateCloseAnonymousSessionNotify { gate_key: GATE_KEY }
                 ),
                 logout_job(&h)
             ]
@@ -904,7 +984,7 @@ fn logout_job_logout_lobby_states_send_close_session_notify() {
             run_logout(&mut h, clikey, true),
             vec![
                 logout_job(&h),
-                send(gate(), &LobbyLobbyGateCloseSessionNotify { clikey })
+                send(gate(), &LobbyLobbyGateCloseSessionNotify { cli_key: clikey })
             ]
         );
         assert_eq!(state_of(&h, clikey), None);
@@ -927,7 +1007,10 @@ fn logout_job_logout_l2w_ok_state_absorbs_logout() {
     let clikey = seed(&mut h, CliState::S3_3, at_gate());
     assert_eq!(
         run_logout(&mut h, clikey, true),
-        vec![send(gate(), &LobbyLobbyGateCloseSessionNotify { clikey })]
+        vec![send(
+            gate(),
+            &LobbyLobbyGateCloseSessionNotify { cli_key: clikey }
+        )]
     );
     assert_eq!(state_of(&h, clikey), Some(CliState::S3_3));
     assert_eq!(run_logout(&mut h, clikey, false), vec![]);
@@ -972,7 +1055,13 @@ fn kick_job_kick_lobby_states_send_kick_notify() {
         assert_eq!(
             kick(&mut h, clikey, 10),
             vec![
-                send(gate(), &LobbyLobbyGateKickNotify { clikey, reason: 9 }),
+                send(
+                    gate(),
+                    &LobbyLobbyGateKickNotify {
+                        cli_key: clikey,
+                        reason: 9
+                    }
+                ),
                 logout_job(&h)
             ]
         );
@@ -991,7 +1080,7 @@ fn kick_job_kick_anonymous_states_close_presence() {
             vec![
                 send(
                     gate(),
-                    &LobbyLobbyGateCloseAnonymousSessionNotify { gatekey: GATE_KEY }
+                    &LobbyLobbyGateCloseAnonymousSessionNotify { gate_key: GATE_KEY }
                 ),
                 logout_job(&h)
             ]
@@ -1007,7 +1096,7 @@ fn kick_job_kick_l2w_ok_state_closes_presence() {
     assert_eq!(
         kick(&mut h, clikey, 1),
         vec![
-            send(gate(), &LobbyLobbyGateCloseSessionNotify { clikey }),
+            send(gate(), &LobbyLobbyGateCloseSessionNotify { cli_key: clikey }),
             logout_job(&h)
         ]
     );
@@ -1201,7 +1290,10 @@ fn kick_goes_to_owner_shard() {
 fn list_fail(clikey: u64, reason: LobbyLobbyGateFailReason) -> Vec<Rec> {
     vec![send(
         gate(),
-        &LobbyLobbyGateGetCharacterInfoListFail { clikey, reason },
+        &LobbyLobbyGateGetCharacterInfoListFail {
+            cli_key: clikey,
+            reason,
+        },
     )]
 }
 
@@ -1212,9 +1304,9 @@ fn handle_lobby_lobby_gate_get_character_info_list_req_no_such_session() {
         feed_packet(
             &mut h,
             gate(),
-            &LobbyLobbyGateGetCharacterInfoListReq { clikey: 77 }
+            &LobbyLobbyGateGetCharacterInfoListReq { cli_key: 77 }
         ),
-        list_fail(77, LobbyLobbyGateFailReason::NO_SUCH_SESSION)
+        list_fail(77, LobbyLobbyGateFailReason::LOBBYLOBBYGATE_NO_SUCH_SESSION)
     );
 }
 
@@ -1223,8 +1315,15 @@ fn handle_lobby_lobby_gate_get_character_info_list_req_invalid_state() {
     let mut h = daemon(&config());
     let clikey = seed(&mut h, CliState::S5_2, anonymous());
     assert_eq!(
-        feed_packet(&mut h, gate(), &LobbyLobbyGateGetCharacterInfoListReq { clikey }),
-        list_fail(clikey, LobbyLobbyGateFailReason::INVALID_SESSION_STATE)
+        feed_packet(
+            &mut h,
+            gate(),
+            &LobbyLobbyGateGetCharacterInfoListReq { cli_key: clikey }
+        ),
+        list_fail(
+            clikey,
+            LobbyLobbyGateFailReason::LOBBYLOBBYGATE_INVALID_SESSION_STATE
+        )
     );
 }
 
@@ -1233,7 +1332,11 @@ fn handle_lobby_lobby_gate_get_character_info_list_req_ok() {
     let mut h = daemon(&config());
     let clikey = seed(&mut h, CliState::S2_0, at_gate());
     h.advance(7_000);
-    let rec = feed_packet(&mut h, gate(), &LobbyLobbyGateGetCharacterInfoListReq { clikey });
+    let rec = feed_packet(
+        &mut h,
+        gate(),
+        &LobbyLobbyGateGetCharacterInfoListReq { cli_key: clikey },
+    );
     let [
         Recorded::Send {
             session,
@@ -1249,41 +1352,111 @@ fn handle_lobby_lobby_gate_get_character_info_list_req_ok() {
     let payload_len = u32::from_le_bytes([body[0], body[1], body[2], body[3]]) as usize;
     assert_eq!(payload_len, body.len() - 4);
     assert_eq!(&body[4..12], &clikey.to_le_bytes());
-    assert_eq!(&body[12..20], &1_600_000_007i64.to_le_bytes());
+    assert_eq!(&body[12..20], &(UnixTime::TEST_START.0 + 7).to_le_bytes());
     assert_eq!(&body[20..22], &(-540i16).to_le_bytes());
     assert_eq!(&body[22..24], &1u16.to_le_bytes());
     assert_eq!(&body[24..32], &0x100u64.to_le_bytes());
 }
 
 #[test]
-fn handle_lobby_lobby_gate_get_character_info_list_req_too_large_is_system_error() {
+fn handle_lobby_lobby_gate_get_character_info_list_req_large_list_gives_more_frames() {
+    // C++: `FragmentPacketSplitter` splits a large list (`BloodLib/source/Packet/FragmentPacket.cpp`).
+    let mut h = daemon(&config());
+    let clikey = h.service.generate_clikey();
+    let mut s = CliSession::new(clikey);
+    s.state = CliState::S2_0;
+    s.acb.id = account(h.shard);
+    s.characters = (0..6)
+        .map(|n| {
+            let mut pc = character(0x100 + n, CharacterState::IN_NORMAL);
+            pc.db.showcase = vec![0x5A; 1000];
+            pc
+        })
+        .collect();
+    assert!(h.service.insert_cli_session(s));
+    let rec = feed_packet(
+        &mut h,
+        gate(),
+        &LobbyLobbyGateGetCharacterInfoListReq { cli_key: clikey },
+    );
+    assert!(rec.len() > 1, "{}", rec.len());
+    let mut concatenater = proto::FragmentPacketConcatenater::new();
+    let mut whole = None;
+    for r in &rec {
+        let Recorded::Send {
+            session,
+            cmd: 0x24,
+            body,
+        } = r
+        else {
+            unreachable!("a send of command 0x24, got {r:?}");
+        };
+        assert_eq!(*session, gate());
+        assert!(whole.is_none());
+        if let proto::FragmentAdd::Completed(payload) = concatenater.add(0x24, body).unwrap() {
+            whole = Some(payload.to_vec());
+        }
+    }
+    let whole = whole.unwrap();
+    let mut r = contract::Reader::new(&whole);
+    let head = LobbyLobbyGateGetCharacterInfoListOk::decode(&mut r).unwrap();
+    assert_eq!(
+        head,
+        LobbyLobbyGateGetCharacterInfoListOk {
+            cli_key: clikey,
+            now: UnixTime::TEST_START.0,
+            time_zone_bias: -540,
+        }
+    );
+    assert_eq!(proto::fragment::repeat_count(&mut r).unwrap(), 6);
+    for n in 0..6 {
+        let item = LobbyLobbyGateGetCharacterInfoListOkItem::decode(&mut r).unwrap();
+        assert_eq!((item.pcid, item.showcase.len()), (0x100 + n, 1000));
+    }
+    assert!(r.rest().is_empty());
+}
+
+#[test]
+fn handle_lobby_lobby_gate_get_character_info_list_req_compose_fail_is_system_error() {
+    // LIFT: a name with an odd byte count cannot go into the packet. This is the compose failure of the port.
     let mut h = daemon(&config());
     let clikey = h.service.generate_clikey();
     let mut s = CliSession::new(clikey);
     s.state = CliState::S2_0;
     s.acb.id = account(h.shard);
     let mut pc = character(0x100, CharacterState::IN_NORMAL);
-    pc.db.showcase = vec![0; FRAGMENT_PAYLOAD_MAX];
+    pc.db.name = vec![0x4A, 0x00, 0x69];
     s.characters = vec![pc];
     assert!(h.service.insert_cli_session(s));
     assert_eq!(
-        feed_packet(&mut h, gate(), &LobbyLobbyGateGetCharacterInfoListReq { clikey }),
-        list_fail(clikey, LobbyLobbyGateFailReason::SYSTEM_ERROR)
+        feed_packet(
+            &mut h,
+            gate(),
+            &LobbyLobbyGateGetCharacterInfoListReq { cli_key: clikey }
+        ),
+        list_fail(clikey, LobbyLobbyGateFailReason::LOBBYLOBBYGATE_SYSTEM_ERROR)
     );
 }
 
 // ---- HandleLobbyLobbyGate_GetCharacterInfoReq ----
 
 fn info_req(h: &mut H, clikey: u64, slotid: Id128) -> Vec<Rec> {
-    feed_packet(h, gate(), &LobbyLobbyGateGetCharacterInfoReq { clikey, slotid })
+    feed_packet(
+        h,
+        gate(),
+        &LobbyLobbyGateGetCharacterInfoReq {
+            cli_key: clikey,
+            slotid: slotid.0,
+        },
+    )
 }
 
 fn info_fail(clikey: u64, slotid: Id128, reason: LobbyLobbyGateFailReason) -> Vec<Rec> {
     vec![send(
         gate(),
         &LobbyLobbyGateGetCharacterInfoFail {
-            clikey,
-            slotid,
+            cli_key: clikey,
+            slot: slotid.0,
             reason,
         },
     )]
@@ -1295,7 +1468,7 @@ fn handle_lobby_lobby_gate_get_character_info_req_no_such_session() {
     let slot = Id128::from_halves(0x100, 0x51);
     assert_eq!(
         info_req(&mut h, 77, slot),
-        info_fail(77, slot, LobbyLobbyGateFailReason::NO_SUCH_SESSION)
+        info_fail(77, slot, LobbyLobbyGateFailReason::LOBBYLOBBYGATE_NO_SUCH_SESSION)
     );
 }
 
@@ -1306,7 +1479,11 @@ fn handle_lobby_lobby_gate_get_character_info_req_invalid_state() {
     let slot = Id128::from_halves(0x100, 0x51);
     assert_eq!(
         info_req(&mut h, clikey, slot),
-        info_fail(clikey, slot, LobbyLobbyGateFailReason::INVALID_SESSION_STATE)
+        info_fail(
+            clikey,
+            slot,
+            LobbyLobbyGateFailReason::LOBBYLOBBYGATE_INVALID_SESSION_STATE
+        )
     );
 }
 
@@ -1317,7 +1494,11 @@ fn handle_lobby_lobby_gate_get_character_info_req_no_such_character() {
     for slot in [Id128::ZERO, Id128::from_halves(0x999, 0x51)] {
         assert_eq!(
             info_req(&mut h, clikey, slot),
-            info_fail(clikey, slot, LobbyLobbyGateFailReason::INVALID_PARAMETER)
+            info_fail(
+                clikey,
+                slot,
+                LobbyLobbyGateFailReason::LOBBYLOBBYGATE_INVALID_PARAMETER
+            )
         );
     }
 }
@@ -1328,9 +1509,18 @@ fn handle_lobby_lobby_gate_get_character_info_req_ok() {
     let clikey = seed(&mut h, CliState::S2_0, at_gate());
     let slot = Id128::from_halves(0x100, 0x51);
     let pc = character(0x100, CharacterState::IN_NORMAL);
+    let c = pc.fetch_character_info(UnixTime::TEST_START.0).unwrap();
     let ok = LobbyLobbyGateGetCharacterInfoOk {
-        clikey,
-        character: pc.fetch_character_info(1_600_000_000),
+        cli_key: clikey,
+        pcid: c.pcid,
+        slotid: c.slotid,
+        belonging_world: c.belonging_world,
+        name: c.name,
+        showcase: c.showcase,
+        last_play_end_time: c.last_play_end_time,
+        state: c.state,
+        jumping_character_state: c.jumping_character_state,
+        delete_remain_time: c.delete_remain_time,
     };
     assert_eq!(info_req(&mut h, clikey, slot), vec![send(gate(), &ok)]);
 }
@@ -1341,14 +1531,14 @@ fn handle_lobby_lobby_gate_get_character_info_req_ok() {
 fn handle_lobby_lobby_gate_get_service_entry_list_req_no_such_session() {
     let mut h = daemon(&config());
     let fail = LobbyLobbyGateGetServiceEntryListFail {
-        clikey: 77,
-        reason: LobbyLobbyGateFailReason::NO_SUCH_SESSION,
+        cli_key: 77,
+        reason: LobbyLobbyGateFailReason::LOBBYLOBBYGATE_NO_SUCH_SESSION,
     };
     assert_eq!(
         feed_packet(
             &mut h,
             gate(),
-            &LobbyLobbyGateGetServiceEntryListReq { clikey: 77 }
+            &LobbyLobbyGateGetServiceEntryListReq { cli_key: 77 }
         ),
         vec![send(gate(), &fail)]
     );
@@ -1359,11 +1549,15 @@ fn handle_lobby_lobby_gate_get_service_entry_list_req_invalid_state() {
     let mut h = daemon(&config());
     let clikey = seed(&mut h, CliState::S5_2, anonymous());
     let fail = LobbyLobbyGateGetServiceEntryListFail {
-        clikey,
-        reason: LobbyLobbyGateFailReason::INVALID_SESSION_STATE,
+        cli_key: clikey,
+        reason: LobbyLobbyGateFailReason::LOBBYLOBBYGATE_INVALID_SESSION_STATE,
     };
     assert_eq!(
-        feed_packet(&mut h, gate(), &LobbyLobbyGateGetServiceEntryListReq { clikey }),
+        feed_packet(
+            &mut h,
+            gate(),
+            &LobbyLobbyGateGetServiceEntryListReq { cli_key: clikey }
+        ),
         vec![send(gate(), &fail)]
     );
 }
@@ -1374,8 +1568,12 @@ fn handle_lobby_lobby_gate_get_service_entry_list_req_ok() {
         let mut h = daemon(&config());
         let clikey = seed(&mut h, state, at_gate());
         assert_eq!(
-            feed_packet(&mut h, gate(), &LobbyLobbyGateGetServiceEntryListReq { clikey }),
-            vec![send(gate(), &LobbyLobbyGateGetServiceEntryListOk { clikey })]
+            feed_packet(
+                &mut h,
+                gate(),
+                &LobbyLobbyGateGetServiceEntryListReq { cli_key: clikey }
+            ),
+            vec![service_entry_list_ok(gate(), clikey)]
         );
     }
 }
@@ -1452,29 +1650,41 @@ fn login_flow_with_lobby_token() {
         vec![send(
             gate(),
             &LobbyLobbyGateInitSessionWithLobbyTokenOk {
-                gatekey: GATE_KEY,
-                clikey
+                gate_key: GATE_KEY,
+                cli_key: clikey
             }
         )]
     );
     let rec = feed_packet(
         &mut h,
         gate(),
-        &LobbyLobbyGateStartSessionWithLobbyTokenReq { clikey },
+        &LobbyLobbyGateStartSessionWithLobbyTokenReq { cli_key: clikey },
     );
     assert!(matches!(rec.as_slice(), [Recorded::Send { cmd: 0x10, .. }]));
     assert_eq!(state_of(&h, clikey), Some(CliState::S2_0));
 
     // The lobby work.
-    let rec = feed_packet(&mut h, gate(), &LobbyLobbyGateGetServiceEntryListReq { clikey });
+    let rec = feed_packet(
+        &mut h,
+        gate(),
+        &LobbyLobbyGateGetServiceEntryListReq { cli_key: clikey },
+    );
     assert!(matches!(rec.as_slice(), [Recorded::Send { cmd: 0x50, .. }]));
-    let rec = feed_packet(&mut h, gate(), &LobbyLobbyGateGetCharacterInfoListReq { clikey });
+    let rec = feed_packet(
+        &mut h,
+        gate(),
+        &LobbyLobbyGateGetCharacterInfoListReq { cli_key: clikey },
+    );
     assert!(matches!(rec.as_slice(), [Recorded::Send { cmd: 0x24, .. }]));
     let rec = info_req(&mut h, clikey, Id128::from_halves(0x100, 0x51));
     assert!(matches!(rec.as_slice(), [Recorded::Send { cmd: 0x27, .. }]));
 
     // The client goes away. The job pool runs the database job.
-    let rec = feed_packet(&mut h, gate(), &LobbyLobbyGateLostConnectionNotify { clikey });
+    let rec = feed_packet(
+        &mut h,
+        gate(),
+        &LobbyLobbyGateLostConnectionNotify { cli_key: clikey },
+    );
     for r in rec {
         let Recorded::Job { job } = r else {
             unreachable!("only jobs, got {r:?}")
@@ -1486,8 +1696,12 @@ fn login_flow_with_lobby_token() {
 
     // The session is gone for each later request.
     assert_eq!(
-        feed_packet(&mut h, gate(), &LobbyLobbyGateGetCharacterInfoListReq { clikey }),
-        list_fail(clikey, LobbyLobbyGateFailReason::NO_SUCH_SESSION)
+        feed_packet(
+            &mut h,
+            gate(),
+            &LobbyLobbyGateGetCharacterInfoListReq { cli_key: clikey }
+        ),
+        list_fail(clikey, LobbyLobbyGateFailReason::LOBBYLOBBYGATE_NO_SUCH_SESSION)
     );
 }
 
@@ -1536,7 +1750,7 @@ fn two_shards_request_goes_to_owner_and_reply_comes_back() {
         .collect();
     let rec = hello(&mut shards[0], gate(), GATE_WID);
     let done = route(&mut shards, 0, rec);
-    assert_eq!(done, vec![(0, send(gate(), &LobbyLobbyGateHelloOk))]);
+    assert_eq!(done, vec![(0, hello_ok(gate()))]);
     assert_eq!(shards[1].service.lobby_gates().acquire(GATE_WID), Some(lgate()));
 
     let clikey = seed(&mut shards[1], CliState::S5_1, in_world());
@@ -1562,8 +1776,8 @@ fn two_shards_request_goes_to_owner_and_reply_comes_back() {
             send(
                 gate(),
                 &LobbyLobbyGateInitSessionWithLobbyTokenOk {
-                    gatekey: GATE_KEY,
-                    clikey
+                    gate_key: GATE_KEY,
+                    cli_key: clikey
                 }
             )
         )]
@@ -1572,7 +1786,7 @@ fn two_shards_request_goes_to_owner_and_reply_comes_back() {
     let rec = feed_packet(
         &mut shards[0],
         gate(),
-        &LobbyLobbyGateStartSessionWithLobbyTokenReq { clikey },
+        &LobbyLobbyGateStartSessionWithLobbyTokenReq { cli_key: clikey },
     );
     let done = route(&mut shards, 0, rec);
     assert!(matches!(done.as_slice(), [(0, Recorded::Send { cmd: 0x10, .. })]));
@@ -1582,7 +1796,7 @@ fn two_shards_request_goes_to_owner_and_reply_comes_back() {
     let rec = feed_packet(
         &mut shards[0],
         gate(),
-        &LobbyLobbyGateGetCharacterInfoListReq { clikey },
+        &LobbyLobbyGateGetCharacterInfoListReq { cli_key: clikey },
     );
     let done = route(&mut shards, 0, rec);
     assert!(matches!(done.as_slice(), [(0, Recorded::Send { cmd: 0x24, .. })]));
@@ -1625,7 +1839,7 @@ fn on_lobby_gate_up_conflict_keeps_smaller_session_id() {
             mode: CloseMode::Graceful
         }
     )));
-    assert_eq!(done1, vec![(1, send(on_shard_1, &LobbyLobbyGateHelloOk))]);
+    assert_eq!(done1, vec![(1, hello_ok(on_shard_1))]);
     for h in &shards {
         assert_eq!(h.service.lobby_gates().acquire(GATE_WID), Some(lgate()));
     }

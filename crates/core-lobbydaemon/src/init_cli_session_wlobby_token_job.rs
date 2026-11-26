@@ -5,7 +5,7 @@ use crate::cli_session::{CliSession, Presence};
 use crate::lobby_gate_channel::LobbyGateChannel;
 use crate::lobby_job::{LobbyJob, LobbyJobDef, job_log};
 use crate::lobby_predefine::CliState;
-use crate::packets::LobbyLobbyGateFailReason;
+use proto::lobby_lobby_gate::LobbyLobbyGateFailReason;
 
 /// PDB: `InitCliSessionWlobbyTokenJob`.
 #[derive(Debug, PartialEq, Eq)]
@@ -76,7 +76,7 @@ impl InitCliSessionWlobbyTokenJob {
             self.lgate.send_init_session_with_lobby_token_fail(
                 env.cx,
                 self.gatekey,
-                LobbyLobbyGateFailReason::INVALID_SESSION_STATE,
+                LobbyLobbyGateFailReason::LOBBYLOBBYGATE_INVALID_SESSION_STATE,
             );
             return false;
         }
@@ -106,7 +106,7 @@ impl InitCliSessionWlobbyTokenJob {
             self.lgate.send_init_session_with_lobby_token_fail(
                 env.cx,
                 self.gatekey,
-                LobbyLobbyGateFailReason::SYSTEM_ERROR,
+                LobbyLobbyGateFailReason::LOBBYLOBBYGATE_SYSTEM_ERROR,
             );
             return false;
         }

@@ -1,6 +1,9 @@
 //! One character of a game account. C++ file: `Character.cpp`.
 
-use crate::packets::{CharacterInfo, Id128};
+use contract::WStr;
+use proto::lobby_lobby_gate::LobbyLobbyGateGetCharacterInfoListOkItem;
+
+use crate::id128::Id128;
 use crate::{Env, Job};
 
 /// PDB: `Character::State` (the value of `Character::DB::state`).
@@ -53,7 +56,9 @@ pub struct CharacterDb {
     /// PDB: `level`.
     pub level: i16,
     /// PDB: `name` (`wchar_t[33]`), without the end zero.
-    pub name: Vec<u16>,
+    ///
+    /// LIFT: the wire form (UTF-16LE bytes). The packet borrows it; see [`CharacterDb::name_units`].
+    pub name: Vec<u8>,
     /// PDB: `deletionDelayTime`, in Unix seconds.
     pub deletion_delay_time: i64,
     /// PDB: `lastPlayEndTime`, in Unix seconds.
@@ -66,6 +71,14 @@ pub struct CharacterDb {
     pub state: CharacterState,
     /// PDB: `block`.
     pub block: bool,
+}
+
+impl CharacterDb {
+    /// LIFT: makes the stored form of `name` from UTF-16 units.
+    #[must_use]
+    pub fn name_units(units: impl IntoIterator<Item = u16>) -> Vec<u8> {
+        units.into_iter().flat_map(u16::to_le_bytes).collect()
+    }
 }
 
 /// PDB: `Character::Status`.
@@ -119,8 +132,9 @@ impl Character {
     /// PDB: `Character::FetchCharacterInfo` (LobbyDaemon 0x310c0 and 0x31380). `now` is in Unix seconds.
     ///
     /// LIFT: the C++ functions write to a packet. This function gives the wire fields; the packet type writes them.
+    /// The result is `None` if `name` has an odd byte count: the caller handles it as a compose failure.
     #[must_use]
-    pub fn fetch_character_info(&self, now: i64) -> CharacterInfo<'_> {
+    pub fn fetch_character_info(&self, now: i64) -> Option<LobbyLobbyGateGetCharacterInfoListOkItem<'_>> {
         let (client_state, deletion_remain) = match self.get_client_state() {
             ClientState::CLIENTSTATE_IN_USUAL => (1, 0),
             ClientState::CLIENTSTATE_IN_WAIT_DELETION => {
@@ -141,17 +155,17 @@ impl Character {
                 (0, 0)
             }
         };
-        CharacterInfo {
+        Some(LobbyLobbyGateGetCharacterInfoListOkItem {
             pcid: self.db.pcid,
-            slotid: self.db.slotid,
+            slotid: self.db.slotid.0,
             belonging_world: self.db.belonging_world,
-            name: &self.db.name,
+            name: WStr::from_bytes(&self.db.name)?,
             showcase: &self.db.showcase,
             last_play_end_time: self.db.last_play_end_time,
-            client_state,
-            jumping_character_state: self.db.jumping_character_state,
-            deletion_remain,
-        }
+            state: client_state,
+            jumping_character_state: self.db.jumping_character_state.cast_unsigned(),
+            delete_remain_time: deletion_remain,
+        })
     }
 }
 
@@ -167,7 +181,7 @@ pub(crate) mod tests {
                 belonging_world: 1101,
                 job: 1,
                 level: 45,
-                name: "Jin".encode_utf16().collect(),
+                name: CharacterDb::name_units("Jin".encode_utf16()),
                 deletion_delay_time: 1_000,
                 last_play_end_time: 500,
                 jumping_character_state: 0,
@@ -201,27 +215,27 @@ pub(crate) mod tests {
     #[test]
     fn fetch_character_info_usual_has_no_remain() {
         let c = character(7, CharacterState::IN_NORMAL);
-        let info = c.fetch_character_info(900);
-        assert_eq!((info.client_state, info.deletion_remain), (1, 0));
+        let info = c.fetch_character_info(900).unwrap();
+        assert_eq!((info.state, info.delete_remain_time), (1, 0));
         assert_eq!(info.pcid, 7);
     }
 
     #[test]
     fn fetch_character_info_wait_deletion_gives_remain() {
         let c = character(7, CharacterState::IN_WAIT_DELETE);
-        assert_eq!(c.fetch_character_info(900).deletion_remain, 100);
-        assert_eq!(c.fetch_character_info(900).client_state, 2);
+        assert_eq!(c.fetch_character_info(900).unwrap().delete_remain_time, 100);
+        assert_eq!(c.fetch_character_info(900).unwrap().state, 2);
     }
 
     #[test]
     fn fetch_character_info_wait_deletion_past_time_gives_zero() {
         let c = character(7, CharacterState::IN_WAIT_DELETE);
-        assert_eq!(c.fetch_character_info(2_000).deletion_remain, 0);
+        assert_eq!(c.fetch_character_info(2_000).unwrap().delete_remain_time, 0);
     }
 
     #[test]
     fn fetch_character_info_unknown_state_gives_zero() {
         let c = character(7, CharacterState::IN_DELETED);
-        assert_eq!(c.fetch_character_info(0).client_state, 0);
+        assert_eq!(c.fetch_character_info(0).unwrap().state, 0);
     }
 }

@@ -5,24 +5,25 @@
 //! on the shard that owns the cli-session: it does the work and sends the reply.
 
 use contract::service::Frame;
-use contract::{Address, Command, Cx, Decode, SessionId};
+use contract::{Address, Command, Cx, Decode, EncodeError, SessionId};
+use proto::lobby_lobby_gate::{
+    LobbyLobbyGateFailReason, LobbyLobbyGateGetCharacterInfoListOk, LobbyLobbyGateGetCharacterInfoListReq,
+    LobbyLobbyGateGetCharacterInfoOk, LobbyLobbyGateGetCharacterInfoReq, LobbyLobbyGateGetServiceEntryListOk,
+    LobbyLobbyGateGetServiceEntryListReq, LobbyLobbyGateHelloFail, LobbyLobbyGateHelloOk,
+    LobbyLobbyGateHelloOkPcCafeMileage, LobbyLobbyGateHelloReq, LobbyLobbyGateInitSessionWithLobbyTokenReq,
+    LobbyLobbyGateLostConnectionNotify, LobbyLobbyGateMainPacketCommand,
+    LobbyLobbyGateStartSessionWithLobbyTokenReq,
+};
 
 use crate::cli_session::{ErrCode, LobbyError};
+use crate::id128::Id128;
 use crate::init_cli_session_wlobby_token_job::InitCliSessionWlobbyTokenJob;
 use crate::lobby_gate_channel::LobbyGateChannel;
 use crate::lobby_job::{CliSessionJobKind, shard_of_key};
 use crate::lobby_token::Kind;
 use crate::logout_job::LogoutJob;
-use crate::packets::{
-    CMD_LAST, CMD_MIN, LOBBYLOBBYGATE_PACKET_VERSION, LobbyLobbyGateFailReason,
-    LobbyLobbyGateGetCharacterInfoListOk, LobbyLobbyGateGetCharacterInfoListReq,
-    LobbyLobbyGateGetCharacterInfoOk, LobbyLobbyGateGetCharacterInfoReq, LobbyLobbyGateGetServiceEntryListOk,
-    LobbyLobbyGateGetServiceEntryListReq, LobbyLobbyGateHelloFail, LobbyLobbyGateHelloOk,
-    LobbyLobbyGateHelloReq, LobbyLobbyGateInitSessionWithLobbyTokenReq, LobbyLobbyGateLostConnectionNotify,
-    LobbyLobbyGateStartSessionWithLobbyTokenReq,
-};
 use crate::start_cli_session_wlobby_token_job::StartCliSessionWlobbyTokenJob;
-use crate::{Job, LobbyDaemon, Msg, unix_now};
+use crate::{Job, LobbyDaemon, Msg};
 
 /// PDB: the commands of `LobbyLobbyGatePacketLobbySideHandlerList` (LobbyDaemon) that have a handler.
 ///
@@ -31,6 +32,14 @@ const HANDLER_CMDS: [u16; 35] = [
     1, 6, 9, 12, 15, 18, 19, 23, 24, 28, 31, 35, 38, 41, 44, 47, 51, 54, 57, 60, 64, 67, 70, 73, 76, 79, 82,
     85, 88, 91, 94, 97, 100, 103, 106,
 ];
+
+/// PDB: the `lobbylobbygatepacket-version` that LobbyGate sends in `HelloReq` (`LobbyD::hello`, LobbyGate 0x9d80).
+pub const LOBBYLOBBYGATE_PACKET_VERSION: i16 = 58;
+
+/// PDB: `LOBBYLOBBYGATE_CMD_MIN`, the first valid command.
+const CMD_MIN: u16 = LobbyLobbyGateMainPacketCommand::LOBBYLOBBYGATE_CMD_MIN.0;
+/// PDB: `LOBBYLOBBYGATE_CMD_MAX`, one after the last valid command.
+const CMD_MAX: u16 = LobbyLobbyGateMainPacketCommand::LOBBYLOBBYGATE_CMD_MAX.0;
 
 /// PDB: `LobbyLobbyGate_CheckCharacterNameReqCmd`.
 const CMD_CHECK_CHARACTER_NAME_REQ: u16 = 41;
@@ -57,12 +66,12 @@ impl GateRequest {
     #[must_use]
     pub const fn clikey(&self) -> u64 {
         match self {
-            Self::InitSessionWithLobbyToken(p) => p.clikey,
-            Self::StartSessionWithLobbyToken(p) => p.clikey,
-            Self::LostConnection(p) => p.clikey,
-            Self::GetCharacterInfoList(p) => p.clikey,
-            Self::GetCharacterInfo(p) => p.clikey,
-            Self::GetServiceEntryList(p) => p.clikey,
+            Self::InitSessionWithLobbyToken(p) => p.cli_key,
+            Self::StartSessionWithLobbyToken(p) => p.cli_key,
+            Self::LostConnection(p) => p.cli_key,
+            Self::GetCharacterInfoList(p) => p.cli_key,
+            Self::GetCharacterInfo(p) => p.cli_key,
+            Self::GetServiceEntryList(p) => p.cli_key,
         }
     }
 }
@@ -94,7 +103,7 @@ impl LobbyDaemon {
         frame: Frame<'_>,
     ) -> bool {
         let session_id = session.raw();
-        if !(CMD_MIN..=CMD_LAST).contains(&frame.cmd) {
+        if !(CMD_MIN..CMD_MAX).contains(&frame.cmd) {
             tracing::error!(
                 cmd = frame.cmd,
                 session_id,
@@ -218,7 +227,7 @@ impl LobbyDaemon {
         };
         let fail = |cx: &mut Cx<'_, Msg, Job>, reason: LobbyLobbyGateFailReason| {
             tracing::error!(
-                gate_wid = p.gate_wid,
+                gate_wid = p.predefined_world_id,
                 reason = reason.0,
                 "[lobby-gate], hello fail"
             );
@@ -229,27 +238,58 @@ impl LobbyDaemon {
             true
         };
         if self.lgatechmgr.by_session(session).is_some() {
-            return fail(cx, LobbyLobbyGateFailReason::HELLOFAIL_ALREADY_EXISTS);
+            return fail(
+                cx,
+                LobbyLobbyGateFailReason::LOBBYLOBBYGATE_HELLOFAIL_ALREADY_EXISTS,
+            );
         }
         if p.packet_version != LOBBYLOBBYGATE_PACKET_VERSION {
-            return fail(cx, LobbyLobbyGateFailReason::HELLOFAIL_INVALID_PACKET_VERSION);
+            return fail(
+                cx,
+                LobbyLobbyGateFailReason::LOBBYLOBBYGATE_HELLOFAIL_INVALID_PACKET_VERSION,
+            );
         }
         let range =
             self.config.reserved_min_lobby_gate_wid_range..=self.config.reserved_max_lobby_gate_wid_range;
-        if p.gate_wid <= 0 || !range.contains(&p.gate_wid) {
-            return fail(cx, LobbyLobbyGateFailReason::HELLOFAIL_NO_SUCH_LOBBY_GATE);
+        if p.predefined_world_id <= 0 || !range.contains(&p.predefined_world_id) {
+            return fail(
+                cx,
+                LobbyLobbyGateFailReason::LOBBYLOBBYGATE_HELLOFAIL_NO_SUCH_LOBBY_GATE,
+            );
         }
         let channel = LobbyGateChannel {
             session,
-            wid: p.gate_wid,
+            wid: p.predefined_world_id,
         };
         if !self.lgatechmgr.add(channel) {
-            return fail(cx, LobbyLobbyGateFailReason::HELLOFAIL_ALREADY_EXISTS);
+            return fail(
+                cx,
+                LobbyLobbyGateFailReason::LOBBYLOBBYGATE_HELLOFAIL_ALREADY_EXISTS,
+            );
         }
         cx.post(Address::AllShards, Msg::LobbyGateUp { channel });
-        channel.send(cx, &LobbyLobbyGateHelloOk);
+        // LIFT: the world list and the PC cafe mileage data are not ported. The two lists are empty and the
+        // three mileage fields are zero. Fragment format `"hiChhsQQiihhiQQQQQQQ;QQqCqqiQiic;"`
+        // (`LobbyGate/LobbyDPacketHandler.cpp`, `HandleLobbyLobbyGate_HelloOk`).
+        channel.send_fragment(
+            cx,
+            LobbyLobbyGateHelloOk::CMD,
+            LobbyLobbyGateHelloOk::NAME,
+            |fp| {
+                fp.compose(&LobbyLobbyGateHelloOk {})?;
+                fp.start_repeat()?;
+                fp.pop_repeat_count()?;
+                fp.compose(&LobbyLobbyGateHelloOkPcCafeMileage {
+                    enable_pc_cafe_mileage: 0,
+                    enable_pc_cafe_mileage_deposit: 0,
+                    pc_cafe_mileage_season_expire_time: 0,
+                })?;
+                fp.start_repeat()?;
+                fp.pop_repeat_count()
+            },
+        );
         tracing::debug!(
-            gate_wid = p.gate_wid,
+            gate_wid = p.predefined_world_id,
             session_id = session.raw(),
             "[lobby-gate], hello ok"
         );
@@ -268,8 +308,8 @@ impl LobbyDaemon {
         lgate: LobbyGateChannel,
         p: LobbyLobbyGateInitSessionWithLobbyTokenReq,
     ) {
-        let (gate_wid, gate_key, cli_key) = (lgate.wid, p.gatekey, p.clikey);
-        if self.clisessions.select(p.clikey).is_none() {
+        let (gate_wid, gate_key, cli_key) = (lgate.wid, p.gate_key, p.cli_key);
+        if self.clisessions.select(p.cli_key).is_none() {
             tracing::error!(
                 gate_wid,
                 gate_key,
@@ -278,14 +318,14 @@ impl LobbyDaemon {
             );
             lgate.send_init_session_with_lobby_token_fail(
                 cx,
-                p.gatekey,
-                LobbyLobbyGateFailReason::NO_SUCH_SESSION,
+                p.gate_key,
+                LobbyLobbyGateFailReason::LOBBYLOBBYGATE_NO_SUCH_SESSION,
             );
             return;
         }
         if !self
             .token_desk
-            .verify(Kind::TOKEN_LEAVE_GAME_WORLD, p.lobby_token, p.clikey, cx.now)
+            .verify(Kind::TOKEN_LEAVE_GAME_WORLD, p.lobby_token, p.cli_key, cx.now)
         {
             tracing::error!(
                 gate_wid,
@@ -295,21 +335,21 @@ impl LobbyDaemon {
             );
             lgate.send_init_session_with_lobby_token_fail(
                 cx,
-                p.gatekey,
-                LobbyLobbyGateFailReason::INVALID_PARAMETER,
+                p.gate_key,
+                LobbyLobbyGateFailReason::LOBBYLOBBYGATE_INVALID_PARAMETER,
             );
             return;
         }
-        let Some(job) = InitCliSessionWlobbyTokenJob::initialize(lgate, p.gatekey) else {
+        let Some(job) = InitCliSessionWlobbyTokenJob::initialize(lgate, p.gate_key) else {
             lgate.send_init_session_with_lobby_token_fail(
                 cx,
-                p.gatekey,
-                LobbyLobbyGateFailReason::INVALID_PARAMETER,
+                p.gate_key,
+                LobbyLobbyGateFailReason::LOBBYLOBBYGATE_INVALID_PARAMETER,
             );
             return;
         };
         let kind = CliSessionJobKind::InitCliSessionWlobbyToken(job);
-        self.start_job(cx, p.clikey, kind, InitCliSessionWlobbyTokenJob::TASK_INIT);
+        self.start_job(cx, p.cli_key, kind, InitCliSessionWlobbyTokenJob::TASK_INIT);
         tracing::debug!(
             gate_wid,
             gate_key,
@@ -329,8 +369,8 @@ impl LobbyDaemon {
         lgate: LobbyGateChannel,
         p: LobbyLobbyGateStartSessionWithLobbyTokenReq,
     ) {
-        let (gate_wid, cli_key) = (lgate.wid, p.clikey);
-        let Some(session) = self.clisessions.select(p.clikey) else {
+        let (gate_wid, cli_key) = (lgate.wid, p.cli_key);
+        let Some(session) = self.clisessions.select(p.cli_key) else {
             tracing::error!(
                 gate_wid,
                 cli_key,
@@ -338,8 +378,8 @@ impl LobbyDaemon {
             );
             lgate.send_start_session_with_lobby_token_fail(
                 cx,
-                p.clikey,
-                LobbyLobbyGateFailReason::NO_SUCH_SESSION,
+                p.cli_key,
+                LobbyLobbyGateFailReason::LOBBYLOBBYGATE_NO_SUCH_SESSION,
             );
             return;
         };
@@ -352,14 +392,14 @@ impl LobbyDaemon {
             );
             lgate.send_start_session_with_lobby_token_fail(
                 cx,
-                p.clikey,
-                LobbyLobbyGateFailReason::INVALID_SESSION_STATE,
+                p.cli_key,
+                LobbyLobbyGateFailReason::LOBBYLOBBYGATE_INVALID_SESSION_STATE,
             );
             return;
         }
         let kind =
             CliSessionJobKind::StartCliSessionWlobbyToken(StartCliSessionWlobbyTokenJob::initialize(lgate));
-        self.start_job(cx, p.clikey, kind, StartCliSessionWlobbyTokenJob::TASK_INIT);
+        self.start_job(cx, p.cli_key, kind, StartCliSessionWlobbyTokenJob::TASK_INIT);
         tracing::debug!(
             gate_wid,
             cli_key,
@@ -378,8 +418,8 @@ impl LobbyDaemon {
         lgate: LobbyGateChannel,
         p: LobbyLobbyGateLostConnectionNotify,
     ) {
-        let (gate_wid, cli_key) = (lgate.wid, p.clikey);
-        let Some(session) = self.clisessions.select(p.clikey) else {
+        let (gate_wid, cli_key) = (lgate.wid, p.cli_key);
+        let Some(session) = self.clisessions.select(p.cli_key) else {
             tracing::error!(
                 gate_wid,
                 cli_key,
@@ -397,7 +437,7 @@ impl LobbyDaemon {
             return;
         }
         let kind = CliSessionJobKind::Logout(LogoutJob::new(Some(lgate), false));
-        self.start_job(cx, p.clikey, kind, LogoutJob::TASK_INIT);
+        self.start_job(cx, p.cli_key, kind, LogoutJob::TASK_INIT);
         tracing::debug!(gate_wid, cli_key, "[lobby-gate], lost connection notify ok");
     }
 
@@ -408,31 +448,46 @@ impl LobbyDaemon {
         lgate: LobbyGateChannel,
         p: LobbyLobbyGateGetCharacterInfoListReq,
     ) {
-        let (gate_wid, cli_key) = (lgate.wid, p.clikey);
-        let Some(session) = self.clisessions.select(p.clikey) else {
+        let (gate_wid, cli_key) = (lgate.wid, p.cli_key);
+        let Some(session) = self.clisessions.select(p.cli_key) else {
             tracing::error!(
                 gate_wid,
                 cli_key,
                 "[lobby-gate], get character list fail; no such cli-session"
             );
-            lgate.send_get_character_info_list_fail(cx, p.clikey, LobbyLobbyGateFailReason::NO_SUCH_SESSION);
+            lgate.send_get_character_info_list_fail(
+                cx,
+                p.cli_key,
+                LobbyLobbyGateFailReason::LOBBYLOBBYGATE_NO_SUCH_SESSION,
+            );
             return;
         };
-        let now = unix_now(&self.config, cx);
+        // PDB: `_time64(nullptr)`. C++: `LobbyDaemon/LobbyLobbyGatePacketHandler.cpp:161`,
+        // `FragmentPacket fp(36, "hiqqhCqohsbqQQi;")`.
+        let now = cx.wall.0;
         let fetched = session.fetch_character_info_list().and_then(|characters| {
-            let packet = LobbyLobbyGateGetCharacterInfoListOk {
-                clikey: p.clikey,
+            let head = LobbyLobbyGateGetCharacterInfoListOk {
+                cli_key: p.cli_key,
                 now,
                 time_zone_bias: self.config.time_zone_bias,
-                characters: characters.map(|c| c.fetch_character_info(now)),
-                marker: std::marker::PhantomData,
             };
+            let sent = lgate.send_fragment(
+                cx,
+                LobbyLobbyGateGetCharacterInfoListOk::CMD,
+                LobbyLobbyGateGetCharacterInfoListOk::NAME,
+                |fp| {
+                    fp.compose(&head)?;
+                    fp.start_repeat()?;
+                    for character in characters {
+                        let item = character.fetch_character_info(now).ok_or(EncodeError::TooLong)?;
+                        fp.compose(&item)?;
+                        fp.inc_repeat_count()?;
+                    }
+                    fp.pop_repeat_count()
+                },
+            );
             // LIFT: a compose failure is `ERR_SYSTEM`, as in `CliSession::FetchCharacterInfoList` (0x379b0).
-            if lgate.send(cx, &packet) {
-                Ok(())
-            } else {
-                Err(ErrCode::ERR_SYSTEM)
-            }
+            if sent { Ok(()) } else { Err(ErrCode::ERR_SYSTEM) }
         });
         if let Err(err) = fetched {
             tracing::error!(
@@ -442,11 +497,11 @@ impl LobbyDaemon {
                 "[lobby-gate], get character list fail; fetch fail"
             );
             let reason = if err == ErrCode::ERR_INVALID_STATE {
-                LobbyLobbyGateFailReason::INVALID_SESSION_STATE
+                LobbyLobbyGateFailReason::LOBBYLOBBYGATE_INVALID_SESSION_STATE
             } else {
-                LobbyLobbyGateFailReason::SYSTEM_ERROR
+                LobbyLobbyGateFailReason::LOBBYLOBBYGATE_SYSTEM_ERROR
             };
-            lgate.send_get_character_info_list_fail(cx, p.clikey, reason);
+            lgate.send_get_character_info_list_fail(cx, p.cli_key, reason);
             return;
         }
         tracing::debug!(gate_wid, cli_key, "[lobby-gate], get character info list ok");
@@ -462,24 +517,36 @@ impl LobbyDaemon {
         lgate: LobbyGateChannel,
         p: LobbyLobbyGateGetCharacterInfoReq,
     ) {
-        let (gate_wid, cli_key) = (lgate.wid, p.clikey);
-        let Some(session) = self.clisessions.select(p.clikey) else {
+        let (gate_wid, cli_key, slotid) = (lgate.wid, p.cli_key, Id128(p.slotid));
+        let Some(session) = self.clisessions.select(p.cli_key) else {
             tracing::error!(gate_wid, cli_key, slot_id = ?p.slotid, "[lobby-gate], get character info fail; no such cli-session");
             lgate.send_get_character_info_fail(
                 cx,
-                p.clikey,
-                p.slotid,
-                LobbyLobbyGateFailReason::NO_SUCH_SESSION,
+                p.cli_key,
+                slotid,
+                LobbyLobbyGateFailReason::LOBBYLOBBYGATE_NO_SUCH_SESSION,
             );
             return;
         };
-        let now = unix_now(&self.config, cx);
-        let fetched = session.fetch_character_info(&p.slotid).and_then(|character| {
-            let packet = LobbyLobbyGateGetCharacterInfoOk {
-                clikey: p.clikey,
-                character: character.fetch_character_info(now),
-            };
+        // PDB: `_time64(nullptr)`. C++: `LobbyDaemon/LobbyLobbyGatePacketHandler.cpp:248`.
+        let now = cx.wall.0;
+        let fetched = session.fetch_character_info(&slotid).and_then(|character| {
             // LIFT: a compose failure is `LOBERR_SYSTEM`, as in `CliSession::FetchCharacterInfo` (0x37af0).
+            let c = character
+                .fetch_character_info(now)
+                .ok_or(LobbyError::LOBERR_SYSTEM)?;
+            let packet = LobbyLobbyGateGetCharacterInfoOk {
+                cli_key: p.cli_key,
+                pcid: c.pcid,
+                slotid: c.slotid,
+                belonging_world: c.belonging_world,
+                name: c.name,
+                showcase: c.showcase,
+                last_play_end_time: c.last_play_end_time,
+                state: c.state,
+                jumping_character_state: c.jumping_character_state,
+                delete_remain_time: c.delete_remain_time,
+            };
             if lgate.send(cx, &packet) {
                 Ok(())
             } else {
@@ -489,11 +556,15 @@ impl LobbyDaemon {
         if let Err(err) = fetched {
             tracing::error!(error = err.0, gate_wid, cli_key, slot_id = ?p.slotid, "[lobby-gate], get character info fail; fetch fail");
             let reason = match err {
-                LobbyError::LOBERR_INVALID_SESSION_STATE => LobbyLobbyGateFailReason::INVALID_SESSION_STATE,
-                LobbyError::LOBERR_NO_SUCH_CHARACTER => LobbyLobbyGateFailReason::INVALID_PARAMETER,
-                _ => LobbyLobbyGateFailReason::SYSTEM_ERROR,
+                LobbyError::LOBERR_INVALID_SESSION_STATE => {
+                    LobbyLobbyGateFailReason::LOBBYLOBBYGATE_INVALID_SESSION_STATE
+                }
+                LobbyError::LOBERR_NO_SUCH_CHARACTER => {
+                    LobbyLobbyGateFailReason::LOBBYLOBBYGATE_INVALID_PARAMETER
+                }
+                _ => LobbyLobbyGateFailReason::LOBBYLOBBYGATE_SYSTEM_ERROR,
             };
-            lgate.send_get_character_info_fail(cx, p.clikey, p.slotid, reason);
+            lgate.send_get_character_info_fail(cx, p.cli_key, slotid, reason);
             return;
         }
         tracing::debug!(gate_wid, cli_key, slot_id = ?p.slotid, "[lobby-gate], get character info ok");
@@ -506,18 +577,34 @@ impl LobbyDaemon {
         lgate: LobbyGateChannel,
         p: LobbyLobbyGateGetServiceEntryListReq,
     ) {
-        let cli_key = p.clikey;
-        let Some(session) = self.clisessions.select(p.clikey) else {
+        let cli_key = p.cli_key;
+        let Some(session) = self.clisessions.select(p.cli_key) else {
             tracing::error!(
                 cli_key,
                 "[lobby-gate], handle get service-entry list req fail; no such cli-session"
             );
-            lgate.send_get_service_entry_list_fail(cx, p.clikey, LobbyLobbyGateFailReason::NO_SUCH_SESSION);
+            lgate.send_get_service_entry_list_fail(
+                cx,
+                p.cli_key,
+                LobbyLobbyGateFailReason::LOBBYLOBBYGATE_NO_SUCH_SESSION,
+            );
             return;
         };
         let fetched = session.fetch_service_entry_list().and_then(|()| {
-            let packet = LobbyLobbyGateGetServiceEntryListOk { clikey: p.clikey };
-            if lgate.send(cx, &packet) {
+            // C++: `LobbyDaemon/LobbyLobbyGatePacketHandler.cpp:364`, `FragmentPacket fp(80, "hiqCqQqohq;")`.
+            // LIFT: `LobbyService::Fetch` is not ported, and no ported code adds a service entry. The list is
+            // empty.
+            let sent = lgate.send_fragment(
+                cx,
+                LobbyLobbyGateGetServiceEntryListOk::CMD,
+                LobbyLobbyGateGetServiceEntryListOk::NAME,
+                |fp| {
+                    fp.compose(&LobbyLobbyGateGetServiceEntryListOk { cli_key: p.cli_key })?;
+                    fp.start_repeat()?;
+                    fp.pop_repeat_count()
+                },
+            );
+            if sent {
                 Ok(())
             } else {
                 Err(LobbyError::LOBERR_SYSTEM)
@@ -531,11 +618,11 @@ impl LobbyDaemon {
                 "[lobby-gate], handle get service-entry list req fail; compose lsit fail"
             );
             let reason = if err == LobbyError::LOBERR_INVALID_SESSION_STATE {
-                LobbyLobbyGateFailReason::INVALID_SESSION_STATE
+                LobbyLobbyGateFailReason::LOBBYLOBBYGATE_INVALID_SESSION_STATE
             } else {
-                LobbyLobbyGateFailReason::SYSTEM_ERROR
+                LobbyLobbyGateFailReason::LOBBYLOBBYGATE_SYSTEM_ERROR
             };
-            lgate.send_get_service_entry_list_fail(cx, p.clikey, reason);
+            lgate.send_get_service_entry_list_fail(cx, p.cli_key, reason);
             return;
         }
         tracing::debug!(cli_key, "[lobby-gate], handle get service-entry list req ok");
