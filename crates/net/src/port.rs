@@ -116,7 +116,6 @@ mod tests {
             recv_buffer: Vec::new(),
             last_recv_time: Millis(0),
             owner: SessionOwner::Listener(0),
-            min_packet_size: 2,
             max_frames_per_received: 0,
             idle_state: IdleState::NOT_AVAILABLE,
             idle_watch: false,

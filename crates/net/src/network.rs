@@ -180,8 +180,9 @@ impl<S: Service> Net<S> {
             let Some(rest) = read_buffer.get_mut(offset..) else {
                 break Ok(false);
             };
-            // PDB: `while (_minPacketSize <= recvdSize - offset)`.
-            if rest.is_empty() || rest.len() < s.min_packet_size as usize {
+            // PDB: `while (_minPacketSize <= recvdSize - offset)`. The C++ copies the value from
+            // `PacketBufferHandler::MinimalPacketSize` at accept; here the crypt of the session gives it.
+            if rest.is_empty() || rest.len() < s.crypt.minimal_packet_size() {
                 break Ok(false);
             }
             // PDB: `PacketBufferHandler::ToPacket`: below 0 is a fault, 0 is "wait".
@@ -292,7 +293,7 @@ impl Network {
             link_session_count,
             ..
         } = self;
-        let (crypt, owner, min_packet_size, max_frames_per_received, idle_watch) = match owner {
+        let (crypt, owner, max_frames_per_received, idle_watch) = match owner {
             Owner::Listener(id) => {
                 let (index, listener) = config.listener(id).ok_or(NetError::UnknownPort(id.0))?;
                 let count = listener_session_count
@@ -313,7 +314,6 @@ impl Network {
                 (
                     &listener.crypt,
                     SessionOwner::Listener(index),
-                    listener.min_packet_size,
                     listener.max_frames_per_received,
                     listener.idle.is_some(),
                 )
@@ -323,7 +323,6 @@ impl Network {
                 (
                     &link.crypt,
                     SessionOwner::Link(index),
-                    link.min_packet_size,
                     link.max_frames_per_received,
                     false,
                 )
@@ -337,7 +336,6 @@ impl Network {
                 // PDB: `Session::Accept` (CacheGate 0xE7C0) sets `_lastRecvTime` and BUSY.
                 last_recv_time: now,
                 owner,
-                min_packet_size,
                 max_frames_per_received,
                 idle_state: if idle_watch {
                     IdleState::BUSY

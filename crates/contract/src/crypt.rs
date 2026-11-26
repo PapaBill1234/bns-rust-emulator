@@ -55,6 +55,10 @@ impl fmt::Display for CryptError {
 
 impl core::error::Error for CryptError {}
 
+/// PDB: `PacketBufferHandler::MinimalPacketSize` gives 2 for the trusted handler
+/// (SmartCouponDaemon 0x21600) and the client handler (LobbyGate 0x219A0).
+pub const MINIMAL_PACKET_SIZE: usize = 2;
+
 /// The wire format of one session. PDB: `PacketCrypt` (virtual class).
 ///
 /// A "plain frame" is the command id and the body: `[cmd: u16][body]`.
@@ -62,6 +66,17 @@ impl core::error::Error for CryptError {}
 pub trait PacketCrypt: Send {
     /// A short name for logs and tests (for example `"NO_CRYPT"`).
     fn name(&self) -> &'static str;
+
+    /// The least count of received bytes that `net` gives to [`PacketCrypt::frame_len`].
+    /// With fewer bytes the split loop waits. `net` never gives an empty buffer.
+    ///
+    /// PDB: `PacketBufferHandler::MinimalPacketSize`, kept in `Session::_minPacketSize`.
+    /// The default is [`MINIMAL_PACKET_SIZE`]. A raw port and a text port give 0.
+    // LIFT: the C++ has one `PacketBufferHandler` for each port and one `PacketCrypt` for each
+    // session. The Rust trait is the two classes in one, so this function is here.
+    fn minimal_packet_size(&self) -> usize {
+        MINIMAL_PACKET_SIZE
+    }
 
     /// Gives the length of the next wire frame from the first bytes of the
     /// receive buffer.

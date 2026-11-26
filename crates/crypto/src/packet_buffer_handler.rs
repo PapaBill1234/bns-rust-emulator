@@ -12,8 +12,8 @@
 //! `frame_len` of `HandshakePacketCrypt` and `SessionPacketCrypt`.
 //!
 //! A raw port and a text port have no command id. The first `u16` of their plain frame is at the
-//! place of the command id (`Frame::cmd`). The host must set `min_packet_size` of such a port to
-//! the `MINIMAL_PACKET_SIZE` of the type: the default of `net` is 2.
+//! place of the command id (`Frame::cmd`). The `minimal_packet_size` of these two types is 0
+//! (`PacketBufferHandler::MinimalPacketSize`); `net` reads it from the crypt of the session.
 
 use contract::wire::MAX_BODY;
 use contract::{CryptError, PacketCrypt};
@@ -83,7 +83,7 @@ pub struct RawPacketCrypt;
 
 impl RawPacketCrypt {
     /// PDB: `RawPacketBufferHandler::MinimalPacketSize` (SmartCouponDaemon 0x1D7A0) gives 0.
-    pub const MINIMAL_PACKET_SIZE: u32 = 0;
+    pub const MINIMAL_PACKET_SIZE: usize = 0;
 
     /// The most bytes of one frame.
     // LIFT: no PDB name. `ToPacket` (0x21860) takes all received bytes (4008 at most) and
@@ -106,6 +106,11 @@ impl RawPacketCrypt {
 impl PacketCrypt for RawPacketCrypt {
     fn name(&self) -> &'static str {
         "RAW"
+    }
+
+    /// PDB: `RawPacketBufferHandler::MinimalPacketSize` (SmartCouponDaemon 0x1D7A0): one byte is a packet.
+    fn minimal_packet_size(&self) -> usize {
+        Self::MINIMAL_PACKET_SIZE
     }
 
     /// PDB: `RawPacketBufferHandler::ToPacket` (SmartCouponDaemon 0x21860), the return value:
@@ -170,12 +175,17 @@ fn line_end(bytes: &[u8]) -> Option<usize> {
 
 impl TextStreamPacketCrypt {
     /// PDB: `TextStreamPacketBufferHandler::MinimalPacketSize` (PostOfficeDaemon 0x5D860) gives 0.
-    pub const MINIMAL_PACKET_SIZE: u32 = 0;
+    pub const MINIMAL_PACKET_SIZE: usize = 0;
 }
 
 impl PacketCrypt for TextStreamPacketCrypt {
     fn name(&self) -> &'static str {
         "TEXT_STREAM"
+    }
+
+    /// PDB: `TextStreamPacketBufferHandler::MinimalPacketSize` (PostOfficeDaemon 0x5D860).
+    fn minimal_packet_size(&self) -> usize {
+        Self::MINIMAL_PACKET_SIZE
     }
 
     /// PDB: `TextStreamPacketBufferHandler::ToPacket` (PostOfficeDaemon 0x2C570), the scan.

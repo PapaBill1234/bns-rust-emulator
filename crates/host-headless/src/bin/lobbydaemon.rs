@@ -11,7 +11,7 @@
 //! | `manage-port` | `MANAGE_LISTENER` | trusted | port 1, `TrustedPacketBufferHandler` |
 //! | `post-office-port` | `POST_OFFICE_LINK` | trusted | port 7, `TrustedPacketBufferHandler` |
 //! | `account-inventory-port` | `ACCOUNT_INVENTORY_LINK` | trusted | port 3, `TrustedPacketBufferHandler` |
-//! | `np-port` | `NP_GAME_SERVICE_LINK` | trusted, see the `// ❓` below | port 2, `RawPacketBufferHandler` |
+//! | `np-port` | `NP_GAME_SERVICE_LINK` | raw | port 2, `RawPacketBufferHandler` |
 //!
 //! C++ source: `src/Server/LobbyDaemon/LobbyDaemon.cpp`.
 #![forbid(unsafe_code)]
@@ -25,7 +25,7 @@ use core_lobbydaemon::{
 };
 use host_headless::config::lobbydaemon::LobbyDaemonSection;
 use host_headless::config::{bad, short};
-use host_headless::crypt::trusted;
+use host_headless::crypt::{raw, trusted};
 use host_headless::exe::LobbyDaemon;
 use host_headless::no_db::NoLobbyDb;
 use host_headless::{Error, StackLauncher};
@@ -80,8 +80,8 @@ fn main() -> ExitCode {
         .listener_crypt(MANAGE_LISTENER, trusted())
         .link_crypt(POST_OFFICE_LINK, trusted())
         .link_crypt(ACCOUNT_INVENTORY_LINK, trusted())
-        // ❓ The C++ NP port has a `RawPacketBufferHandler`. The `crypto` crate has no such
-        // crypt. The core does not connect this link and closes each session on it.
-        .link_crypt(NP_GAME_SERVICE_LINK, trusted());
+        // PDB: port 2 has a `RawPacketBufferHandler` (`LobbyDaemon::initNetwork`). The core does
+        // not connect this link and closes each session on it.
+        .link_crypt(NP_GAME_SERVICE_LINK, raw());
     host_headless::run::<LobbyDaemon, _>(|file| make_config(&file.daemon), |_, _| Ok(launcher))
 }

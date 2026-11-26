@@ -7,7 +7,7 @@
 //!
 //! | Port id | C++ `initNetwork` (0x155F0) | Crypt |
 //! | --- | --- | --- |
-//! | 1 | link to the NP gateway, only with `np-enabled` | `RawPacketBufferHandler`, `min_packet_size` 0 |
+//! | 1 | link to the NP gateway, only with `np-enabled` | `RawPacketBufferHandler` (minimal packet size 0) |
 //! | 2 | `daemon-listen-port` | `TrustedPacketBufferHandler` |
 //! | 3 | `manage-listen-port` | `TrustedPacketBufferHandler` |
 //!
@@ -27,7 +27,6 @@ use core_smartcoupon::smart_coupon_daemon::{
     ConfigTexts, DAEMON_PORT_ID, MANAGE_PORT_ID, NP_PORT_ID, SmartCouponConfig, SmartCouponDaemon,
 };
 use core_smartcoupon::smart_coupon_db::SmartCouponDbRunner;
-use crypto::packet_buffer_handler::RawPacketCrypt;
 use host_headless::config::smartcoupon::SmartCouponSection;
 use host_headless::config::word;
 use host_headless::exe::SmartCoupon;
@@ -147,15 +146,7 @@ impl Launcher<Core> for CouponLauncher {
             .listener_crypt(ListenerId(DAEMON_PORT_ID), crypt::trusted())
             .listener_crypt(ListenerId(MANAGE_PORT_ID), crypt::trusted())
             .link_crypt(LinkId(NP_PORT_ID), crypt::raw())
-            .tune(move |rt, net| {
-                rt.pin_threads = pin_threads;
-                // PDB: `RawPacketBufferHandler::MinimalPacketSize` gives 0: one byte is a packet.
-                for link in &mut net.links {
-                    if link.id == LinkId(NP_PORT_ID) {
-                        link.min_packet_size = RawPacketCrypt::MINIMAL_PACKET_SIZE;
-                    }
-                }
-            })
+            .tune(move |rt, _| rt.pin_threads = pin_threads)
             .launch(plan)
     }
 }

@@ -16,7 +16,6 @@ use core_postoffice::post_office_daemon::{
 };
 use core_postoffice::world_config_manager::load_world_config;
 use core_postoffice::{PostOfficeConfig, PostOfficeDaemon};
-use crypto::packet_buffer_handler::TextStreamPacketCrypt;
 use host_headless::config::postoffice::PostOfficeSection;
 use host_headless::config::word;
 use host_headless::exe::PostOffice;
@@ -67,15 +66,7 @@ fn launcher(
         .listener_crypt(AGENT_LISTENER, crypt::trusted())
         .listener_crypt(WORLD_LISTENER, crypt::trusted())
         .listener_crypt(MANAGEMENT_LISTENER, crypt::text_stream())
-        .link_crypt(CACHEGATE_LINK, crypt::trusted())
-        .tune(|_, net| {
-            // PDB: `TextStreamPacketBufferHandler::MinimalPacketSize` gives 0.
-            for listener in &mut net.listeners {
-                if listener.id == MANAGEMENT_LISTENER {
-                    listener.min_packet_size = TextStreamPacketCrypt::MINIMAL_PACKET_SIZE;
-                }
-            }
-        }))
+        .link_crypt(CACHEGATE_LINK, crypt::trusted()))
 }
 
 fn main() -> ExitCode {

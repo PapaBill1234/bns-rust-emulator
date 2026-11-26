@@ -22,7 +22,7 @@ mod session;
 
 pub use config::{
     CryptFactory, DEFAULT_MAX_FRAMES_PER_RECEIVED, DEFAULT_MAX_SESSION, IDLE_SCAN_INTERVAL_MS, IdleConfig,
-    LinkConfig, ListenerConfig, MINIMAL_PACKET_SIZE, NetConfig, SESSION_RECV_BUFFER_SIZE,
+    LinkConfig, ListenerConfig, NetConfig, SESSION_RECV_BUFFER_SIZE,
 };
 pub use error::NetError;
 pub use network::Net;

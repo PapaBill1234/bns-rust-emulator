@@ -194,7 +194,8 @@ fn handle_packet_decrypt_error_closes() {
 #[test]
 fn handle_packet_min_packet_size_waits() {
     let mut cfg = config();
-    cfg.listeners[0].min_packet_size = 4;
+    // Key 4 marks a crypt with a minimal packet size of 4.
+    cfg.listeners[0].crypt = std::sync::Arc::new(|| Box::new(PlainCrypt { key: 4 }));
     let mut rig = Rig::new(cfg);
     let id = rig.accept(LISTENER).unwrap();
     rig.seen();
@@ -547,7 +548,10 @@ fn net_config_defaults_are_the_cpp_values() {
     assert_eq!(cfg.max_session, 10_000);
     let listener = ListenerConfig::new(LISTENER, plain_factory());
     assert_eq!(listener.max_session, 10_000);
-    assert_eq!(listener.min_packet_size, 2);
+    assert_eq!(
+        plain_factory()().minimal_packet_size(),
+        contract::crypt::MINIMAL_PACKET_SIZE
+    );
     assert!(listener.idle.is_none());
 }
 

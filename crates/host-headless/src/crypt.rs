@@ -86,6 +86,10 @@ mod tests {
         assert_eq!(trusted()().name(), TrustedPacketCrypt.name());
         assert_eq!(text_stream()().name(), TextStreamPacketCrypt::default().name());
         assert_eq!(raw()().name(), RawPacketCrypt.name());
+        // PDB: `PacketBufferHandler::MinimalPacketSize` of each handler.
+        assert_eq!(trusted()().minimal_packet_size(), 2);
+        assert_eq!(text_stream()().minimal_packet_size(), 0);
+        assert_eq!(raw()().minimal_packet_size(), 0);
     }
 
     #[test]
