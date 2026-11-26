@@ -1,0 +1,179 @@
+# Handoff: rust-port-1
+
+| Item | Value |
+| --- | --- |
+| Date | 2026-11-26 |
+| Lead | Claude (Opus), Claude Code CLI |
+| Brief | bns-lift `Docs/Plan/rust-port-brief.md`, `Docs/Plan/modernize.md` |
+| Repo | `PapaBill1234/bns-rust-emulator` (private), branch `main` |
+| Main at handoff | `9129d86` (code); this file is the next commit |
+| Tests | 1 095 pass, 0 fail. fmt, clippy `-D warnings`, Windows check (`x86_64-pc-windows-gnu`) green. |
+| Rust step anchor | bns-lift `6824f3d` (`Docs/Parity/baseline/*.json`, progress row `lift-parity-cgscd-5`) |
+
+## 1. Done
+
+### 1.1 Steps
+
+| Step | Result |
+| --- | --- |
+| 1. Foundation | `ARCHITECTURE.md`, `STYLE.md`, `contract` crate (`Service`, `Cx`, `Event`, `Action`, `Outbox`, codec, `SessionId`, `PacketCrypt`, `Stack`), workspace of 16 crates. |
+| 2. Ten Fable agents | One branch per row of the brief. All 10 reviewed (no rule break) and merged. |
+| 3. Integration | Contract batch, `Cx::wall`, `StackLauncher`, wave 1 (5 agents: lobby, economy, coupon, loadsim, style), cleanup wave (see 1.4). |
+
+### 1.2 Crates
+
+| Crate | Lines | `#[test]` | ❓ | `LIFT:` | `BUG` |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| contract | 2 046 | 13 | 0 | 1 | 1 |
+| runtime | 4 755 | 44 | 0 | 8 | 0 |
+| net | 2 301 | 43 | 0 | 4 | 1 |
+| proto | 11 611 | 283 | 27 | 46 | 3 |
+| crypto | 5 077 | 69 | 2 | 22 | 23 |
+| bloodlib | 2 812 | 36 | 15 | 25 | 9 |
+| shared | 2 540 | 54 | 1 | 14 | 9 |
+| economy | 486 | 7 | 2 | 0 | 0 |
+| core-lobbygate | 5 525 | 84 | 6 | 27 | 11 |
+| core-lobbydaemon | 5 942 | 94 | 9 | 84 | 4 |
+| core-cachegate | 3 233 | 68 | 3 | 27 | 6 |
+| core-marketdealer | 7 883 | 56 | 15 | 42 | 10 |
+| core-postoffice | 6 166 | 53 | 8 | 11 | 4 |
+| core-smartcoupon | 6 928 | 107 | 6 | 40 | 12 |
+| host-headless | 5 351 | 48 | 10 | 20 | 3 |
+| loadsim | 4 516 | 33 | 0 | 7 | 0 |
+
+Total: 77 172 lines. The `#[test]` count does not include doc tests and test macros; `cargo test` runs 1 095.
+
+### 1.3 State of each exe
+
+| Exe | Core on `proto` | Bin on `StackLauncher` | End-to-end test | Host seams (stand-ins) |
+| --- | --- | --- | --- | --- |
+| LobbyGate | yes | yes, `HandshakeServer` on the client port, `OsEntropy` | `lobby_stack.rs`: fake LobbyD link gets `HelloReq` | key file (`[daemon] cert`) |
+| LobbyDaemon | yes | yes, trusted crypt | `lobby_stack.rs`: `HelloReq` → `HelloOk` fragments | database (`NoDbStore`), time zone bias 0 |
+| CacheGate | yes | yes, trusted crypt | `economy_bins.rs`: CacheD link hello, client hello | none |
+| PostOfficeDaemon | yes | yes, trusted + text stream on `manage-port` | `economy_bins.rs`: CacheGate hello, `hello\r\n` | SQL store |
+| MarketDealerDaemon | yes (`proto::market_dealer`, 51 packets) | yes, trusted crypt | `economy_bins.rs`: manager hello | SQL store |
+| SmartCouponDaemon | yes | yes, trusted + raw crypt | `coupon_hello.rs`: manager hello | database, STS codec |
+
+Each byte-compare test (old core type against `proto` type) gave equal bytes before the old type was deleted. The tests are in the git history (for example `df7deef`, `7524b37`, `a80f148`).
+
+### 1.4 Cleanup wave
+
+Two batches by one agent after wave 1 (`b756de7`, `334dfdf`).
+
+| Change | Result |
+| --- | --- |
+| Crypts in `crypto::packet_buffer_handler` | `RawPacketCrypt` (raw frame `[size][bytes]`, C++ `RawPacketBufferHandler::ToBuffer`, SmartCouponDaemon 0x21940), `TextStreamPacketCrypt`. |
+| Client handshake in `crypto` | `HandshakeClient`, `ClientKeys`. loadsim uses it. |
+| Port ids | `host_headless::exe` uses the C++ port id consts of each core. No bin remaps ids. Test `ids_are_the_cpp_port_ids`. |
+| Launcher | `run()` gives the loaded config to the launcher. The wrapper launchers are gone. Shared bin logic is in the host-headless library. `Exe::core_links` gives the links that need the core config (CacheGate cached list). |
+| Entropy | `runtime::entropy::OsEntropy` is public. The lobbygate bin uses it (the `std` `RandomState` stand-in is gone). |
+| `proto::fragment` | Has `FRAGMENT_TOTAL_LIMIT`, `SendFragmentPacketConcatenater` and the cached frame list send. No core has its own fragment code. |
+| `proto::market_dealer` | 51 MarketDealer agent packets. `crates/proto/tools/gen_ids.py` makes the ids from `MarketDealerDefine.h`. No core has a `packets.rs`. |
+| Minimal packet size | One source: `PacketCrypt::minimal_packet_size()`. |
+| NP chunk | 3998 bytes (`NPChannel::sendMsg`, LobbyDaemon 0x53D0). New `contract::wire::MAX_RAW_BODY` and `Outbox::send_raw`. |
+| Shared code | `bloodlib::session_map` (C++ `Session::_extraData`); `Id128` extras in `bloodlib`. |
+| Doc links | All point to `STYLE.md`. |
+
+### 1.5 Bench
+
+`BENCH.md` has the full report. 100 000 sessions, 8 shards, 30 simulated seconds, `--release`, in-process (no sockets).
+
+| Scenario | p50 | p99 | p999 | Memory for each session | Events for each second |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `login` (placeholder service) | 191 ns | 639 ns | 4.6 µs | 440 bytes | 893 148 |
+| `lobbygate` (real core, RSA + AES handshake, NP login, ping) | 255 ns | 98 µs | 1.2 ms | 2 329 bytes, fake client included | 21 194 |
+
+- The `lobbygate` p99 is the RSA decrypt of the hello (about 3 ms for each session, once).
+- The p999 was measured on a host with other agents. ❓ A quiet host can give a lower value.
+- Not covered: sockets, kernel buffers, the `net` session table and buffers, the `runtime` loop.
+
+## 2. Left
+
+### 2.1 Host seams
+
+| Seam | Exes | Now |
+| --- | --- | --- |
+| SQL / database store | LobbyDaemon, PostOffice, MarketDealer, SmartCoupon | Stand-in runner. Start loads give no rows; other calls give the C++ failure. One warning at start. |
+| STS codec (NP) | SmartCoupon | `NoSts`: `initialize` fails. With `np-enabled` the daemon stops at start. |
+| Key file | LobbyGate | The bin reads the `[daemon] cert` file as the key blob. The C++ uses a static table. Never commit the key. The config and the launcher read the file two times; make it one read. |
+| Time zone bias | LobbyDaemon | 0, with a warning. |
+| Cached list reload | CacheGate | The runtime link list is fixed. A new entry after a reload does not connect. |
+
+### 2.2 Not ported (not in the lift as MATCH code, or out of scope)
+
+| Exe | Items |
+| --- | --- |
+| LobbyDaemon | NP login, character create and delete, enter world, 28 commands. Glue handlers with `LIFT_STUB` in the lift: HelloReq, Init/Start with lobby token, LostConnection, `LobbyTokenDesk::Verify`, `OnCloseLobbyGateChannel`. |
+| MarketDealer | Purchase and retrieve jobs, `TaxRateDataManager`, the SuspendSale body, the agent hello (`marketdealer_packet_version` is 0). |
+| PostOffice | The SQL store. The sample `gamed-list.config.xml` file is not written when it is absent. |
+| crypto | Zlib/zstd broadcast, BloodCert. `ExpMod` is wrong for a 2043-bit modulus (`PARITY`). |
+| MarketDealer | ❓ the 3 hello ids (1, 2, 3) are not in `MarketDealerDefine.h`. Value 1 is from `AgentSessionHandler::PacketHandler` (0x3cd0). An IDA check is necessary (agents must not open IDA). |
+
+### 2.3 Rule alignment (STYLE.md)
+
+These cores do not yet follow the merged `STYLE.md`. Change them in the next Rust step of that exe, with the tests.
+
+| Rule | Cores that differ |
+| --- | --- |
+| R9 handler result `Result<(), HandlerError>` | smartcoupon and lobbydaemon (`bool`), marketdealer (`Handled`/`Stop`) |
+| Close after a handler `false`: `Graceful` | lobbygate and lobbydaemon (`Abort`). Check the C++ close call first. |
+| R7 timer token: kind in bits 63..56 | marketdealer (`(class << 32) \| id`) |
+| Store names `<X>Store`, `StoreRunner`, `MemoryStore` | lobbydaemon, smartcoupon, marketdealer, cachegate |
+
+### 2.4 Contract requests not done
+
+| Request | From | Workaround now |
+| --- | --- | --- |
+| `Event::Raw` for raw links | crypto/net | `crypto::RawPacketCrypt` gives a frame |
+| Local address on `Event::Connected` | smartcoupon, lobbygate | The bind address |
+| `Action::SendTo` a session of another shard | cachegate/marketdealer | `route` + `Msg` |
+| Listener id in `Event::Packet` and `Event::Closed` | cachegate/marketdealer | Session table lookup |
+| `net` `received` gives the bytes used | net | Copy |
+| One doc line for each `CloseMode` | net | — |
+
+### 2.5 Open ❓
+
+Count by crate: see 1.2. Each ❓ names the C++ site. Close one only when the lift settles it.
+
+## 3. Next Rust step
+
+### 3.1 The rule
+
+modernize.md: one Rust step at each 10 % of counted MATCH of an exe. The step ports only the functions that reached MATCH since the last step. Packet replay and function tests are the gate. Earlier steps stay green.
+
+### 3.2 Where each exe is
+
+Counted MATCH (excluded symbols not counted), bns-lift `Docs/Parity/progress.tsv`, row `lift-parity-cgscd-5`:
+
+| Exe | MATCH | Total | % | Rust step done | Next Rust step |
+| --- | ---: | ---: | ---: | --- | --- |
+| CacheGate | 463 | 491 | 94.3 | R90 | R95 at 467 MATCH |
+| LobbyGate | 688 | 739 | 93.1 | R90 | R95 at 703 MATCH |
+| SmartCouponDaemon | 633 | 669 | 94.6 | R90 | R95 at 636 MATCH |
+| PostOfficeDaemon | 712 | 759 | 93.8 | R90 | R95 at 722 MATCH |
+| LobbyDaemon | 1 024 | 2 204 | 46.5 | R40 | R50 at 1 102 MATCH |
+| MarketDealerDaemon | — | — | — | port of the lift code | No parity row. Its Rust steps start when the lift adds it to the parity table. |
+
+The threshold is `ceil(total × step)`. Note: the README text line for LobbyDaemon gives 52.2 %. That number counts the 127 excluded symbols. The rule uses counted MATCH (46.5 %).
+
+### 3.3 How to run one step
+
+1. Read the bns-lift `progress.tsv` row that passes the threshold. Note the bns-lift commit.
+2. Make the scope list: the symbols with status `MATCH` in `Docs/Parity/baseline/<Exe>.json` at that commit, minus the symbols with status `MATCH` at the anchor of the last step (first anchor: `6824f3d`).
+   ```sh
+   git -C bns-lift show 6824f3d:Docs/Parity/baseline/CacheGate.json > old.json
+   git -C bns-lift show <new>:Docs/Parity/baseline/CacheGate.json > new.json
+   python3 -c "import json,sys;o=json.load(open('old.json'));n=json.load(open('new.json'));
+   print('\n'.join(sorted(s for s,v in n.items() if v.get('status')=='MATCH' and o.get(s,{}).get('status')!='MATCH')))"
+   ```
+3. For each symbol: find the Rust function by PDB name (doc comment `PDB:`). If it exists, compare it with the new C++ body and fix the differences. If not, port it with the recipe in `STYLE.md` section 3.
+4. Gate: the function tests of each changed function, the packet replay of the exe (`loadsim replay`), and the four cargo gates. All earlier tests stay green.
+5. Write `docs/handoffs/rust-<exe>-R<step>.md` with the new anchor commit.
+
+### 3.4 Lead order for the next session
+
+1. Run `loadsim --sessions 100000 --shards 8 --seconds 30 --service lobbygate --release` on a quiet host (load below 4) on the core after `334dfdf` (2 `SetCrypt` for each session). Update `BENCH.md`. This session could not: the host load was 36 to 45.
+2. Rule alignment (2.3), one core per card.
+3. A packet replay recording for each exe from the C++ lift (the `replay` arm exists; no recording file yet).
+4. R95 for the four small exes as each passes its threshold. R50 for LobbyDaemon.
+5. The database host seam (one `Store` trait implementation for SQL), then the end-to-end bench with sockets.
