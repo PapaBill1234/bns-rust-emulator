@@ -380,7 +380,7 @@ impl MarketDealerDaemon {
     }
 
     /// LIFT: no PDB name. Keeps a request for a later run.
-    fn defer(&mut self, cx: &mut MdCx<'_>, session: SessionId, cmd: u16, body: &[u8]) {
+    pub(crate) fn defer(&mut self, cx: &mut MdCx<'_>, session: SessionId, cmd: u16, body: &[u8]) {
         if self.deferred.len() >= MAX_DEFERRED {
             tracing::error!(%session, cmd, "[md], too many waiting requests");
             self.close_session(cx, session);

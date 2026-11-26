@@ -6,7 +6,9 @@
 //! `src/Server/Economy/MarketDealerDaemon` (`Decompose` and `Send` calls).
 //! The first `h` of each format is the command id; it is not a field.
 
-use contract::{Command, Decode, DecodeError, Encode, EncodeError, Reader, Writer};
+use contract::{Command, Decode, DecodeError, Encode, EncodeError, Reader, WStr, Writer};
+
+use crate::dealings::{MAX_NAME_UNITS, MAX_TEXT_UNITS};
 
 use crate::market_dealer_define::{MarketDealerPacketCommand as Md, MarketManagerPacketCommand as Mm};
 
@@ -354,6 +356,275 @@ scalar_packet!(
         fail_reason: u16,
     }
 );
+
+// ---- agent port: sale jobs ----
+
+scalar_packet!(
+    /// PDB: `MarketDealer_ReserveSaleOkCmd`. C++ format: `"hqq"`.
+    MarketDealerReserveSaleOk, Md::MarketDealer_ReserveSaleOkCmd, "MarketDealer_ReserveSaleOkCmd", {
+        /// The transaction id.
+        tid: u64,
+        /// The id of the new sale.
+        sale_id: i64,
+    }
+);
+scalar_packet!(
+    /// PDB: `MarketDealer_ReserveSaleFailCmd`. C++ format: `"hqE"`.
+    MarketDealerReserveSaleFail, Md::MarketDealer_ReserveSaleFailCmd, "MarketDealer_ReserveSaleFailCmd", {
+        /// The transaction id.
+        tid: u64,
+        /// PDB: `MarketDealerFailReason`.
+        fail_reason: u16,
+    }
+);
+scalar_packet!(
+    /// PDB: `MarketDealer_CancelSaleReservationReqCmd`. C++ format: `"hqqq"`.
+    MarketDealerCancelSaleReservationReq, Md::MarketDealer_CancelSaleReservationReqCmd, "MarketDealer_CancelSaleReservationReqCmd", {
+        /// The transaction id.
+        tid: u64,
+        /// The sale id.
+        sale_id: i64,
+        /// The PC id of the seller.
+        seller_pc_id: i64,
+    }
+);
+scalar_packet!(
+    /// PDB: `MarketDealer_CancelSaleReservationOkCmd`. C++ format: `"hq"`.
+    MarketDealerCancelSaleReservationOk, Md::MarketDealer_CancelSaleReservationOkCmd, "MarketDealer_CancelSaleReservationOkCmd", {
+        /// The transaction id.
+        tid: u64,
+    }
+);
+scalar_packet!(
+    /// PDB: `MarketDealer_CancelSaleReservationFailCmd`. ❓ The lift has no `ReplyFailure` of `CancelSaleReservationJob`. The format `"hqE"` follows `ReserveSaleJob::ReplyFailure`.
+    MarketDealerCancelSaleReservationFail, Md::MarketDealer_CancelSaleReservationFailCmd, "MarketDealer_CancelSaleReservationFailCmd", {
+        /// The transaction id.
+        tid: u64,
+        /// PDB: `MarketDealerFailReason`.
+        fail_reason: u16,
+    }
+);
+scalar_packet!(
+    /// PDB: `MarketDealer_RegisterSaleOkCmd`. C++ format: `"hq"`.
+    MarketDealerRegisterSaleOk, Md::MarketDealer_RegisterSaleOkCmd, "MarketDealer_RegisterSaleOkCmd", {
+        /// The transaction id.
+        tid: u64,
+    }
+);
+scalar_packet!(
+    /// PDB: `MarketDealer_RegisterSaleFailCmd`. ❓ The lift has no `ReplyFailure` of `RegisterSaleJob`. The format `"hqE"` follows `ReserveSaleJob::ReplyFailure`.
+    MarketDealerRegisterSaleFail, Md::MarketDealer_RegisterSaleFailCmd, "MarketDealer_RegisterSaleFailCmd", {
+        /// The transaction id.
+        tid: u64,
+        /// PDB: `MarketDealerFailReason`.
+        fail_reason: u16,
+    }
+);
+scalar_packet!(
+    /// PDB: `MarketDealer_UpdateSalePriceReqCmd`. C++ format: `"hqqqq"`.
+    MarketDealerUpdateSalePriceReq, Md::MarketDealer_UpdateSalePriceReqCmd, "MarketDealer_UpdateSalePriceReqCmd", {
+        /// The transaction id.
+        tid: u64,
+        /// The sale id.
+        sale_id: i64,
+        /// The PC id of the seller.
+        seller_pc_id: i64,
+        /// The new sale price.
+        new_sale_price: i64,
+    }
+);
+scalar_packet!(
+    /// PDB: `MarketDealer_UpdateSalePriceOkCmd`. C++ format: `"hq"`.
+    MarketDealerUpdateSalePriceOk, Md::MarketDealer_UpdateSalePriceOkCmd, "MarketDealer_UpdateSalePriceOkCmd", {
+        /// The transaction id.
+        tid: u64,
+    }
+);
+scalar_packet!(
+    /// PDB: `MarketDealer_UpdateSalePriceFailCmd`. C++ format: `"hqE"`.
+    MarketDealerUpdateSalePriceFail, Md::MarketDealer_UpdateSalePriceFailCmd, "MarketDealer_UpdateSalePriceFailCmd", {
+        /// The transaction id.
+        tid: u64,
+        /// PDB: `MarketDealerFailReason`.
+        fail_reason: u16,
+    }
+);
+scalar_packet!(
+    /// PDB: `MarketDealer_AbandonSaleReqCmd`. C++ format: `"hqqq"`.
+    MarketDealerAbandonSaleReq, Md::MarketDealer_AbandonSaleReqCmd, "MarketDealer_AbandonSaleReqCmd", {
+        /// The transaction id.
+        tid: u64,
+        /// The sale id.
+        sale_id: i64,
+        /// The PC id of the seller.
+        seller_pc_id: i64,
+    }
+);
+scalar_packet!(
+    /// PDB: `MarketDealer_AbandonSaleOkCmd`. C++ format: `"hq"`.
+    MarketDealerAbandonSaleOk, Md::MarketDealer_AbandonSaleOkCmd, "MarketDealer_AbandonSaleOkCmd", {
+        /// The transaction id.
+        tid: u64,
+    }
+);
+scalar_packet!(
+    /// PDB: `MarketDealer_AbandonSaleFailCmd`. ❓ The lift has no `ReplyFailure` of `AbandonSaleJob`. The format `"hqE"` follows `ReserveSaleJob::ReplyFailure`.
+    MarketDealerAbandonSaleFail, Md::MarketDealer_AbandonSaleFailCmd, "MarketDealer_AbandonSaleFailCmd", {
+        /// The transaction id.
+        tid: u64,
+        /// PDB: `MarketDealerFailReason`.
+        fail_reason: u16,
+    }
+);
+
+/// PDB: `MarketDealer_ReserveSaleReqCmd`. C++ format: `"hqQhqossqii"`
+/// (`ReserveSaleJob::Initialize`, 0xb6d0).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MarketDealerReserveSaleReq<'a> {
+    /// The transaction id.
+    pub tid: u64,
+    /// PDB: `_saleInfo._saleType`.
+    pub sale_type: i8,
+    /// PDB: `_participantWid` of the seller.
+    pub seller_wid: i16,
+    /// PDB: `_participantPcId` of the seller.
+    pub seller_pc_id: i64,
+    /// PDB: `_participantAccountId` of the seller.
+    pub seller_account_id: [u8; 16],
+    /// PDB: `_participantWorldName` of the seller. At most 32 units.
+    pub seller_world_name: WStr<'a>,
+    /// PDB: `_participantName` of the seller. At most 32 units.
+    pub seller_name: WStr<'a>,
+    /// PDB: `_saleInfo._salePrice`.
+    pub sale_price: i64,
+    /// PDB: `concurrentSaleCountBonus`.
+    pub concurrent_sale_count_bonus: i32,
+    /// PDB: `accumulatedSaleCountBonus`.
+    pub accumulated_sale_count_bonus: i32,
+}
+
+impl Command for MarketDealerReserveSaleReq<'_> {
+    const CMD: u16 = Md::MarketDealer_ReserveSaleReqCmd.0;
+    const NAME: &'static str = "MarketDealer_ReserveSaleReqCmd";
+}
+
+impl Encode for MarketDealerReserveSaleReq<'_> {
+    fn encode(&self, w: &mut Writer<'_>) -> Result<(), EncodeError> {
+        w.u64(self.tid)?.i8(self.sale_type)?.i16(self.seller_wid)?;
+        w.i64(self.seller_pc_id)?.bytes16(&self.seller_account_id)?;
+        w.wstr(self.seller_world_name)?.wstr(self.seller_name)?;
+        w.i64(self.sale_price)?;
+        w.i32(self.concurrent_sale_count_bonus)?;
+        w.i32(self.accumulated_sale_count_bonus)?;
+        Ok(())
+    }
+}
+
+impl<'a> Decode<'a> for MarketDealerReserveSaleReq<'a> {
+    fn decode(r: &mut Reader<'a>) -> Result<Self, DecodeError> {
+        Ok(Self {
+            tid: r.u64()?,
+            sale_type: r.i8()?,
+            seller_wid: r.i16()?,
+            seller_pc_id: r.i64()?,
+            seller_account_id: r.bytes16()?,
+            seller_world_name: r.wstr_max(MAX_NAME_UNITS)?,
+            seller_name: r.wstr_max(MAX_NAME_UNITS)?,
+            sale_price: r.i64()?,
+            concurrent_sale_count_bonus: r.i32()?,
+            accumulated_sale_count_bonus: r.i32()?,
+        })
+    }
+}
+
+/// PDB: `MarketDealer_RegisterSaleReqCmd`. C++ format:
+/// `"hiqqqqiQcccQqihiiccs"` (`RegisterSaleJob::Initialize`, 0xc8a0). The
+/// packet is a fragment packet: the `i` after the command id is the size
+/// field of the fragment frame. It is not a field of this type.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MarketDealerRegisterSaleReq<'a> {
+    /// The transaction id.
+    pub tid: u64,
+    /// The sale id.
+    pub sale_id: i64,
+    /// The PC id of the seller.
+    pub seller_pc_id: i64,
+    /// PDB: `_pawnId`.
+    pub pawn_id: i64,
+    /// PDB: `_saleDuration`.
+    pub sale_duration: i32,
+    /// PDB: `_itemCommonCategory`.
+    pub item_common_category: i8,
+    /// PDB: `_itemFirstCategory`.
+    pub item_first_category: i8,
+    /// PDB: `_itemSecondCategory`.
+    pub item_second_category: i8,
+    /// PDB: `_itemThirdCategory`.
+    pub item_third_category: i8,
+    /// PDB: `_itemType`.
+    pub item_type: i8,
+    /// PDB: `_itemInstanceId`.
+    pub item_instance_id: i64,
+    /// PDB: `_itemDataId`.
+    pub item_data_id: i32,
+    /// PDB: `_itemLevel`.
+    pub item_level: i16,
+    /// PDB: `_itemExp`.
+    pub item_exp: i32,
+    /// PDB: `_itemAmount`.
+    pub item_amount: i32,
+    /// PDB: `_itemGrade`.
+    pub item_grade: i8,
+    /// PDB: `_itemEquipLevel`.
+    pub item_equip_level: i8,
+    /// PDB: `_itemXmlData`. At most 1024 units.
+    pub item_xml_data: WStr<'a>,
+}
+
+impl Command for MarketDealerRegisterSaleReq<'_> {
+    const CMD: u16 = Md::MarketDealer_RegisterSaleReqCmd.0;
+    const NAME: &'static str = "MarketDealer_RegisterSaleReqCmd";
+}
+
+impl Encode for MarketDealerRegisterSaleReq<'_> {
+    fn encode(&self, w: &mut Writer<'_>) -> Result<(), EncodeError> {
+        w.u64(self.tid)?.i64(self.sale_id)?.i64(self.seller_pc_id)?;
+        w.i64(self.pawn_id)?.i32(self.sale_duration)?;
+        w.i8(self.item_common_category)?.i8(self.item_first_category)?;
+        w.i8(self.item_second_category)?.i8(self.item_third_category)?;
+        w.i8(self.item_type)?.i64(self.item_instance_id)?;
+        w.i32(self.item_data_id)?.i16(self.item_level)?;
+        w.i32(self.item_exp)?.i32(self.item_amount)?;
+        w.i8(self.item_grade)?.i8(self.item_equip_level)?;
+        w.wstr(self.item_xml_data)?;
+        Ok(())
+    }
+}
+
+impl<'a> Decode<'a> for MarketDealerRegisterSaleReq<'a> {
+    fn decode(r: &mut Reader<'a>) -> Result<Self, DecodeError> {
+        Ok(Self {
+            tid: r.u64()?,
+            sale_id: r.i64()?,
+            seller_pc_id: r.i64()?,
+            pawn_id: r.i64()?,
+            sale_duration: r.i32()?,
+            item_common_category: r.i8()?,
+            item_first_category: r.i8()?,
+            item_second_category: r.i8()?,
+            item_third_category: r.i8()?,
+            item_type: r.i8()?,
+            item_instance_id: r.i64()?,
+            item_data_id: r.i32()?,
+            item_level: r.i16()?,
+            item_exp: r.i32()?,
+            item_amount: r.i32()?,
+            item_grade: r.i8()?,
+            item_equip_level: r.i8()?,
+            item_xml_data: r.wstr_max(MAX_TEXT_UNITS)?,
+        })
+    }
+}
 
 /// PDB: the literal 3076 of `Postman::DeliverPost` (0x2aa60). The command id
 /// of the delivery report to the market agent. ❓ The name of the command

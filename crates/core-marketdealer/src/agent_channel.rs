@@ -122,7 +122,16 @@ impl MarketDealerDaemon {
             Concatenated::Invalid => Err(HandlerError::Rejected("agent: bad fragment")),
             Concatenated::Complete => {
                 let payload = state.concatenater.take();
-                self.agent_dispatch(cx, session, cmd, &payload)
+                if self.agent_dispatch(cx, session, cmd, &payload)? == Handled::Busy {
+                    // The frames are gone. The request waits as one frame:
+                    // `[i32 total][payload]`.
+                    let total = i32::try_from(payload.len()).unwrap_or(i32::MAX);
+                    let mut frame = Vec::with_capacity(4 + payload.len());
+                    frame.extend_from_slice(&total.to_le_bytes());
+                    frame.extend_from_slice(&payload);
+                    self.defer(cx, session, cmd, &frame);
+                }
+                Ok(Handled::Done)
             }
         }
     }

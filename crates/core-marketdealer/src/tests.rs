@@ -1326,3 +1326,7 @@ fn the_home_shard_serves_a_session_of_an_other_shard() {
     let msg = Msg::CloseSession { session: s };
     assert!(world.h.feed(Event::Message { from, msg }).is_empty());
 }
+
+// ---- agent port: job groups ----
+
+mod sale;

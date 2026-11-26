@@ -145,7 +145,7 @@ impl MarketDealerDaemon {
 
     /// PDB: the tail of the two `processTimeout` functions:
     /// `DeliveryContextManager::AddContext`, then `Postman::DeliverPost`.
-    fn add_and_deliver(&mut self, cx: &mut MdCx<'_>, delivery: DeliveryContext) {
+    pub(crate) fn add_and_deliver(&mut self, cx: &mut MdCx<'_>, delivery: DeliveryContext) {
         let delivery_id = delivery.delivery_info.delivery_id;
         if !self.delivery_context_manager.add_context(delivery) {
             tracing::error!(delivery_id, "[md], failed to add delivery context");
