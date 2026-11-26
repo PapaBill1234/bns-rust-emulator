@@ -22,7 +22,7 @@
 //! frame. A `C` in the format is a repeat count (`u16`). The count is in the
 //! frame that was current at `start_repeat`. A `;` has no bytes.
 
-use contract::wire::{DecodeError, DecodeErrorKind, EncodeError, Reader, Writer};
+use contract::wire::{Command, DecodeError, DecodeErrorKind, Encode, EncodeError, Reader, Writer};
 use contract::{Outbox, SessionId};
 
 use crate::field::{Field, FieldSink, Fields};
@@ -504,6 +504,71 @@ pub fn send_frames<M, J>(out: &mut Outbox<M, J>, session: SessionId, list: &[u8]
     Ok(())
 }
 
+// LIFT: no PDB name for the 4 functions below. The C++ composes a packet in a `Packet` buffer and
+// keeps finished buffers in a chain. The port writes the frames to a frame list (see
+// [`frame_list`]), so a list can go to another shard in a message and a cached list is one
+// allocation. They came from the LobbyGate core (`frame_list.rs`).
+
+fn push_plain_frame(list: &mut Vec<u8>, frame: &[u8]) -> Result<(), EncodeError> {
+    let len = u16::try_from(frame.len()).map_err(|_| EncodeError::Overflow)?;
+    list.extend_from_slice(&len.to_le_bytes());
+    list.extend_from_slice(frame);
+    Ok(())
+}
+
+/// Appends one usual packet to a frame list. On error the list does not change.
+pub fn push_frame<P: Command + Encode + ?Sized>(list: &mut Vec<u8>, packet: &P) -> Result<(), EncodeError> {
+    push_frame_with(list, P::CMD, packet)
+}
+
+/// The body of a bypass packet: the bytes go to the frame with no change.
+struct BypassBody<'a>(&'a [u8]);
+
+impl Encode for BypassBody<'_> {
+    fn encode(&self, w: &mut Writer<'_>) -> Result<(), EncodeError> {
+        w.put(self.0)?;
+        Ok(())
+    }
+}
+
+/// Appends one bypass packet: a command id and a body with no change. On error the list does not change.
+pub fn push_bypass_frame(list: &mut Vec<u8>, cmd: u16, body: &[u8]) -> Result<(), EncodeError> {
+    push_frame_with(list, cmd, &BypassBody(body))
+}
+
+/// Appends one usual packet with a given command id. On error the list does not change.
+fn push_frame_with<P: Encode + ?Sized>(list: &mut Vec<u8>, cmd: u16, packet: &P) -> Result<(), EncodeError> {
+    let start = list.len();
+    list.extend_from_slice(&[0, 0]);
+    list.extend_from_slice(&cmd.to_le_bytes());
+    let res = packet.encode(&mut Writer::new(list, MAX_PLAIN_BODY));
+    let len = u16::try_from(list.len() - start - 2).map_err(|_| EncodeError::Overflow);
+    match (res, len, list.get_mut(start..start + 2)) {
+        (Ok(()), Ok(len), Some(slot)) => {
+            slot.copy_from_slice(&len.to_le_bytes());
+            Ok(())
+        }
+        (Err(e), ..) | (_, Err(e), _) => {
+            list.truncate(start);
+            Err(e)
+        }
+        (.., None) => Err(EncodeError::Overflow),
+    }
+}
+
+/// PDB: `FragmentPacket::Finalize`, then the frames go to the end of a frame
+/// list. On error the list does not change.
+pub fn push_fragment_packet(list: &mut Vec<u8>, fp: &mut FragmentPacket) -> Result<(), EncodeError> {
+    let start = list.len();
+    let res = fp
+        .frames()
+        .and_then(|mut frames| frames.try_for_each(|frame| push_plain_frame(list, frame)));
+    if res.is_err() {
+        list.truncate(start);
+    }
+    res
+}
+
 #[cfg(test)]
 #[allow(unreachable_pub)] // The `record!` macro writes `pub` items. These test records are private.
 mod tests {
@@ -761,5 +826,36 @@ mod tests {
         assert!(total_over_limit(&(FRAGMENT_TOTAL_LIMIT + 1).to_le_bytes()));
         assert!(!total_over_limit(&[0xFF, 0xFF, 0xFF]));
         assert!(!total_over_limit(&(-1i32).to_le_bytes()));
+    }
+
+    #[test]
+    fn push_frame_and_frames_round_trip() {
+        let mut list = Vec::new();
+        push_frame(&mut list, &crate::lobby_gate::LobbyGateKickNotify { reason: 3 }).unwrap();
+        push_frame(&mut list, &crate::lobby_gate::LobbyGateKickNotify { reason: 4 }).unwrap();
+        let got: Vec<&[u8]> = frame_list(&list).collect();
+        assert_eq!(got, [&[0x0A, 0, 3][..], &[0x0A, 0, 4][..]]);
+    }
+
+    #[test]
+    fn push_fragment_packet_one_fragment() {
+        let mut list = Vec::new();
+        let mut fp = FragmentPacket::new(0x19);
+        fp.start_repeat().unwrap();
+        fp.pop_repeat_count().unwrap();
+        push_fragment_packet(&mut list, &mut fp).unwrap();
+        assert_eq!(list, [8, 0, 0x19, 0, 2, 0, 0, 0, 0, 0]);
+    }
+
+    #[test]
+    fn push_bypass_frame_keeps_the_list_on_error() {
+        let mut list = vec![1, 0, 9];
+        push_bypass_frame(&mut list, 7, &[5, 6]).unwrap();
+        assert_eq!(list, [1, 0, 9, 4, 0, 7, 0, 5, 6]);
+        assert_eq!(
+            push_bypass_frame(&mut list, 7, &vec![0; MAX_PLAIN_BODY + 1]),
+            Err(EncodeError::Overflow)
+        );
+        assert_eq!(list, [1, 0, 9, 4, 0, 7, 0, 5, 6]);
     }
 }
