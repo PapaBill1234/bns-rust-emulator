@@ -2,9 +2,9 @@
 //! (AgentChannel.obj).
 
 use contract::{Command, Decode, Reader, SessionId};
+use economy::{Pumped, tfpp_pump_packet};
 
 use crate::error::HandlerError;
-use crate::fragment_packet::Concatenated;
 use crate::market_dealer_daemon::{Channel, Handled, MarketDealerDaemon, MdCx};
 use crate::market_dealer_define::{MarketDealerFailReason as Reason, MarketDealerPacketCommand};
 use crate::packets::*;
@@ -104,8 +104,8 @@ impl MarketDealerDaemon {
         self.agent_dispatch(cx, session, cmd, body)
     }
 
-    /// LIFT: no PDB name. The `FragmentPacketConcatenater` step of the
-    /// `ThreadFreePacketPump` (stand-in for `economy`).
+    /// The fragment path of the packet pump. PDB: `TFPP_PumpPacket` with `__pump_fragment_packet`
+    /// (`Economy/Shared/ThreadFreePacketPump.cpp`).
     fn agent_fragment(
         &mut self,
         cx: &mut MdCx<'_>,
@@ -117,11 +117,12 @@ impl MarketDealerDaemon {
             .sessions
             .get_mut(&session)
             .ok_or(HandlerError::UnknownSession(session))?;
-        match state.concatenater.concatenate(cmd, body) {
-            Concatenated::Partial => Ok(Handled::Done),
-            Concatenated::Invalid => Err(HandlerError::Rejected("agent: bad fragment")),
-            Concatenated::Complete => {
-                let payload = state.concatenater.take();
+        // The handler needs `self`, so the pump gives a copy of the joined payload.
+        match tfpp_pump_packet(&mut state.concatenater, true, cmd, body, <[u8]>::to_vec) {
+            Pumped::Pending => Ok(Handled::Done),
+            Pumped::Failed(_) => Err(HandlerError::Rejected("agent: bad fragment")),
+            Pumped::Packet => self.agent_dispatch(cx, session, cmd, body),
+            Pumped::Fragment(payload) => {
                 if self.agent_dispatch(cx, session, cmd, &payload)? == Handled::Busy {
                     // The frames are gone. The request waits as one frame:
                     // `[i32 total][payload]`.

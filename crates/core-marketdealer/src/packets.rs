@@ -1,7 +1,8 @@
-//! The MarketDealerDaemon packets.
+//! The packets of the agent port of MarketDealerDaemon.
 //!
-//! LIFT: stand-in for `proto` until the step 3 merge. The lead replaces this
-//! module with `pub(crate) use proto::...`. The types follow STYLE R1 and R7.
+//! LIFT: `proto` has no `market_dealer` module (the lift has no `MarketDealerPacketCommand.h`), so
+//! these types stay in the core. Move them to `proto::market_dealer` when that module exists.
+//! The packets of the manager port are in `proto::market_manager`.
 //! Source: the format strings in bns-lift
 //! `src/Server/Economy/MarketDealerDaemon` (`Decompose` and `Send` calls).
 //! The first `h` of each format is the command id; it is not a field.
@@ -10,7 +11,7 @@ use contract::{Command, Decode, DecodeError, Encode, EncodeError, Reader, WStr, 
 
 use crate::dealings::{MAX_NAME_UNITS, MAX_TEXT_UNITS};
 
-use crate::market_dealer_define::{MarketDealerPacketCommand as Md, MarketManagerPacketCommand as Mm};
+use crate::market_dealer_define::MarketDealerPacketCommand as Md;
 
 /// LIFT: no PDB name. Makes a packet type of fixed-size fields. The type of
 /// each field is also the name of the `Reader` / `Writer` method.
@@ -43,178 +44,6 @@ macro_rules! scalar_packet {
         }
     };
 }
-
-// ---- manager port ----
-
-scalar_packet!(
-    /// PDB: `MarketManager_HelloReqCmd`. C++ format: `"hhhh"` (cmd,
-    /// marketmanager packet version, economy common packet version, manager wid).
-    MarketManagerHelloReq, Mm::MarketManager_HelloReqCmd, "MarketManager_HelloReqCmd", {
-        /// The marketmanager packet version.
-        marketmanager_packet_version: i16,
-        /// The economy common packet version.
-        economy_common_packet_version: i16,
-        /// The world id of the manager.
-        manager_wid: u16,
-    }
-);
-scalar_packet!(
-    /// PDB: `MarketManager_HelloOkCmd`. C++ format: `"h"`.
-    MarketManagerHelloOk, Mm::MarketManager_HelloOkCmd, "MarketManager_HelloOkCmd", {}
-);
-scalar_packet!(
-    /// PDB: `MarketManager_HelloFailCmd`. C++ format: `"hh"` (cmd, fail reason).
-    MarketManagerHelloFail, Mm::MarketManager_HelloFailCmd, "MarketManager_HelloFailCmd", {
-        /// PDB: `MarketManagerFailReason`.
-        fail_reason: u16,
-    }
-);
-scalar_packet!(
-    /// PDB: `MarketManager_SuspendSaleReqCmd`. C++ format: `"hqqq"`.
-    MarketManagerSuspendSaleReq, Mm::MarketManager_SuspendSaleReqCmd, "MarketManager_SuspendSaleReqCmd", {
-        /// The transaction id.
-        tid: u64,
-        /// The sale id.
-        sale_id: i64,
-        /// The PC id of the seller.
-        seller_pc_id: i64,
-    }
-);
-scalar_packet!(
-    /// PDB: `MarketManager_SuspendSaleOkCmd`. ❓ The lift has no `ReplySuccess`
-    /// of `SuspendSaleManagementJob`. The format `"hqq"` follows the fail packet.
-    MarketManagerSuspendSaleOk, Mm::MarketManager_SuspendSaleOkCmd, "MarketManager_SuspendSaleOkCmd", {
-        /// The transaction id.
-        tid: u64,
-        /// The sale id.
-        sale_id: i64,
-    }
-);
-scalar_packet!(
-    /// PDB: `MarketManager_SuspendSaleFailCmd`. C++ format: `"hqqE"`.
-    MarketManagerSuspendSaleFail, Mm::MarketManager_SuspendSaleFailCmd, "MarketManager_SuspendSaleFailCmd", {
-        /// The transaction id.
-        tid: u64,
-        /// The sale id.
-        sale_id: i64,
-        /// PDB: `MarketManagerFailReason`.
-        fail_reason: u16,
-    }
-);
-scalar_packet!(
-    /// PDB: `MarketManager_RetrySingleDeliveryFailureReqCmd`. C++ format: `"hqqqq"`.
-    MarketManagerRetrySingleDeliveryFailureReq, Mm::MarketManager_RetrySingleDeliveryFailureReqCmd,
-    "MarketManager_RetrySingleDeliveryFailureReqCmd", {
-        /// The transaction id.
-        tid: u64,
-        /// The delivery id.
-        delivery_id: i64,
-        /// The sale id.
-        sale_id: i64,
-        /// The PC id of the recipient.
-        recipient_pc_id: i64,
-    }
-);
-scalar_packet!(
-    /// PDB: `MarketManager_RetrySingleDeliveryFailureOkCmd`. C++ format: `"hqqqq"`.
-    MarketManagerRetrySingleDeliveryFailureOk, Mm::MarketManager_RetrySingleDeliveryFailureOkCmd,
-    "MarketManager_RetrySingleDeliveryFailureOkCmd", {
-        /// The transaction id.
-        tid: u64,
-        /// The delivery id.
-        delivery_id: i64,
-        /// The sale id.
-        sale_id: i64,
-        /// The PC id of the recipient.
-        recipient_pc_id: i64,
-    }
-);
-scalar_packet!(
-    /// PDB: `MarketManager_RetrySingleDeliveryFailureFailCmd`. C++ format: `"hqqqqE"`.
-    MarketManagerRetrySingleDeliveryFailureFail, Mm::MarketManager_RetrySingleDeliveryFailureFailCmd,
-    "MarketManager_RetrySingleDeliveryFailureFailCmd", {
-        /// The transaction id.
-        tid: u64,
-        /// The delivery id.
-        delivery_id: i64,
-        /// The sale id.
-        sale_id: i64,
-        /// The PC id of the recipient.
-        recipient_pc_id: i64,
-        /// PDB: `MarketManagerFailReason`.
-        fail_reason: u16,
-    }
-);
-scalar_packet!(
-    /// PDB: `MarketManager_RetryAllDeliveryFailureReqCmd`. C++ format: `"hq"`.
-    MarketManagerRetryAllDeliveryFailureReq, Mm::MarketManager_RetryAllDeliveryFailureReqCmd,
-    "MarketManager_RetryAllDeliveryFailureReqCmd", {
-        /// The transaction id.
-        tid: u64,
-    }
-);
-scalar_packet!(
-    /// PDB: `MarketManager_RetryAllDeliveryFailureOkCmd`. C++ format: `"hq"`.
-    MarketManagerRetryAllDeliveryFailureOk, Mm::MarketManager_RetryAllDeliveryFailureOkCmd,
-    "MarketManager_RetryAllDeliveryFailureOkCmd", {
-        /// The transaction id.
-        tid: u64,
-    }
-);
-scalar_packet!(
-    /// PDB: `MarketManager_RetryAllDeliveryFailureFailCmd`. C++ format: `"hqE"`.
-    MarketManagerRetryAllDeliveryFailureFail, Mm::MarketManager_RetryAllDeliveryFailureFailCmd,
-    "MarketManager_RetryAllDeliveryFailureFailCmd", {
-        /// The transaction id.
-        tid: u64,
-        /// PDB: `MarketManagerFailReason`.
-        fail_reason: u16,
-    }
-);
-scalar_packet!(
-    /// PDB: `MarketManager_UpdateStatusToReportFailureReqCmd`. C++ format: `"hqqqq"`.
-    MarketManagerUpdateStatusToReportFailureReq, Mm::MarketManager_UpdateStatusToReportFailureReqCmd,
-    "MarketManager_UpdateStatusToReportFailureReqCmd", {
-        /// The transaction id.
-        tid: u64,
-        /// The delivery id.
-        delivery_id: i64,
-        /// The sale id.
-        sale_id: i64,
-        /// The PC id of the recipient.
-        recipient_pc_id: i64,
-    }
-);
-scalar_packet!(
-    /// PDB: `MarketManager_UpdateStatusToReportFailureOkCmd`. C++ format: `"hqqqq"`.
-    MarketManagerUpdateStatusToReportFailureOk, Mm::MarketManager_UpdateStatusToReportFailureOkCmd,
-    "MarketManager_UpdateStatusToReportFailureOkCmd", {
-        /// The transaction id.
-        tid: u64,
-        /// The delivery id.
-        delivery_id: i64,
-        /// The sale id.
-        sale_id: i64,
-        /// The PC id of the recipient.
-        recipient_pc_id: i64,
-    }
-);
-scalar_packet!(
-    /// PDB: `MarketManager_UpdateStatusToReportFailureFailCmd`. C++ format: `"hqqqqE"`.
-    MarketManagerUpdateStatusToReportFailureFail, Mm::MarketManager_UpdateStatusToReportFailureFailCmd,
-    "MarketManager_UpdateStatusToReportFailureFailCmd", {
-        /// The transaction id.
-        tid: u64,
-        /// The delivery id.
-        delivery_id: i64,
-        /// The sale id.
-        sale_id: i64,
-        /// The PC id of the recipient.
-        recipient_pc_id: i64,
-        /// PDB: `MarketManagerFailReason`.
-        fail_reason: u16,
-    }
-);
 
 // ---- agent port: hello ----
 
@@ -830,30 +659,13 @@ pub const MARKET_AGENT_REPORT_CMD: u16 = 3076;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use contract::wire::MAX_BODY;
 
     #[test]
-    fn scalar_packets_round_trip() {
-        let p = MarketManagerRetrySingleDeliveryFailureFail {
-            tid: 1,
-            delivery_id: 2,
-            sale_id: 3,
-            recipient_pc_id: 4,
-            fail_reason: 10,
-        };
-        let mut buf = Vec::new();
-        p.encode(&mut Writer::new(&mut buf, MAX_BODY)).unwrap();
-        assert_eq!(buf.len(), 34);
-        assert_eq!(
-            MarketManagerRetrySingleDeliveryFailureFail::decode(&mut Reader::new(&buf)).unwrap(),
-            p
-        );
-        assert!(MarketManagerRetrySingleDeliveryFailureFail::decode(&mut Reader::new(&buf[..33])).is_err());
+    fn scalar_packets_command_and_name() {
         assert_eq!(MarketDealerUpdateStatusToRetryReadyReq::CMD, 0x43);
         assert_eq!(
             MarketDealerUpdateStatusToRetryReadyReq::NAME,
             "MarketDealer_UpdateStatusToRetryReadyReqCmd"
         );
-        assert_eq!(MarketManagerHelloOk::CMD, 2);
     }
 }

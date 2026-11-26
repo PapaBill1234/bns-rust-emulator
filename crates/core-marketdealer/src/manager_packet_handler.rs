@@ -11,8 +11,8 @@ use crate::management_job_context::{
 use crate::manager_channel::ManagerChannel;
 use crate::market_db::DbCall;
 use crate::market_dealer_daemon::{Channel, Handled, Job, MarketDealerDaemon, MdCx};
-use crate::market_dealer_define::MarketManagerFailReason as Reason;
-use crate::packets::*;
+use proto::market_manager::MarketManagerFailReason as Reason;
+use proto::market_manager::*;
 
 /// LIFT: no PDB name. The marketmanager packet version in the hello
 /// (`HandleMarketManagerHelloReq` 0x1a940).
@@ -67,19 +67,19 @@ impl MarketDealerDaemon {
         body: &[u8],
     ) -> Result<Handled, HandlerError> {
         let Ok(req) = MarketManagerHelloReq::decode(&mut Reader::new(body)) else {
-            let fail_reason = Reason::MARKETMANAGER_SYSTEM_ERROR.0;
+            let fail_reason = Reason::MARKETMANAGER_SYSTEM_ERROR;
             self.send(cx, session, &MarketManagerHelloFail { fail_reason });
             return Err(HandlerError::Rejected("manager hello: decompose"));
         };
         if req.marketmanager_packet_version != MARKETMANAGER_PACKET_VERSION
             || req.economy_common_packet_version != ECONOMY_COMMON_PACKET_VERSION
         {
-            let fail_reason = Reason::MARKETMANAGER_HELLOFAIL_INVALID_PACKET_VERSION.0;
+            let fail_reason = Reason::MARKETMANAGER_HELLOFAIL_INVALID_PACKET_VERSION;
             self.send(cx, session, &MarketManagerHelloFail { fail_reason });
             return Err(HandlerError::Rejected("manager hello: packet version"));
         }
         let channel = Channel::Manager(ManagerChannel {
-            manager_wid: req.manager_wid,
+            manager_wid: req.manager_wid.cast_unsigned(),
         });
         self.set_channel(session, channel)?;
         self.send(cx, session, &MarketManagerHelloOk {});
@@ -100,7 +100,7 @@ impl MarketDealerDaemon {
                 &MarketManagerSuspendSaleFail {
                     tid: req.tid,
                     sale_id: req.sale_id,
-                    fail_reason: Reason::MARKETMANAGER_UNKNOWN_ERROR.0,
+                    fail_reason: Reason::MARKETMANAGER_UNKNOWN_ERROR,
                 },
             ),
             Err(error) => tracing::error!(%error, "[md], SuspendSaleManagementJob::Initialize; decompose"),
@@ -119,7 +119,7 @@ impl MarketDealerDaemon {
                 cx,
                 session,
                 RetrySingleDeliveryFailureManagementJob {
-                    tid: req.tid,
+                    tid: req.tid.cast_unsigned(),
                     delivery_id: req.delivery_id,
                     sale_id: req.sale_id,
                     recipient_pc_id: req.recipient_pc_id,
@@ -142,7 +142,7 @@ impl MarketDealerDaemon {
         match MarketManagerRetryAllDeliveryFailureReq::decode(&mut Reader::new(body)) {
             Ok(req) => cx.job(Job::Db(DbCall::RetryAllDeliveryFailure {
                 session,
-                tid: req.tid,
+                tid: req.tid.cast_unsigned(),
             })),
             Err(error) => {
                 tracing::error!(%error, "[md], RetryAllDeliveryFailureManagementJob::Initialize; decompose");
@@ -162,7 +162,7 @@ impl MarketDealerDaemon {
                 cx,
                 session,
                 UpdateStatusToReportFailureManagementJob {
-                    tid: req.tid,
+                    tid: req.tid.cast_unsigned(),
                     delivery_id: req.delivery_id,
                     sale_id: req.sale_id,
                     recipient_pc_id: req.recipient_pc_id,

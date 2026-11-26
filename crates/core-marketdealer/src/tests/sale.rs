@@ -390,7 +390,8 @@ fn register_sale_ok_starts_the_sale() {
     let frame = register_frame(&req);
     let (first, rest) = frame.split_at(30);
     assert!(world.raw(s, MarketDealerRegisterSaleReq::CMD, first).is_empty());
-    let mut second = (-1i32).to_le_bytes().to_vec();
+    // The marker of the last frame is 0 (`END_DATA`).
+    let mut second = 0i32.to_le_bytes().to_vec();
     second.extend_from_slice(rest);
     let recs = world.raw(s, MarketDealerRegisterSaleReq::CMD, &second);
     assert_eq!(only::<MarketDealerRegisterSaleOk>(&recs, s).tid, TID);
@@ -637,7 +638,8 @@ fn a_sale_request_on_a_busy_sale_waits() {
             .packet(s, MarketDealerRegisterSaleReq::CMD, head)
             .is_empty()
     );
-    let mut second = (-1i32).to_le_bytes().to_vec();
+    // The marker of the last frame is 0 (`END_DATA`).
+    let mut second = 0i32.to_le_bytes().to_vec();
     second.extend_from_slice(rest);
     assert!(
         world

@@ -15,11 +15,11 @@ use contract::{
 use crate::agent_channel::{AgentChannel, AgentChannelManager, CONNECTION_MARKET_AGENT};
 use crate::delivery_context::DeliveryContextManager;
 use crate::error::HandlerError;
-use crate::fragment_packet::FragmentPacketConcatenater;
 use crate::manager_channel::ManagerChannel;
 use crate::market_db::{DbCall, DbDone, DbOut};
 use crate::sale_context::{SaleContextManager, SaleTimeContextManager};
 use crate::{bid_jobs, purchase_jobs, retrieve_jobs, sale_jobs};
+use proto::fragment::{FragmentPacket, FragmentPacketConcatenater};
 
 /// PDB: `AGENT_PORT_ID`. The host opens `agent-listen-port` with this id.
 pub const AGENT_PORT_ID: ListenerId = ListenerId(1);
@@ -86,9 +86,6 @@ pub struct MarketDealerConfig {
 pub struct Config {
     /// PDB: `MarketDealerDaemon::_config`.
     pub market_dealer: MarketDealerConfig,
-    /// LIFT: no PDB name. The wall clock (`_time64`, seconds) at
-    /// `Millis::ZERO`. The core adds `cx.now` to get the time of day.
-    pub start_time: i64,
     /// ❓ The marketdealer packet version of the agent hello. The agent
     /// hello handler is not in the lift (card 14).
     pub marketdealer_packet_version: i16,
@@ -190,7 +187,6 @@ struct Deferred {
 pub struct MarketDealerDaemon {
     /// PDB: `_config`.
     pub(crate) config: MarketDealerConfig,
-    pub(crate) start_time: i64,
     pub(crate) marketdealer_packet_version: i16,
     pub(crate) economy_common_packet_version: i16,
     /// PDB: `_saleContextManager`.
@@ -207,6 +203,10 @@ pub struct MarketDealerDaemon {
     loaded: bool,
     /// PDB: the stop states of the daemon (`TimeoutTimer::HandleEvent` 0x319d0).
     pub(crate) stopping: bool,
+    /// The report packet of `Postman::DeliverPost`. One value: the buffers keep their capacity.
+    pub(crate) fragment: FragmentPacket,
+    /// The UTF-16LE bytes of one text of a packet.
+    pub(crate) scratch: Vec<u8>,
 }
 
 impl Service for MarketDealerDaemon {
@@ -217,7 +217,6 @@ impl Service for MarketDealerDaemon {
     fn new(config: &Config, _shard: ShardInfo) -> Self {
         Self {
             config: config.market_dealer.clone(),
-            start_time: config.start_time,
             marketdealer_packet_version: config.marketdealer_packet_version,
             economy_common_packet_version: config.economy_common_packet_version,
             sale_context_manager: SaleContextManager::default(),
@@ -228,6 +227,8 @@ impl Service for MarketDealerDaemon {
             deferred: VecDeque::new(),
             loaded: false,
             stopping: false,
+            fragment: FragmentPacket::default(),
+            scratch: Vec::new(),
         }
     }
 
@@ -309,7 +310,7 @@ impl MarketDealerDaemon {
             SessionState {
                 listener,
                 channel: None,
-                concatenater: FragmentPacketConcatenater::default(),
+                concatenater: FragmentPacketConcatenater::new(),
             },
         );
     }
@@ -485,9 +486,8 @@ impl MarketDealerDaemon {
     }
 
     /// PDB: `_time64(nullptr)`.
-    pub(crate) fn time64(&self, cx: &MdCx<'_>) -> i64 {
-        self.start_time
-            .saturating_add(i64::try_from(cx.now.0 / 1000).unwrap_or(i64::MAX))
+    pub(crate) const fn time64(cx: &MdCx<'_>) -> i64 {
+        cx.wall.0
     }
 
     /// PDB: `Session::Send`. Sends a packet to a session of any shard.
