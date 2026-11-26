@@ -13,7 +13,7 @@
 //! | `NPServiceChannel.cpp` | [`np_service_channel`] |
 //! | `NPMessageHandler.cpp` | `np_message_handler` |
 //! | `SmartCouponDB.cpp` | [`smart_coupon_db`] |
-//! | `SmartCouponPacket*.h` | [`packets`] |
+//! | `SmartCouponPacket*.h` | `proto::smart_coupon`, `proto::smart_coupon_manager` |
 //!
 //! The core has one state. The host must run it on one shard.
 #![forbid(unsafe_code)]
@@ -28,7 +28,6 @@ pub mod manager_channel;
 mod manager_packet_handler;
 mod np_message_handler;
 pub mod np_service_channel;
-pub mod packets;
 pub mod smart_coupon_daemon;
 pub mod smart_coupon_db;
 

@@ -3,20 +3,20 @@
 use std::collections::VecDeque;
 use std::net::SocketAddr;
 
+use bloodlib::BloodLibError;
+use bloodlib::string_util::Id128;
 use contract::service::JobRunner;
 use contract::testing::{Harness, Recorded, session};
 use contract::{
     CloseMode, CloseReason, Command, Encode, Event, LinkId, ListenerId, Origin, Reader, ShardId, ShardInfo,
     TimerToken, Writer,
 };
-use shared::Id128;
 use shared::coupon_game_event_config::{GameEventInfo, SmartCouponDaemonType};
 use shared::np_channel2::{ECommand, EMessageType, EStsMsgError, IStsMsg, StsBody, StsParse, StsRequest};
 
 use crate::daemon_channel::GameEventDaemonId;
 use crate::error::ConfigError;
 use crate::np_service_channel::{NpRequestBody, NpResponse, StsCodec};
-use crate::packets::*;
 use crate::smart_coupon_daemon::{
     Config, ConfigTexts, Job, KIND_NP_PING, KIND_NP_START, Msg, NP_START_WAIT_MS, ReloadLists,
     SmartCouponConfig, SmartCouponDaemon, StartState,
@@ -24,6 +24,8 @@ use crate::smart_coupon_daemon::{
 use crate::smart_coupon_db::{
     MemoryDb, MemoryEventLogStatus, MemoryPublicationStatus, PublicationInfo, SmartCouponDbRunner,
 };
+use proto::smart_coupon::*;
+use proto::smart_coupon_manager::*;
 
 type Rec = Recorded<Msg, Job>;
 
@@ -281,7 +283,7 @@ impl Rig {
         rig.gamed_hello(GAMED, 7);
         rig.accept(MANAGER, MANAGE_LISTENER, "10.0.0.99:1");
         let hello = SmartCouponManagerHelloReq {
-            packet_version: 2,
+            version: 2,
             manager_wid: 1,
         };
         assert_eq!(
@@ -404,7 +406,7 @@ const fn by_char(tid: i64) -> SmartCouponGameEventByCharacterReq {
     SmartCouponGameEventByCharacterReq {
         tid,
         game_event_id: 10001,
-        game_account_id: ACC,
+        game_account_id: ACC.0,
         wid: 7,
         pcdbid: 44,
     }
@@ -414,26 +416,35 @@ const fn by_acc(tid: i64) -> SmartCouponGameEventByAccountReq {
     SmartCouponGameEventByAccountReq {
         tid,
         game_event_id: 10002,
-        game_account_id: ACC,
+        game_account_id: ACC.0,
     }
 }
 
 const fn retry(tid: i64, publication_id: i64) -> SmartCouponManagerRetryCouponPublicationReq {
     SmartCouponManagerRetryCouponPublicationReq {
         tid,
-        game_account_id: ACC,
+        game_account_id: ACC.0,
         publication_id,
     }
 }
 
 fn char_fail(tid: i64, reason: SmartCouponFailReason) -> Rec {
-    sent(GAMED, &SmartCouponGameEventByCharacterFail { tid, reason })
+    sent(
+        GAMED,
+        &SmartCouponGameEventByCharacterFail {
+            tid,
+            fail_reason: reason,
+        },
+    )
 }
 
 fn retry_fail(tid: i64, reason: SmartCouponManagerFailReason) -> Rec {
     sent(
         MANAGER,
-        &SmartCouponManagerRetryCouponPublicationFail { tid, reason },
+        &SmartCouponManagerRetryCouponPublicationFail {
+            tid,
+            fail_reason: reason,
+        },
     )
 }
 
@@ -815,7 +826,13 @@ fn game_event_by_character_req_ok_registers_and_processes() {
     let actions = rig.send(GAMED, &by_char(11));
     assert_eq!(
         actions[0],
-        sent(GAMED, &SmartCouponGameEventByCharacterOk { tid: 11, log_id: 1 })
+        sent(
+            GAMED,
+            &SmartCouponGameEventByCharacterOk {
+                tid: 11,
+                game_event_log_id: 1
+            }
+        )
     );
     let requests = np_sent(&actions);
     assert_eq!(
@@ -854,7 +871,7 @@ fn game_event_by_character_req_invalid_parameter() {
     let ok = by_char(11);
     let cases = [
         SmartCouponGameEventByCharacterReq {
-            game_account_id: Id128::ZERO,
+            game_account_id: [0; 16],
             ..ok
         },
         SmartCouponGameEventByCharacterReq { wid: 0, ..ok },
@@ -955,7 +972,10 @@ fn game_event_by_account_req_ok() {
         rig.send(GAMED, &by_acc(12)),
         [sent(
             GAMED,
-            &SmartCouponGameEventByAccountOk { tid: 12, log_id: 1 }
+            &SmartCouponGameEventByAccountOk {
+                tid: 12,
+                game_event_log_id: 1
+            }
         )]
     );
     assert_eq!((rig.db.0.logs[0].0.wid, rig.db.0.logs[0].0.pcdbid), (0, 0));
@@ -965,7 +985,15 @@ fn game_event_by_account_req_ok() {
 #[test]
 fn game_event_by_account_req_fail_paths() {
     let mut rig = Rig::ready(false);
-    let fail = |tid, reason| sent(GAMED, &SmartCouponGameEventByAccountFail { tid, reason });
+    let fail = |tid, reason| {
+        sent(
+            GAMED,
+            &SmartCouponGameEventByAccountFail {
+                tid,
+                fail_reason: reason,
+            },
+        )
+    };
     let full = body(&by_acc(12));
     assert_eq!(
         rig.raw(GAMED, 7, &full[..27]),
@@ -973,7 +1001,7 @@ fn game_event_by_account_req_fail_paths() {
     );
     let invalid = [
         SmartCouponGameEventByAccountReq {
-            game_account_id: Id128::ZERO,
+            game_account_id: [0; 16],
             ..by_acc(12)
         },
         SmartCouponGameEventByAccountReq {
@@ -1074,14 +1102,14 @@ fn send_publication_event_np_changeover_uses_reward_for_event() {
 
 fn manager_hello(wid: u16) -> SmartCouponManagerHelloReq {
     SmartCouponManagerHelloReq {
-        packet_version: 2,
+        version: 2,
         manager_wid: wid,
     }
 }
 
 fn manager_hello_fail(reason: SmartCouponManagerFailReason) -> Vec<Rec> {
     vec![
-        sent(MANAGER, &SmartCouponManagerHelloFail { reason }),
+        sent(MANAGER, &SmartCouponManagerHelloFail { fail_reason: reason }),
         close(MANAGER),
     ]
 }
@@ -1095,7 +1123,7 @@ fn manager_hello_req_fail_paths() {
         manager_hello_fail(SmartCouponManagerFailReason::SMARTCOUPONMANAGER_SYSTEM_ERROR)
     );
     let old = SmartCouponManagerHelloReq {
-        packet_version: 1,
+        version: 1,
         manager_wid: 1,
     };
     assert_eq!(
@@ -1175,7 +1203,7 @@ fn retry_coupon_publication_req_fail_paths() {
     assert_eq!(rig.send(MANAGER, &retry(0, 9)), [retry_fail(0, invalid)]);
     assert_eq!(rig.send(MANAGER, &retry(5, 0)), [retry_fail(5, invalid)]);
     let zero = SmartCouponManagerRetryCouponPublicationReq {
-        game_account_id: Id128::ZERO,
+        game_account_id: [0; 16],
         ..retry(5, 9)
     };
     assert_eq!(rig.send(MANAGER, &zero), [retry_fail(5, invalid)]);
@@ -1310,7 +1338,10 @@ fn load_retry_ready_game_event_log_list_req_paths() {
     let fail = |tid, reason| {
         sent(
             MANAGER,
-            &SmartCouponManagerLoadRetryReadyGameEventLogListFail { tid, reason },
+            &SmartCouponManagerLoadRetryReadyGameEventLogListFail {
+                tid,
+                fail_reason: reason,
+            },
         )
     };
     assert_eq!(
@@ -1529,7 +1560,10 @@ fn reload_adds_daemons_and_game_events() {
         rig.send(GAMED, &req),
         [sent(
             GAMED,
-            &SmartCouponGameEventByAccountOk { tid: 1, log_id: 1 }
+            &SmartCouponGameEventByAccountOk {
+                tid: 1,
+                game_event_log_id: 1
+            }
         )]
     );
 }
@@ -1627,7 +1661,9 @@ fn smart_coupon_config_load_missing_required_option() {
         let text = options(true, "").replace(&format!("name='{name}'"), "name='other'");
         assert_eq!(
             SmartCouponConfig::load(&text),
-            Err(ConfigError::Shared(shared::ConfigError::Missing { name })),
+            Err(ConfigError::Shared(shared::ConfigError::BloodLib(
+                BloodLibError::ConfigMissing { name }
+            ))),
             "{name}"
         );
     }
@@ -1638,14 +1674,16 @@ fn smart_coupon_config_load_wrong_module_or_empty() {
     let text = options(true, "").replace("smartcoupond", "lobbyd");
     assert_eq!(
         SmartCouponConfig::load(&text),
-        Err(ConfigError::Shared(shared::ConfigError::Module {
-            required: "smartcoupond"
-        }))
+        Err(ConfigError::Shared(shared::ConfigError::BloodLib(
+            BloodLibError::ConfigModule {
+                expected: "smartcoupond".to_owned()
+            }
+        )))
     );
-    assert_eq!(
+    assert!(matches!(
         SmartCouponConfig::load(""),
-        Err(ConfigError::Shared(shared::ConfigError::Empty))
-    );
+        Err(ConfigError::Shared(shared::ConfigError::BloodLib(_)))
+    ));
 }
 
 #[test]
@@ -1680,19 +1718,25 @@ fn smart_coupon_config_load_bad_values() {
         }))
     ));
     let not_a_number = SmartCouponConfig::load(&options(true, "<option name='max-world' value='many'/>"));
-    assert_eq!(
+    assert!(matches!(
         not_a_number,
-        Err(ConfigError::Shared(shared::ConfigError::Invalid {
-            name: "max-world"
-        }))
-    );
+        Err(ConfigError::Shared(shared::ConfigError::BloodLib(
+            BloodLibError::ConfigValue {
+                name: "max-world",
+                ..
+            }
+        )))
+    ));
     let not_a_bool = options(true, "").replace("value='yes'", "value='maybe'");
-    assert_eq!(
+    assert!(matches!(
         SmartCouponConfig::load(&not_a_bool),
-        Err(ConfigError::Shared(shared::ConfigError::Invalid {
-            name: "np-enabled"
-        }))
-    );
+        Err(ConfigError::Shared(shared::ConfigError::BloodLib(
+            BloodLibError::ConfigValue {
+                name: "np-enabled",
+                ..
+            }
+        )))
+    ));
 }
 
 #[test]

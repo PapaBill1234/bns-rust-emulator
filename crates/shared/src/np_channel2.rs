@@ -942,7 +942,8 @@ mod tests {
     #[test]
     fn on_close_without_reconnect_stops_ping() {
         let (mut ch, mut out) = connected();
-        ch.channel_mut().stop_reconnect();
+        ch.channel_mut().stop_reconnect(&mut out);
+        drain(&mut out);
         assert_eq!(ch.on_close(session(9)), Some(false));
         assert!(!ch.ping_run());
         ch.on_ping_timer(&mut out, Millis(30_100));

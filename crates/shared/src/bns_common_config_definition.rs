@@ -12,9 +12,10 @@
 //! | `np-app-id` | GUID | `AFACDF37-7714-474A-BEAD-B289447B5A2B` | valid GUID | yes |
 //! | `np-client-app-id` | GUID | `6E599F8E-415E-4A4C-9999-07E9BBFFD17A` | valid GUID | yes |
 
-use crate::daemon_config::DaemonConfigOptions;
+use bloodlib::daemon_config::{self, CfgDefault, CfgType, ReqOption, XmlCfgDef};
+use bloodlib::string_util::Id128;
+
 use crate::error::ConfigError;
-use crate::id128::Id128;
 
 /// PDB: `BnsCommonConfig::FILE_NAME`.
 pub const BNS_COMMON_CONFIG_FILE: &str = "bns.common.config.xml";
@@ -31,10 +32,77 @@ const NP_CLIENT_APP_ID: &str = "np-client-app-id";
 
 const NP_PROGRAM_ID_MIN: i64 = 0;
 const NP_PROGRAM_ID_MAX: i64 = 10000;
-const NP_PROGRAM_ID_DEFAULT: i64 = 303;
+const NP_PROGRAM_ID_DEFAULT: i32 = 303;
 const NP_GAME_CODE_DEFAULT: &str = "bnsprog";
 const NP_APP_ID_DEFAULT: &str = "AFACDF37-7714-474A-BEAD-B289447B5A2B";
 const NP_CLIENT_APP_ID_DEFAULT: &str = "6E599F8E-415E-4A4C-9999-07E9BBFFD17A";
+
+const NP_APP_ID_DESC: &str = "NP app-id";
+const NP_CLIENT_APP_ID_DESC: &str = "NP client app-id";
+
+/// PDB: `BnsCommonConfigLoad::_Def` (CacheGate 0x595f0).
+// LIFT: the two GUID descriptions are short forms. The C++ text is `NP_APP_ID_DESC` and
+// `NP_CLIENT_APP_ID_DESC` of `Server/Shared/BnsCommonConfigDefinition.cpp`.
+const LOAD_DEF: &[XmlCfgDef] = &[
+    XmlCfgDef::option(
+        P_TYPE,
+        CfgType::Str,
+        ReqOption::Required,
+        Some(CfgDefault::Text("live")),
+        "product-type. live / remaster !!IF YOU HAVE ANY QUESTION ABOUT THIS CONFIG, PLEASE ASK TO STEAKY!!",
+    ),
+    XmlCfgDef::option(
+        NP_PROGRAM_ID,
+        CfgType::Int,
+        ReqOption::Optional,
+        Some(CfgDefault::Int(NP_PROGRAM_ID_DEFAULT)),
+        "NP program-id. 302:live(QA), 303:program, 304:internal, 305:branch (0 ~ 10000)",
+    ),
+    XmlCfgDef::option(
+        NP_GAME_CODE,
+        CfgType::Str,
+        ReqOption::Optional,
+        Some(CfgDefault::Text(NP_GAME_CODE_DEFAULT)),
+        "NP game-code. bns:live(QA), bnsprog:program, bnsintr:internal, bnsbr:branch",
+    ),
+    XmlCfgDef::option(
+        NP_APP_ID,
+        CfgType::Str,
+        ReqOption::Optional,
+        Some(CfgDefault::Text(NP_APP_ID_DEFAULT)),
+        NP_APP_ID_DESC,
+    ),
+    XmlCfgDef::option(
+        NP_CLIENT_APP_ID,
+        CfgType::Str,
+        ReqOption::Optional,
+        Some(CfgDefault::Text(NP_CLIENT_APP_ID_DEFAULT)),
+        NP_CLIENT_APP_ID_DESC,
+    ),
+];
+
+/// PDB: `BnsCommonConfigReload::_Def` (CacheGate 0x59460).
+const RELOAD_DEF: &[XmlCfgDef] = &[
+    XmlCfgDef::option(
+        NP_APP_ID,
+        CfgType::Str,
+        ReqOption::Optional,
+        Some(CfgDefault::Text(NP_APP_ID_DEFAULT)),
+        NP_APP_ID_DESC,
+    ),
+    XmlCfgDef::option(
+        NP_CLIENT_APP_ID,
+        CfgType::Str,
+        ReqOption::Optional,
+        Some(CfgDefault::Text(NP_CLIENT_APP_ID_DEFAULT)),
+        NP_CLIENT_APP_ID_DESC,
+    ),
+];
+
+// LIFT: helper. Reads a text option of a loaded table.
+fn text_of(config: &daemon_config::Config<'_>, name: &str) -> String {
+    config.text(name).unwrap_or_default().to_owned()
+}
 
 /// The values that the first load reads. PDB: `BnsCommonConfigLoad`.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -55,16 +123,16 @@ impl BnsCommonConfigLoad {
     /// Reads all options. An option that this module does not know is ignored.
     ///
     /// PDB: `BnsCommonConfigLoad::Load` (CacheGate 0x12a0).
-    // ❓ `p-type` has the required flag and also a default (`live`). This port
-    // refuses a file with no `p-type`.
+    // ❓ `p-type` has the required flag and also a default (`live`). The
+    // `bloodlib` reader refuses a file with no `p-type`.
     pub fn load(text: &str) -> Result<Self, ConfigError> {
-        let o = DaemonConfigOptions::parse(text, BNS_COMMON_CONFIG_MODULE)?;
+        let o = daemon_config::load(LOAD_DEF, text, BNS_COMMON_CONFIG_MODULE)?;
         Ok(Self {
-            p_type: o.require(P_TYPE)?.to_owned(),
-            np_program_id: o.int_or(NP_PROGRAM_ID, NP_PROGRAM_ID_DEFAULT)?,
-            np_game_code: o.str_or(NP_GAME_CODE, NP_GAME_CODE_DEFAULT),
-            np_app_id_str: o.str_or(NP_APP_ID, NP_APP_ID_DEFAULT),
-            np_client_app_id_str: o.str_or(NP_CLIENT_APP_ID, NP_CLIENT_APP_ID_DEFAULT),
+            p_type: text_of(&o, P_TYPE),
+            np_program_id: i64::from(o.int(NP_PROGRAM_ID).unwrap_or(NP_PROGRAM_ID_DEFAULT)),
+            np_game_code: text_of(&o, NP_GAME_CODE),
+            np_app_id_str: text_of(&o, NP_APP_ID),
+            np_client_app_id_str: text_of(&o, NP_CLIENT_APP_ID),
         })
     }
 }
@@ -83,10 +151,10 @@ impl BnsCommonConfigReload {
     ///
     /// PDB: `BnsCommonConfigReload::Load` (CacheGate 0x1340).
     pub fn load(text: &str) -> Result<Self, ConfigError> {
-        let o = DaemonConfigOptions::parse(text, BNS_COMMON_CONFIG_MODULE)?;
+        let o = daemon_config::load(RELOAD_DEF, text, BNS_COMMON_CONFIG_MODULE)?;
         Ok(Self {
-            np_app_id_str: o.str_or(NP_APP_ID, NP_APP_ID_DEFAULT),
-            np_client_app_id_str: o.str_or(NP_CLIENT_APP_ID, NP_CLIENT_APP_ID_DEFAULT),
+            np_app_id_str: text_of(&o, NP_APP_ID),
+            np_client_app_id_str: text_of(&o, NP_CLIENT_APP_ID),
         })
     }
 }
@@ -284,7 +352,9 @@ mod tests {
     fn load_bns_common_config_required_absent() {
         assert_eq!(
             load_bns_common_config(&with("")),
-            Err(ConfigError::Missing { name: "p-type" })
+            Err(ConfigError::BloodLib(bloodlib::BloodLibError::ConfigMissing {
+                name: "p-type"
+            }))
         );
     }
 

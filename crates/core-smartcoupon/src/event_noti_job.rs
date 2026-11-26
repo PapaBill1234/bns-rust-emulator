@@ -6,7 +6,7 @@
 //!                                     --response / close--> FIN (2)
 //! ```
 
-use shared::Id128;
+use bloodlib::string_util::Id128;
 use shared::np_channel2::ECommand;
 use shared::string_util::{wcsieq, wtoi64};
 
@@ -16,9 +16,9 @@ use crate::game_event_worker::{
     RetryCouponPublicationReply, SendRetryCouponPublicationFailEvent, SendRetryCouponPublicationOkEvent,
 };
 use crate::np_service_channel::NpResponse;
-use crate::packets::SmartCouponManagerFailReason;
 use crate::smart_coupon_daemon::{Job, SmartCouponDaemon};
 use crate::smart_coupon_db::PublicationInfo;
+use proto::smart_coupon_manager::SmartCouponManagerFailReason;
 
 /// PDB: `EventNotiJob::_def` (type 1, fin 2).
 pub const EVENT_NOTI_JOB_DEF: JobDef = JobDef { job_type: 1, fin: 2 };

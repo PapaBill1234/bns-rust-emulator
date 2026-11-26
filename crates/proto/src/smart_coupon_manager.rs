@@ -12,8 +12,8 @@ packet! {
         = SmartCouponManagerPacketCommand::SMART_COUPON_MANAGER_HELLO_REQ_CMD, "hhh" {
         /// C++: `version`.
         pub version: i16,
-        /// C++: `managerWid`.
-        pub manager_wid: i16,
+        /// C++: `managerWid` (`unsigned short`, `ManagerPacketHandler.cpp` line 46).
+        pub manager_wid: u16,
     }
 }
 

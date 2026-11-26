@@ -13,9 +13,10 @@
 
 use std::collections::BTreeMap;
 
+use bloodlib::xml_reader::XmlDoc;
+
 use crate::error::ConfigError;
 use crate::string_util::{wcsieq, wtoi};
-use crate::xml_reader;
 
 /// PDB: `GameEventConfig::Load` (SmartCouponDaemon 0x3430) file name.
 pub const GAME_EVENT_CONFIG_FILE: &str = "game-event.config.xml";
@@ -113,23 +114,23 @@ impl GameEventConfig {
             tracing::error!("[game-event-cfg], setup game event list fail, invalid xmlfile");
             return Err(ConfigError::Empty);
         }
-        let root = xml_reader::read(text).inspect_err(|e| {
+        let doc = XmlDoc::read(text).inspect_err(|e| {
             tracing::error!(error = %e, "[game-event-cfg], setup game event list fail, read xml file fail");
         })?;
-        for group in &root.children {
+        for group in doc.root().into_iter().flat_map(|root| root.child_elements()) {
             // The C++ accepts only table index 1 (`gamed`).
-            let daemon_type = match SmartCouponDaemonType::from_desc(group.name) {
+            let daemon_type = match SmartCouponDaemonType::from_desc(group.name()) {
                 Some(t @ SmartCouponDaemonType::Game) => t,
                 _ => {
                     tracing::error!(
-                        element = group.name,
-                        line = group.line,
+                        element = group.name(),
+                        line = group.line_number(),
                         "[game-event-cfg], setup game-event-list exception, unknown element"
                     );
                     continue;
                 }
             };
-            for event in group.children.iter().filter(|n| wcsieq(n.name, "event")) {
+            for event in group.child_elements().filter(|n| wcsieq(n.name(), "event")) {
                 let (Some(id), Some(name), Some(event_type), Some(enable)) = (
                     event.attribute_non_empty("id"),
                     event.attribute_non_empty("name"),
@@ -137,7 +138,7 @@ impl GameEventConfig {
                     event.attribute_non_empty("enable"),
                 ) else {
                     tracing::error!(
-                        line = event.line,
+                        line = event.line_number(),
                         "[game-event-cfg], setup game-event-list exception, invalid attribute value"
                     );
                     continue;
@@ -245,7 +246,7 @@ mod tests {
         assert_eq!(cfg.setup_game_event_list_from_xml(""), Err(ConfigError::Empty));
         assert!(matches!(
             cfg.setup_game_event_list_from_xml("<a>"),
-            Err(ConfigError::Xml { .. })
+            Err(ConfigError::BloodLib(_))
         ));
         assert!(cfg.is_empty());
     }

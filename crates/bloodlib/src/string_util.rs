@@ -15,6 +15,21 @@ pub const ID128_GUID_ZERO: Id128 = Id128([0; 16]);
 pub const ID128_ID_ZERO: Id128 = Id128([0; 16]);
 
 impl Id128 {
+    /// PDB: `ID128_GUID_ZERO`.
+    pub const ZERO: Self = ID128_GUID_ZERO;
+
+    /// True when all bytes are 0. C++: compare with `ID128_GUID_ZERO`.
+    #[must_use]
+    pub fn is_zero(&self) -> bool {
+        *self == ID128_GUID_ZERO
+    }
+
+    /// See [`get_id128_from_guid_string`].
+    #[must_use]
+    pub fn from_guid_string(guid_string: &str) -> Option<Self> {
+        get_id128_from_guid_string(guid_string)
+    }
+
     /// PDB: `id128::id`. The two 64-bit halves, little endian.
     pub fn id(&self) -> [u64; 2] {
         let (low, high) = self.0.split_at(8);
@@ -25,6 +40,25 @@ impl Id128 {
             *o = u64::from_le_bytes(bytes);
         }
         out
+    }
+}
+
+/// The C++ log form: `%08X-%04X-%04X-%02X%02X-%02X%02X%02X%02X%02X%02X` with the fields of
+/// `id128::guid`. C++: the `GUID_ARGS` log arguments (`Server/SmartCouponDaemon/DaemonPacketHandler.cpp`).
+impl core::fmt::Display for Id128 {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        let [d0, d1, d2, d3, d4, d5, d6, d7, tail @ ..] = self.0;
+        write!(
+            f,
+            "{d3:02X}{d2:02X}{d1:02X}{d0:02X}-{d5:02X}{d4:02X}-{d7:02X}{d6:02X}-"
+        )?;
+        for (i, byte) in tail.iter().enumerate() {
+            if i == 2 {
+                f.write_str("-")?;
+            }
+            write!(f, "{byte:02X}")?;
+        }
+        Ok(())
     }
 }
 
@@ -117,6 +151,17 @@ mod tests {
             get_id128_from_guid_string("00000000-0000-0000-0000-000000000000"),
             Some(ID128_GUID_ZERO)
         );
+    }
+
+    #[test]
+    fn id128_log_form_and_zero() {
+        let text = "AFACDF37-7714-474A-BEAD-B289447B5A2B";
+        let id = Id128::from_guid_string(text).unwrap();
+        assert_eq!(id.0[..4], [0x37, 0xDF, 0xAC, 0xAF]);
+        assert_eq!(id.to_string(), text);
+        assert!(Id128::ZERO.is_zero());
+        assert!(!Id128([1; 16]).is_zero());
+        assert!(Id128::from_guid_string("{AFACDF37-7714-474A-BEAD-B289447B5A}").is_none());
     }
 
     #[test]

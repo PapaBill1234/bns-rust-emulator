@@ -2,6 +2,7 @@
 
 use std::net::IpAddr;
 
+use bloodlib::string_util::Id128;
 use contract::{Frame, SessionId};
 use shared::coupon_game_event_config::SmartCouponDaemonType;
 
@@ -10,14 +11,13 @@ use crate::daemon_channel::GameEventDaemonId;
 use crate::error::DbError;
 use crate::game_event_worker::{EventTargetType, GameEventLogEvent};
 use crate::manager_channel::send;
-use crate::packets::{
-    SMARTCOUPON_PACKET_VERSION, SmartCouponFailReason, SmartCouponGameEventByAccountFail,
-    SmartCouponGameEventByAccountOk, SmartCouponGameEventByAccountReq, SmartCouponGameEventByCharacterFail,
-    SmartCouponGameEventByCharacterOk, SmartCouponGameEventByCharacterReq, SmartCouponHelloFail,
-    SmartCouponHelloOk, SmartCouponHelloReq,
-};
 use crate::smart_coupon_daemon::{Job, RegisterGameEventLogReq, SmartCouponDaemon};
 use crate::smart_coupon_db::EventLogInfo;
+use proto::smart_coupon::{
+    SmartCouponFailReason, SmartCouponGameEventByAccountFail, SmartCouponGameEventByAccountOk,
+    SmartCouponGameEventByAccountReq, SmartCouponGameEventByCharacterFail, SmartCouponGameEventByCharacterOk,
+    SmartCouponGameEventByCharacterReq, SmartCouponHelloFail, SmartCouponHelloOk, SmartCouponHelloReq,
+};
 
 /// The name of a daemon type for a log line.
 // BUG(fixed): 0x7DC0: the C++ reads `SmartCouponDaemonTypeDesc` (2 names, 0x835F8)
@@ -26,6 +26,10 @@ use crate::smart_coupon_db::EventLogInfo;
 fn daemon_type_desc(daemon_type: u8) -> &'static str {
     SmartCouponDaemonType::from_u8(daemon_type).map_or("unknown", SmartCouponDaemonType::desc)
 }
+
+/// C++: `SMARTCOUPON_PACKET_VERSION` (`DaemonPacketHandler.cpp`).
+// LIFT: no PDB symbol. The binary uses the literal 1. The name is from the C++ lift.
+const SMARTCOUPON_PACKET_VERSION: i16 = 1;
 
 impl SmartCouponDaemon {
     /// PDB: `HandleSmartCoupon_HelloReq` (SmartCouponDaemon 0x7DC0).
@@ -182,7 +186,7 @@ impl SmartCouponDaemon {
         let req = RegisterGameEventLogReq {
             session,
             tid: req.tid,
-            game_account_id: req.game_account_id,
+            game_account_id: Id128(req.game_account_id),
             wid: req.wid,
             pcdbid: req.pcdbid,
             game_event_id: req.game_event_id,
@@ -233,7 +237,7 @@ impl SmartCouponDaemon {
         let req = RegisterGameEventLogReq {
             session,
             tid: req.tid,
-            game_account_id: req.game_account_id,
+            game_account_id: Id128(req.game_account_id),
             wid: 0,
             pcdbid: 0,
             game_event_id: req.game_event_id,
@@ -340,13 +344,19 @@ impl SmartCouponDaemon {
                 send(
                     cx,
                     req.session,
-                    &SmartCouponGameEventByCharacterOk { tid: req.tid, log_id },
+                    &SmartCouponGameEventByCharacterOk {
+                        tid: req.tid,
+                        game_event_log_id: log_id,
+                    },
                 );
             } else {
                 send(
                     cx,
                     req.session,
-                    &SmartCouponGameEventByAccountOk { tid: req.tid, log_id },
+                    &SmartCouponGameEventByAccountOk {
+                        tid: req.tid,
+                        game_event_log_id: log_id,
+                    },
                 );
             }
         }
@@ -383,7 +393,14 @@ impl SmartCouponDaemon {
         reason: SmartCouponFailReason,
     ) {
         if target == EventTargetType::Character {
-            send(cx, session, &SmartCouponGameEventByCharacterFail { tid, reason });
+            send(
+                cx,
+                session,
+                &SmartCouponGameEventByCharacterFail {
+                    tid,
+                    fail_reason: reason,
+                },
+            );
             tracing::error!(
                 session = session.raw(),
                 tid,
@@ -391,7 +408,14 @@ impl SmartCouponDaemon {
                 "[packet], sent game-event-by-char failure ack"
             );
         } else {
-            send(cx, session, &SmartCouponGameEventByAccountFail { tid, reason });
+            send(
+                cx,
+                session,
+                &SmartCouponGameEventByAccountFail {
+                    tid,
+                    fail_reason: reason,
+                },
+            );
             tracing::error!(
                 session = session.raw(),
                 tid,

@@ -65,8 +65,9 @@ impl XmlDoc {
         Self::read(text)
     }
 
-    /// Reads XML text.
+    /// Reads XML text. A byte order mark (U+FEFF) at the start is ignored.
     pub fn read(text: &str) -> Result<Self, BloodLibError> {
+        let text = text.strip_prefix('\u{feff}').unwrap_or(text);
         Parser { rest: text, line: 1 }.document()
     }
 
@@ -114,6 +115,13 @@ impl<'a> XmlElement<'a> {
             .iter()
             .find(|(n, _)| n == name)
             .map(|(_, v)| v.as_str())
+    }
+
+    /// The value of the attribute `name` when it is not empty text.
+    // LIFT: helper. The C++ callers test the value for null and for `L'\0'`
+    // (`Server/Shared/CouponGameEventConfig.cpp`).
+    pub fn attribute_non_empty(&self, name: &str) -> Option<&'a str> {
+        self.attribute(name).filter(|value| !value.is_empty())
     }
 
     /// The value of the attribute at `index`. PDB: `XmlElement::Attribute` (index overload, slot 7).

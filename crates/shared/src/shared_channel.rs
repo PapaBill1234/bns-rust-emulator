@@ -167,14 +167,18 @@ impl SharedChannel {
         }
     }
 
-    /// Stops the reconnect of the link.
+    /// Stops the reconnect of the link. C++: `session->StopReconnect()`.
+    ///
+    /// The host gets `Action::StopReconnect`. The flag stops the reuse of the
+    /// raw channel after the next close. An accepted channel has no link: no action.
     ///
     /// PDB: `SharedChannel::StopReconnect` (SmartCouponDaemon 0x6720).
-    // ❓ The contract has no action that tells the host to stop the reconnect.
-    // The flag stops the reuse of the raw channel after the next close.
-    pub fn stop_reconnect(&mut self) {
+    pub fn stop_reconnect<M, J>(&mut self, out: &mut Outbox<M, J>) {
         if let Some(raw) = self.raw_channel.as_mut() {
             raw.reconnect = false;
+            if let Some(link) = raw.link {
+                out.push(Action::StopReconnect { link });
+            }
         }
     }
 
@@ -398,7 +402,9 @@ mod tests {
         assert!(!ch.is_connected());
         assert_eq!(ch.id(), 5);
         assert!(ch.on_connect(LinkId(2), session(3)));
-        ch.stop_reconnect();
+        drain(&mut out);
+        ch.stop_reconnect(&mut out);
+        assert_eq!(drain(&mut out), ["StopReconnect(LinkId(2))"]);
         assert!(ch.on_close(session(3)));
         assert_eq!(ch.id(), 0);
     }

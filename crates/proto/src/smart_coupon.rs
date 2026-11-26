@@ -16,8 +16,8 @@ packet! {
         pub daemon_type: u8,
         /// C++: `worldId`.
         pub world_id: i16,
-        /// C++: `internalPort`.
-        pub internal_port: i16,
+        /// C++: `internalPort` (`unsigned short`, `DaemonPacketHandler.cpp` line 74).
+        pub internal_port: u16,
     }
 }
 

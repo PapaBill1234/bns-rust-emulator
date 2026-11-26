@@ -4,8 +4,8 @@
 //! pushes a [`Job`] and gets the result as a [`Msg`]. The host runs the job
 //! with [`SmartCouponDbRunner`] over a [`SmartCouponDb`] store.
 
+use bloodlib::string_util::Id128;
 use contract::service::JobRunner;
-use shared::Id128;
 
 pub use crate::error::DbError;
 use crate::game_event_worker::EventTargetType;

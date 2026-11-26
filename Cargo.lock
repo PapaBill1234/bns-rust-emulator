@@ -263,7 +263,9 @@ dependencies = [
 name = "core-smartcoupon"
 version = "0.1.0"
 dependencies = [
+ "bloodlib",
  "contract",
+ "proto",
  "shared",
  "thiserror",
  "tracing",
@@ -829,6 +831,7 @@ dependencies = [
 name = "shared"
 version = "0.1.0"
 dependencies = [
+ "bloodlib",
  "contract",
  "thiserror",
  "tracing",
