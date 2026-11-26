@@ -41,7 +41,7 @@ Rust port of the BnS server exes. The logic source is the C++ lift in bns-lift `
 | `runtime` | Shard threads, event loop, timer wheel, cross-shard queues, job pool, socket backends. | allowed, with `// SAFETY:` | agent 1 |
 | `net` | Session table, frame split, crypt hookup, limits, idle kick. Implements `contract::stack::Stack`. Sans-IO. | forbid | agent 2 |
 | `proto` | One type for each packet in the lift. Zero-copy decode. | forbid | agent 3 |
-| `proto::client` (a module of `proto`) | The client seam: `ClientMsg`, `ServerMsg`, `ClientDialect`, `ClientCaps` and the content id newtypes. One dialect for each client build: `r2019` (the 2019 LobbyGate wire) now, `kr167` later. | forbid | lead |
+| `proto::client` (a module of `proto`) | The client seam: `ClientMsg`, `ServerMsg`, `ClientDialect`, `ClientCaps` and the content id newtypes. One dialect for each client build: `kr167` (the 2016 KR client) and `r2019` (the 2019 LobbyGate wire). | forbid | lead |
 | `crypto` | `PacketCrypt` types, key exchange, BloodCrypto primitives. | allowed, with `// SAFETY:` | agent 4 |
 | `bloodlib` | BloodLib helpers that are not net or crypt. `src/External/BannedWordFilter`, `src/library/FsdReader`. | forbid | agent 4 |
 | `shared` | `src/Server/Shared`: NP channel, shared channel, common config definitions. | forbid | agent 8 |
@@ -111,7 +111,7 @@ A core does not know the client wire. The dialect of the client listener reads a
           │                                               │
           ▼                                               │
   dialect.decode(frame) ──▶ ClientMsg ──▶ handler ────────┤ state, gate keys, timers,
-   (proto::client::r2019)   (neutral)     guards          │ authed check, LobbyD link
+   (proto::client::kr167)   (neutral)     guards          │ authed check, LobbyD link
                                                           ▼
   send_frames / cache ◀── frames ◀── dialect.encode ◀── ServerMsg (neutral; LobbyD
                                                          bytes stay raw, cmd + body)
@@ -120,6 +120,7 @@ A core does not know the client wire. The dialect of the client listener reads a
 | Item | Rule |
 | --- | --- |
 | Dialect | One `ClientDialect` for each client listener (`Config::client_listener`). No global dialect. |
+| Default | `kr167` is the default (host key `client_dialect`, loadsim `--dialect`). `r2019` stays as the test reference. |
 | Version | `ClientDialect::packet_version` gives the client hello version. `LobbyD::hello` keeps the server-to-server version 58. |
 | GM | A GM dialect (`gm419`) is a separate listener with separate sessions. GM commands run only for accounts with builder rights. |
 | Server-to-server | The `lobby_lobby_gate` packets do not go through a dialect. |
