@@ -12,11 +12,13 @@
 //! | `LobbyDPacketHandler.cpp` | [`lobby_d_packet_handler`] |
 //! | `LobbyGate.cpp` | [`lobby_gate`] |
 //! | `LobbyGateConfig.cpp` | [`lobby_gate_config`] |
-//! | `LobbyGatePredefine.cpp` | [`lobby_gate_predefine`] |
 //! | `ContentsRuleConfigDefinition.cpp` | [`contents_rule_config_definition`] |
 //! | `WorldListManager.cpp` | [`world_list_manager`] |
 //! | `PcCafeMileageFeverTimeScheduleList.cpp` | [`pc_cafe_mileage_fever_time_schedule_list`] |
-//! | `Packet/FragmentPacket.cpp` (stand-in for `bloodlib`) | [`fragment_packet`] |
+//! | `LobbyDPacketHandler.cpp`: the fragment packets to the client | [`relay`] |
+//! | - (the frame list of a client packet) | [`frame_list`] |
+//!
+//! The packet types and the fragment packet are in the crate `proto`.
 //!
 //! Shards: each shard owns its client sessions. Shard 0 (the home shard)
 //! owns the LobbyD link, the gate key map and the client key map. See
@@ -26,22 +28,13 @@
 mod client;
 mod contents_rule_config_definition;
 mod error;
-mod fragment_packet;
-#[cfg(test)]
-#[allow(dead_code)] // The swap uses all of it.
 mod frame_list;
 mod lobby_d_channel;
 mod lobby_d_packet_handler;
 mod lobby_gate;
 mod lobby_gate_config;
 mod lobby_gate_packet_handler;
-mod lobby_gate_predefine;
-mod packets;
 mod pc_cafe_mileage_fever_time_schedule_list;
-#[cfg(test)]
-mod proto_compare;
-#[cfg(test)]
-#[allow(dead_code)] // The swap uses all of it.
 mod relay;
 mod store;
 mod world_list_manager;
@@ -60,7 +53,7 @@ pub use crate::client::ClientEffect;
 pub use crate::contents_rule_config_definition::{CONTENTS_RULE_CONFIG_FILENAME, ContentsRuleConfigError};
 pub use crate::error::HandlerError;
 pub use crate::lobby_gate_config::LobbyGateConfig;
-pub use crate::lobby_gate_packet_handler::{Handshake, HandshakeError};
+pub use crate::lobby_gate_packet_handler::{Handshake, HandshakeCrypts, HandshakeError};
 pub use crate::store::{Job, MemoryStore, Store, StoreRunner};
 
 use crate::client::ClientTable;
@@ -93,12 +86,12 @@ pub struct Config {
     pub lobby_d_link: LinkId,
     /// PDB: `LobbyGate::_config`.
     pub lobby_gate: LobbyGateConfig,
-    // LIFT: stand-in for crypto::<handshake> until the step 3 merge.
-    /// The crypto handshake of `HandleLobbyGate_HelloReq`.
+    /// The crypto handshake of `HandleLobbyGate_HelloReq`. The host gives
+    /// `crypto::handshake::HandshakeServer`.
     pub handshake: Arc<dyn Handshake>,
-    // LIFT: stand-in for crypto::BroadcastCrypt until the step 3 merge.
     /// PDB: `LobbyGate::_broadcastCrypt` (`key`, `size`). The login OK packets
-    /// carry it to the client (format `K`). The host makes it at start.
+    /// carry it to the client (format `K`). The host makes it at start with
+    /// `crypto::broadcast_packet_crypt::BroadcastPacketCrypt::initialize`.
     pub broadcast_key: Arc<[u8]>,
 }
 
@@ -212,6 +205,8 @@ pub struct LobbyGate {
     pub(crate) contents_rule: ContentsRuleConfig,
     /// A buffer for packets in work. No handler keeps data in it.
     pub(crate) scratch: Vec<u8>,
+    /// The fragment packet in work. No handler keeps data in it.
+    pub(crate) fragment_packet: proto::FragmentPacket,
     /// True when the LobbyD link is up. A copy of the home shard state.
     pub(crate) lobby_d_connected: bool,
     /// PDB: `LobbyD::_state`. A copy of the home shard state.
@@ -225,8 +220,11 @@ pub struct LobbyGate {
 }
 
 /// PDB: `Connection::_ip`: the IPv4 address as the C++ `unsigned long`.
-// ❓ The byte order: the port keeps the network order in memory (`in_addr.s_addr`
-// on a little-endian host). An IPv6 peer gives 0.
+///
+/// The C++ value is `sin_addr.s_addr` (`BloodLib/source/Connection.cpp:117`,
+/// `BloodLib/include/Connection.h:81`): the 4 address bytes in network order
+/// in memory, read on a little-endian host.
+// LIFT: an IPv6 peer gives 0. The C++ has IPv4 only.
 fn peer_ip(peer: SocketAddr) -> u32 {
     match peer.ip() {
         IpAddr::V4(ip) => u32::from_le_bytes(ip.octets()),
@@ -253,6 +251,7 @@ impl Service for LobbyGate {
             cooldowned_shards: 0,
             contents_rule: ContentsRuleConfig::default(),
             scratch: Vec::new(),
+            fragment_packet: proto::FragmentPacket::default(),
             lobby_d_connected: false,
             lobby_d_state: 0,
             home: (shard.id == HOME_SHARD).then(Box::default),

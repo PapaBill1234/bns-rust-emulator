@@ -38,12 +38,23 @@ pub(crate) fn push_frame<P: Command + Encode + ?Sized>(
     push_frame_with(list, P::CMD, packet)
 }
 
-/// Appends one usual packet with a given command id (the bypass path).
-pub(crate) fn push_frame_with<P: Encode + ?Sized>(
-    list: &mut Vec<u8>,
-    cmd: u16,
-    packet: &P,
-) -> Result<(), EncodeError> {
+/// The body of a bypass packet: the bytes go to the frame with no change.
+struct BypassBody<'a>(&'a [u8]);
+
+impl Encode for BypassBody<'_> {
+    fn encode(&self, w: &mut Writer<'_>) -> Result<(), EncodeError> {
+        w.put(self.0)?;
+        Ok(())
+    }
+}
+
+/// Appends one bypass packet: a command id and a body with no change.
+pub(crate) fn push_bypass_frame(list: &mut Vec<u8>, cmd: u16, body: &[u8]) -> Result<(), EncodeError> {
+    push_frame_with(list, cmd, &BypassBody(body))
+}
+
+/// Appends one usual packet with a given command id.
+fn push_frame_with<P: Encode + ?Sized>(list: &mut Vec<u8>, cmd: u16, packet: &P) -> Result<(), EncodeError> {
     let start = list.len();
     list.extend_from_slice(&[0, 0]);
     list.extend_from_slice(&cmd.to_le_bytes());

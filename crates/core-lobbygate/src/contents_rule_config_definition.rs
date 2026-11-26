@@ -3,10 +3,11 @@
 use std::fmt::Write as _;
 use std::sync::Arc;
 
-use contract::EncodeError;
+use contract::{Command, EncodeError};
+use proto::FragmentPacket;
+use proto::lobby_gate::{LobbyGateContentsRuleListOk, LobbyGateContentsRuleListOkItem};
 
-use crate::fragment_packet::FragmentPacket;
-use crate::packets::LobbyGateContentsRuleListOk;
+use crate::frame_list::push_fragment_packet;
 
 /// PDB: `CONTENTS_RULE_CONFIG_FILENAME`. The host reads this file for
 /// [`crate::Job::LoadContentsRuleConfig`].
@@ -180,12 +181,19 @@ pub(crate) fn make_list_packet(
     values: &ContentsRuleValues,
     config_reload_count: i32,
 ) -> Result<Arc<[u8]>, EncodeError> {
-    let mut list = Vec::new();
-    let mut fp = FragmentPacket::new::<LobbyGateContentsRuleListOk>(&mut list);
-    fp.i16(MAJOR_VERSION)?
-        .i16(MINOR_VERSION)?
-        .i32(config_reload_count)?;
+    let mut fp = FragmentPacket::new(LobbyGateContentsRuleListOk::CMD);
+    fp.compose(&LobbyGateContentsRuleListOk {
+        unknown_65: MAJOR_VERSION,
+        unknown_0: MINOR_VERSION,
+        config_reload_count,
+    })?;
     fp.start_repeat()?;
+    let element = |fp: &mut FragmentPacket, text: &str| {
+        fp.compose(&LobbyGateContentsRuleListOkItem {
+            element_str: text.as_bytes(),
+        })?;
+        fp.inc_repeat_count()
+    };
     let mut text = String::new();
     let _ = write!(
         text,
@@ -193,7 +201,7 @@ pub(crate) fn make_list_packet(
          minor-version=\"{MINOR_VERSION}\" module=\"contents-rule-config\" release-module=\"LocalizationData\" \
          release-side=\"client\">"
     );
-    fp.blob(text.as_bytes())?.inc_repeat_count()?;
+    element(&mut fp, &text)?;
     for (row, value) in DEF.iter().zip(values.0) {
         text.clear();
         // PDB: `ContentsRuleConfig::ConvPacketElement` (LobbyGate 0x8c20).
@@ -208,11 +216,12 @@ pub(crate) fn make_list_packet(
                 )
             }
         };
-        fp.blob(text.as_bytes())?.inc_repeat_count()?;
+        element(&mut fp, &text)?;
     }
-    fp.blob(b"</config>")?.inc_repeat_count()?;
-    fp.pop_repeat_count();
-    fp.finalize()?;
+    element(&mut fp, "</config>")?;
+    fp.pop_repeat_count()?;
+    let mut list = Vec::new();
+    push_fragment_packet(&mut list, &mut fp)?;
     Ok(list.into())
 }
 
@@ -232,7 +241,7 @@ pub(crate) struct ContentsRuleConfig {
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)] // Test code may stop on a wrong value.
 mod tests {
     use super::*;
-    use crate::fragment_packet::tests::concat;
+    use crate::frame_list::tests::concat;
     use contract::Reader;
 
     #[test]

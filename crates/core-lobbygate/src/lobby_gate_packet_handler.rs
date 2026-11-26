@@ -3,15 +3,16 @@
 use std::fmt;
 
 use contract::{Action, Cx, Entropy, Frame, PacketCrypt, SessionId};
-
-use crate::client::{Client, switch_cmd_lobby_gate_to_lobby_daemon};
-use crate::error::HandlerError;
-use crate::fragment_packet::send_frames;
-use crate::packets::{
+use crypto::handshake::HandshakeServer;
+use proto::lobby_gate::{
     LobbyGateContentsRuleListFail, LobbyGateFailReason, LobbyGateGetPcCafeMileageFeverTimeScheduleListFail,
     LobbyGateGetWaitInfoFail, LobbyGateHelloOk, LobbyGateHelloReq, LobbyGateLoginWithLobbyTokenFail,
     LobbyGateLoginWithLobbyTokenReq, LobbyGateLoginWithNPTokenFail, LobbyGateLoginWithNPTokenReq,
 };
+
+use crate::client::{Client, switch_cmd_lobby_gate_to_lobby_daemon};
+use crate::error::HandlerError;
+use crate::frame_list::send_frames;
 use crate::{HomeMsg, Job, LOBBY_D_STATE_ENABLE_SERVICE, LobbyGate, Msg};
 
 // LIFT: no PDB name. The literal 30000 is in HandleLobbyGate_ContentsRuleListReq (0x142e0).
@@ -30,7 +31,28 @@ const HELLO_OK_MAX_HANDSHAKE_DATA: usize = 3994;
 #[error("SetHandshakeParameter fail")]
 pub struct HandshakeError;
 
-// LIFT: stand-in for `crypto::Handshake` until the step 3 merge.
+/// The crypts of a good handshake.
+// LIFT: no PDB name. The C++ session keeps them in `_handshakeCrypt` and `_sessionCrypt`.
+#[derive(Default)]
+pub struct HandshakeCrypts {
+    /// The crypt of the reply packet (`LobbyGate_HelloOkCmd`). `None` = the wire format stays.
+    pub reply_crypt: Option<Box<dyn PacketCrypt>>,
+    /// The crypt of all packets after the reply (PDB: `Session::completeHandshake`).
+    /// `None` = the wire format stays.
+    pub session_crypt: Option<Box<dyn PacketCrypt>>,
+}
+
+impl fmt::Debug for HandshakeCrypts {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("HandshakeCrypts")
+            .field("reply_crypt", &self.reply_crypt.as_ref().map(|c| c.name()))
+            .field("session_crypt", &self.session_crypt.as_ref().map(|c| c.name()))
+            .finish()
+    }
+}
+
+// LIFT: no PDB name. The seam between the core and the crypto of a client
+// session. The real type is `crypto::handshake::HandshakeServer`; a test gives a fake.
 /// The crypto handshake of a client session.
 /// PDB: `Session::SetHandshakeParameter` and `Session::completeHandshake`.
 pub trait Handshake: Send + Sync + fmt::Debug {
@@ -39,6 +61,9 @@ pub trait Handshake: Send + Sync + fmt::Debug {
     ///
     /// `Some(crypt)` = the session uses `crypt` after the reply
     /// (PDB: `Session::_cryptMode == 3`). `None` = the wire format stays.
+    // LIFT: the first form of the seam. It cannot give the crypt of the reply
+    // packet. The core calls `handshake`; remove this function when no caller
+    // implements it.
     fn set_handshake_parameter(
         &self,
         entropy: &mut dyn Entropy,
@@ -46,6 +71,64 @@ pub trait Handshake: Send + Sync + fmt::Debug {
         reply: &mut Vec<u8>,
         max_reply: usize,
     ) -> Result<Option<Box<dyn PacketCrypt>>, HandshakeError>;
+
+    /// Reads the handshake data of the client and appends the reply of the
+    /// server to `reply`. Gives the crypt of the reply packet and the crypt
+    /// of all later packets.
+    ///
+    /// The default calls [`Handshake::set_handshake_parameter`]: the reply
+    /// packet keeps the wire format.
+    fn handshake(
+        &self,
+        entropy: &mut dyn Entropy,
+        data: &[u8],
+        reply: &mut Vec<u8>,
+        max_reply: usize,
+    ) -> Result<HandshakeCrypts, HandshakeError> {
+        let session_crypt = self.set_handshake_parameter(entropy, data, reply, max_reply)?;
+        Ok(HandshakeCrypts {
+            reply_crypt: None,
+            session_crypt,
+        })
+    }
+}
+
+/// The C++ handshake: `Session::SetHandshakeParameter`
+/// (`BloodLib/source/Session.cpp`) with the crypts of `BloodPacketCrypt`.
+impl Handshake for HandshakeServer {
+    // The reply packet of this function has the wrong crypt: the caller gets
+    // only the session crypt. Use `handshake`.
+    fn set_handshake_parameter(
+        &self,
+        entropy: &mut dyn Entropy,
+        data: &[u8],
+        reply: &mut Vec<u8>,
+        max_reply: usize,
+    ) -> Result<Option<Box<dyn PacketCrypt>>, HandshakeError> {
+        Ok(self.handshake(entropy, data, reply, max_reply)?.session_crypt)
+    }
+
+    fn handshake(
+        &self,
+        entropy: &mut dyn Entropy,
+        data: &[u8],
+        reply: &mut Vec<u8>,
+        max_reply: usize,
+    ) -> Result<HandshakeCrypts, HandshakeError> {
+        let accept = self.accept(data, entropy).map_err(|e| {
+            tracing::error!(error = %e, "[lobbygate], helloreq, handshake crypt fail");
+            HandshakeError
+        })?;
+        let param = accept.reply_param();
+        if param.len() > max_reply {
+            return Err(HandshakeError);
+        }
+        reply.extend_from_slice(param);
+        Ok(HandshakeCrypts {
+            reply_crypt: Some(accept.reply_crypt),
+            session_crypt: Some(accept.session_crypt),
+        })
+    }
 }
 
 impl LobbyGate {
@@ -114,9 +197,9 @@ impl LobbyGate {
             return Err(HandlerError::Handshake);
         }
         self.scratch.clear();
-        let crypt = self
+        let crypts = self
             .handshake
-            .set_handshake_parameter(
+            .handshake(
                 cx.entropy,
                 req.handshake_data,
                 &mut self.scratch,
@@ -128,6 +211,11 @@ impl LobbyGate {
                 tracing::error!(session = %session, "[lobbygate], helloreq, SetHandshakeParameter fail");
                 HandlerError::Handshake
             })?;
+        // PDB: `Session::SetHandshakeParameter` sets `_cryptMode = 2`: the reply
+        // packet uses `_handshakeCrypt` with the key of the client.
+        if let Some(crypt) = crypts.reply_crypt {
+            cx.out.push(Action::SetCrypt { session, crypt });
+        }
         cx.send(
             session,
             &LobbyGateHelloOk {
@@ -135,7 +223,7 @@ impl LobbyGate {
             },
         )?;
         // PDB: `Session::completeHandshake` (the C++ calls it when `_cryptMode == 3`).
-        if let Some(crypt) = crypt {
+        if let Some(crypt) = crypts.session_crypt {
             cx.out.push(Action::SetCrypt { session, crypt });
         }
         Ok(())
@@ -189,10 +277,11 @@ impl LobbyGate {
         let req: LobbyGateLoginWithLobbyTokenReq = frame.decode().inspect_err(|_| {
             tracing::error!(session = %session, "[lobbygate], decompose fail, LoginWithLobbyTokenReq");
         })?;
-        tracing::debug!(session = %session, cli_key = req.cli_key, "[lobbygate], recv: LoginWithLobbyTokenReq");
+        let cli_key = req.cli_key.cast_signed();
+        tracing::debug!(session = %session, cli_key, "[lobbygate], recv: LoginWithLobbyTokenReq");
         let gate_key = self.make_gate_key(session);
         if gate_key == 0 {
-            tracing::error!(session = %session, cli_key = req.cli_key,
+            tracing::error!(session = %session, cli_key,
                 "[lobbygate], failed to MakeGateKey, LoginWithLobbyTokenReq");
             let reason = LobbyGateFailReason::LOBBYGATE_SYSTEM_ERROR;
             cx.send(session, &LobbyGateLoginWithLobbyTokenFail { reason })?;
@@ -204,7 +293,7 @@ impl LobbyGate {
             HomeMsg::InitSessionWithLobbyTokenReq {
                 session,
                 gate_key,
-                cli_key: req.cli_key,
+                cli_key,
                 lobby_token: req.lobby_token,
                 ip,
             },

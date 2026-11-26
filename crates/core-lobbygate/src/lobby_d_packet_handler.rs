@@ -6,65 +6,32 @@
 //!
 //! `Err` = the C++ handler returns `false`: the LobbyD link closes.
 
-use contract::{Command, Cx, Encode, Frame, Reader, SessionId};
+use contract::{Command, Cx, Decode, Encode, Frame, Reader, SessionId};
+use proto::FragmentPacket;
+use proto::lobby_gate::{
+    LobbyGateAnnounceNotify, LobbyGateFailReason, LobbyGateGetEnterWorldTokenOk, LobbyGateKickNotify,
+    LobbyGateLoginWithLobbyTokenFail, LobbyGateLoginWithNPTokenFail,
+};
+use proto::lobby_lobby_gate::{
+    LobbyLobbyGateAnnounceNotify, LobbyLobbyGateBypassPacket, LobbyLobbyGateCloseAnonymousSessionNotify,
+    LobbyLobbyGateCloseSessionNotify, LobbyLobbyGateFailReason, LobbyLobbyGateGetCharacterInfoListOk,
+    LobbyLobbyGateGetEnterWorldTokenOk, LobbyLobbyGateGetServiceEntryListOk, LobbyLobbyGateHelloFail,
+    LobbyLobbyGateInitSessionWithLobbyTokenFail, LobbyLobbyGateInitSessionWithLobbyTokenOk,
+    LobbyLobbyGateInitSessionWithNPTokenFail, LobbyLobbyGateInitSessionWithNPTokenOk,
+    LobbyLobbyGateKickNotify, LobbyLobbyGateListGoodsOk, LobbyLobbyGateListLobbyServiceItemInfoOk,
+    LobbyLobbyGateStartSessionWithLobbyTokenFail, LobbyLobbyGateStartSessionWithLobbyTokenOk,
+    LobbyLobbyGateStartSessionWithLobbyTokenReq, LobbyLobbyGateStartSessionWithNPTokenFail,
+    LobbyLobbyGateStartSessionWithNPTokenOk, LobbyLobbyGateStartSessionWithNPTokenReq,
+    LobbyLobbyGateTakeGoodsOk,
+};
 
 use crate::client::ClientEffect;
 use crate::error::HandlerError;
-use crate::fragment_packet::{FragmentPacket, push_frame, push_frame_with};
+use crate::frame_list::{push_bypass_frame, push_fragment_packet, push_frame};
 use crate::lobby_d_channel::switch_cmd_lobby_daemon_to_lobby_gate;
-use crate::lobby_gate_predefine::goods;
-use crate::packets::{
-    LobbyGateAnnounceNotify, LobbyGateFailReason, LobbyGateGetCharacterInfoListOk,
-    LobbyGateGetEnterWorldTokenOk, LobbyGateGetServiceEntryListOk, LobbyGateKickNotify, LobbyGateListGoodsOk,
-    LobbyGateListLobbyServiceItemInfoOk, LobbyGateLoginWithLobbyTokenFail, LobbyGateLoginWithLobbyTokenOk,
-    LobbyGateLoginWithNPTokenFail, LobbyGateLoginWithNPTokenOk, LobbyGateTakeGoodsOk,
-    LobbyLobbyGateAnnounceNotify, LobbyLobbyGateCloseAnonymousSessionNotify,
-    LobbyLobbyGateCloseSessionNotify, LobbyLobbyGateFailReason, LobbyLobbyGateGetEnterWorldTokenOk,
-    LobbyLobbyGateHelloFail, LobbyLobbyGateInitSessionWithLobbyTokenFail,
-    LobbyLobbyGateInitSessionWithLobbyTokenOk, LobbyLobbyGateInitSessionWithNPTokenFail,
-    LobbyLobbyGateInitSessionWithNPTokenOk, LobbyLobbyGateKickNotify,
-    LobbyLobbyGateStartSessionWithLobbyTokenFail, LobbyLobbyGateStartSessionWithLobbyTokenReq,
-    LobbyLobbyGateStartSessionWithNPTokenFail, LobbyLobbyGateStartSessionWithNPTokenReq,
-};
 use crate::pc_cafe_mileage_fever_time_schedule_list::pc_cafe_mileage_fever_time_schedule_list_set;
-use crate::world_list_manager::{repeat_count, world_list_set};
-use crate::{Job, LOBBY_D_STATE_ENABLE_SERVICE, LobbyGate, Msg};
-
-// LIFT: no PDB name. Record sizes of the C++ formats. The C++ gives the same
-// numbers to its reserve calls (`LobbyDFpReserve`, `4000 - size < need`).
-/// `"iiiii"`: PDB `GradeLevelInfo`.
-const GRADE_LEVEL_INFO_SIZE: usize = 0x14;
-/// `"iiQiqq"`: PDB `GradeInfo`.
-const GRADE_INFO_SIZE: usize = 0x1D;
-/// `"qiq"`: PDB `AccountExpInfo`.
-const ACCOUNT_EXP_INFO_SIZE: usize = 0x14;
-/// `"qQoih"`: cliKey, createInitialUserName, infoGateToken, infoGatePubAddr, infoGatePubPort.
-const START_SESSION_WITH_NP_TOKEN_HEAD_SIZE: usize = 31;
-/// `"Qqi"`: teen, closestEndTime, remainJumpingCharacterCreationQuota.
-const START_SESSION_WITH_NP_TOKEN_TAIL_SIZE: usize = 0xD;
-/// `"qqqiQ"`: PDB `LobbyServiceItem` (ownerPcId, instanceId, labelId, dataId, state).
-const LOBBY_SERVICE_ITEM_SIZE: usize = 29;
-/// `"qQqohq"`: PDB `ServiceEntry` (serviceId, serviceKind, itemInstanceId, targetSlotId, targetWorldId, hint1).
-const SERVICE_ENTRY_SIZE: usize = 43;
-/// `wchar_t characterName[33]` in PDB `CharacterInfo`, less the end 0. ❓ Can be 33.
-const MAX_CHARACTER_NAME: usize = 32;
-/// The size of the `characterData` buffer in `HandleLobbyLobbyGate_GetCharacterInfoListOk` (0x10ab0).
-const MAX_CHARACTER_DATA: usize = 1024;
-
-/// Copies a repeat of fixed-size records (`C...;`) from LobbyD to the client packet.
-fn copy_repeat(
-    r: &mut Reader<'_>,
-    fp: &mut FragmentPacket<'_>,
-    record_size: usize,
-) -> Result<usize, HandlerError> {
-    fp.start_repeat()?;
-    let count = repeat_count(r)?;
-    for _ in 0..count {
-        fp.put(r.take(record_size)?)?.inc_repeat_count()?;
-    }
-    fp.pop_repeat_count();
-    Ok(count)
-}
+use crate::world_list_manager::world_list_set;
+use crate::{Job, LOBBY_D_STATE_ENABLE_SERVICE, LobbyGate, Msg, relay};
 
 /// PDB: the `switch` in `HandleLobbyLobbyGate_StartSessionWithNPTokenFail` (LobbyGate 0xe810).
 fn start_session_with_np_token_fail_reason(reason: LobbyLobbyGateFailReason) -> LobbyGateFailReason {
@@ -116,22 +83,28 @@ impl LobbyGate {
         self.scratch = list;
     }
 
-    // LIFT: no PDB name. The frame of a fragment handler: the scratch buffer goes
-    // to `build`, then the frames go to the client with `effect`.
+    // LIFT: no PDB name. The frame of a fragment handler: `build` makes the
+    // packet in the `FragmentPacket` of this shard, then the frames go to the
+    // client with `effect`.
     /// Makes the client frames of a fragment packet and sends them.
     fn fragment_to_client(
         &mut self,
         cx: &mut Cx<'_, Msg, Job>,
         effect: ClientEffect,
-        build: impl FnOnce(&Self, &mut Vec<u8>) -> Result<Option<SessionId>, HandlerError>,
+        build: impl FnOnce(&Self, &mut FragmentPacket) -> Result<Option<SessionId>, HandlerError>,
     ) -> Result<(), HandlerError> {
+        let mut fp = core::mem::take(&mut self.fragment_packet);
         let mut list = core::mem::take(&mut self.scratch);
         list.clear();
-        let res = build(self, &mut list);
+        let res = build(self, &mut fp).and_then(|session| {
+            push_fragment_packet(&mut list, &mut fp)?;
+            Ok(session)
+        });
         if let Ok(Some(session)) = res {
             self.post_client(cx, session, effect, &list);
         }
         self.scratch = list;
+        self.fragment_packet = fp;
         res.map(|_| ())
     }
 
@@ -147,12 +120,19 @@ impl LobbyGate {
         let mut r = Reader::new(payload);
         // BUG(fixed): 0xaf20: the C++ gives the text "HelloOk, worldCount:%d, ..." as a log
         // argument, so the log has no values. Fix: the log has fields. Client sees: same.
-        let (world_count, world_list) = world_list_set(&mut r).inspect_err(|e| {
-            tracing::error!(error = %e, "[lobbyd], world-info decompose fail, HelloOk");
-        })?;
-        let (schedule_count, schedule_list) = pc_cafe_mileage_fever_time_schedule_list_set(&mut r).inspect_err(|e| {
-            tracing::error!(error = %e, "[lobbyd], pc-cafe-mileage-fever-time-schedule-info decompose fail, HelloOk");
-        })?;
+        let mut fp = core::mem::take(&mut self.fragment_packet);
+        let res = world_list_set(&mut r, &mut fp)
+            .inspect_err(|e| {
+                tracing::error!(error = %e, "[lobbyd], world-info decompose fail, HelloOk");
+            })
+            .and_then(|world| {
+                let schedule = pc_cafe_mileage_fever_time_schedule_list_set(&mut r, &mut fp).inspect_err(|e| {
+                    tracing::error!(error = %e, "[lobbyd], pc-cafe-mileage-fever-time-schedule-info decompose fail, HelloOk");
+                })?;
+                Ok((world, schedule))
+            });
+        self.fragment_packet = fp;
+        let ((world_count, world_list), (schedule_count, schedule_list)) = res?;
         tracing::debug!(world_count, schedule_count, "[lobbyd], recv ok, HelloOk");
         self.broadcast(cx, Msg::SetWorldList(world_list));
         self.broadcast(cx, Msg::SetPcCafeMileageFeverTimeScheduleList(schedule_list));
@@ -178,7 +158,10 @@ impl LobbyGate {
         cx: &mut Cx<'_, Msg, Job>,
         payload: &[u8],
     ) -> Result<(), HandlerError> {
-        match world_list_set(&mut Reader::new(payload)) {
+        let mut fp = core::mem::take(&mut self.fragment_packet);
+        let res = world_list_set(&mut Reader::new(payload), &mut fp);
+        self.fragment_packet = fp;
+        match res {
             Ok((world_count, world_list)) => {
                 tracing::debug!(world_count, "[lobbyd], recv ok, UpdateWorldInfoListNotify");
                 self.broadcast(cx, Msg::SetWorldList(world_list));
@@ -233,7 +216,7 @@ impl LobbyGate {
         let ok: LobbyLobbyGateInitSessionWithNPTokenOk = frame.decode().inspect_err(|_| {
             tracing::error!("[lobbyd], decompose fail,InitSessionWithNPTokenOk");
         })?;
-        let (gate_key, cli_key) = (ok.gate_key, ok.cli_key);
+        let (gate_key, cli_key) = (ok.gate_key.cast_signed(), ok.cli_key.cast_signed());
         tracing::debug!(gate_key, cli_key, "[lobbyd], recv ok, InitSessionWithNPTokenOk");
         let home = self.home_mut()?;
         let Some(entry) = home.gatekey_manager.get_gk_entry_mut(gate_key) else {
@@ -265,8 +248,8 @@ impl LobbyGate {
         // BUG(fixed): 0xa280: the C++ gives the client ip to `SendStartSessionWithNPTokenReq`, but the
         // format "hqoo" does not use it. Fix: the port has no such argument. Client sees: same.
         let req = LobbyLobbyGateStartSessionWithNPTokenReq {
-            cli_key,
-            np_token: ok.np_game_token,
+            cli_key: ok.cli_key,
+            np_token: ok.np_token,
             portal_account_id: ok.portal_account_id,
         };
         if self.lobby_d_send(cx, &req).is_err() {
@@ -289,7 +272,7 @@ impl LobbyGate {
         let fail: LobbyLobbyGateInitSessionWithNPTokenFail = frame.decode().inspect_err(|_| {
             tracing::error!("[lobbyd], decompose fail,InitSessionWithNPTokenFail");
         })?;
-        let (gate_key, fail_reason) = (fail.gate_key, fail.fail_reason.0);
+        let (gate_key, fail_reason) = (fail.gate_key.cast_signed(), fail.reason.0);
         tracing::debug!(
             gate_key,
             fail_reason,
@@ -327,22 +310,13 @@ impl LobbyGate {
         payload: &[u8],
     ) -> Result<(), HandlerError> {
         let mut r = Reader::new(payload);
-        let head = r.take(START_SESSION_WITH_NP_TOKEN_HEAD_SIZE).inspect_err(|_| {
+        let head = LobbyLobbyGateStartSessionWithNPTokenOk::decode(&mut r).inspect_err(|_| {
             tracing::error!("[lobbyd], decompose fail,StartSessionWithNPTokenOk");
         })?;
-        let cli_key = Reader::new(head).i64()?;
+        let cli_key = head.cli_key.cast_signed();
         tracing::debug!(cli_key, "[lobbyd], recv ok, StartSessionWithNPTokenOk");
-        let res = self.fragment_to_client(cx, ClientEffect::StartSession, |this, list| {
-            let mut fp = FragmentPacket::new::<LobbyGateLoginWithNPTokenOk>(list);
-            fp.put(head)?;
-            // ❓ The lift has no `IncRepeatCount` call in the 2 loops of this function and of
-            // 0xf230. The port writes the counts that LobbyD sent.
-            copy_repeat(&mut r, &mut fp, GRADE_LEVEL_INFO_SIZE)?;
-            copy_repeat(&mut r, &mut fp, GRADE_INFO_SIZE)?;
-            fp.put(r.take(START_SESSION_WITH_NP_TOKEN_TAIL_SIZE)?)?;
-            fp.put(r.take(ACCOUNT_EXP_INFO_SIZE)?)?;
-            fp.blob(&this.broadcast_key)?;
-            fp.finalize()?;
+        let res = self.fragment_to_client(cx, ClientEffect::StartSession, |this, fp| {
+            relay::login_with_np_token_ok(head, &mut r, fp, &this.broadcast_key)?;
             Ok(this.client_session(cli_key))
         });
         // The C++ handler returns `true` after the first fields: the link stays.
@@ -361,11 +335,12 @@ impl LobbyGate {
         let fail: LobbyLobbyGateStartSessionWithNPTokenFail = frame.decode().inspect_err(|_| {
             tracing::error!("[lobbyd], decompose fail,StartSessionWithNPTokenFail");
         })?;
-        let reason = start_session_with_np_token_fail_reason(fail.fail_reason);
-        if let Some(session) = self.remove_client_of_failed_start(fail.cli_key) {
+        let reason = start_session_with_np_token_fail_reason(fail.reason);
+        let cli_key = fail.cli_key.cast_signed();
+        if let Some(session) = self.remove_client_of_failed_start(cli_key) {
             tracing::error!(
-                cli_key = fail.cli_key,
-                fail_reason = fail.fail_reason.0,
+                cli_key,
+                fail_reason = fail.reason.0,
                 "[lobbyd], SendLoginWitNPTokenFail, StartSessionWithNPTokenFail"
             );
             let packet = LobbyGateLoginWithNPTokenFail { reason };
@@ -393,7 +368,7 @@ impl LobbyGate {
         let ok: LobbyLobbyGateInitSessionWithLobbyTokenOk = frame.decode().inspect_err(|_| {
             tracing::error!("[lobbyd], decompose fail,InitSessionWithLobbyTokenOk");
         })?;
-        let (gate_key, cli_key) = (ok.gate_key, ok.cli_key);
+        let (gate_key, cli_key) = (ok.gate_key.cast_signed(), ok.cli_key.cast_signed());
         tracing::debug!(
             gate_key,
             cli_key,
@@ -435,7 +410,10 @@ impl LobbyGate {
         entry.cli_key = cli_key;
         self.post_client(cx, session, ClientEffect::AddClient { cli_key }, &[]);
         if self
-            .lobby_d_send(cx, &LobbyLobbyGateStartSessionWithLobbyTokenReq { cli_key })
+            .lobby_d_send(
+                cx,
+                &LobbyLobbyGateStartSessionWithLobbyTokenReq { cli_key: ok.cli_key },
+            )
             .is_err()
         {
             tracing::error!(
@@ -457,7 +435,7 @@ impl LobbyGate {
         let fail: LobbyLobbyGateInitSessionWithLobbyTokenFail = frame.decode().inspect_err(|_| {
             tracing::error!("[lobbyd], decompose fail,InitSessionWithLobbyTokenFail");
         })?;
-        let (gate_key, fail_reason) = (fail.gate_key, fail.fail_reason.0);
+        let (gate_key, fail_reason) = (fail.gate_key.cast_signed(), fail.reason.0);
         tracing::debug!(
             gate_key,
             fail_reason,
@@ -470,7 +448,7 @@ impl LobbyGate {
                 "[lobbyd], SendLoginWithLobbyTokenFail, InitSessionWithLobbyTokenFail"
             );
             let packet = LobbyGateLoginWithLobbyTokenFail {
-                reason: init_session_with_lobby_token_fail_reason(fail.fail_reason),
+                reason: init_session_with_lobby_token_fail_reason(fail.reason),
             };
             self.send_to_client(cx, entry.session, ClientEffect::RemoveGateKey, &packet);
         }
@@ -487,20 +465,13 @@ impl LobbyGate {
         payload: &[u8],
     ) -> Result<(), HandlerError> {
         let mut r = Reader::new(payload);
-        let cli_key = r.i64().inspect_err(|_| {
+        let head = LobbyLobbyGateStartSessionWithLobbyTokenOk::decode(&mut r).inspect_err(|_| {
             tracing::error!("[lobbyd], decompose fail,StartSessionWithLobbyTokenOk");
         })?;
+        let cli_key = head.cli_key.cast_signed();
         tracing::debug!(cli_key, "[lobbyd], recv ok, StartSessionWithLobbyTokenOk");
-        let res = self.fragment_to_client(cx, ClientEffect::StartSession, |this, list| {
-            let mut fp = FragmentPacket::new::<LobbyGateLoginWithLobbyTokenOk>(list);
-            fp.i64(cli_key)?;
-            copy_repeat(&mut r, &mut fp, GRADE_LEVEL_INFO_SIZE)?;
-            copy_repeat(&mut r, &mut fp, GRADE_INFO_SIZE)?;
-            // remainJumpingCharacterCreationQuota.
-            fp.i32(r.i32()?)?;
-            fp.put(r.take(ACCOUNT_EXP_INFO_SIZE)?)?;
-            fp.blob(&this.broadcast_key)?;
-            fp.finalize()?;
+        let res = self.fragment_to_client(cx, ClientEffect::StartSession, |this, fp| {
+            relay::login_with_lobby_token_ok(head, &mut r, fp, &this.broadcast_key)?;
             Ok(this.client_session(cli_key))
         });
         if let Err(e) = res {
@@ -518,15 +489,16 @@ impl LobbyGate {
         let fail: LobbyLobbyGateStartSessionWithLobbyTokenFail = frame.decode().inspect_err(|_| {
             tracing::error!("[lobbyd], decompose fail,StartSessionWithLobbyTokenFail");
         })?;
-        if let Some(session) = self.remove_client_of_failed_start(fail.cli_key) {
+        let cli_key = fail.cli_key.cast_signed();
+        if let Some(session) = self.remove_client_of_failed_start(cli_key) {
             tracing::error!(
-                cli_key = fail.cli_key,
-                fail_reason = fail.fail_reason.0,
+                cli_key,
+                fail_reason = fail.reason.0,
                 "[lobbyd], SendLoginWithLobbyTokenFail, StartSessionWithLobbyTokenFail"
             );
             // The C++ does not change the reason here.
             let packet = LobbyGateLoginWithLobbyTokenFail {
-                reason: LobbyGateFailReason(fail.fail_reason.0),
+                reason: LobbyGateFailReason(fail.reason.0),
             };
             self.send_to_client(cx, session, ClientEffect::RemoveClient, &packet);
         }
@@ -543,7 +515,7 @@ impl LobbyGate {
             tracing::error!("[lobbyd], decompose fail,CloseAnonymousSessionNotify");
         })?;
         tracing::debug!(
-            gate_key = notify.gate_key,
+            gate_key = notify.gate_key.cast_signed(),
             "[lobbyd], recv ok, CloseAnonymousSessionNotify"
         );
         Ok(())
@@ -558,7 +530,7 @@ impl LobbyGate {
         let notify: LobbyLobbyGateCloseSessionNotify = frame.decode().inspect_err(|_| {
             tracing::error!("[lobbyd], decompose fail,CloseSessionNotify");
         })?;
-        let cli_key = notify.cli_key;
+        let cli_key = notify.cli_key.cast_signed();
         match self.client_session(cli_key) {
             Some(session) => self.post_client(cx, session, ClientEffect::AddJobTimer { reason: 3 }, &[]),
             None => tracing::error!(cli_key, "[lobbyd], failed to find cliKey, CloseSessionNotify"),
@@ -575,7 +547,7 @@ impl LobbyGate {
         let notify: LobbyLobbyGateKickNotify = frame.decode().inspect_err(|_| {
             tracing::error!("[lobbyd], decompose fail,KickNotify");
         })?;
-        let (cli_key, reason) = (notify.cli_key, notify.reason);
+        let (cli_key, reason) = (notify.cli_key.cast_signed(), notify.reason);
         match self.client_session(cli_key) {
             Some(session) => {
                 let effect = ClientEffect::AddJobTimer { reason: 1 };
@@ -597,26 +569,10 @@ impl LobbyGate {
     ) -> Result<(), HandlerError> {
         let mut r = Reader::new(payload);
         let mut cli_key = 0;
-        self.fragment_to_client(cx, ClientEffect::Send, |this, list| {
-            cli_key = r.i64()?;
-            let mut fp = FragmentPacket::new::<LobbyGateGetCharacterInfoListOk>(list);
-            // now, timeZoneBias.
-            fp.i64(r.i64()?)?.i16(r.i16()?)?;
-            fp.start_repeat()?;
-            for _ in 0..repeat_count(&mut r)? {
-                // pcId, slotId, worldId.
-                fp.put(r.take(8)?)?.put(r.take(16)?)?.put(r.take(2)?)?;
-                fp.wstr(r.wstr_max(MAX_CHARACTER_NAME)?)?;
-                fp.blob(r.blob_max(MAX_CHARACTER_DATA)?)?;
-                // lastPlayEndDate, state, jumpingCharacterState, deleteRemainTime.
-                fp.put(r.take(8)?)?
-                    .put(r.take(1)?)?
-                    .put(r.take(1)?)?
-                    .put(r.take(4)?)?;
-                fp.inc_repeat_count()?;
-            }
-            fp.pop_repeat_count();
-            fp.finalize()?;
+        self.fragment_to_client(cx, ClientEffect::Send, |this, fp| {
+            let head = LobbyLobbyGateGetCharacterInfoListOk::decode(&mut r)?;
+            cli_key = head.cli_key.cast_signed();
+            relay::get_character_info_list_ok(head, &mut r, fp)?;
             let session = this.client_session(cli_key);
             if session.is_none() {
                 // BUG(fixed): 0x10ab0: the C++ returns `false` when the client is not found, so a
@@ -640,10 +596,10 @@ impl LobbyGate {
         &mut self,
         cx: &mut Cx<'_, Msg, Job>,
         name: &'static str,
-        build: impl FnOnce(&mut Vec<u8>) -> Result<i64, HandlerError>,
+        build: impl FnOnce(&mut FragmentPacket) -> Result<u64, HandlerError>,
     ) -> Result<(), HandlerError> {
-        let res = self.fragment_to_client(cx, ClientEffect::Send, |this, list| {
-            let cli_key = build(list)?;
+        let res = self.fragment_to_client(cx, ClientEffect::Send, |this, fp| {
+            let cli_key = build(fp)?.cast_signed();
             let session = this.client_session(cli_key);
             if session.is_none() {
                 tracing::error!(cli_key, packet = name, "[lobbyd], failed to acquire client");
@@ -662,17 +618,11 @@ impl LobbyGate {
         cx: &mut Cx<'_, Msg, Job>,
         payload: &[u8],
     ) -> Result<(), HandlerError> {
-        self.lenient_list(cx, "ListGoodsOk", |list| {
+        self.lenient_list(cx, "ListGoodsOk", |fp| {
             let mut r = Reader::new(payload);
-            let cli_key = r.i64()?;
-            let mut fp = FragmentPacket::new::<LobbyGateListGoodsOk>(list);
-            fp.start_repeat()?;
-            for _ in 0..repeat_count(&mut r)? {
-                goods(&mut r, &mut fp)?;
-                fp.inc_repeat_count()?;
-            }
-            fp.pop_repeat_count();
-            fp.finalize()?;
+            let head = LobbyLobbyGateListGoodsOk::decode(&mut r)?;
+            let cli_key = head.cli_key;
+            relay::list_goods_ok(head, &mut r, fp)?;
             Ok(cli_key)
         })
     }
@@ -683,14 +633,11 @@ impl LobbyGate {
         cx: &mut Cx<'_, Msg, Job>,
         payload: &[u8],
     ) -> Result<(), HandlerError> {
-        self.lenient_list(cx, "TakeGoodsOk", |list| {
+        self.lenient_list(cx, "TakeGoodsOk", |fp| {
             let mut r = Reader::new(payload);
-            let cli_key = r.i64()?;
-            let mut fp = FragmentPacket::new::<LobbyGateTakeGoodsOk>(list);
-            // goodsId.
-            fp.i64(r.i64()?)?;
-            copy_repeat(&mut r, &mut fp, LOBBY_SERVICE_ITEM_SIZE)?;
-            fp.finalize()?;
+            let head = LobbyLobbyGateTakeGoodsOk::decode(&mut r)?;
+            let cli_key = head.cli_key;
+            relay::take_goods_ok(head, &mut r, fp)?;
             Ok(cli_key)
         })
     }
@@ -702,14 +649,11 @@ impl LobbyGate {
         cx: &mut Cx<'_, Msg, Job>,
         payload: &[u8],
     ) -> Result<(), HandlerError> {
-        self.lenient_list(cx, "ListLobbyServiceItemInfoOk", |list| {
+        self.lenient_list(cx, "ListLobbyServiceItemInfoOk", |fp| {
             let mut r = Reader::new(payload);
-            let cli_key = r.i64()?;
-            let mut fp = FragmentPacket::new::<LobbyGateListLobbyServiceItemInfoOk>(list);
-            // searchType, searchCount.
-            fp.u8(r.u8()?)?.i32(r.i32()?)?;
-            copy_repeat(&mut r, &mut fp, LOBBY_SERVICE_ITEM_SIZE)?;
-            fp.finalize()?;
+            let head = LobbyLobbyGateListLobbyServiceItemInfoOk::decode(&mut r)?;
+            let cli_key = head.cli_key;
+            relay::list_lobby_service_item_info_ok(head, &mut r, fp)?;
             Ok(cli_key)
         })
     }
@@ -721,12 +665,11 @@ impl LobbyGate {
         cx: &mut Cx<'_, Msg, Job>,
         payload: &[u8],
     ) -> Result<(), HandlerError> {
-        self.lenient_list(cx, "GetServiceEntryListOk", |list| {
+        self.lenient_list(cx, "GetServiceEntryListOk", |fp| {
             let mut r = Reader::new(payload);
-            let cli_key = r.i64()?;
-            let mut fp = FragmentPacket::new::<LobbyGateGetServiceEntryListOk>(list);
-            copy_repeat(&mut r, &mut fp, SERVICE_ENTRY_SIZE)?;
-            fp.finalize()?;
+            let head = LobbyLobbyGateGetServiceEntryListOk::decode(&mut r)?;
+            let cli_key = head.cli_key;
+            relay::get_service_entry_list_ok(head, &mut r, fp)?;
             Ok(cli_key)
         })
     }
@@ -741,12 +684,12 @@ impl LobbyGate {
             tracing::error!("[lobbyd], decompose fail, GetEnterWorldTokenOk");
             return Ok(());
         };
-        let (cli_key, world_id) = (ok.cli_key, ok.world_id);
+        let (cli_key, world_id) = (ok.cli_key.cast_signed(), ok.world_id);
         match self.client_session(cli_key) {
             Some(session) => {
                 tracing::debug!(cli_key, world_id, "[lobbyd], recv ok, GetEnterWorldTokenOk");
                 let packet = LobbyGateGetEnterWorldTokenOk {
-                    lobby_token: ok.lobby_token,
+                    lobby_token: ok.token,
                 };
                 self.send_to_client(cx, session, ClientEffect::Send, &packet);
             }
@@ -769,20 +712,19 @@ impl LobbyGate {
         frame: Frame<'_>,
     ) -> Result<(), HandlerError> {
         let cmd = frame.cmd;
-        let mut r = frame.reader();
-        let Ok(cli_key) = r.i64() else {
+        let Ok(packet) = LobbyLobbyGateBypassPacket::decode(&mut frame.reader()) else {
             tracing::error!(cmd, "[lobbyd], decompose fail");
             return Ok(());
         };
+        let cli_key = packet.cli_key.cast_signed();
         let Some(session) = self.client_session(cli_key) else {
             tracing::error!(cmd, cli_key, "[lobbyd], failed to find cliKey");
             return Ok(());
         };
-        let body = r.rest();
         let client_cmd = switch_cmd_lobby_daemon_to_lobby_gate(cmd);
         let mut list = core::mem::take(&mut self.scratch);
         list.clear();
-        match push_frame_with(&mut list, client_cmd, |w| w.put(body).map(|_| ())) {
+        match push_bypass_frame(&mut list, client_cmd, packet.body.0) {
             Ok(()) => self.post_client(cx, session, ClientEffect::Send, &list),
             Err(_) => tracing::error!(cmd, cli_key, "[lobbyd], failed to compose packet cmd"),
         }
