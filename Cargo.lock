@@ -246,6 +246,9 @@ name = "core-postoffice"
 version = "0.1.0"
 dependencies = [
  "contract",
+ "economy",
+ "thiserror",
+ "tracing",
 ]
 
 [[package]]
@@ -326,6 +329,8 @@ name = "economy"
 version = "0.1.0"
 dependencies = [
  "contract",
+ "thiserror",
+ "tracing",
 ]
 
 [[package]]
