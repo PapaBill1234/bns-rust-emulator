@@ -5,12 +5,12 @@ use std::collections::HashMap;
 use contract::{Command, Encode, SessionId};
 
 use crate::Cx;
-use crate::packets::{
+use crate::smart_coupon_daemon::SmartCouponDaemon;
+use proto::smart_coupon_manager::{
     SmartCouponManagerFailReason, SmartCouponManagerHelloReq,
     SmartCouponManagerLoadRetryReadyGameEventLogListReq, SmartCouponManagerRetryCouponPublicationFail,
     SmartCouponManagerRetryCouponPublicationOk, SmartCouponManagerRetryCouponPublicationReq,
 };
-use crate::smart_coupon_daemon::SmartCouponDaemon;
 
 /// Sends a packet. A packet that does not fit gives a log line.
 // LIFT: helper. The C++ `Session::Send` has no result.
@@ -51,7 +51,10 @@ impl ManagerChannel {
         send(
             cx,
             self.session,
-            &SmartCouponManagerRetryCouponPublicationFail { tid, reason },
+            &SmartCouponManagerRetryCouponPublicationFail {
+                tid,
+                fail_reason: reason,
+            },
         );
     }
 }

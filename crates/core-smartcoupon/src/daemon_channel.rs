@@ -10,10 +10,10 @@ use shared::string_util::{wcsieq, wtoi};
 use shared::xml_reader;
 
 use crate::Cx;
-use crate::packets::{
+use crate::smart_coupon_daemon::SmartCouponDaemon;
+use proto::smart_coupon::{
     SmartCouponGameEventByAccountReq, SmartCouponGameEventByCharacterReq, SmartCouponHelloReq,
 };
-use crate::smart_coupon_daemon::SmartCouponDaemon;
 
 /// The name of the game daemon list file.
 /// PDB: the string in `SmartCouponDaemon::initNetwork` (SmartCouponDaemon 0x155F0).

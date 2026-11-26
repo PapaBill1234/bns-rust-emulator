@@ -18,9 +18,9 @@ use shared::Id128;
 use crate::Cx;
 use crate::error::DbError;
 use crate::event_noti_job::{EventNotiJob, TASK_INIT};
-use crate::packets::SmartCouponManagerFailReason;
 use crate::smart_coupon_daemon::{Job, SmartCouponDaemon};
 use crate::smart_coupon_db::{EventLogInfo, PublicationInfo};
+use proto::smart_coupon_manager::SmartCouponManagerFailReason;
 
 /// The target of a game event. PDB: `GameEventLogEvent::_eventTargetType`.
 // LIFT: the C++ has the plain numbers 0, 1 and 2.

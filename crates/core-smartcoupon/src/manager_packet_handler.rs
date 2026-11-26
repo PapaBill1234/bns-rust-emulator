@@ -1,20 +1,24 @@
 //! The handlers of the manager daemon packets. C++ file: `ManagerPacketHandler.cpp`.
 
 use contract::{Command, Frame, SessionId};
+use shared::Id128;
 
 use crate::Cx;
 use crate::error::DbError;
 use crate::game_event_worker::RetryCouponPublicationEvent;
 use crate::manager_channel::{ManagerChannel, send};
-use crate::packets::{
-    SMARTCOUPONMANAGER_PACKET_VERSION, SmartCouponManagerFailReason, SmartCouponManagerHelloFail,
-    SmartCouponManagerHelloOk, SmartCouponManagerHelloReq,
-    SmartCouponManagerLoadRetryReadyGameEventLogListFail, SmartCouponManagerLoadRetryReadyGameEventLogListOk,
-    SmartCouponManagerLoadRetryReadyGameEventLogListReq, SmartCouponManagerRetryCouponPublicationFail,
-    SmartCouponManagerRetryCouponPublicationReq,
-};
 use crate::smart_coupon_daemon::{Job, SmartCouponDaemon};
 use crate::smart_coupon_db::EventLogInfo;
+use proto::smart_coupon_manager::{
+    SmartCouponManagerFailReason, SmartCouponManagerHelloFail, SmartCouponManagerHelloOk,
+    SmartCouponManagerHelloReq, SmartCouponManagerLoadRetryReadyGameEventLogListFail,
+    SmartCouponManagerLoadRetryReadyGameEventLogListOk, SmartCouponManagerLoadRetryReadyGameEventLogListReq,
+    SmartCouponManagerRetryCouponPublicationFail, SmartCouponManagerRetryCouponPublicationReq,
+};
+
+/// C++: `SMARTCOUPONMANAGER_PACKET_VERSION` (`ManagerPacketHandler.cpp`).
+// LIFT: no PDB symbol. The binary uses the literal 2. The name is from the C++ lift.
+const SMARTCOUPONMANAGER_PACKET_VERSION: i16 = 2;
 
 impl SmartCouponDaemon {
     /// PDB: `HandleSmartCouponManager_HelloReq` (SmartCouponDaemon 0xEF40).
@@ -50,15 +54,15 @@ impl SmartCouponDaemon {
             manager_wid = req.manager_wid;
             tracing::debug!(
                 session = sid,
-                smartcouponmanger_packet_version = req.packet_version,
+                smartcouponmanger_packet_version = req.version,
                 manager_wid,
                 "[mgr-ch], decomposed packet, hello req"
             );
-            if req.packet_version != SMARTCOUPONMANAGER_PACKET_VERSION {
+            if req.version != SMARTCOUPONMANAGER_PACKET_VERSION {
                 tracing::error!(
                     session = sid,
                     my_version = SMARTCOUPONMANAGER_PACKET_VERSION,
-                    client_version = req.packet_version,
+                    client_version = req.version,
                     "[mgr-ch], invalid packet version, hello req"
                 );
                 break 'fail SmartCouponManagerFailReason::SMARTCOUPONMANAGER_HELLOFAIL_INVALID_PACKET_VERSION;
@@ -72,7 +76,7 @@ impl SmartCouponDaemon {
             tracing::info!(session = sid, manager_wid, "[mgr-ch], sent hello success ack");
             return true;
         };
-        send(cx, session, &SmartCouponManagerHelloFail { reason });
+        send(cx, session, &SmartCouponManagerHelloFail { fail_reason: reason });
         tracing::info!(
             session = sid,
             manager_wid,
@@ -110,12 +114,12 @@ impl SmartCouponDaemon {
             }
             Ok(req) => {
                 tid = req.tid;
-                if req.tid > 0 && !req.game_account_id.is_zero() && req.publication_id > 0 {
+                if req.tid > 0 && !Id128(req.game_account_id).is_zero() && req.publication_id > 0 {
                     self.retry_coupon_publication_event_handle_event(
                         cx,
                         RetryCouponPublicationEvent {
                             tid: req.tid,
-                            game_account_id: req.game_account_id,
+                            game_account_id: Id128(req.game_account_id),
                             publication_id: req.publication_id,
                         },
                     );
@@ -125,7 +129,7 @@ impl SmartCouponDaemon {
                     session = sid,
                     cmd = frame.cmd,
                     tid = req.tid,
-                    account_id = %req.game_account_id,
+                    account_id = %Id128(req.game_account_id),
                     publication_id = req.publication_id,
                     "[mgr-ch], invalid parameter"
                 );
@@ -135,7 +139,10 @@ impl SmartCouponDaemon {
         send(
             cx,
             session,
-            &SmartCouponManagerRetryCouponPublicationFail { tid, reason },
+            &SmartCouponManagerRetryCouponPublicationFail {
+                tid,
+                fail_reason: reason,
+            },
         );
         tracing::error!(
             session = sid,
@@ -253,7 +260,10 @@ impl SmartCouponDaemon {
         send(
             cx,
             session,
-            &SmartCouponManagerLoadRetryReadyGameEventLogListFail { tid, reason },
+            &SmartCouponManagerLoadRetryReadyGameEventLogListFail {
+                tid,
+                fail_reason: reason,
+            },
         );
         tracing::error!(
             session = session.raw(),
