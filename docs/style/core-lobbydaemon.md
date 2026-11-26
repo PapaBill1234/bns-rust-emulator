@@ -31,7 +31,7 @@ One module per C++ `.cpp` file (STYLE R11).
 | Job id, token key | The same layout as the cli-key |
 | Route of a gate request | `shard_of_key(req.clikey())`; no table lookup, no lock |
 | Gate directory | Each shard has a copy. `Msg::LobbyGateUp` and `Msg::LobbyGateDown` go to `Address::AllShards` |
-| Reply to a gate | `Env::send`: local `cx.send` if the gate session is on this shard, else `Msg::GateFrame` to `Address::SessionOwner(gate)` |
+| Reply to a gate | `LobbyGateChannel::send_*(cx, ..)`: local `cx.send` if the gate session is on this shard, else `Msg::GateFrame` to `Address::SessionOwner(gate)` |
 
 Why: a gate packet has the cli-key but not the account id. The key must give the shard without a lookup.
 The session gets its key on the owner shard of its account, so the two rules agree.
