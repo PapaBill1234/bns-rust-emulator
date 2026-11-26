@@ -17,55 +17,20 @@
 #![forbid(unsafe_code)]
 
 use std::process::ExitCode;
-use std::sync::Arc;
 
-use contract::PacketCrypt;
-use core_lobbydaemon::id128::Id128;
-use core_lobbydaemon::lobby_db::{LobbyDbRunner, LobbyStore, StoreError};
+use core_lobbydaemon::lobby_db::LobbyDbRunner;
 use core_lobbydaemon::{
     ACCOUNT_INVENTORY_LINK, Config, GAMED_LISTENER, LOBBY_GATE_LISTENER, LOBBY_INFO_GATE_LISTENER,
     MANAGE_LISTENER, NP_GAME_SERVICE_LINK, POST_OFFICE_LINK,
 };
-use crypto::packet_buffer_handler::TrustedPacketCrypt;
 use host_headless::config::lobbydaemon::LobbyDaemonSection;
+use host_headless::config::{bad, short};
+use host_headless::crypt::trusted;
 use host_headless::exe::LobbyDaemon;
+use host_headless::no_db::NoLobbyDb;
 use host_headless::{Error, StackLauncher};
-use net::CryptFactory;
 
 type Core = core_lobbydaemon::LobbyDaemon;
-
-// LIFT: host seam. The host has no database client. Each call gives the C++ `false` result
-// of a `LobbyDB` function (`StoreError::Call`). Replace it with the store over the game database.
-/// A store with no database.
-#[derive(Clone, Copy, Debug)]
-struct NoDbStore;
-
-impl LobbyStore for NoDbStore {
-    fn update_last_logout(&mut self, _game_account_id: &Id128, _bot_score: i32) -> Result<(), StoreError> {
-        Err(StoreError::Call)
-    }
-
-    fn update_last_play_end(&mut self, _pcid: u64) -> Result<(), StoreError> {
-        Err(StoreError::Call)
-    }
-}
-
-/// The crypt of a daemon link. PDB: `TrustedPacketBufferHandler`.
-fn trusted() -> CryptFactory {
-    Arc::new(|| Box::new(TrustedPacketCrypt) as Box<dyn PacketCrypt>)
-}
-
-/// Changes a C++ `CFG_INT` value to the C++ `short` that the core uses.
-///
-/// PDB: `LobbyDaemon::initNetwork` gives the wid ranges as `static_cast<short>`.
-// BUG(fixed): the C++ cast wraps a value out of range. Fix: such a value is a config error.
-// Client sees: same.
-fn short(key: &'static str, value: i32) -> Result<i16, Error> {
-    i16::try_from(value).map_err(|_| Error::ConfigValue {
-        key,
-        value: i64::from(value),
-    })
-}
 
 /// Makes the core config from the `[daemon]` section.
 fn make_config(d: &LobbyDaemonSection) -> Result<Config, Error> {
@@ -102,15 +67,13 @@ fn make_config(d: &LobbyDaemonSection) -> Result<Config, Error> {
         use_grade: d.use_grade,
         use_grade_level: d.use_grade_level,
         enable_reload_grade_while_return_to_lobby: d.enable_reload_grade_while_return_to_lobby,
-        lobby_token_life_time: u64::try_from(d.lobby_token_life_time).map_err(|_| Error::ConfigValue {
-            key: "lobby-token-life-time",
-            value: i64::from(d.lobby_token_life_time),
-        })?,
+        lobby_token_life_time: u64::try_from(d.lobby_token_life_time)
+            .map_err(|_| bad("lobby-token-life-time", d.lobby_token_life_time))?,
     })
 }
 
 fn main() -> ExitCode {
-    let launcher = StackLauncher::<Core, _>::new(|_| LobbyDbRunner { store: NoDbStore })
+    let launcher = StackLauncher::<Core, _>::new(|_| LobbyDbRunner { store: NoLobbyDb })
         .listener_crypt(LOBBY_GATE_LISTENER, trusted())
         .listener_crypt(GAMED_LISTENER, trusted())
         .listener_crypt(LOBBY_INFO_GATE_LISTENER, trusted())

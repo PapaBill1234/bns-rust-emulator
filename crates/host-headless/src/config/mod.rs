@@ -195,6 +195,29 @@ pub struct MetricsSection {
     pub dump_interval_secs: u32,
 }
 
+/// Makes the error of a `[daemon]` value that is out of range.
+#[must_use]
+pub fn bad(key: &'static str, value: i32) -> Error {
+    Error::ConfigValue {
+        key,
+        value: i64::from(value),
+    }
+}
+
+/// Changes a C++ `CFG_INT` value to a C++ `short`.
+// BUG(fixed): the C++ `static_cast<short>` wraps a value out of range (for example the wid
+// ranges in `LobbyDaemon::initNetwork`). Fix: such a value is a config error. Client sees: same.
+pub fn short(key: &'static str, value: i32) -> Result<i16, Error> {
+    i16::try_from(value).map_err(|_| bad(key, value))
+}
+
+/// Changes a C++ `CFG_INT` value to a C++ `unsigned short` (a port or a world id).
+// BUG(fixed): the C++ cast wraps a value out of range. Fix: such a value is a config error.
+// Client sees: same.
+pub fn word(key: &'static str, value: i32) -> Result<u16, Error> {
+    u16::try_from(value).map_err(|_| bad(key, value))
+}
+
 /// Logs each key of a config section at `debug` level. PDB: `DaemonConfig::Dump`.
 ///
 /// The C++ line is `[%s], %s : %s` (name, key, value) and `[%s], ==== %s ====` for a

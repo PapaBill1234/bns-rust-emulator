@@ -13,98 +13,21 @@
 //! C++ source: `LobbyGate::init` (LobbyGate 0x12d90, `src/Server/LobbyGate/LobbyGate.cpp`).
 #![forbid(unsafe_code)]
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use contract::{CryptError, PacketCrypt};
-use core_lobbygate::{
-    CLIENT_LISTENER, CONTENTS_RULE_CONFIG_FILENAME, Config, LOBBY_D_LINK, LobbyGateConfig, Store, StoreRunner,
-};
+use core_lobbygate::{CLIENT_LISTENER, Config, LOBBY_D_LINK, LobbyGateConfig, StoreRunner};
 use crypto::broadcast_packet_crypt::BroadcastPacketCrypt;
 use crypto::handshake::HandshakeServer;
-use crypto::packet_buffer_handler::TrustedPacketCrypt;
 use host_headless::config::lobbygate::LobbyGateSection;
+use host_headless::config::{bad, short};
 use host_headless::exe::LobbyGate;
-use host_headless::{Error, ExeConfig, StackLauncher};
-use net::{CryptFactory, IdleConfig};
+use host_headless::{Error, ExeConfig, FileStore, StackLauncher, crypt};
+use net::IdleConfig;
 use runtime::OsEntropy;
 
 type Core = core_lobbygate::LobbyGate;
-
-// LIFT: no PDB name. The crypt factory of `net` cannot fail, but
-// `HandshakeServer::initial_crypt` can. This crypt makes `net` close the session at its first byte.
-/// A crypt that refuses each frame.
-#[derive(Clone, Copy, Debug)]
-struct RefuseCrypt;
-
-impl PacketCrypt for RefuseCrypt {
-    fn name(&self) -> &'static str {
-        "REFUSE"
-    }
-
-    fn frame_len(&self, _head: &[u8]) -> Result<Option<usize>, CryptError> {
-        Err(CryptError::INVALID_PARAM)
-    }
-
-    fn decrypt<'b>(
-        &mut self,
-        _wire: &'b mut [u8],
-        _scratch: &'b mut Vec<u8>,
-    ) -> Result<&'b [u8], CryptError> {
-        Err(CryptError::INVALID_PARAM)
-    }
-
-    fn encrypt(&mut self, _plain: &[u8], _out: &mut Vec<u8>) -> Result<(), CryptError> {
-        Err(CryptError::INVALID_PARAM)
-    }
-}
-
-/// The files of LobbyGate on the file system.
-#[derive(Clone, Debug)]
-struct FileStore {
-    /// PDB: `Daemon::confDir`.
-    config_path: PathBuf,
-}
-
-impl Store for FileStore {
-    /// PDB: `ContentsRuleConfigLoad::Load` (LobbyGate 0x8220): `PathCombineW(confDir, CONTENTS_RULE_CONFIG_FILENAME)`.
-    fn read_contents_rule_config(&mut self) -> Option<String> {
-        let path = self.config_path.join(CONTENTS_RULE_CONFIG_FILENAME);
-        match std::fs::read_to_string(&path) {
-            Ok(text) => Some(text),
-            Err(error) => {
-                tracing::error!(path = %path.display(), %error, "[lobbygate], cannot read the contents rule config");
-                None
-            }
-        }
-    }
-}
-
-/// The crypt of a daemon link. PDB: `TrustedPacketBufferHandler`.
-fn trusted() -> CryptFactory {
-    Arc::new(|| Box::new(TrustedPacketCrypt) as Box<dyn PacketCrypt>)
-}
-
-/// The first crypt of a client session. PDB: `PacketCrypt::Create` with `HANDSHAKE_CRYPT`.
-fn client(handshake: HandshakeServer) -> CryptFactory {
-    // One system read for each accept: the factory has no state.
-    Arc::new(move || match handshake.initial_crypt(&mut OsEntropy::new()) {
-        Ok(crypt) => crypt as Box<dyn PacketCrypt>,
-        Err(error) => {
-            tracing::error!(?error, "[lobbygate], cannot make the handshake crypt");
-            Box::new(RefuseCrypt)
-        }
-    })
-}
-
-/// Changes a C++ `CFG_INT` value to the C++ `short` that the core uses.
-fn short(key: &'static str, value: i32) -> Result<i16, Error> {
-    i16::try_from(value).map_err(|_| Error::ConfigValue {
-        key,
-        value: i64::from(value),
-    })
-}
 
 /// Reads the certification file. PDB: `LobbyGate::init` (0x12d90), the `fopen_s` and `fread` part.
 ///
@@ -144,10 +67,7 @@ fn idle(d: &LobbyGateSection) -> Result<Option<IdleConfig>, Error> {
     if !d.max_idle_time_enable {
         return Ok(None);
     }
-    let max_idle_time = u16::try_from(d.max_idle_time).map_err(|_| Error::ConfigValue {
-        key: "max-idle-time",
-        value: i64::from(d.max_idle_time),
-    })?;
+    let max_idle_time = u16::try_from(d.max_idle_time).map_err(|_| bad("max-idle-time", d.max_idle_time))?;
     Ok(Some(IdleConfig {
         max_idle_time: u32::from(max_idle_time),
         disconnect: d.disconnect_after_idle_time,
@@ -171,10 +91,7 @@ fn make_config(file: &ExeConfig<LobbyGateSection>) -> Result<Config, Error> {
             predefined_world_id: short("predefined-world-id", d.predefined_world_id)?,
             // PARITY: `LobbyD::hello` sends the port as a C++ `short`. A port above 32767 wraps.
             internal_port: u16::try_from(d.internal_port)
-                .map_err(|_| Error::ConfigValue {
-                    key: "internal-port",
-                    value: i64::from(d.internal_port),
-                })?
+                .map_err(|_| bad("internal-port", d.internal_port))?
                 .cast_signed(),
             client_close_timeout: d.close_timeout,
             cooldown_complete_delay: d.cooldown_complete_delay,
@@ -195,21 +112,19 @@ fn launcher(
     let handshake = read_cert(&file.daemon.cert_file)?;
     let config_path = file.daemon.config_path.clone();
     let idle = idle(&file.daemon)?;
-    Ok(StackLauncher::<Core, _>::new(move |_| {
-        StoreRunner(FileStore {
-            config_path: config_path.clone(),
-        })
-    })
-    .listener_crypt(CLIENT_LISTENER, client(handshake))
-    .link_crypt(LOBBY_D_LINK, trusted())
-    // PDB: `Network::SetMaxIdleTime(1, ..)` in `LobbyGate::init`: the client port only.
-    .tune(move |_, nc| {
-        for l in &mut nc.listeners {
-            if l.id == CLIENT_LISTENER {
-                l.idle = idle;
-            }
-        }
-    }))
+    Ok(
+        StackLauncher::<Core, _>::new(move |_| StoreRunner(FileStore::new(&config_path)))
+            .listener_crypt(CLIENT_LISTENER, crypt::handshake("lobbygate", handshake))
+            .link_crypt(LOBBY_D_LINK, crypt::trusted())
+            // PDB: `Network::SetMaxIdleTime(1, ..)` in `LobbyGate::init`: the client port only.
+            .tune(move |_, nc| {
+                for l in &mut nc.listeners {
+                    if l.id == CLIENT_LISTENER {
+                        l.idle = idle;
+                    }
+                }
+            }),
+    )
 }
 
 fn main() -> ExitCode {

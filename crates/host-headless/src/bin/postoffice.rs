@@ -9,50 +9,24 @@
 #![forbid(unsafe_code)]
 
 use std::process::ExitCode;
-use std::sync::Arc;
 
-use contract::service::JobRunner;
-use contract::{PacketCrypt, ShardId};
+use contract::ShardId;
 use core_postoffice::post_office_daemon::{
     AGENT_LISTENER, CACHEGATE_LINK, MANAGEMENT_LISTENER, WORLD_LISTENER,
 };
 use core_postoffice::world_config_manager::load_world_config;
-use core_postoffice::{Job, MemoryStore, Msg, PostOfficeConfig, PostOfficeDaemon, StoreRunner};
-use crypto::packet_buffer_handler::{TextStreamPacketCrypt, TrustedPacketCrypt};
+use core_postoffice::{PostOfficeConfig, PostOfficeDaemon};
+use crypto::packet_buffer_handler::TextStreamPacketCrypt;
 use host_headless::config::postoffice::PostOfficeSection;
+use host_headless::config::word;
 use host_headless::exe::PostOffice;
-use host_headless::{Error, ExeConfig, StackLauncher};
-use net::CryptFactory;
+use host_headless::no_db::NoPostOfficeDb;
+use host_headless::{Error, ExeConfig, StackLauncher, crypt};
 
 type Core = PostOfficeDaemon;
 
 /// PDB: the file name in `WorldConfigManager::setWorldConfigFilePath` (0xe560).
 const WORLD_CONFIG_FILE: &str = "gamed-list.config.xml";
-
-/// PDB: the `dbRetValue` of a call that did not run.
-const DB_CALL_FAILED: i32 = 0;
-
-// LIFT: no C++ source. Stand-in for the SQL store (`PostOfficeDB` on `SQLTransaction`): the host has
-// no SQL client yet. The start load gives an empty post list, so the daemon starts. Each other
-// call gives the C++ failure of a call that did not run (`false`, `dbRetValue` 0).
-struct NoSqlJobRunner(StoreRunner<MemoryStore>);
-
-impl JobRunner<Core> for NoSqlJobRunner {
-    fn run(&mut self, job: Job) -> Option<Msg> {
-        self.0.0.fail = match job {
-            Job::LoadPostList => None,
-            _ => Some(DB_CALL_FAILED),
-        };
-        self.0.run(job)
-    }
-}
-
-fn bad(key: &'static str, value: i32) -> Error {
-    Error::ConfigValue {
-        key,
-        value: i64::from(value),
-    }
-}
 
 fn make_config(file: &ExeConfig<PostOfficeSection>) -> Result<Config, Error> {
     let d = &file.daemon;
@@ -65,7 +39,7 @@ fn make_config(file: &ExeConfig<PostOfficeSection>) -> Result<Config, Error> {
         relay_timeout_interval: d.relay_timeout_interval,
         ping_interval: d.ping_interval,
         delivery_retry_interval: d.delivery_retry_interval,
-        service_wid: u16::try_from(d.service_wid).map_err(|_| bad("service-world-id", d.service_wid))?,
+        service_wid: word("service-world-id", d.service_wid)?,
         worlds,
         link_home_shard: ShardId(file.host.link_home_shard),
     };
@@ -84,28 +58,24 @@ type Config = PostOfficeConfig;
 fn launcher(
     _: &ExeConfig<PostOfficeSection>,
     _: &Config,
-) -> Result<StackLauncher<Core, NoSqlJobRunner>, Error> {
+) -> Result<StackLauncher<Core, NoPostOfficeDb>, Error> {
     // PDB: `TrustedPacketBufferHandler` and `TextStreamPacketBufferHandler` (0x136ff).
-    let trusted: CryptFactory = Arc::new(|| Box::new(TrustedPacketCrypt) as Box<dyn PacketCrypt>);
-    let text: CryptFactory = Arc::new(|| Box::new(TextStreamPacketCrypt::default()) as Box<dyn PacketCrypt>);
     tracing::warn!(
         "[postofficed], no SQL store: the start load gives no posts and each other database call fails"
     );
-    Ok(
-        StackLauncher::<Core, _>::new(|_| NoSqlJobRunner(StoreRunner(MemoryStore::new())))
-            .listener_crypt(AGENT_LISTENER, Arc::clone(&trusted))
-            .listener_crypt(WORLD_LISTENER, Arc::clone(&trusted))
-            .listener_crypt(MANAGEMENT_LISTENER, text)
-            .link_crypt(CACHEGATE_LINK, trusted)
-            .tune(|_, net| {
-                // PDB: `TextStreamPacketBufferHandler::MinimalPacketSize` gives 0.
-                for listener in &mut net.listeners {
-                    if listener.id == MANAGEMENT_LISTENER {
-                        listener.min_packet_size = TextStreamPacketCrypt::MINIMAL_PACKET_SIZE;
-                    }
+    Ok(StackLauncher::<Core, _>::new(|_| NoPostOfficeDb::new())
+        .listener_crypt(AGENT_LISTENER, crypt::trusted())
+        .listener_crypt(WORLD_LISTENER, crypt::trusted())
+        .listener_crypt(MANAGEMENT_LISTENER, crypt::text_stream())
+        .link_crypt(CACHEGATE_LINK, crypt::trusted())
+        .tune(|_, net| {
+            // PDB: `TextStreamPacketBufferHandler::MinimalPacketSize` gives 0.
+            for listener in &mut net.listeners {
+                if listener.id == MANAGEMENT_LISTENER {
+                    listener.min_packet_size = TextStreamPacketCrypt::MINIMAL_PACKET_SIZE;
                 }
-            }),
-    )
+            }
+        }))
 }
 
 fn main() -> ExitCode {
