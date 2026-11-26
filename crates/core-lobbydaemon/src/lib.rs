@@ -1,4 +1,492 @@
-//! LobbyDaemon logic as a sans-IO `contract::Service`.
+//! The LobbyDaemon core. C++ directory: `src/Server/LobbyDaemon`.
 //!
-//! Status: empty. The crate agent fills it in step 2 of the Rust port brief.
+//! The core has no socket, no clock, no lock and no thread. See `docs/style/core-lobbydaemon.md` for the
+//! choices and the patterns of this crate.
+
 #![forbid(unsafe_code)]
+
+pub mod character;
+pub mod cli_session;
+pub mod cli_session_table;
+pub mod init_cli_session_wlobby_token_job;
+pub mod kick_job;
+pub mod lobby_db;
+pub mod lobby_gate_channel;
+pub mod lobby_job;
+pub mod lobby_lobby_gate_packet_handler;
+pub mod lobby_predefine;
+pub mod lobby_token;
+pub mod logout_job;
+pub mod packets;
+pub mod start_cli_session_wlobby_token_job;
+
+use contract::service::{CloseReason, Origin};
+use contract::{Address, CloseMode, Cx, Event, LinkId, ListenerId, Service, SessionId, ShardId, ShardInfo};
+
+use crate::cli_session::{CliSession, Presence};
+use crate::cli_session_table::{CliSessionIndex, CliSessionTable};
+use crate::kick_job::{Demander, KickJob};
+use crate::lobby_gate_channel::{LobbyGateChannel, LobbyGateChannelManager};
+use crate::lobby_job::{
+    CliSessionJob, CliSessionJobKind, JobCx, LobbyJobManager, TaskParam, shard_key, shard_of_key,
+};
+use crate::lobby_lobby_gate_packet_handler::GateRequest;
+use crate::lobby_token::{Kind, LobbyTokenDesk};
+use crate::packets::Id128;
+
+/// The config of the LobbyDaemon. PDB: `LobbyConfig`, the fields that the ported code reads.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Config {
+    /// The listener for the LobbyGates. PDB: `LobbyConfig::_lobbyGatePort`.
+    pub lobby_gate_listener: ListenerId,
+    /// The listener for the game daemons. The side is not ported: the core closes each session.
+    pub gamed_listener: ListenerId,
+    /// The listener for the lobby info gates. The side is not ported: the core closes each session.
+    pub lobby_info_gate_listener: ListenerId,
+    /// The listener for the manage tool. The side is not ported: the core closes each session.
+    pub manage_listener: ListenerId,
+    /// The link to the account inventory daemon. Not ported: the core closes the session.
+    pub account_inventory_link: LinkId,
+    /// The link to the post office daemon. Not ported: the core closes the session.
+    pub post_office_link: LinkId,
+    /// The link to the NP game service. Not ported: the core closes the session.
+    pub np_game_service_link: LinkId,
+    /// PDB: `LobbyConfig::_reservedMinLobbyGateWidRange`.
+    pub reserved_min_lobby_gate_wid_range: i16,
+    /// PDB: `LobbyConfig::_reservedMaxLobbyGateWidRange`.
+    pub reserved_max_lobby_gate_wid_range: i16,
+    /// PDB: `LobbyConfig::_reservedMinGameWorldWidRange`.
+    pub reserved_min_game_world_wid_range: i16,
+    /// PDB: `LobbyConfig::_reservedMaxGameWorldWidRange`.
+    pub reserved_max_game_world_wid_range: i16,
+    /// PDB: `LobbyDaemon::_timeZoneBias`. The host reads it from the system one time.
+    pub time_zone_bias: i16,
+    /// PDB: `LobbyConfig::_useGrade`.
+    pub use_grade: bool,
+    /// PDB: `LobbyConfig::_useGradeLevel`.
+    pub use_grade_level: bool,
+    /// PDB: `LobbyConfig::_enableReloadGradeWhileReturnToLobby`.
+    pub enable_reload_grade_while_return_to_lobby: bool,
+    /// PDB: `LobbyConfig::_lobbyTokenLifeTime`. Milliseconds.
+    pub lobby_token_life_time: u64,
+    /// LIFT: the UTC time in seconds at monotonic time 0. The C++ calls `_time64`. The core has no wall clock,
+    /// so the host gives the start time here. See [`Env::unix_now`].
+    pub start_unix_time: i64,
+}
+
+/// A message between shards, or from the host.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Msg {
+    /// A LobbyGate did its hello on the sender shard. Each shard adds it to its gate directory.
+    LobbyGateUp {
+        /// The gate.
+        channel: LobbyGateChannel,
+    },
+    /// The session of a LobbyGate closed. Each shard removes it from its gate directory.
+    LobbyGateDown {
+        /// The wid of the gate.
+        wid: i16,
+        /// The session that closed.
+        session: SessionId,
+    },
+    /// A request of a gate for a cli-session of the receiver shard.
+    LobbyGate {
+        /// The gate that sent the request.
+        lgate: LobbyGateChannel,
+        /// The request.
+        req: GateRequest,
+    },
+    /// A frame `[cmd][body]` for a gate session of the receiver shard.
+    GateFrame {
+        /// The gate session.
+        session: SessionId,
+        /// The frame.
+        frame: Vec<u8>,
+    },
+    /// LIFT: starts a `KickJob`. The C++ callers (the NP side and the manage side) are not ported. The host or a
+    /// later link module posts this message.
+    Kick {
+        /// The session to kick.
+        clikey: u64,
+        /// PDB: `KickJob::_kickReason`.
+        kick_reason: i32,
+        /// PDB: `KickJob::_demander`.
+        demander: Option<Demander>,
+    },
+}
+
+/// Blocking work for the job pool. `lobby_db` runs it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Job {
+    /// PDB: `LobbyDB::UpdateLastLogout` (LobbyDaemon 0xa1580).
+    UpdateLastLogout {
+        /// The account.
+        game_account_id: Id128,
+        /// PDB: `GameAccount::_botScore`.
+        bot_score: i32,
+    },
+    /// PDB: `LobbyDB::UpdateLastPlayEnd` (LobbyDaemon 0xa5690).
+    UpdateLastPlayEnd {
+        /// The character.
+        pcid: u64,
+    },
+}
+
+/// LIFT: the parts of the daemon that the session code and the job code use. The C++ reads them from
+/// `LobbyDaemon::_instance`.
+pub struct Env<'a, 'c> {
+    /// The context of the event.
+    pub cx: &'a mut Cx<'c, Msg, Job>,
+    /// The config.
+    pub config: &'a Config,
+    /// The indexes of the session table.
+    pub index: &'a mut CliSessionIndex,
+    /// The gate directory.
+    pub gates: &'a LobbyGateChannelManager,
+}
+
+impl Env<'_, '_> {
+    /// LIFT: the C++ `_time64(nullptr)`. See [`unix_now`].
+    #[must_use]
+    pub fn unix_now(&self) -> i64 {
+        unix_now(self.config, self.cx)
+    }
+}
+
+/// LIFT: the C++ `_time64(nullptr)`: the UTC time in seconds. The value is the start time from the config plus
+/// the monotonic time.
+#[must_use]
+pub fn unix_now(config: &Config, cx: &Cx<'_, Msg, Job>) -> i64 {
+    config
+        .start_unix_time
+        .saturating_add(i64::try_from(cx.now.0 / 1000).unwrap_or(i64::MAX))
+}
+
+/// PDB: `LobbyDaemon`. One instance for each shard.
+#[derive(Debug)]
+pub struct LobbyDaemon {
+    /// PDB: `LobbyDaemon::_config`.
+    pub(crate) config: Config,
+    /// The shard of this instance.
+    pub(crate) shard: ShardInfo,
+    /// PDB: `LobbyDaemon::_lgatechmgr`. Each shard has all gates.
+    pub(crate) lgatechmgr: LobbyGateChannelManager,
+    /// PDB: `LobbyDaemon::_clisessionMgr`. Each shard has only its sessions.
+    pub(crate) clisessions: CliSessionTable,
+    /// PDB: `LobbyDaemon::_jobMgr`.
+    pub(crate) job_mgr: LobbyJobManager,
+    /// PDB: `LobbyDaemon::_tokenDesk`.
+    pub(crate) token_desk: LobbyTokenDesk,
+    /// PDB: the static counter of `GenerateClikey` (LobbyDaemon 0x993c0).
+    clikey_seed: u64,
+}
+
+impl Service for LobbyDaemon {
+    type Config = Config;
+    type Msg = Msg;
+    type Job = Job;
+
+    fn new(config: &Config, shard: ShardInfo) -> Self {
+        Self {
+            config: config.clone(),
+            shard,
+            lgatechmgr: LobbyGateChannelManager::default(),
+            clisessions: CliSessionTable::initialize(
+                config.reserved_min_lobby_gate_wid_range,
+                config.reserved_max_lobby_gate_wid_range,
+                config.reserved_min_game_world_wid_range,
+                config.reserved_max_game_world_wid_range,
+            ),
+            job_mgr: LobbyJobManager::initialize(shard.id),
+            token_desk: LobbyTokenDesk::new(config.lobby_token_life_time, shard.id),
+            clikey_seed: 0,
+        }
+    }
+
+    fn handle(&mut self, cx: &mut Cx<'_, Msg, Job>, event: Event<'_, Msg>) {
+        match event {
+            Event::Start | Event::Stop | Event::Timer { .. } => {}
+            Event::Accepted {
+                session,
+                listener,
+                peer,
+            } => {
+                if listener == self.config.lobby_gate_listener {
+                    // PDB: `LobbyGateChannelManager::OnAccept` (LobbyDaemon 0xc0f20).
+                    // BUG(fixed): 0xc0f20: the C++ reads `session->_connection` with no null check. Fix: the
+                    // event always has the session and the address. Client sees: same.
+                    tracing::debug!(
+                        session_id = session.raw(),
+                        ip_address = %peer.ip(),
+                        port = peer.port(),
+                        "[lobby-gate], accept session"
+                    );
+                } else {
+                    // LIFT: this side is not ported. A session that stays open would look like a service.
+                    tracing::error!(
+                        session_id = session.raw(),
+                        listener = listener.0,
+                        "listener not ported; close"
+                    );
+                    cx.close(session, CloseMode::Graceful);
+                }
+            }
+            Event::Connected { session, link, .. } => {
+                // LIFT: no link is ported. See `Config`.
+                tracing::error!(
+                    session_id = session.raw(),
+                    link = link.0,
+                    "link not ported; close"
+                );
+                cx.close(session, CloseMode::Graceful);
+            }
+            Event::ConnectFailed { link } => {
+                tracing::debug!(link = link.0, "link connect fail; link not ported")
+            }
+            Event::Packet { session, frame } => {
+                if !self.packet_handler(cx, session, frame) {
+                    // PARITY: BloodLib `Session` stops the read when the handler gives false. The session then
+                    // closes. ❓ The close mode is not sure; the core drops the session at once.
+                    tracing::error!(session_id = session.raw(), "[session], packet handler failed");
+                    cx.close(session, CloseMode::Abort);
+                }
+            }
+            Event::Closed { session, reason } => self.on_close(cx, session, reason),
+            Event::Message { from, msg } => self.on_message(cx, from, msg),
+        }
+    }
+}
+
+impl LobbyDaemon {
+    /// The shard that owns the sessions of one account.
+    #[must_use]
+    pub fn owner_shard(shard: ShardInfo, game_account_id: &Id128) -> ShardId {
+        shard.owner_of(game_account_id.shard_key())
+    }
+
+    /// PDB: `GenerateClikey` (LobbyDaemon 0x993c0).
+    ///
+    /// PARITY: the C++ has one counter for the process. Each shard has its own counter, and the shard id is in
+    /// the 16 high bits. So a shard knows the owner of a cli-key with no table. A peer does not read the bits.
+    pub fn generate_clikey(&mut self) -> u64 {
+        self.clikey_seed = self.clikey_seed.wrapping_add(1);
+        if shard_key(ShardId(0), self.clikey_seed) == 0 {
+            tracing::error!("[lobby], cli-key overflow");
+            self.clikey_seed = 1;
+        }
+        shard_key(self.shard.id, self.clikey_seed)
+    }
+
+    /// LIFT: adds a session that some other code made. PDB: `CliSessionManager::Insert`.
+    ///
+    /// The login with an NP token (`InitCliSessionWnpTokenJob`, `CliSession::login`, `CliSession::loadDB`) is
+    /// not lifted, so the core cannot make a session. The tests and the step 3 code use this entry. The cli-key
+    /// must come from [`LobbyDaemon::generate_clikey`] of this shard, and the account must belong to this shard
+    /// ([`LobbyDaemon::owner_shard`]).
+    pub fn insert_cli_session(&mut self, mut session: CliSession) -> bool {
+        if shard_of_key(session.clikey) != self.shard.id
+            || Self::owner_shard(self.shard, &session.acb.id) != self.shard.id
+        {
+            tracing::error!(
+                cli_key = session.clikey,
+                shard = self.shard.id.0,
+                "insert cli-session fail; wrong shard"
+            );
+            return false;
+        }
+        if self.clisessions.select(session.clikey).is_some() {
+            return false;
+        }
+        let index = &mut self.clisessions.index;
+        if session.login && !index.insert_index_account(session.acb.id, session.clikey) {
+            tracing::error!(
+                cli_key = session.clikey,
+                "insert cli-session fail; the account has a session"
+            );
+            return false;
+        }
+        // The presence goes into the indexes in the same way as in the C++ (`CliSession::setPresence`).
+        let presence = session.presence.take().map(|p| match p {
+            Presence::LobbyGate { gatewid, .. } => Presence::LobbyGate { gatewid, node: false },
+            other => other,
+        });
+        if !session.set_presence(index, presence) {
+            if session.login {
+                index.delete_index_account(&session.acb.id);
+            }
+            return false;
+        }
+        self.clisessions.insert(session)
+    }
+
+    /// PDB: `CliSessionManager::Select` (read only).
+    #[must_use]
+    pub fn select_cli_session(&self, clikey: u64) -> Option<&CliSession> {
+        self.clisessions.select(clikey)
+    }
+
+    /// LIFT: issues the token that lets a client come back from a game world. PDB: the `LeaveGameWorldToken`
+    /// part of `LeaveGameWorldJob::leaveGameWorld` (LobbyDaemon 0x87e90); the job is not ported.
+    pub fn issue_leave_game_world_token(&mut self, clikey: u64, now: contract::Millis) -> Option<u64> {
+        self.token_desk.issue(Kind::TOKEN_LEAVE_GAME_WORLD, clikey, now)
+    }
+
+    /// The number of jobs that wait for an event.
+    #[must_use]
+    pub fn waiting_jobs(&self) -> usize {
+        self.job_mgr.len()
+    }
+
+    /// The gate directory of this shard.
+    #[must_use]
+    pub const fn lobby_gates(&self) -> &LobbyGateChannelManager {
+        &self.lgatechmgr
+    }
+
+    /// PDB: `LobbyJobManager::Start` for a job with a session owner. Returns the job id.
+    pub(crate) fn start_job(
+        &mut self,
+        cx: &mut Cx<'_, Msg, Job>,
+        clikey: u64,
+        kind: CliSessionJobKind,
+        task: i32,
+    ) -> u64 {
+        let mut jc = JobCx {
+            cx,
+            config: &self.config,
+            table: &mut self.clisessions,
+            gates: &self.lgatechmgr,
+        };
+        self.job_mgr
+            .start(CliSessionJob::new(clikey, kind), &mut jc, task, TaskParam::None)
+    }
+
+    /// PDB: `LobbyJobManager::ExecuteW` (LobbyDaemon 0xc20a0).
+    pub(crate) fn execute_job(
+        &mut self,
+        cx: &mut Cx<'_, Msg, Job>,
+        jobid: u64,
+        task: i32,
+        param: TaskParam,
+    ) -> bool {
+        let mut jc = JobCx {
+            cx,
+            config: &self.config,
+            table: &mut self.clisessions,
+            gates: &self.lgatechmgr,
+        };
+        self.job_mgr.execute_w(jobid, &mut jc, task, param)
+    }
+
+    /// PDB: `LobbyJobManager::ResumeW` (LobbyDaemon 0xc2140).
+    ///
+    /// LIFT: no ported code calls it yet. A response of the NP side or of a game world will call it.
+    pub fn resume_job(&mut self, cx: &mut Cx<'_, Msg, Job>, jobid: u64, state: i32, task: i32) -> bool {
+        let mut jc = JobCx {
+            cx,
+            config: &self.config,
+            table: &mut self.clisessions,
+            gates: &self.lgatechmgr,
+        };
+        self.job_mgr.resume_w(jobid, &mut jc, state, task)
+    }
+
+    /// PDB: `LobbyGateChannelManager::OnClose` (LobbyDaemon 0xc1030).
+    fn on_close(&mut self, cx: &mut Cx<'_, Msg, Job>, session: SessionId, reason: CloseReason) {
+        if let Some(channel) = self.lgatechmgr.by_session(session) {
+            tracing::error!(gate_wid = channel.wid, "[lobby-gate], lobby-gate channel closed");
+            self.lgatechmgr.remove(channel.wid);
+            cx.post(
+                Address::AllShards,
+                Msg::LobbyGateDown {
+                    wid: channel.wid,
+                    session,
+                },
+            );
+            // ❓ `CliSessionManager::OnCloseLobbyGateChannel` (0x3cbd0) is not lifted. The sessions of the gate
+            // stay as they are.
+        }
+        tracing::error!(
+            session_id = session.raw(),
+            ?reason,
+            "[lobby-gate], session closed"
+        );
+    }
+
+    fn on_message(&mut self, cx: &mut Cx<'_, Msg, Job>, from: Origin, msg: Msg) {
+        match msg {
+            Msg::LobbyGateUp { channel } => self.on_lobby_gate_up(cx, from, channel),
+            Msg::LobbyGateDown { wid, session } => {
+                if self.lgatechmgr.acquire(wid).is_some_and(|c| c.session == session) {
+                    self.lgatechmgr.remove(wid);
+                }
+            }
+            Msg::LobbyGate { lgate, req } => self.handle_gate_request(cx, lgate, req),
+            Msg::GateFrame { session, frame } => {
+                if let Err(error) = cx.out.send_frame(session, &frame) {
+                    tracing::error!(session_id = session.raw(), %error, "[lobby-gate], send fail");
+                }
+            }
+            Msg::Kick {
+                clikey,
+                kick_reason,
+                demander,
+            } => self.kick(cx, clikey, kick_reason, demander),
+        }
+    }
+
+    /// LIFT: keeps the gate directories of the shards the same. No PDB name.
+    ///
+    /// Two gates with the same wid can do their hello on two shards at the same time. Each shard then uses one
+    /// rule: the session with the smaller raw id stays. The shard that owns the other session closes it.
+    fn on_lobby_gate_up(&mut self, cx: &mut Cx<'_, Msg, Job>, from: Origin, channel: LobbyGateChannel) {
+        if from == Origin::Shard(self.shard.id) {
+            return;
+        }
+        if let Some(mine) = self.lgatechmgr.acquire(channel.wid) {
+            if mine.session == channel.session || mine.session.raw() < channel.session.raw() {
+                return;
+            }
+            self.lgatechmgr.remove(mine.wid);
+            if mine.session.shard() == self.shard.id {
+                tracing::error!(
+                    gate_wid = mine.wid,
+                    "[lobby-gate], hello conflict; close the later gate"
+                );
+                cx.close(mine.session, CloseMode::Graceful);
+            }
+        }
+        self.lgatechmgr.add(channel);
+    }
+
+    /// LIFT: the entry for a kick. See [`Msg::Kick`].
+    ///
+    /// ❓ The C++ callers are not lifted. `KickJob::work` (0x86380) does not go on after task 1, so this entry
+    /// gives task 1 and then task 0.
+    fn kick(&mut self, cx: &mut Cx<'_, Msg, Job>, clikey: u64, kick_reason: i32, demander: Option<Demander>) {
+        let owner = shard_of_key(clikey);
+        if owner != self.shard.id && owner.0 < self.shard.count {
+            cx.post(
+                Address::Shard(owner),
+                Msg::Kick {
+                    clikey,
+                    kick_reason,
+                    demander,
+                },
+            );
+            return;
+        }
+        if self.clisessions.select(clikey).is_none() {
+            tracing::error!(cli_key = clikey, "kick fail; no such cli-session");
+            return;
+        }
+        let kind = CliSessionJobKind::Kick(KickJob::new(kick_reason, demander));
+        let jobid = self.start_job(cx, clikey, kind, KickJob::TASK_INIT);
+        if self.job_mgr.find(jobid).is_some() {
+            self.execute_job(cx, jobid, 0, TaskParam::None);
+        }
+    }
+}
+
+#[cfg(test)]
+pub(crate) mod tests;
