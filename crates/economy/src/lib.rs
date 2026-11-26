@@ -9,9 +9,7 @@
 
 pub mod relay_context;
 pub mod text_packet;
-pub mod text_stream_packet_crypt;
 pub mod thread_free_packet_pump;
 
 pub use relay_context::{EconomyHeader, RelayContextManager, RelayError, RelayResponse, ResultState};
-pub use text_stream_packet_crypt::TextStreamPacketCrypt;
 pub use thread_free_packet_pump::{FRAGMENT_TOTAL_LIMIT, PumpError, Pumped, tfpp_pump_packet};

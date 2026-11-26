@@ -18,8 +18,7 @@ use core_postoffice::post_office_daemon::{
 };
 use core_postoffice::world_config_manager::load_world_config;
 use core_postoffice::{Job, MemoryStore, Msg, PostOfficeConfig, PostOfficeDaemon, StoreRunner};
-use crypto::packet_buffer_handler::TrustedPacketCrypt;
-use economy::TextStreamPacketCrypt;
+use crypto::packet_buffer_handler::{TextStreamPacketCrypt, TrustedPacketCrypt};
 use host_headless::config::postoffice::PostOfficeSection;
 use host_headless::exe::PostOffice;
 use host_headless::{Error, ExeConfig, LaunchPlan, Launcher, StackError, StackLauncher};
@@ -116,7 +115,7 @@ impl Launcher<Core> for PostOfficeLauncher {
                 // PDB: `TextStreamPacketBufferHandler::MinimalPacketSize` gives 0.
                 for listener in &mut net.listeners {
                     if listener.id == MANAGEMENT_LISTENER {
-                        listener.min_packet_size = 0;
+                        listener.min_packet_size = TextStreamPacketCrypt::MINIMAL_PACKET_SIZE;
                     }
                 }
             })
