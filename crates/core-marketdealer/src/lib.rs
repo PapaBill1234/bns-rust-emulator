@@ -54,4 +54,6 @@ pub use market_dealer_daemon::{
 pub use store::InMemoryMarketDb;
 
 #[cfg(test)]
+mod proto_compare;
+#[cfg(test)]
 mod tests;

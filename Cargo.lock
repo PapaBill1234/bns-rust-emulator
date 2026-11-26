@@ -246,6 +246,8 @@ name = "core-marketdealer"
 version = "0.1.0"
 dependencies = [
  "contract",
+ "economy",
+ "proto",
  "thiserror",
  "tracing",
 ]
