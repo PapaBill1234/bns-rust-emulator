@@ -1,0 +1,58 @@
+//! PDB: `Postman` (Postman.obj).
+
+use crate::delivery_context::JobStatus;
+use crate::error::DbResult;
+use crate::fragment_packet::FragmentPacket;
+use crate::market_db::{DbCall, DbOut};
+use crate::market_dealer_daemon::{Job, MarketDealerDaemon, MdCx};
+use crate::packets::MARKET_AGENT_REPORT_CMD;
+
+impl MarketDealerDaemon {
+    /// PDB: `Postman::DeliverPost` (0x2aa60). Sends the report of one
+    /// delivery to the market agent. `false`: the daemon stops, there is no
+    /// market agent, or the delivery is busy.
+    pub(crate) fn deliver_post(&mut self, cx: &mut MdCx<'_>, delivery_id: i64) -> bool {
+        if self.stopping {
+            return false;
+        }
+        let Some(agent) = self.agent_channel_manager.market_agent_channel() else {
+            return false;
+        };
+        let now = self.time64(cx);
+        let Some(context) = self.delivery_context_manager.get_context_mut(delivery_id) else {
+            return false;
+        };
+        if context.busy {
+            return false;
+        }
+        let mut packet = FragmentPacket::new(MARKET_AGENT_REPORT_CMD);
+        if let Err(error) = context.compose_report_packet(&mut packet) {
+            tracing::error!(delivery_id, %error, "[md], DeliverPost; failed to compose report packet");
+            return false;
+        }
+        context.report_time = now;
+        let status = context.delivery_info.job_status;
+        if status == JobStatus::JOBSTATUS_DELIVERY_READY || status == JobStatus::JOBSTATUS_RETRY_READY {
+            context.delivery_info.job_status = JobStatus::JOBSTATUS_REPORTING;
+            // The busy mark keeps the order of the DB calls of this
+            // delivery: a status job of the agent waits for this call.
+            context.busy = true;
+            cx.job(Job::Db(DbCall::UpdateStatusToReporting { delivery_id }));
+        }
+        for body in packet.bodies() {
+            self.send_body(cx, agent, MARKET_AGENT_REPORT_CMD, &body);
+        }
+        true
+    }
+
+    /// PDB: the end of `Postman::DeliverPost` (0x2aa60): the result of
+    /// `MarketDB::UpdateStatusToReporting` gives a log line only.
+    pub(crate) fn update_status_to_reporting_done(&mut self, delivery_id: i64, result: DbResult<DbOut>) {
+        if let Some(context) = self.delivery_context_manager.get_context_mut(delivery_id) {
+            context.busy = false;
+        }
+        if let Err(error) = result {
+            error.log("Postman::DeliverPost");
+        }
+    }
+}
