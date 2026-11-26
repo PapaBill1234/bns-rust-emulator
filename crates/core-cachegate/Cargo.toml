@@ -8,6 +8,7 @@ publish.workspace = true
 
 [dependencies]
 contract.workspace = true
+bloodlib.workspace = true
 proto.workspace = true
 thiserror.workspace = true
 tracing.workspace = true

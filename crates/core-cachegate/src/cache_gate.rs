@@ -3,7 +3,7 @@
 use crate::cache_d::{CacheD, CacheDList, CachedListEntry, CachedListFile};
 use crate::client_manager::ClientManager;
 use crate::error::CachedListError;
-use crate::session_map::SessionMap;
+use bloodlib::session_map::SessionMap;
 use contract::{
     Action, Address, CloseMode, Cx, Event, LinkId, ListenerId, Origin, Service, SessionId, ShardId, ShardInfo,
 };

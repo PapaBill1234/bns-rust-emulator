@@ -115,7 +115,7 @@ impl MarketDealerDaemon {
     ) -> Result<Handled, HandlerError> {
         let state = self
             .sessions
-            .get_mut(&session)
+            .get_mut(session)
             .ok_or(HandlerError::UnknownSession(session))?;
         // The handler needs `self`, so the pump gives a copy of the joined payload.
         match tfpp_pump_packet(&mut state.concatenater, true, cmd, body, <[u8]>::to_vec) {
@@ -203,7 +203,7 @@ impl MarketDealerDaemon {
         }
         if self
             .sessions
-            .get(&session)
+            .get(session)
             .is_some_and(|state| state.channel.is_some())
         {
             return fail(

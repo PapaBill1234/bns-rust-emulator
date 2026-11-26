@@ -5,7 +5,9 @@
 //! other shards forward their session events to it. `STYLE.md` (R4)
 //! gives the reason.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::VecDeque;
+
+use bloodlib::session_map::SessionMap;
 
 use contract::{
     Action, Address, CloseMode, Command, Cx, Encode, Event, ListenerId, Origin, Service, SessionId, ShardId,
@@ -197,7 +199,8 @@ pub struct MarketDealerDaemon {
     pub(crate) delivery_context_manager: DeliveryContextManager,
     /// PDB: `_agentChannelManager`.
     pub(crate) agent_channel_manager: AgentChannelManager,
-    pub(crate) sessions: HashMap<SessionId, SessionState>,
+    // LIFT: no PDB name. The state that the C++ keeps behind `Session*`.
+    pub(crate) sessions: SessionMap<SessionState>,
     deferred: VecDeque<Deferred>,
     /// `true` after the start load.
     loaded: bool,
@@ -223,7 +226,7 @@ impl Service for MarketDealerDaemon {
             sale_time_context_manager: SaleTimeContextManager::default(),
             delivery_context_manager: DeliveryContextManager::default(),
             agent_channel_manager: AgentChannelManager::default(),
-            sessions: HashMap::new(),
+            sessions: SessionMap::new(),
             deferred: VecDeque::new(),
             loaded: false,
             stopping: false,
@@ -318,7 +321,7 @@ impl MarketDealerDaemon {
     /// PDB: `AgentSessionHandler::OnClose` and `ManagerSessionHandler::OnClose`.
     fn on_close(&mut self, session: SessionId) {
         tracing::debug!(%session, "[md], OnClose");
-        if let Some(state) = self.sessions.remove(&session)
+        if let Some(state) = self.sessions.remove(session)
             && let Some(Channel::Agent(channel)) = state.channel
             && channel.connection_type == CONNECTION_MARKET_AGENT
         {
@@ -331,7 +334,7 @@ impl MarketDealerDaemon {
     pub(crate) fn set_channel(&mut self, session: SessionId, channel: Channel) -> Result<(), HandlerError> {
         let state = self
             .sessions
-            .get_mut(&session)
+            .get_mut(session)
             .ok_or(HandlerError::UnknownSession(session))?;
         state.channel = Some(channel);
         Ok(())
@@ -366,7 +369,7 @@ impl MarketDealerDaemon {
     ) -> Result<Handled, HandlerError> {
         let state = self
             .sessions
-            .get(&session)
+            .get(session)
             .ok_or(HandlerError::UnknownSession(session))?;
         match (state.listener, state.channel) {
             (MANAGER_PORT_ID, channel) => {
@@ -401,7 +404,7 @@ impl MarketDealerDaemon {
             let Some(deferred) = self.deferred.pop_front() else {
                 break;
             };
-            if self.sessions.contains_key(&deferred.session) {
+            if self.sessions.contains(deferred.session) {
                 self.packet_handler(cx, deferred.session, deferred.cmd, &deferred.body);
             }
         }

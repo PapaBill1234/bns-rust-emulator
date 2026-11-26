@@ -24,7 +24,6 @@ mod cache_gate_session_handler;
 mod client_manager;
 pub mod error;
 mod fragment_packet;
-mod session_map;
 pub mod store;
 
 pub use cache_d::{

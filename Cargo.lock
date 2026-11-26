@@ -217,6 +217,7 @@ version = "0.1.0"
 name = "core-cachegate"
 version = "0.1.0"
 dependencies = [
+ "bloodlib",
  "contract",
  "proto",
  "thiserror",
@@ -249,6 +250,7 @@ dependencies = [
 name = "core-marketdealer"
 version = "0.1.0"
 dependencies = [
+ "bloodlib",
  "contract",
  "economy",
  "proto",
