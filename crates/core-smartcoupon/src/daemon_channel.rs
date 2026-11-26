@@ -3,11 +3,11 @@
 use std::collections::{BTreeMap, HashMap};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 
+use bloodlib::xml_reader::XmlDoc;
 use contract::{CloseMode, Command, Frame, SessionId};
 use shared::ConfigError;
 use shared::coupon_game_event_config::SmartCouponDaemonType;
 use shared::string_util::{wcsieq, wtoi};
-use shared::xml_reader;
 
 use crate::Cx;
 use crate::smart_coupon_daemon::SmartCouponDaemon;
@@ -125,15 +125,17 @@ pub fn parse_daemon_list_xml(text: &str) -> Result<Vec<DaemonInfo>, ConfigError>
         tracing::error!("[ch-mgr], setup daemon list fail, invalid xmlfile");
         return Err(ConfigError::Empty);
     }
-    let root = xml_reader::read(text).inspect_err(|_| {
-        tracing::error!("[daemon-mgr], setup daemon list fail, read xml file fail");
-    })?;
+    let doc = XmlDoc::read(text)
+        .inspect_err(|_| {
+            tracing::error!("[daemon-mgr], setup daemon list fail, read xml file fail");
+        })
+        .map_err(ConfigError::BloodLib)?;
     let mut list = Vec::new();
-    for node in &root.children {
-        if !wcsieq(node.name, SmartCouponDaemonType::Game.desc()) {
+    for node in doc.root().into_iter().flat_map(|root| root.child_elements()) {
+        if !wcsieq(node.name(), SmartCouponDaemonType::Game.desc()) {
             tracing::error!(
-                element = node.name,
-                line = node.line,
+                element = node.name(),
+                line = node.line_number(),
                 "[daemon-mgr], setup daemon list exception, unknown element"
             );
             continue;
@@ -144,7 +146,7 @@ pub fn parse_daemon_list_xml(text: &str) -> Result<Vec<DaemonInfo>, ConfigError>
             node.attribute_non_empty("internal-port"),
         ) else {
             tracing::error!(
-                line = node.line,
+                line = node.line_number(),
                 "[daemon-mgr], setup daemon list exception, invalid attribute value"
             );
             continue;

@@ -5,15 +5,15 @@
 //!       --else--------------------------------------^
 //! ```
 
+use bloodlib::daemon_config::{self, CfgDefault, CfgType, ReqOption, XmlCfgDef};
+use bloodlib::string_util::Id128;
 use contract::{
     Action, CloseMode, Event, LinkId, ListenerId, Origin, Service, SessionId, ShardInfo, TimerToken,
 };
-use shared::Id128;
 use shared::bns_common_config_definition::{
     BnsCommonConfig, load_bns_common_config, reload_bns_common_config,
 };
 use shared::coupon_game_event_config::GameEventConfig;
-use shared::daemon_config::DaemonConfigOptions;
 
 use crate::Cx;
 use crate::coupon_job::JobManager;
@@ -116,24 +116,156 @@ pub struct SmartCouponConfig {
     pub np_reward_changeover_enable: bool,
 }
 
-fn int(options: &DaemonConfigOptions, name: &'static str, default: i64) -> Result<i32, ConfigError> {
-    let value = options.int_or(name, default)?;
-    i32::try_from(value).map_err(|_| {
-        ConfigError::Shared(shared::ConfigError::OutOfRange {
-            name,
-            value,
-            min: i64::from(i32::MIN),
-            max: i64::from(i32::MAX),
-        })
-    })
+/// PDB: `SmartCouponConfig::_Def` (23 rows). C++: `Server/SmartCouponDaemon/SmartCouponDaemon.cpp`.
+const DEF: &[XmlCfgDef] = &[
+    XmlCfgDef::group("path"),
+    XmlCfgDef::option(
+        "root-path",
+        CfgType::Dir,
+        ReqOption::Required,
+        None,
+        "full root path",
+    ),
+    XmlCfgDef::option(
+        "log-path",
+        CfgType::Dir,
+        ReqOption::Required,
+        None,
+        "full log path",
+    ),
+    XmlCfgDef::option(
+        "config-path",
+        CfgType::Dir,
+        ReqOption::Required,
+        None,
+        "full config path",
+    ),
+    XmlCfgDef::group("certification"),
+    XmlCfgDef::option(
+        "cert-file",
+        CfgType::Ansi,
+        ReqOption::Required,
+        None,
+        "certification file path",
+    ),
+    XmlCfgDef::group("system configuration"),
+    XmlCfgDef::option(
+        "worker-thread",
+        CfgType::Int,
+        ReqOption::Optional,
+        None,
+        "0 is system recommend",
+    ),
+    XmlCfgDef::option(
+        "game-event-worker-thread",
+        CfgType::Int,
+        ReqOption::Optional,
+        None,
+        "0 is system recommend",
+    ),
+    XmlCfgDef::option(
+        "max-world",
+        CfgType::Int,
+        ReqOption::Optional,
+        None,
+        "0 is default = 1000",
+    ),
+    XmlCfgDef::option(
+        "dump-type",
+        CfgType::Int,
+        ReqOption::Optional,
+        Some(CfgDefault::Int(1)),
+        "0: no dump, 1: minimal dump(default), 2: full dump",
+    ),
+    XmlCfgDef::option(
+        "init-job-count",
+        CfgType::Int,
+        ReqOption::Required,
+        None,
+        "job initial object pool size. 0 means no preparance",
+    ),
+    XmlCfgDef::option(
+        "wait-time-for-reuse-pool-object",
+        CfgType::Int,
+        ReqOption::Optional,
+        None,
+        "msec. for debugging. 0 means pool object be reused immediately. caution, in service mode, pool object do not wait for reuse",
+    ),
+    XmlCfgDef::option(
+        "job-hash-count",
+        CfgType::Int,
+        ReqOption::Optional,
+        None,
+        "job hash count. 0 means system default.",
+    ),
+    XmlCfgDef::group("network configuration"),
+    XmlCfgDef::option(
+        "np-enabled",
+        CfgType::Bool,
+        ReqOption::Required,
+        None,
+        "work with next-platform ",
+    ),
+    XmlCfgDef::option(
+        "np-address",
+        CfgType::Ip,
+        ReqOption::Optional,
+        Some(CfgDefault::Text("127.0.0.1")),
+        "next-platform\taddress",
+    ),
+    XmlCfgDef::option(
+        "np-port",
+        CfgType::Int,
+        ReqOption::Optional,
+        Some(CfgDefault::Int(6601)),
+        "next-platform access port",
+    ),
+    XmlCfgDef::option(
+        "manage-listen-port",
+        CfgType::Int,
+        ReqOption::Optional,
+        Some(CfgDefault::Int(32000)),
+        "management listen port",
+    ),
+    XmlCfgDef::option(
+        "daemon-listen-port",
+        CfgType::Int,
+        ReqOption::Optional,
+        Some(CfgDefault::Int(22000)),
+        "daemon listen port",
+    ),
+    XmlCfgDef::group("smart coupon service configuration"),
+    XmlCfgDef::option(
+        "service-world-id",
+        CfgType::Int,
+        ReqOption::Required,
+        Some(CfgDefault::Int(1)),
+        "service world id",
+    ),
+    XmlCfgDef::option(
+        "np-reward-changeover-enable",
+        CfgType::Bool,
+        ReqOption::Optional,
+        None,
+        "np reward changeover enable. nshop np",
+    ),
+];
+
+// LIFT: helpers. They read one value of the loaded table. The C++ reads a struct member.
+fn int(options: &daemon_config::Config<'_>, name: &str) -> i32 {
+    options.int(name).unwrap_or_default()
 }
 
-fn port(options: &DaemonConfigOptions, name: &'static str, default: u16) -> Result<u16, ConfigError> {
-    let value = options.int_or(name, i64::from(default))?;
+fn text(options: &daemon_config::Config<'_>, name: &str) -> String {
+    options.text(name).unwrap_or_default().to_owned()
+}
+
+fn port(options: &daemon_config::Config<'_>, name: &'static str) -> Result<u16, ConfigError> {
+    let value = int(options, name);
     u16::try_from(value).map_err(|_| {
         ConfigError::Shared(shared::ConfigError::OutOfRange {
             name,
-            value,
+            value: i64::from(value),
             min: 0,
             max: i64::from(u16::MAX),
         })
@@ -146,41 +278,33 @@ impl SmartCouponConfig {
     /// PDB: `SmartCouponConfig::_Def` (the option table), the load and the
     /// checks of `SmartCouponDaemon::initLog` (SmartCouponDaemon 0x14F40).
     // ❓ The table gives `service-world-id` the required flag and the default 1.
-    // This reader treats it as required.
+    // The `bloodlib` reader treats it as required.
     // PARITY: a port value out of 0..=65535 is an error here. The C++ keeps the low 16 bits.
-    pub fn load(text: &str) -> Result<Self, ConfigError> {
-        let o = DaemonConfigOptions::parse(text, SHORT_NAME).inspect_err(|_| {
-            tracing::error!("[scd], failed to load config");
-        })?;
-        let np_enabled = {
-            o.require("np-enabled")?;
-            o.bool_or("np-enabled", false)?
-        };
+    pub fn load(xml: &str) -> Result<Self, ConfigError> {
+        let o = daemon_config::load(DEF, xml, SHORT_NAME)
+            .inspect_err(|_| {
+                tracing::error!("[scd], failed to load config");
+            })
+            .map_err(shared::ConfigError::BloodLib)?;
         let config = Self {
-            root_path: o.require("root-path")?.to_owned(),
-            cert_file: o.require("cert-file")?.to_owned(),
-            log_path: o.require("log-path")?.to_owned(),
-            config_path: o.require("config-path")?.to_owned(),
-            worker_thread_count: int(&o, "worker-thread", 0)?,
-            game_event_worker_thread_count: int(&o, "game-event-worker-thread", 0)?,
-            max_daemon_session_count: int(&o, "max-world", 0)?,
-            dump_type: int(&o, "dump-type", 1)?,
-            init_job_count: {
-                o.require("init-job-count")?;
-                int(&o, "init-job-count", 0)?
-            },
-            reuse_wait_time: int(&o, "wait-time-for-reuse-pool-object", 0)?,
-            job_hash_count: int(&o, "job-hash-count", 0)?,
-            np_enabled,
-            np_address: o.str_or("np-address", "127.0.0.1"),
-            np_port: port(&o, "np-port", 6601)?,
-            daemon_listen_port: port(&o, "daemon-listen-port", 22000)?,
-            manage_listen_port: port(&o, "manage-listen-port", 32000)?,
-            service_wid: {
-                o.require("service-world-id")?;
-                int(&o, "service-world-id", 1)?
-            },
-            np_reward_changeover_enable: o.bool_or("np-reward-changeover-enable", false)?,
+            root_path: text(&o, "root-path"),
+            cert_file: text(&o, "cert-file"),
+            log_path: text(&o, "log-path"),
+            config_path: text(&o, "config-path"),
+            worker_thread_count: int(&o, "worker-thread"),
+            game_event_worker_thread_count: int(&o, "game-event-worker-thread"),
+            max_daemon_session_count: int(&o, "max-world"),
+            dump_type: int(&o, "dump-type"),
+            init_job_count: int(&o, "init-job-count"),
+            reuse_wait_time: int(&o, "wait-time-for-reuse-pool-object"),
+            job_hash_count: int(&o, "job-hash-count"),
+            np_enabled: o.bool("np-enabled").unwrap_or_default(),
+            np_address: daemon_config::address_string(o.ip("np-address").unwrap_or_default()),
+            np_port: port(&o, "np-port")?,
+            daemon_listen_port: port(&o, "daemon-listen-port")?,
+            manage_listen_port: port(&o, "manage-listen-port")?,
+            service_wid: int(&o, "service-world-id"),
+            np_reward_changeover_enable: o.bool("np-reward-changeover-enable").unwrap_or_default(),
         };
         config.check()?;
         Ok(config)

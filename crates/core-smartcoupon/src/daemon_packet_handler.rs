@@ -2,8 +2,8 @@
 
 use std::net::IpAddr;
 
+use bloodlib::string_util::Id128;
 use contract::{Frame, SessionId};
-use shared::Id128;
 use shared::coupon_game_event_config::SmartCouponDaemonType;
 
 use crate::Cx;

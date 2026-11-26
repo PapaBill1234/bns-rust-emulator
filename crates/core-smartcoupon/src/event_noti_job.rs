@@ -6,7 +6,7 @@
 //!                                     --response / close--> FIN (2)
 //! ```
 
-use shared::Id128;
+use bloodlib::string_util::Id128;
 use shared::np_channel2::ECommand;
 use shared::string_util::{wcsieq, wtoi64};
 

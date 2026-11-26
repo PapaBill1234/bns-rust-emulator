@@ -13,7 +13,7 @@
 //!
 //! The worker threads (`GameEventWorker::run`, 0xB410) are not here.
 
-use shared::Id128;
+use bloodlib::string_util::Id128;
 
 use crate::Cx;
 use crate::error::DbError;

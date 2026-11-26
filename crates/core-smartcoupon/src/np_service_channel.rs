@@ -5,8 +5,8 @@
 
 use std::fmt;
 
+use bloodlib::string_util::Id128;
 use contract::{LinkId, Outbox, TimerToken};
-use shared::Id128;
 use shared::np_channel2::{
     ECommand, EMessageType, EStsMsgError, IStsMsg, NpChannel, NpReceived, StsBody, StsMessage, StsParse,
     StsRequest,

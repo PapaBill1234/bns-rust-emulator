@@ -1,7 +1,7 @@
 //! The handlers of the manager daemon packets. C++ file: `ManagerPacketHandler.cpp`.
 
+use bloodlib::string_util::Id128;
 use contract::{Command, Frame, SessionId};
-use shared::Id128;
 
 use crate::Cx;
 use crate::error::DbError;

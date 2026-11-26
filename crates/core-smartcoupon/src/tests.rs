@@ -3,13 +3,14 @@
 use std::collections::VecDeque;
 use std::net::SocketAddr;
 
+use bloodlib::BloodLibError;
+use bloodlib::string_util::Id128;
 use contract::service::JobRunner;
 use contract::testing::{Harness, Recorded, session};
 use contract::{
     CloseMode, CloseReason, Command, Encode, Event, LinkId, ListenerId, Origin, Reader, ShardId, ShardInfo,
     TimerToken, Writer,
 };
-use shared::Id128;
 use shared::coupon_game_event_config::{GameEventInfo, SmartCouponDaemonType};
 use shared::np_channel2::{ECommand, EMessageType, EStsMsgError, IStsMsg, StsBody, StsParse, StsRequest};
 
@@ -1660,7 +1661,9 @@ fn smart_coupon_config_load_missing_required_option() {
         let text = options(true, "").replace(&format!("name='{name}'"), "name='other'");
         assert_eq!(
             SmartCouponConfig::load(&text),
-            Err(ConfigError::Shared(shared::ConfigError::Missing { name })),
+            Err(ConfigError::Shared(shared::ConfigError::BloodLib(
+                BloodLibError::ConfigMissing { name }
+            ))),
             "{name}"
         );
     }
@@ -1671,14 +1674,16 @@ fn smart_coupon_config_load_wrong_module_or_empty() {
     let text = options(true, "").replace("smartcoupond", "lobbyd");
     assert_eq!(
         SmartCouponConfig::load(&text),
-        Err(ConfigError::Shared(shared::ConfigError::Module {
-            required: "smartcoupond"
-        }))
+        Err(ConfigError::Shared(shared::ConfigError::BloodLib(
+            BloodLibError::ConfigModule {
+                expected: "smartcoupond".to_owned()
+            }
+        )))
     );
-    assert_eq!(
+    assert!(matches!(
         SmartCouponConfig::load(""),
-        Err(ConfigError::Shared(shared::ConfigError::Empty))
-    );
+        Err(ConfigError::Shared(shared::ConfigError::BloodLib(_)))
+    ));
 }
 
 #[test]
@@ -1713,19 +1718,25 @@ fn smart_coupon_config_load_bad_values() {
         }))
     ));
     let not_a_number = SmartCouponConfig::load(&options(true, "<option name='max-world' value='many'/>"));
-    assert_eq!(
+    assert!(matches!(
         not_a_number,
-        Err(ConfigError::Shared(shared::ConfigError::Invalid {
-            name: "max-world"
-        }))
-    );
+        Err(ConfigError::Shared(shared::ConfigError::BloodLib(
+            BloodLibError::ConfigValue {
+                name: "max-world",
+                ..
+            }
+        )))
+    ));
     let not_a_bool = options(true, "").replace("value='yes'", "value='maybe'");
-    assert_eq!(
+    assert!(matches!(
         SmartCouponConfig::load(&not_a_bool),
-        Err(ConfigError::Shared(shared::ConfigError::Invalid {
-            name: "np-enabled"
-        }))
-    );
+        Err(ConfigError::Shared(shared::ConfigError::BloodLib(
+            BloodLibError::ConfigValue {
+                name: "np-enabled",
+                ..
+            }
+        )))
+    ));
 }
 
 #[test]
