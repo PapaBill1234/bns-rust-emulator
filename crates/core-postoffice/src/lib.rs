@@ -22,6 +22,8 @@ pub mod world_config_manager;
 mod world_packet_handler;
 
 #[cfg(test)]
+mod proto_compare;
+#[cfg(test)]
 mod tests;
 
 pub use error::HandlerError;
