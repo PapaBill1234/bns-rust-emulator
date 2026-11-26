@@ -1,0 +1,8 @@
+/target
+*.i64
+*.idb
+*.pdb
+*.exe
+*.dll
+*.log
+/secrets
