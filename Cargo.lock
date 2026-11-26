@@ -234,6 +234,8 @@ name = "core-lobbygate"
 version = "0.1.0"
 dependencies = [
  "contract",
+ "thiserror",
+ "tracing",
 ]
 
 [[package]]
