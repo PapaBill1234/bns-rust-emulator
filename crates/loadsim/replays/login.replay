@@ -1,0 +1,28 @@
+# A recording for the built-in `login` service. The format is in `src/replay.rs`.
+# Check it:  loadsim replay crates/loadsim/replays/login.replay --service login --all
+# Session 1 logs in and pings. Session 2 pings before its login, and the service aborts it.
+# The timer at t=5010 is the login timeout of session 1. The service cancelled it, so it gives no output.
+{"t":0,"ev":"start"}
+{"t":10,"ev":"accepted","s":1,"listener":1,"peer":"10.0.0.1:5000"}
+{"out":"set_timer","token":72057598332895233,"at":5010}
+{"t":20,"ev":"packet","s":1,"cmd":257,"body":"4d0000000000000001007500"}
+{"out":"post","to":"shard:0","text":"Register { account: 77, session: SessionId(s0:1#1) }"}
+{"out":"post","to":"owner:1","text":"Registered { account: 77, session: SessionId(s0:1#1), online: 1 }"}
+{"out":"cancel_timer","token":72057598332895233}
+{"out":"set_timer","token":144115192370823169,"at":10020}
+{"out":"send","s":1,"cmd":258,"body":"4d0000000000000001000000"}
+{"t":3020,"ev":"packet","s":1,"cmd":259,"body":"01000000"}
+{"out":"send","s":1,"cmd":260,"body":"01000000cc0b000000000000"}
+{"t":3030,"ev":"accepted","s":2}
+{"out":"set_timer","token":72057598332895234,"at":8030}
+{"t":3040,"ev":"packet","s":2,"cmd":259,"body":"01000000"}
+{"out":"close","s":2,"mode":"abort"}
+{"t":5010,"ev":"timer","token":72057598332895233}
+{"t":6000,"ev":"closed","s":1,"reason":"remote"}
+{"out":"cancel_timer","token":72057598332895233}
+{"out":"cancel_timer","token":144115192370823169}
+{"out":"post","to":"shard:0","text":"Unregister { account: 77, session: SessionId(s0:1#1) }"}
+{"t":6000,"ev":"closed","s":2,"reason":"local"}
+{"out":"cancel_timer","token":72057598332895234}
+{"out":"cancel_timer","token":144115192370823170}
+{"t":7000,"ev":"stop"}
