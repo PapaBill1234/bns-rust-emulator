@@ -2,48 +2,24 @@
 
 use std::sync::Arc;
 
-use contract::{Command, Decode, Reader};
-use proto::FragmentPacket;
-use proto::lobby_gate::{
-    LobbyGateGetPcCafeMileageFeverTimeScheduleListOk, LobbyGateGetPcCafeMileageFeverTimeScheduleListOkItem,
-};
+use contract::{Decode, DecodeError, Reader};
 use proto::lobby_lobby_gate::{LobbyLobbyGateHelloOkFeverTimeSchedule, LobbyLobbyGateHelloOkPcCafeMileage};
 
-use crate::error::HandlerError;
-use crate::frame_list::push_fragment_packet;
-use crate::relay::copy_repeat;
+use crate::world_list_manager::repeat_count;
 
-/// PDB: `PcCafeMileageFeverTimeScheduleList::Set` (LobbyGate 0x15e80), with the
-/// decode loop of `HandleLobbyLobbyGate_HelloOk` (0xaf20).
+/// The decode loop of `HandleLobbyLobbyGate_HelloOk` (LobbyGate 0xaf20): the
+/// schedule records of LobbyD (C++ format `"QQqCqqiQiic;"`).
 ///
-/// Reads `"QQqCqqiQiic;"` of LobbyD and gives the frame list of
-/// `LobbyGate_GetPcCafeMileageFeverTimeScheduleListOkCmd`. The client packet
-/// has the same fields.
-pub(crate) fn pc_cafe_mileage_fever_time_schedule_list_set(
-    r: &mut Reader<'_>,
-    fp: &mut FragmentPacket,
-) -> Result<(usize, Arc<[u8]>), HandlerError> {
-    fp.reset(LobbyGateGetPcCafeMileageFeverTimeScheduleListOk::CMD);
-    let head = LobbyLobbyGateHelloOkPcCafeMileage::decode(r)?;
-    fp.compose(&LobbyGateGetPcCafeMileageFeverTimeScheduleListOk {
-        enable_pc_cafe_mileage: head.enable_pc_cafe_mileage,
-        enable_pc_cafe_mileage_deposit: head.enable_pc_cafe_mileage_deposit,
-        season_expire_time: head.pc_cafe_mileage_season_expire_time,
-    })?;
-    let schedule_count = copy_repeat(r, fp, |s: LobbyLobbyGateHelloOkFeverTimeSchedule| {
-        LobbyGateGetPcCafeMileageFeverTimeScheduleListOkItem {
-            start_time: s.start_time,
-            end_time: s.end_time,
-            fever_points: s.fever_points,
-            repeat_type: s.repeat_type,
-            repeat_start_time: s.repeat_start_time,
-            repeat_duration: s.repeat_duration,
-            days_of_week: s.days_of_week,
-        }
-    })?;
-    let mut list = Vec::new();
-    push_fragment_packet(&mut list, fp)?;
-    Ok((schedule_count, list.into()))
+/// Gives the schedule count. The client dialect makes the client packet from
+/// the same bytes (PDB: `PcCafeMileageFeverTimeScheduleList::Set`, LobbyGate 0x15e80).
+pub(crate) fn pc_cafe_mileage_fever_time_schedule_count(payload: &[u8]) -> Result<usize, DecodeError> {
+    let mut r = Reader::new(payload);
+    LobbyLobbyGateHelloOkPcCafeMileage::decode(&mut r)?;
+    let schedule_count = repeat_count(&mut r)?;
+    for _ in 0..schedule_count {
+        LobbyLobbyGateHelloOkFeverTimeSchedule::decode(&mut r)?;
+    }
+    Ok(schedule_count)
 }
 
 /// PDB: `PcCafeMileageFeverTimeScheduleListManager`. Each shard has a copy of the list.

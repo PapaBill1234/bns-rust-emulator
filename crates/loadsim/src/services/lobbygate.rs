@@ -38,7 +38,9 @@ use contract::entropy::SeqEntropy;
 use contract::{
     CloseReason, CryptError, EncodeError, Frame, LinkId, ListenerId, PacketCrypt, Reader, Writer,
 };
-use core_lobbygate::{Config, LobbyGate, LobbyGateConfig, MemoryStore, StoreRunner};
+use core_lobbygate::{
+    ClientListener, Config, DialectId, LobbyGate, LobbyGateConfig, MemoryStore, StoreRunner,
+};
 use crypto::handshake::HandshakeServer;
 use crypto::handshake_client::{ClientKeys, HandshakeClient};
 use crypto::packet_crypt::{HandshakePacketCrypt, SessionPacketCrypt};
@@ -130,7 +132,10 @@ impl RunKeys {
 /// `Config` of the core changes.
 fn core_config(listener: ListenerId, server: HandshakeServer) -> Config {
     Config {
-        client_listener: listener,
+        client_listener: ClientListener {
+            listener,
+            dialect: DialectId::R2019,
+        },
         lobby_d_link: LOBBY_D_LINK,
         lobby_gate: LobbyGateConfig::default(),
         // PDB: `Session::SetHandshakeParameter`: the core sets the reply crypt, sends `HelloOk`

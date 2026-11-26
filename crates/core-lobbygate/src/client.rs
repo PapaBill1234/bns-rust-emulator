@@ -2,13 +2,9 @@
 
 use std::collections::BTreeMap;
 
-use contract::{CloseMode, Command, Cx, Frame, SessionId, TimerToken};
+use contract::{CloseMode, Cx, Frame, SessionId, TimerToken};
 
-use proto::lobby_gate::{
-    LobbyGateContentsRuleListReq, LobbyGateContentsRuleReloadNotify,
-    LobbyGateGetPcCafeMileageFeverTimeScheduleListReq, LobbyGateGetWorldInfoListReq, LobbyGateHelloReq,
-    LobbyGateLoginWithLobbyTokenReq, LobbyGateLoginWithNPTokenReq, LobbyGatePingReq,
-};
+use proto::client::{ClientMsg, ClientMsgKind, ServerMsg};
 
 use crate::error::HandlerError;
 use crate::{HomeMsg, Job, KIND_CLIENT_SESSION_TIMER_JOB, LobbyGate, Msg};
@@ -228,80 +224,6 @@ pub enum ClientEffect {
     Close,
 }
 
-/// PDB: `ClientSessionHandler::SwitchCmdLobbyGateToLobbyDaemon` (LobbyGate 0x6f10).
-///
-/// Gives the LobbyD command for a client command. 0 = no command.
-// PARITY: the C++ table has no case for 33 (`CheckCharacterNameReq`) and has `41 => 41`.
-// 41 is not a client request. The table is the C++ text (`LobbyGate/Client.cpp:831`), not changed.
-pub(crate) fn switch_cmd_lobby_gate_to_lobby_daemon(lobby_gate_cmd: u16) -> u16 {
-    match lobby_gate_cmd {
-        12 => 23,
-        13 => 24,
-        17 => 28,
-        20 => 31,
-        27 => 35,
-        30 => 38,
-        36 => 44,
-        39 => 47,
-        41 => 41,
-        43 => 51,
-        46 => 54,
-        49 => 57,
-        52 => 60,
-        56 => 64,
-        59 => 67,
-        62 => 70,
-        65 => 73,
-        68 => 76,
-        71 => 79,
-        74 => 82,
-        77 => 85,
-        80 => 88,
-        83 => 91,
-        86 => 94,
-        89 => 97,
-        92 => 100,
-        95 => 103,
-        98 => 106,
-        _ => 0,
-    }
-}
-
-/// PDB: `AuthedLobbyGatePacketHandlerList` (LobbyGate 0x921e0): the entries
-/// that go to `HandleLobbyGate_BypassPacket`.
-fn is_authed_bypass_cmd(cmd: u16) -> bool {
-    matches!(
-        cmd,
-        12 | 13
-            | 17
-            | 20
-            | 27
-            | 30
-            | 33
-            | 36
-            | 39
-            | 43
-            | 46
-            | 49
-            | 52
-            | 56
-            | 59
-            | 62
-            | 65
-            | 68
-            | 71
-            | 74
-            | 77
-            | 80
-            | 83
-            | 86
-            | 89
-            | 92
-            | 95
-            | 98
-    )
-}
-
 impl LobbyGate {
     /// PDB: `GateKeyManager::MakeGateKey` (LobbyGate 0x3ec0), the part on the
     /// owner shard. 0 = the session has a gate key (the C++ insert in `_sgkMap` fails).
@@ -371,13 +293,14 @@ impl LobbyGate {
 
     /// PDB: `ClientSessionHandler::PacketHandler` (LobbyGate 0x6b70).
     ///
-    /// The three C++ lists are one `match` for each state:
+    /// The client dialect reads the frame. The three C++ lists are one `match`
+    /// for each state:
     ///
-    /// | C++ list | Session state | Commands |
+    /// | C++ list | Session state | Messages |
     /// | --- | --- | --- |
-    /// | `AnyAuthedLobbyGatePacketHandlerList` | all | 9, 0x6A |
-    /// | `AuthedLobbyGatePacketHandlerList` | `Client::_state == 1` | 24, 103, the bypass commands |
-    /// | `NotAuthedLobbyGatePacketHandlerList` | all other | 1, 3, 6 |
+    /// | `AnyAuthedLobbyGatePacketHandlerList` | all | `Ping`, `ContentsRuleList` |
+    /// | `AuthedLobbyGatePacketHandlerList` | `Client::_state == 1` | `WorldInfoList`, `PcCafeMileageFeverTimeScheduleList`, `Bypass` |
+    /// | `NotAuthedLobbyGatePacketHandlerList` | all other | `Hello`, `LoginWithNPToken`, `LoginWithLobbyToken` |
     pub(crate) fn client_session_handler_packet_handler(
         &mut self,
         cx: &mut Cx<'_, Msg, Job>,
@@ -387,9 +310,10 @@ impl LobbyGate {
         // BUG(fixed): 0x6b70: the C++ tests `cmd <= 0x6E` and then reads entry 0x6E of the
         // lists with 110 entries (the last index is 0x6D). Fix: a `match` has no index, a
         // command with no arm is not known. Client sees: same (the session closes).
-        match frame.cmd {
-            LobbyGatePingReq::CMD => return self.handle_lobby_gate_ping_req(session),
-            LobbyGateContentsRuleListReq::CMD => {
+        let msg = self.dialect.decode(frame);
+        match msg {
+            Ok(ClientMsg::Ping) => return self.handle_lobby_gate_ping_req(session),
+            Ok(ClientMsg::ContentsRuleList) => {
                 return self.handle_lobby_gate_contents_rule_list_req(cx, session);
             }
             _ => {}
@@ -399,29 +323,49 @@ impl LobbyGate {
             .get(session)
             .ok_or(HandlerError::UnknownSession(session))?;
         if client.is_authed() {
-            return match frame.cmd {
-                LobbyGateGetWorldInfoListReq::CMD => {
-                    self.handle_lobby_gate_get_world_info_list_req(cx, &client)
-                }
-                LobbyGateGetPcCafeMileageFeverTimeScheduleListReq::CMD => {
+            return match msg {
+                Ok(ClientMsg::WorldInfoList) => self.handle_lobby_gate_get_world_info_list_req(cx, &client),
+                Ok(ClientMsg::PcCafeMileageFeverTimeScheduleList) => {
                     self.handle_lobby_gate_get_pc_cafe_mileage_fever_time_schedule_list_req(cx, &client)
                 }
-                cmd if is_authed_bypass_cmd(cmd) => self.handle_lobby_gate_bypass_packet(cx, &client, frame),
-                cmd => {
+                Ok(ClientMsg::Bypass { lobby_d_cmd, body }) => {
+                    self.handle_lobby_gate_bypass_packet(cx, &client, lobby_d_cmd, body)
+                }
+                _ => {
+                    let cmd = frame.cmd;
                     tracing::error!(session = %session, cli_key = client.cli_key, cmd, "Unknown packet command");
                     Err(HandlerError::UnknownCommand(cmd))
                 }
             };
         }
-        match frame.cmd {
-            LobbyGateHelloReq::CMD => self.handle_lobby_gate_hello_req(cx, session, frame),
-            LobbyGateLoginWithNPTokenReq::CMD => {
-                self.handle_lobby_gate_login_with_np_token_req(cx, session, frame)
+        match msg {
+            Ok(ClientMsg::Hello {
+                packet_version,
+                handshake_data,
+            }) => self.handle_lobby_gate_hello_req(cx, session, packet_version, handshake_data),
+            Ok(ClientMsg::LoginWithNPToken {
+                np_game_token,
+                portal_account_id,
+            }) => {
+                self.handle_lobby_gate_login_with_np_token_req(cx, session, np_game_token, portal_account_id)
             }
-            LobbyGateLoginWithLobbyTokenReq::CMD => {
-                self.handle_lobby_gate_login_with_lobby_token_req(cx, session, frame)
+            Ok(ClientMsg::LoginWithLobbyToken { cli_key, lobby_token }) => {
+                self.handle_lobby_gate_login_with_lobby_token_req(cx, session, cli_key, lobby_token)
             }
-            cmd => {
+            Err(e) if e.kind == ClientMsgKind::Hello => {
+                tracing::error!(session = %session, "[lobbygate], helloreq, decompose packet fail");
+                Err(e.into())
+            }
+            Err(e) if e.kind == ClientMsgKind::LoginWithNPToken => {
+                tracing::error!(session = %session, "[lobbygate], decompose fail, LoginWithNPTokenReq");
+                Err(e.into())
+            }
+            Err(e) if e.kind == ClientMsgKind::LoginWithLobbyToken => {
+                tracing::error!(session = %session, "[lobbygate], decompose fail, LoginWithLobbyTokenReq");
+                Err(e.into())
+            }
+            _ => {
+                let cmd = frame.cmd;
                 tracing::error!(session = %session, cmd, "[N/A], Unknown packet command");
                 Err(HandlerError::UnknownCommand(cmd))
             }
@@ -471,10 +415,10 @@ impl LobbyGate {
                 }
                 // PDB: `sendContentsRuleReloadNotify` is inlined (LobbyGate 0xe6d0).
                 if last_send_time > 0 && last_send_time < self.contents_rule.config_last_reload_time {
-                    let notify = LobbyGateContentsRuleReloadNotify {
+                    let notify = ServerMsg::ContentsRuleReloadNotify {
                         config_reload_count: self.contents_rule.config_reload_count,
                     };
-                    if let Err(e) = cx.send(session, &notify) {
+                    if let Err(e) = self.send_client_msg(cx, session, &notify) {
                         tracing::error!(session = %session, error = %e, "[lobbyd], client send fail");
                     }
                 }
