@@ -1,34 +1,30 @@
-//! The client side of the crypto handshake.
+//! The client side of the handshake. The server side is [`crate::handshake`].
 //!
-// LIFT: move to crypto. Reason: `crypto` has the server side only
-// (`crypto::handshake::HandshakeServer`, and `crypto::crypto_key::Dh` with no
-// `Dh::Start` path). No PDB name: the server PDB has no client code. The
-// formats come from `crates/crypto/tests/data/kat.txt` (`hs_param`,
-// `hs_hello_plain`, `hs_hello_wire`, `hs_reply_wire`).
+//! The users are the load simulator and tests: a fake client must do the steps of the game client.
+// LIFT: module. No PDB name: the server PDB has no client code (`crypto_key::Dh` has no
+// `Dh::Start` path). The formats come from `crates/crypto/tests/data/kat.txt` (`hs_param`,
+// `hs_hello_plain`, `hs_hello_wire`, `hs_reply_wire`), the vectors of the C++ test program.
 //!
 //! | Step | Function | Wire |
 //! | --- | --- | --- |
-//! | 1 | [`ClientKeys::hello_param`] | `[i32 64][client modulus][i32 16][g][i32 32][p][i32 32][g^x mod p]` |
-//! | 2 | [`ClientKeys::seal_hello`] | `[header: code 4][RSA, public key of the server]` |
-//! | 3 | [`ClientKeys::open_reply`] | `[header: code 5][RSA, public key of the client]` |
-//! | 4 | [`ClientKeys::session_key`] | 16 bytes of `(server value)^x mod p` |
+//! | 1 | [`HandshakeClient::hello_param`] | `[i32 64][client modulus][i32 16][g][i32 32][p][i32 32][g^x mod p]` |
+//! | 2 | [`HandshakeClient::seal_hello`] | `[header: code 4][RSA, public key of the server]` |
+//! | 3 | [`HandshakeClient::open_reply`] | `[header: code 5][RSA, public key of the client]` |
+//! | 4 | [`HandshakeClient::session_key`] | 16 bytes of `(server value)^x mod p` |
 //!
 //! All numbers are little endian. The secret `x` has 64 bits, as on the server
 //! (`Dh::getValue` with a 128-bit exchange).
 
-use crypto::big_integer::{BigInteger, Modulus};
-use crypto::packet_crypt::code;
-use crypto::prng::Prng;
-use crypto::rsa::{RsaPrivate, RsaPublic};
+use crate::big_integer::{BigInteger, Modulus};
+use crate::packet_crypt::{MAX_SIZE, code};
+use crate::prng::Prng;
+use crate::rsa::{RsaPrivate, RsaPublic};
 
 /// The size of the session key, in bytes (AES-128).
 pub const SESSION_KEY_SIZE: usize = 16;
 
 /// The largest prime of the exchange, in bytes (2 * 128 bits).
 const MAX_PRIME: usize = 32;
-
-/// The largest plain packet in one hello frame. PDB: `PacketCrypt::_MaxSize` is 4000.
-const MAX_WIRE_DATA: usize = 4000;
 
 /// The numbers of the client side of a handshake.
 #[derive(Debug)]
@@ -45,9 +41,10 @@ pub struct ClientKeys {
     pub p: Vec<u8>,
 }
 
-/// The keys in the form that the functions use. One for a run; all fake clients share it.
+/// The keys in the form that the functions use. Many fake clients can share one value.
+// LIFT: type. The name follows `handshake::HandshakeServer`.
 #[derive(Debug)]
-pub struct ClientSide {
+pub struct HandshakeClient {
     server: RsaPublic,
     own: RsaPrivate,
     modulus: Vec<u8>,
@@ -62,7 +59,7 @@ fn number(blob: &mut Vec<u8>, n: &[u8]) -> Option<()> {
     Some(())
 }
 
-impl ClientSide {
+impl HandshakeClient {
     /// Reads the numbers. Gives `None` for a number that the crypto code refuses.
     #[must_use]
     pub fn new(keys: &ClientKeys) -> Option<Self> {
@@ -116,7 +113,7 @@ impl ClientSide {
         packet.extend_from_slice(&size.to_le_bytes());
         packet.extend_from_slice(plain);
         let enc_size = self.server.enc_size(packet.len());
-        if enc_size > MAX_WIRE_DATA {
+        if enc_size > MAX_SIZE {
             return None;
         }
         let start = out.len();

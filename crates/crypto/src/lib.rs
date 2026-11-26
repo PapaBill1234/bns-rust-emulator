@@ -13,6 +13,7 @@ pub mod crypto_key;
 pub mod ctr;
 pub mod error;
 pub mod handshake;
+pub mod handshake_client;
 pub mod mgf;
 pub mod oaep_encoder;
 pub mod packet_buffer_handler;
