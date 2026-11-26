@@ -378,6 +378,20 @@ impl Config {
         sts: fn() -> StsCodec,
     ) -> Result<Self, ConfigError> {
         let options = SmartCouponConfig::load(texts.options)?;
+        Self::from_options(options, texts, np_local_ip, sts)
+    }
+
+    /// Makes the config from the options and the text of the three list files.
+    /// The function does not read `texts.options`.
+    // LIFT: no C++ function. The host has the options in its own config file
+    // (`smartcoupon.toml`, the rows of `SmartCouponConfig::_Def`).
+    pub fn from_options(
+        options: SmartCouponConfig,
+        texts: ConfigTexts<'_>,
+        np_local_ip: &str,
+        sts: fn() -> StsCodec,
+    ) -> Result<Self, ConfigError> {
+        options.check()?;
         let bns_common_config = load_bns_common_config(texts.bns_common).inspect_err(|_| {
             tracing::error!("[scd], initialize, failed to initialize bns common config");
         })?;
