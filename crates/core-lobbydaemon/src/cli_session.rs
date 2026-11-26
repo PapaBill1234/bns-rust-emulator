@@ -16,6 +16,8 @@ pub struct LobbyError(pub i32);
 impl LobbyError {
     /// PDB: `LOBERR_SYSTEM`.
     pub const LOBERR_SYSTEM: Self = Self(1);
+    /// PDB: `LOBERR_INVALID_PARAMETER`.
+    pub const LOBERR_INVALID_PARAMETER: Self = Self(3);
     /// PDB: `LOBERR_INVALID_SESSION_STATE`.
     pub const LOBERR_INVALID_SESSION_STATE: Self = Self(5);
     /// PDB: `LOBERR_NO_SUCH_CHARACTER`.
@@ -469,5 +471,73 @@ impl CliSession {
             return Err(LobbyError::LOBERR_INVALID_SESSION_STATE);
         }
         Ok(())
+    }
+
+    /// PDB: `CliSession::UpdateBotScore` (LobbyDaemon 0x37de0).
+    ///
+    /// Sets the bot score of the game account. The C++ caller is `HandleLobbyGame_UpdateBotScoreNotify`
+    /// (0x89d90). That handler is not ported.
+    ///
+    /// LIFT: the C++ holds `_lock` while it writes the score. The shard owns the session, so the Rust function
+    /// has no lock (R4).
+    ///
+    /// # Errors
+    /// `LOBERR_INVALID_PARAMETER` if `pcid` is 0 or `bot_score` is less than 0.
+    pub fn update_bot_score(&mut self, pcid: u64, bot_score: i32) -> Result<(), LobbyError> {
+        if pcid != 0 && bot_score >= 0 {
+            self.acb.bot_score = bot_score;
+            return Ok(());
+        }
+        // LIFT: the C++ also tests `this != nullptr` for the log (0x37de0). `self` is never null.
+        tracing::error!(
+            pcid, bot_score, cli_key = self.clikey, cli_state = %self.state,
+            "[cs], update bot-score fail; invalid parameter"
+        );
+        Err(LobbyError::LOBERR_INVALID_PARAMETER)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{CliSession, LobbyError};
+
+    fn cli_session_with_bot_score(bot_score: i32) -> CliSession {
+        let mut cs = CliSession::new(0x77);
+        cs.acb.bot_score = bot_score;
+        cs
+    }
+
+    #[test]
+    fn update_bot_score_ok_sets_score() {
+        let mut cs = cli_session_with_bot_score(5);
+        assert_eq!(cs.update_bot_score(0x10, 42), Ok(()));
+        assert_eq!(cs.acb.bot_score, 42);
+    }
+
+    #[test]
+    fn update_bot_score_zero_score_is_valid() {
+        let mut cs = cli_session_with_bot_score(5);
+        assert_eq!(cs.update_bot_score(0x10, 0), Ok(()));
+        assert_eq!(cs.acb.bot_score, 0);
+    }
+
+    #[test]
+    fn update_bot_score_zero_pcid_fails() {
+        let mut cs = cli_session_with_bot_score(5);
+        assert_eq!(
+            cs.update_bot_score(0, 42),
+            Err(LobbyError::LOBERR_INVALID_PARAMETER)
+        );
+        assert_eq!(cs.acb.bot_score, 5);
+    }
+
+    #[test]
+    fn update_bot_score_negative_score_fails() {
+        let mut cs = cli_session_with_bot_score(5);
+        assert_eq!(
+            cs.update_bot_score(0x10, -1),
+            Err(LobbyError::LOBERR_INVALID_PARAMETER)
+        );
+        assert_eq!(cs.acb.bot_score, 5);
     }
 }
