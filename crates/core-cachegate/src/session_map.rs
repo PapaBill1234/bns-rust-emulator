@@ -3,7 +3,7 @@
 //! LIFT: no PDB name. The C++ keeps per-session state behind `Session*`
 //! (`_extraData`, `_channel`, `_concatenater`). A core has no `Session`
 //! object, so it keeps the state here. `core-marketdealer` has a copy of this
-//! file; see "Contract change requests" in `docs/style/core-cachegate.md`.
+//! file. `STYLE.md` (R4) gives the rule for session state.
 
 use contract::SessionId;
 

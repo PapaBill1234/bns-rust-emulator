@@ -17,7 +17,7 @@
 //!
 //! Each module has the command ids, the fail reasons, `command_name` and one
 //! packet type for each command that the lift sends or reads. A packet type
-//! follows the C++ format string at the call site. `docs/style/proto.md` gives
+//! follows the C++ format string at the call site. `STYLE.md` (R8) gives
 //! the rules and shows how to add a packet.
 //!
 //! [`fragment`] has the fragment packet composer and the frame joiner.

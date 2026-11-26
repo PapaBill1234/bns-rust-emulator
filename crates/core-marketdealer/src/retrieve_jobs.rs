@@ -1,7 +1,7 @@
 //! The retrieve jobs of the agent port (`JobContext.cpp`).
 //!
-//! This file is a frame: it has no job yet. See `docs/style/core-marketdealer.md`
-//! ("How to add a job") for the pattern.
+//! This file is a frame: it has no job yet. See `STYLE.md` (R6 and section 3)
+//! for the pattern.
 
 use contract::SessionId;
 

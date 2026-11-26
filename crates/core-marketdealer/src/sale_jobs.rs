@@ -2,8 +2,7 @@
 //! `UpdateSalePriceJob` and `AbandonSaleJob` (JobContext.obj, 0xb6d0 to
 //! 0xe4c0). The sale jobs of the agent port.
 //!
-//! Each job has three steps. See `docs/style/core-marketdealer.md`
-//! ("How to add a job").
+//! Each job has three steps. See `STYLE.md` (R6 and section 3).
 //!
 //! | Step | C++ | Rust |
 //! | --- | --- | --- |

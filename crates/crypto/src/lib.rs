@@ -1,6 +1,6 @@
 //! Packet crypt and key exchange: the `contract::PacketCrypt` types and the BloodCrypto primitives of the C++ lift.
 //!
-//! See `docs/style/crypto.md` for the design and the call that a core makes.
+//! See `STYLE.md` (R10) for the design and the call that a core makes.
 #![deny(unsafe_op_in_unsafe_fn)]
 // `unsafe` is allowed in this crate only. Each `unsafe` block has a `// SAFETY:` comment.
 

@@ -131,7 +131,7 @@ impl RunKeys {
 
 thread_local! {
     // LIFT: remove after core-lobbygate does `SetCrypt` in the order of
-    // `docs/style/crypto.md`. Reason: the core on main sends `HelloOk` before
+    // `STYLE.md` (R10). Reason: the core on main sends `HelloOk` before
     // its one `SetCrypt`, so the reply crypt must come to the listener crypt
     // by a side way. One shard is one thread, and the simulator applies the
     // actions of an event before the next event.

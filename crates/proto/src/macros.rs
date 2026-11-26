@@ -1,4 +1,4 @@
-//! The declarative macros of this crate. `docs/style/proto.md` shows how to use them.
+//! The declarative macros of this crate. `STYLE.md` (R8) shows how to use them.
 
 /// Declares the command id newtype of a module and `command_name`.
 ///

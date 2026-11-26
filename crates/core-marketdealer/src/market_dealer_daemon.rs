@@ -2,7 +2,7 @@
 //! The service type, its config, messages and jobs.
 //!
 //! One shard, the home shard ([`HOME_SHARD`]), owns all market state. The
-//! other shards forward their session events to it. `docs/style/core-marketdealer.md`
+//! other shards forward their session events to it. `STYLE.md` (R4)
 //! gives the reason.
 
 use std::collections::{HashMap, VecDeque};

@@ -1,7 +1,7 @@
 //! BloodLib utilities of the C++ lift that are not network or crypt: strings, configuration, system
 //! information, the banned word filter and the FSD reader.
 //!
-//! All functions are pure. They read text or bytes that the host gives. See `docs/style/bloodlib.md`.
+//! All functions are pure. They read text or bytes that the host gives. See `STYLE.md`.
 #![forbid(unsafe_code)]
 
 pub mod banned_word_filter_lib;

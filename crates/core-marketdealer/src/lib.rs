@@ -23,7 +23,7 @@
 //! | The packets of the manager port (`MarketManager_*Cmd`) | `proto::market_manager` |
 //! | `Shared/ThreadFreePacketPump.cpp` | `economy::tfpp_pump_packet` |
 //!
-//! The style notes of this crate are in `docs/style/core-marketdealer.md`.
+//! The style notes of this crate are in `STYLE.md` (the root of the repo).
 #![forbid(unsafe_code)]
 
 pub mod agent_channel;

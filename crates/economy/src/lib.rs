@@ -4,7 +4,7 @@
 //! C++ source: `src/Server/Economy/Shared` and the relay classes that the Economy daemons share.
 //! The fragment packet code is in `proto::fragment`.
 //!
-//! The crate has no I/O, no clock and no locks. See `docs/style/economy.md`.
+//! The crate has no I/O, no clock and no locks. See `STYLE.md`.
 #![forbid(unsafe_code)]
 
 pub mod relay_context;
