@@ -603,6 +603,8 @@ impl LobbyDaemon {
 #[cfg(test)]
 pub(crate) mod tests;
 #[cfg(test)]
+mod tests_charge;
+#[cfg(test)]
 mod tests_manage;
 #[cfg(test)]
 mod tests_misc;
