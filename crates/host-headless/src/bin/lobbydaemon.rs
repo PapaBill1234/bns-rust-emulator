@@ -99,6 +99,7 @@ fn make_config(file: &LobbyDaemonSection) -> Result<Config, Error> {
         // LIFT: the host has no lobby database (`NoLobbyDb`). The world registry stays empty.
         game_worlds: None,
         world_info_list_update_period: d.world_info_list_update_period,
+        game_mileage_effective_duration_in_days: d.game_mileage_effective_duration_in_days,
     })
 }
 

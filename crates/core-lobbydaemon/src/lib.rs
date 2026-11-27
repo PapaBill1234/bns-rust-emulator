@@ -43,6 +43,7 @@ pub mod lobby_daemon_np;
 pub mod lobby_daemon_start;
 pub mod lobby_db;
 pub mod lobby_db_call;
+pub mod lobby_game_packet_handler;
 pub mod lobby_gate_channel;
 pub mod lobby_gate_channel_send;
 pub mod lobby_job;
@@ -69,6 +70,7 @@ pub mod start_cli_session_wlobby_token_job;
 pub mod start_cli_session_wnp_token_job;
 pub mod stop_charge_job;
 pub mod take_goods_job;
+pub mod time_based_play_season_schedule;
 pub mod transaction_channel;
 pub mod wait_queue;
 
@@ -114,7 +116,7 @@ pub const ACCOUNT_INVENTORY_LINK: LinkId = LinkId(3);
 pub struct Config {
     /// The listener for the LobbyGates. PDB: `LobbyConfig::_lobbyGatePort`.
     pub lobby_gate_listener: ListenerId,
-    /// The listener for the game daemons. The side is not ported: the core closes each session.
+    /// The listener for the game daemons. PDB: `LobbyConfig::_worldPort`.
     pub gamed_listener: ListenerId,
     /// The listener for the lobby info gates. PDB: `LobbyConfig::_infoGatePort`.
     pub lobby_info_gate_listener: ListenerId,
@@ -171,6 +173,9 @@ pub struct Config {
     /// PDB: `LobbyConfig::_worldInfoListUpdatePeriod` (`"world-info-list-update-period"`, default 5000).
     /// Milliseconds.
     pub world_info_list_update_period: i32,
+    /// PDB: `LobbyConfig::_gameMileageEffectiveDurationInDays` (`"game-mileage-effective-duration-in-days"`). The
+    /// gamed hello ok sends it. 0 = no limit.
+    pub game_mileage_effective_duration_in_days: i32,
 }
 
 /// A message between shards, or from the host.
@@ -274,6 +279,23 @@ pub enum Msg {
         /// The request.
         req: proto::lobby_info_gate::LobbyInfoGateAuthTokenReq,
     },
+    /// A gamed did its hello on the sender shard. Each shard adds it to its gamed directory.
+    GamedUp {
+        /// The gamed.
+        channel: gamed_channel::GamedChannel,
+    },
+    /// The session of a gamed closed. Each shard removes it and sets the world to not live.
+    GamedDown {
+        /// The wid of the gamed.
+        wid: i16,
+        /// The session that closed.
+        session: SessionId,
+    },
+    /// A gamed sent its service open notify. Each shard sets the world to live.
+    GameWorldOpen {
+        /// The wid of the world.
+        wid: i16,
+    },
     /// LIFT: `SharedChannel::Close` for a session of the receiver shard.
     CloseSession {
         /// The session.
@@ -361,6 +383,15 @@ pub struct LobbyDaemon {
     pub(crate) game_world_reporter: game_world::GameWorldReporter,
     /// PDB: `LobbyDaemon::_infogatechmgr`. `None` = null (`_useInfoGate` is false). Each shard has all gates.
     pub(crate) infogatechmgr: Option<info_gate_channel::InfoGateChannelManager>,
+    /// PDB: `LobbyDaemon::_gamedchmgr`. Each shard has all gameds.
+    pub(crate) gamedchmgr: gamed_channel::GamedChannelManager,
+    /// LIFT: the sessions of the gamed listener of this shard and their addresses. PDB: `Session::_connection`.
+    pub(crate) gamed_peers: Vec<(SessionId, std::net::SocketAddr)>,
+    /// PDB: `LobbyDaemon::_timeBasedPlaySeasonSchedule`.
+    pub(crate) time_based_play_season_schedule: time_based_play_season_schedule::TimeBasedPlaySeasonSchedule,
+    /// PDB: `LobbyDaemon::_currentRandomStoreInitSchedule`.
+    pub(crate) current_random_store_init_schedule:
+        lobby_game_packet_handler::RandomStoreInitializationSchedule,
     /// LIFT: the result of the world part of `LobbyDaemon::init`. On false, `on_start` stops the daemon.
     pub(crate) init_ok: bool,
 }
@@ -391,9 +422,15 @@ impl Service for LobbyDaemon {
             game_world_registry: game_world::GameWorldRegistry::new(),
             game_world_reporter: game_world::GameWorldReporter::default(),
             infogatechmgr: None,
+            gamedchmgr: gamed_channel::GamedChannelManager::new(),
+            gamed_peers: Vec::new(),
+            time_based_play_season_schedule:
+                time_based_play_season_schedule::TimeBasedPlaySeasonSchedule::new(),
+            current_random_store_init_schedule:
+                lobby_game_packet_handler::RandomStoreInitializationSchedule::default(),
             init_ok: true,
         };
-        this.init_ok = this.setup_game_worlds() && this.setup_info_gate();
+        this.init_ok = this.setup_game_worlds() && this.setup_gamed() && this.setup_info_gate();
         this
     }
 
@@ -431,6 +468,8 @@ impl Service for LobbyDaemon {
                     );
                 } else if listener == self.config.manage_listener {
                     self.manage_session_handler_on_accept(session);
+                } else if listener == self.config.gamed_listener {
+                    self.gamed_on_accept(session, peer);
                 } else if listener == self.config.lobby_info_gate_listener && self.infogatechmgr.is_some() {
                     self.info_gate_on_accept(session, peer);
                 } else {
@@ -495,6 +534,8 @@ impl Service for LobbyDaemon {
                     .is_some_and(|m| m.peer(session).is_some())
                 {
                     self.info_gate_packet_handler(cx, session, frame)
+                } else if self.is_gamed_session(session) {
+                    self.gamed_packet_handler(cx, session, frame)
                 } else {
                     self.packet_handler(cx, session, frame)
                 };
@@ -510,6 +551,7 @@ impl Service for LobbyDaemon {
                     && !self.manage_session_handler_on_close(session)
                     && !self.on_account_inventory_closed(session)
                     && !self.info_gate_on_close(cx, session)
+                    && !self.gamed_on_close(cx, session)
                 {
                     self.on_close(cx, session, reason);
                 }
@@ -741,6 +783,9 @@ impl LobbyDaemon {
             Msg::InfoGateAuthToken { channel, req } => {
                 self.handle_lobby_info_gate_auth_token_req(cx, channel, req);
             }
+            Msg::GamedUp { channel } => self.on_gamed_up(cx, from, channel),
+            Msg::GamedDown { wid, session } => self.on_gamed_down(from, wid, session),
+            Msg::GameWorldOpen { wid } => self.on_game_world_open(from, wid),
             Msg::CloseSession { session } => cx.close(session, CloseMode::Abort),
         }
     }

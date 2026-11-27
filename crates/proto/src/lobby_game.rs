@@ -37,6 +37,17 @@ packet! {
 }
 
 packet! {
+    /// Site: `LobbyDaemon/LobbyGamePacketHandler.cpp`, `HandleLobbyGame_ServiceOpenNotify` (read).
+    pub struct LobbyGameServiceOpenNotify: "LobbyGame_ServiceOpenNotifyCmd"
+        = LobbyGameMainPacketCommand::LOBBY_GAME_SERVICE_OPEN_NOTIFY_CMD, "hhh" {
+        /// C++: `worldClusterId`.
+        pub world_cluster_id: i16,
+        /// C++: `worldId`.
+        pub world_id: i16,
+    }
+}
+
+packet! {
     /// Site: `LobbyDaemon/GamedChannel.cpp`, `GamedChannel::SendStopPlayNotify` (send).
     pub struct LobbyGameStopPlayNotify: "LobbyGame_StopPlayNotifyCmd"
         = LobbyGameMainPacketCommand::LOBBY_GAME_STOP_PLAY_NOTIFY_CMD, "hqQ" {
@@ -891,6 +902,18 @@ mod tests {
                 internal_port: 0xA1B2,
             },
             &[0x0B, 0x00, 0x4D, 0x04, 0x53, 0x00, 0xB2, 0xA1],
+        );
+    }
+
+    #[test]
+    fn lobby_game_service_open_notify_bytes() {
+        check(
+            command_name,
+            &LobbyGameServiceOpenNotify {
+                world_cluster_id: 0x0B,
+                world_id: 1101,
+            },
+            &[0x0B, 0x00, 0x4D, 0x04],
         );
     }
 
