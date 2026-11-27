@@ -22,7 +22,7 @@ use crate::{Config, LobbyDaemon, Msg};
 use bloodlib::string_util::Id128;
 
 /// One built request: command, transaction id, message type and body.
-type Sent = (ECommand, u32, EMessageType, Option<NpRequestBody>);
+pub(crate) type Sent = (ECommand, u32, EMessageType, Option<NpRequestBody>);
 
 thread_local! {
     /// The messages that the fake codec gives, one for each packet.
@@ -81,9 +81,9 @@ fn fake_sts() -> StsCodec {
     Box::new(FakeSts { pending: 0 })
 }
 
-const NP_LINK: LinkId = LinkId(3);
+pub(crate) const NP_LINK: LinkId = LinkId(3);
 
-fn np_config(escrow: bool) -> Config {
+pub(crate) fn np_config(escrow: bool) -> Config {
     Config {
         np: Some(NpConfig {
             sts: StsFactory(fake_sts),
@@ -96,7 +96,7 @@ fn np_config(escrow: bool) -> Config {
     }
 }
 
-fn sent() -> Vec<Sent> {
+pub(crate) fn sent() -> Vec<Sent> {
     SENT.with(|s| std::mem::take(&mut *s.borrow_mut()))
 }
 
@@ -114,12 +114,12 @@ fn connected(escrow: bool) -> H {
 }
 
 /// Gives one NP message to the daemon as one packet of the NP session.
-fn receive(h: &mut H, msg: NpMessage) -> Vec<Rec> {
+pub(crate) fn receive(h: &mut H, msg: NpMessage) -> Vec<Rec> {
     INBOX.with(|i| i.borrow_mut().push_back(msg));
     h.packet(session(50), 6, &[0, 0, 0, 0])
 }
 
-fn response(command: ECommand) -> NpMessage {
+pub(crate) fn response(command: ECommand) -> NpMessage {
     NpMessage {
         command,
         message_type: EMessageType::Response,

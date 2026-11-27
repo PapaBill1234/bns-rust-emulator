@@ -270,6 +270,17 @@ pub enum NpRequestBody {
         /// PDB: `pUserId`.
         user_id: Id128,
     },
+    /// PDB: `_StsMsgRequestGradeGetLevel`.
+    GradeGetLevel {
+        /// PDB: `pUserId`.
+        user_id: Id128,
+        /// PDB: `nLevelGroupId`.
+        level_group_id: i32,
+        /// PDB: `nGradeId`.
+        grade_id: i32,
+        /// PDB: `nGameGradeKey`.
+        game_grade_key: i32,
+    },
     /// PDB: `_StsMsgRequestGradeListAllGrades`.
     GradeListAllGrades {
         /// PDB: `pUserId`.

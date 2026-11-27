@@ -225,6 +225,8 @@ pub struct ExpInfo {
 pub struct GameAccount {
     /// PDB: `GameAccount::_id`.
     pub id: Id128,
+    /// PDB: `GameAccount::_userid`. The NP user id (portal account id).
+    pub userid: Id128,
     /// PDB: `GameAccount::DB::botScore`.
     pub bot_score: i32,
     /// PDB: `GameAccount::_accountExp`.

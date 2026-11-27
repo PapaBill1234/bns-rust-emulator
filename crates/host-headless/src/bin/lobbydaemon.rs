@@ -67,6 +67,8 @@ fn make_config(d: &LobbyDaemonSection) -> Result<Config, Error> {
         use_grade: d.use_grade,
         use_grade_level: d.use_grade_level,
         enable_reload_grade_while_return_to_lobby: d.enable_reload_grade_while_return_to_lobby,
+        grade_level_group_id: d.grade_level_group_id,
+        game_grade_key_for_get_level: d.game_grade_key_for_get_level,
         lobby_token_life_time: u64::try_from(d.lobby_token_life_time)
             .map_err(|_| bad("lobby-token-life-time", d.lobby_token_life_time))?,
         // LIFT: the host has no STS codec yet (StsMsgSrv64.dll). The NP channel stays off.

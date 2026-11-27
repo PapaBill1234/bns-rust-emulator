@@ -10,12 +10,14 @@ use contract::{Cx, ShardId};
 use crate::cli_session::CliSession;
 use crate::cli_session_table::CliSessionTable;
 use crate::init_cli_session_wlobby_token_job::InitCliSessionWlobbyTokenJob;
+use crate::init_cli_session_wnp_token_job::InitCliSessionWnpTokenJob;
 use crate::kick_job::KickJob;
 use crate::lobby_gate_channel::LobbyGateChannelManager;
 use crate::lobby_predefine::CliState;
 use crate::logout_job::LogoutJob;
 use crate::np_service_channel::{NpLink, NpMessage};
 use crate::start_cli_session_wlobby_token_job::StartCliSessionWlobbyTokenJob;
+use crate::start_cli_session_wnp_token_job::StartCliSessionWnpTokenJob;
 use crate::{Config, Env, Job, Msg};
 
 /// PDB: `LobbyJobDef`.
@@ -126,6 +128,10 @@ pub enum CliSessionJobKind {
     Logout(LogoutJob),
     /// PDB: `KickJob`.
     Kick(KickJob),
+    /// PDB: `InitCliSessionWnpTokenJob`.
+    InitCliSessionWnpToken(InitCliSessionWnpTokenJob),
+    /// PDB: `StartCliSessionWnpTokenJob`.
+    StartCliSessionWnpToken(Box<StartCliSessionWnpTokenJob>),
 }
 
 impl CliSessionJobKind {
@@ -135,6 +141,8 @@ impl CliSessionJobKind {
             Self::StartCliSessionWlobbyToken(_) => &StartCliSessionWlobbyTokenJob::DEF,
             Self::Logout(_) => &LogoutJob::DEF,
             Self::Kick(_) => &KickJob::DEF,
+            Self::InitCliSessionWnpToken(_) => &InitCliSessionWnpTokenJob::DEF,
+            Self::StartCliSessionWnpToken(_) => &StartCliSessionWnpTokenJob::DEF,
         }
     }
 }
@@ -180,9 +188,11 @@ impl CliSessionJob {
         let base = &mut self.base;
         match &mut self.kind {
             CliSessionJobKind::InitCliSessionWlobbyToken(j) => j.work(base, owner, env, task),
-            CliSessionJobKind::StartCliSessionWlobbyToken(j) => j.work(base, owner, env, task),
+            CliSessionJobKind::StartCliSessionWlobbyToken(j) => j.work(base, owner, env, task, param),
             CliSessionJobKind::Logout(j) => j.work(base, owner, env, task),
             CliSessionJobKind::Kick(j) => j.work(base, owner, env, task, param),
+            CliSessionJobKind::InitCliSessionWnpToken(j) => j.work(base, owner, task),
+            CliSessionJobKind::StartCliSessionWnpToken(j) => j.work(base, owner, env, task, param),
         }
     }
 

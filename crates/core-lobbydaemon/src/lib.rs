@@ -15,6 +15,7 @@ pub mod cli_session_ext;
 pub mod cli_session_table;
 pub mod cool_down;
 pub mod init_cli_session_wlobby_token_job;
+pub mod init_cli_session_wnp_token_job;
 pub mod kick_job;
 pub mod lobby_daemon_np;
 pub mod lobby_db;
@@ -30,6 +31,7 @@ pub mod membership_mileage;
 pub mod np_lobby_message_handler;
 pub mod np_service_channel;
 pub mod start_cli_session_wlobby_token_job;
+pub mod start_cli_session_wnp_token_job;
 pub mod transaction_channel;
 
 use contract::service::{CloseReason, Origin};
@@ -102,6 +104,10 @@ pub struct Config {
     pub use_grade_level: bool,
     /// PDB: `LobbyConfig::_enableReloadGradeWhileReturnToLobby`.
     pub enable_reload_grade_while_return_to_lobby: bool,
+    /// PDB: `LobbyConfig::_gradeLevelGroupId`.
+    pub grade_level_group_id: i32,
+    /// PDB: `LobbyConfig::_gameGradeKeyForGetLevel`.
+    pub game_grade_key_for_get_level: i32,
     /// PDB: `LobbyConfig::_lobbyTokenLifeTime`. Milliseconds.
     pub lobby_token_life_time: u64,
     /// The NP part. `None` = no NP channel.
@@ -593,6 +599,8 @@ impl LobbyDaemon {
 
 #[cfg(test)]
 pub(crate) mod tests;
+#[cfg(test)]
+mod tests_login;
 #[cfg(test)]
 mod tests_manage;
 #[cfg(test)]

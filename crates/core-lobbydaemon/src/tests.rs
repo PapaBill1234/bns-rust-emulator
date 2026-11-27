@@ -48,6 +48,8 @@ pub(crate) fn config() -> Config {
         use_grade: false,
         use_grade_level: false,
         enable_reload_grade_while_return_to_lobby: false,
+        grade_level_group_id: 0,
+        game_grade_key_for_get_level: 0,
         lobby_token_life_time: 60_000,
         np: None,
     }
@@ -108,7 +110,12 @@ fn service_entry_list_ok(to: SessionId, cli_key: u64) -> Rec {
 }
 
 /// The `StartSessionWithLobbyTokenOk` of the daemon: no grade data.
-fn start_session_ok(to: SessionId, cli_key: u64, quota: i32, exp: LobbyLobbyGateAccountExpInfo) -> Rec {
+pub(crate) fn start_session_ok(
+    to: SessionId,
+    cli_key: u64,
+    quota: i32,
+    exp: LobbyLobbyGateAccountExpInfo,
+) -> Rec {
     let mut fp = FragmentPacket::new(LobbyLobbyGateStartSessionWithLobbyTokenOk::CMD);
     fp.compose(&LobbyLobbyGateStartSessionWithLobbyTokenOk { cli_key })
         .unwrap();
@@ -208,7 +215,7 @@ pub(crate) fn anonymous() -> Option<Presence> {
     })
 }
 
-fn logout_job(h: &H) -> Rec {
+pub(crate) fn logout_job(h: &H) -> Rec {
     Recorded::Job {
         job: Job::UpdateLastLogout {
             game_account_id: account(h.shard),
@@ -217,12 +224,15 @@ fn logout_job(h: &H) -> Rec {
     }
 }
 
-fn state_of(h: &H, clikey: u64) -> Option<CliState> {
+pub(crate) fn state_of(h: &H, clikey: u64) -> Option<CliState> {
     h.service.select_cli_session(clikey).map(|s| s.state)
 }
 
 /// Runs code that needs a `Cx`, and returns the actions.
-fn drive<R>(h: &mut H, f: impl FnOnce(&mut LobbyDaemon, &mut Cx<'_, Msg, Job>) -> R) -> (R, Vec<Rec>) {
+pub(crate) fn drive<R>(
+    h: &mut H,
+    f: impl FnOnce(&mut LobbyDaemon, &mut Cx<'_, Msg, Job>) -> R,
+) -> (R, Vec<Rec>) {
     let mut out = Outbox::new();
     let mut cx = Cx {
         now: h.now,
@@ -646,7 +656,7 @@ fn init_cli_session_wlobby_token_job_init_ok_set_presence_fail_finalizes_session
 
 // ---- HandleLobbyLobbyGate_StartSessionWithLobbyTokenReq and StartCliSessionWlobbyTokenJob ----
 
-fn start_fail(clikey: u64, reason: LobbyLobbyGateFailReason) -> Rec {
+pub(crate) fn start_fail(clikey: u64, reason: LobbyLobbyGateFailReason) -> Rec {
     send(
         gate(),
         &LobbyLobbyGateStartSessionWithLobbyTokenFail {
@@ -845,7 +855,7 @@ fn start_cli_session_wlobby_token_job_start_set_presence_fail_finalizes_session(
 
 #[test]
 fn start_cli_session_wlobby_token_job_get_grade_level_expire_finalizes_session() {
-    // No request goes out in this port, so the test puts the job in the wait state by hand.
+    // The test puts the job in the wait state by hand.
     for (state, task) in [
         (
             StartCliSessionWlobbyTokenJob::GET_GRADE_LEVEL,

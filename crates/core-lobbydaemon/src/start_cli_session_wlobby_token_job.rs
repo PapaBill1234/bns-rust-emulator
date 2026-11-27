@@ -3,8 +3,9 @@
 use crate::Env;
 use crate::cli_session::{CliSession, Presence};
 use crate::lobby_gate_channel::LobbyGateChannel;
-use crate::lobby_job::{LobbyJob, LobbyJobDef, job_log};
+use crate::lobby_job::{LobbyJob, LobbyJobDef, TaskParam, job_log};
 use crate::lobby_predefine::CliState;
+use crate::np_service_channel::{COMMON_GRADE_GET_LEVEL, NpLobbyJobTransaction, NpRequestBody, NpSend};
 use proto::lobby_lobby_gate::{LobbyLobbyGateAccountExpInfo, LobbyLobbyGateFailReason};
 
 /// PDB: `StartCliSessionWlobbyTokenJob`.
@@ -44,6 +45,8 @@ impl StartCliSessionWlobbyTokenJob {
     pub const TASK_GET_GRADE_LEVEL_RESPONSE: i32 = 78;
     /// LIFT: the task of the expiry of "get grade level". The literal `'O'` is in `work`.
     pub const TASK_GET_GRADE_LEVEL_EXPIRE: i32 = 79;
+    /// LIFT: the task that `listAllGradesReq` (0x77050) puts in the transaction. See the ❓ there.
+    pub const TASK_LIST_ALL_GRADES_SET: i32 = 75;
 
     /// PDB: `StartCliSessionWlobbyTokenJob::Initialize` (LobbyDaemon 0x76380).
     ///
@@ -60,6 +63,7 @@ impl StartCliSessionWlobbyTokenJob {
         owner: &mut CliSession,
         env: &mut Env<'_, '_>,
         mut task: i32,
+        param: TaskParam<'_>,
     ) -> bool {
         let mut result = false;
         if job.state == Self::INIT && task == Self::TASK_INIT {
@@ -68,9 +72,9 @@ impl StartCliSessionWlobbyTokenJob {
         }
         if job.state == Self::GET_GRADE_LEVEL {
             match task {
-                0 => result = self.np_req(job, owner, env),
+                0 => result = self.get_grade_level_req(job, owner, env),
                 Self::TASK_GET_GRADE_LEVEL_RESPONSE => {
-                    result = self.np_response(job, owner, env);
+                    result = self.get_grade_level_response(job, owner, env, param);
                     task = 0;
                 }
                 Self::TASK_GET_GRADE_LEVEL_EXPIRE => {
@@ -82,9 +86,9 @@ impl StartCliSessionWlobbyTokenJob {
         }
         if job.state == Self::LIST_ALL_GRADES {
             match task {
-                0 => result = self.np_req(job, owner, env),
+                0 => result = self.list_all_grades_req(job, owner, env),
                 Self::TASK_LIST_ALL_GRADES_RESPONSE => {
-                    result = self.np_response(job, owner, env);
+                    result = self.list_all_grades_response(job, owner, env, param);
                     task = 0;
                 }
                 Self::TASK_LIST_ALL_GRADES_EXPIRE => {
@@ -134,29 +138,166 @@ impl StartCliSessionWlobbyTokenJob {
         owner.finalize(env);
     }
 
-    /// PDB: `StartCliSessionWlobbyTokenJob::getGradeLevelReq` (LobbyDaemon 0x76720) and `listAllGradesReq`
-    /// (0x77050).
-    ///
-    /// LIFT: the NP game-service link is not ported. The two functions take their "channel not available" path,
-    /// which is the same code.
-    fn np_req(&mut self, job: &mut LobbyJob, owner: &mut CliSession, env: &mut Env<'_, '_>) -> bool {
-        job_log!(error, job, owner, "[job], np game-service channel not available");
+    /// PDB: `StartCliSessionWlobbyTokenJob::getGradeLevelReq` (LobbyDaemon 0x76720).
+    fn get_grade_level_req(
+        &mut self,
+        job: &mut LobbyJob,
+        owner: &mut CliSession,
+        env: &mut Env<'_, '_>,
+    ) -> bool {
+        if env.np.is_available() {
+            let config = env.config;
+            let key = if config.grade_level_group_id > 0 {
+                Some((config.grade_level_group_id, 0))
+            } else if config.game_grade_key_for_get_level > 0 {
+                Some((0, config.game_grade_key_for_get_level))
+            } else {
+                None
+            };
+            if let Some((level_group_id, game_grade_key)) = key {
+                let body = NpRequestBody::GradeGetLevel {
+                    user_id: owner.acb.userid,
+                    level_group_id,
+                    grade_id: 0,
+                    game_grade_key,
+                };
+                let t = NpLobbyJobTransaction::set(job, Self::TASK_GET_GRADE_LEVEL_EXPIRE);
+                if env
+                    .np
+                    .send(env.cx, NpSend::request(COMMON_GRADE_GET_LEVEL, body, Some(t)))
+                    .0
+                {
+                    job_log!(debug, job, owner, "[job], sent");
+                    return true;
+                }
+            }
+            job_log!(error, job, owner, "[job], unsent");
+        } else {
+            job_log!(error, job, owner, "[job], np game-service channel not available");
+        }
         self.fail_system_error(owner, env);
         false
     }
 
-    /// PDB: `StartCliSessionWlobbyTokenJob::getGradeLevelResponse` (LobbyDaemon 0x76a50) and
-    /// `listAllGradesResponse` (0x77340).
+    /// PDB: `StartCliSessionWlobbyTokenJob::getGradeLevelResponse` (LobbyDaemon 0x76a50).
     ///
-    /// LIFT: not ported (`StsMsgLib` and `GradeService` are not ported). No request goes out, so no response can
-    /// come. The function takes the path of the C++ null parameter: a log and `false`.
-    fn np_response(&mut self, job: &mut LobbyJob, owner: &mut CliSession, _env: &mut Env<'_, '_>) -> bool {
-        job_log!(error, job, owner, "== CRASH == [job], invalid parameter");
+    /// LIFT: `GradeService::SetGradeLevel` is in card ld-char. It is not called here yet. ❓
+    fn get_grade_level_response(
+        &mut self,
+        job: &mut LobbyJob,
+        owner: &mut CliSession,
+        env: &mut Env<'_, '_>,
+        param: TaskParam<'_>,
+    ) -> bool {
+        if let TaskParam::Np(res) = param {
+            if res.is_success() {
+                job_log!(
+                    debug,
+                    job,
+                    owner,
+                    "[job], ok response",
+                    np_tid = res.txn_id,
+                    status_code = res.status_code,
+                    reason = res.reason_text(),
+                    error_code = res.error_code
+                );
+                job.transit(if env.config.enable_reload_grade_while_return_to_lobby {
+                    Self::LIST_ALL_GRADES
+                } else {
+                    Self::START
+                });
+                return true;
+            }
+            job_log!(
+                error,
+                job,
+                owner,
+                "[job], fail response",
+                np_tid = res.txn_id,
+                status_code = res.status_code,
+                reason = res.reason_text(),
+                error_code = res.error_code
+            );
+        } else {
+            job_log!(error, job, owner, "== CRASH == [job], invalid parameter");
+        }
+        self.fail_system_error(owner, env);
         false
     }
 
-    /// PDB: `StartCliSessionWlobbyTokenJob::getGradeLevelExpire` (LobbyDaemon 0x76f30) and `listAllGradesExpire`
-    /// (0x777f0). The two bodies are the same.
+    /// PDB: `StartCliSessionWlobbyTokenJob::listAllGradesReq` (LobbyDaemon 0x77050).
+    ///
+    /// ❓ The C++ sets the transaction task to 75, but `work` takes 77 as the expiry task. An expiry with task 75
+    /// does nothing in `work`, so the job ends with no fail packet. Only IDA can tell if the lift has a typo.
+    fn list_all_grades_req(
+        &mut self,
+        job: &mut LobbyJob,
+        owner: &mut CliSession,
+        env: &mut Env<'_, '_>,
+    ) -> bool {
+        if !env.np.is_available() {
+            job_log!(error, job, owner, "[job], np game-service channel not available");
+            self.fail_system_error(owner, env);
+            return false;
+        }
+        let game_code = env.config.np.as_ref().map_or("", |np| np.game_code.as_str());
+        let t = NpLobbyJobTransaction::set(job, Self::TASK_LIST_ALL_GRADES_SET);
+        if !env
+            .np
+            .send_request_grade_list_all_grades(env.cx, Some(t), owner.acb.userid, game_code)
+        {
+            job_log!(error, job, owner, "[job], send list all grades failed; unsent");
+            self.fail_system_error(owner, env);
+            return false;
+        }
+        job_log!(debug, job, owner, "[job], sent");
+        true
+    }
+
+    /// PDB: `StartCliSessionWlobbyTokenJob::listAllGradesResponse` (LobbyDaemon 0x77340).
+    ///
+    /// LIFT: `GradeService::SetGradeList` is in card ld-char. It is not called here yet. ❓
+    fn list_all_grades_response(
+        &mut self,
+        job: &mut LobbyJob,
+        owner: &mut CliSession,
+        env: &mut Env<'_, '_>,
+        param: TaskParam<'_>,
+    ) -> bool {
+        if let TaskParam::Np(res) = param {
+            if res.is_success() {
+                job_log!(
+                    debug,
+                    job,
+                    owner,
+                    "[job], ok response",
+                    np_tid = res.txn_id,
+                    status_code = res.status_code,
+                    reason = res.reason_text(),
+                    error_code = res.error_code
+                );
+                job.transit(Self::START);
+                return true;
+            }
+            job_log!(
+                error,
+                job,
+                owner,
+                "[job], fail response",
+                np_tid = res.txn_id,
+                status_code = res.status_code,
+                reason = res.reason_text(),
+                error_code = res.error_code
+            );
+        } else {
+            job_log!(error, job, owner, "== CRASH == [job], invalid parameter");
+        }
+        self.fail_system_error(owner, env);
+        false
+    }
+
+    /// PDB: `StartCliSessionWlobbyTokenJob::getGradeLevelExpire` (LobbyDaemon 0x76f30).
+    /// PDB: `StartCliSessionWlobbyTokenJob::listAllGradesExpire` (LobbyDaemon 0x777f0). The two bodies are the same.
     fn np_expire(&mut self, job: &mut LobbyJob, owner: &mut CliSession, env: &mut Env<'_, '_>) -> bool {
         job_log!(error, job, owner, "[job], expired");
         self.fail_system_error(owner, env);
