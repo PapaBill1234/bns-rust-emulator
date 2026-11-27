@@ -5,15 +5,19 @@
 
 #![forbid(unsafe_code)]
 
+pub mod abandon_charge_job;
 pub mod account_inventory;
 pub mod auction_escrow;
 pub mod banned_word;
 pub mod bl_daemon_info;
 pub mod character;
 pub mod cli_session;
+pub mod cli_session_charge;
 pub mod cli_session_ext;
 pub mod cli_session_table;
 pub mod cool_down;
+pub mod gamed_channel_stub;
+pub mod get_charge_info_job;
 pub mod init_cli_session_wlobby_token_job;
 pub mod init_cli_session_wnp_token_job;
 pub mod kick_job;
@@ -30,10 +34,15 @@ pub mod logout_job;
 pub mod manage_channel;
 pub mod membership_mileage;
 pub mod mileage;
+pub mod np_lobby_charge_handler;
 pub mod np_lobby_message_handler;
 pub mod np_service_channel;
+pub mod second_password_get_status_job;
+pub mod second_password_is_verified_job;
+pub mod start_charge_job;
 pub mod start_cli_session_wlobby_token_job;
 pub mod start_cli_session_wnp_token_job;
+pub mod stop_charge_job;
 pub mod transaction_channel;
 
 use contract::service::{CloseReason, Origin};
@@ -603,6 +612,8 @@ impl LobbyDaemon {
 
 #[cfg(test)]
 pub(crate) mod tests;
+#[cfg(test)]
+mod tests_charge;
 #[cfg(test)]
 mod tests_login;
 #[cfg(test)]

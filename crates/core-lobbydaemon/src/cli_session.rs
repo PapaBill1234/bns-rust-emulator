@@ -1,6 +1,7 @@
 //! One client session and its presence. C++ file: `CliSession.cpp`.
 
 use crate::character::{Character, CharacterState};
+use crate::cli_session_charge::{GradeService, PcCafe, StopPlayTimerEvent};
 use crate::cli_session_table::CliSessionIndex;
 use crate::lobby_gate_channel::LobbyGateChannel;
 use crate::lobby_predefine::{CliState, get_lobby_gate_kick_reason};
@@ -22,6 +23,12 @@ impl LobbyError {
     pub const LOBERR_INVALID_SESSION_STATE: Self = Self(5);
     /// PDB: `LOBERR_NO_SUCH_CHARACTER`.
     pub const LOBERR_NO_SUCH_CHARACTER: Self = Self(6);
+    /// PDB: `LOBERR_CHARGE_NOT_STARTED`.
+    pub const LOBERR_CHARGE_NOT_STARTED: Self = Self(15);
+    /// PDB: `LOBERR_INVALID_STATE`.
+    pub const LOBERR_INVALID_STATE: Self = Self(17);
+    /// PDB: `LOBERR_STOP_PLAY_ALREADY_RESERVED`.
+    pub const LOBERR_STOP_PLAY_ALREADY_RESERVED: Self = Self(25);
 }
 
 /// PDB: `CliSession::ErrCode`.
@@ -207,6 +214,10 @@ pub struct ServiceLocation {
     pub kind: i32,
     /// PDB: `ServiceLocation::_wid`.
     pub wid: i16,
+    /// PDB: `GameServiceLocation::_pcid`. LIFT: the member of the game world class, in the one Rust struct.
+    pub pcid: u64,
+    /// PDB: `GameServiceLocation::_reservedStopPlay`. LIFT: the member of the game world class.
+    pub reserved_stop_play: Option<StopPlayTimerEvent>,
 }
 
 /// PDB: `GameAccountExpInfo::ExpInfo`.
@@ -272,6 +283,22 @@ pub struct CliSession {
     pub deleted: bool,
     /// PDB: `_auth`.
     pub auth: crate::cli_session_ext::Authority,
+    /// PDB: `_reservedStopPlay`. The stop-play event of a logout.
+    pub reserved_stop_play: Option<StopPlayTimerEvent>,
+    /// PDB: `_chargeKey`. `None` = no charge.
+    pub charge_key: Option<String>,
+    /// PDB: `_chargeStopRequestTxnId`. The NP request that waits for the charge stop. 0 = none.
+    pub charge_stop_request_txn_id: u32,
+    /// PDB: `_gradeService`.
+    pub grade_service: GradeService,
+    /// PDB: `_pcCafeCode`.
+    pub pc_cafe_code: Option<String>,
+    /// PDB: `_pcCafe`.
+    pub pc_cafe: Option<PcCafe>,
+    /// PDB: `_pcCafeCharged`.
+    pub pc_cafe_charged: bool,
+    /// LIFT: the counter that gives each [`StopPlayTimerEvent`] its identity. The C++ compares the pointers.
+    pub stop_play_seq: u64,
 }
 
 impl CliSession {
@@ -291,13 +318,20 @@ impl CliSession {
             srvloc: None,
             deleted: false,
             auth: crate::cli_session_ext::Authority::default(),
+            reserved_stop_play: None,
+            charge_key: None,
+            charge_stop_request_txn_id: 0,
+            grade_service: GradeService::default(),
+            pc_cafe_code: None,
+            pc_cafe: None,
+            pc_cafe_charged: false,
+            stop_play_seq: 0,
         }
     }
 
     /// PDB: `CliSession::finalize` (LobbyDaemon 0x33cc0).
-    ///
-    /// LIFT: `cleanupCharge` is not ported (the charge data is not ported).
     pub fn finalize(&mut self, env: &mut Env<'_, '_>) {
+        self.cleanup_charge(env);
         self.leave();
         self.set_presence(env.index, None);
         self.logout(env);
