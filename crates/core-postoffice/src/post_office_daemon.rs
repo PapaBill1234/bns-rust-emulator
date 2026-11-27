@@ -467,9 +467,7 @@ impl PostOfficeDaemon {
             Msg::CloseSession { session } => self.close_session(cx, session),
             Msg::LinkSend { cmd, body } => {
                 if !self.link_send(cx, cmd, |w| w.put(&body).map(|_| ())) {
-                    error!(
-                        "[cachegate-channel], cachegate is not connecting; cannot send packet, command:{cmd}"
-                    );
+                    error!("[cachegate-channel], failed to send packet, command:{cmd}");
                 }
             }
             Msg::CacheGateState { available } => self.set_cache_gate_state(available),
@@ -581,18 +579,19 @@ impl PostOfficeDaemon {
         }
     }
 
-    /// Sends a frame on the CacheGate link. Returns `false` when this shard
-    /// is the home shard and the link is down.
+    /// Sends a frame on the CacheGate link. Returns `false` only when the frame does not encode.
+    ///
+    /// When the link is down, the frame is not sent and the result is `true`. The caller keeps
+    /// its relay context in the `WAITING` state, and the relay timeout ends the request. This is
+    /// the C++ result: `GetSession` gives null, the C++ skips the send and returns true.
     ///
     /// PDB: `Channel::Send(Packet const*, Session const*)` (PostOfficeDaemon 0x2c160), called by
     /// `CacheGateChannel::SendFragmentRelayRequest` (0x71e0), and the same send inline in
     /// `CacheGateChannel::SendRelayRequest` (0x7000). The session reference count has no Rust
     /// equivalent.
     ///
-    // PARITY: on a different shard the result is always `true`. If the link
-    // is down then, the relay timeout ends the request.
-    // ❓ On the home shard with the link down, this returns `false`. The C++ callers skip the send
-    // when `GetSession` gives null and return true; then the relay timeout ends the request.
+    // PARITY: on a different shard the frame goes to the home shard first. If the link is down
+    // there, the home shard skips the send in the same way.
     pub(crate) fn link_send(
         &self,
         cx: &mut PoCx<'_>,
@@ -602,7 +601,7 @@ impl PostOfficeDaemon {
         if cx.shard.id == self.cfg.link_home_shard {
             return match self.cachegate_session {
                 Some(session) => log_send(cx.out.send_with(session, cmd, f)),
-                None => false,
+                None => true,
             };
         }
         let mut body = Vec::new();

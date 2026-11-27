@@ -1288,6 +1288,65 @@ fn deliver_post_link_down_keeps_post_unsent() {
     assert_eq!(t.h.service.unsent.count(WID_B), 1);
 }
 
+/// The link session is gone, but the service state is still `AVAILABLE`. This is the C++ race:
+/// the link closes after `checkDestinationServiceState` and before `GetSession`.
+fn session_gone(t: &mut T) {
+    t.h.service.cachegate_session = None;
+}
+
+#[test]
+fn cache_gate_channel_send_relay_request_link_down_waits_for_timeout() {
+    let (mut t, _) = T::ready();
+    let s = t.world(WID_A);
+    session_gone(&mut t);
+    // `SendRelayRequest` (0x7000) skips the send and returns true: no packet, no fail now.
+    let recs = t.packet(s, 4, &retrieve_body(7, WID_B, "Bob"));
+    assert_eq!(recs, vec![]);
+    let recs = t.packet(s, 7, &capacity(8, WID_B, 99));
+    assert_eq!(recs, vec![]);
+    assert_eq!(t.h.service.relays.len(), 2);
+    // The relay timeout (15 s) ends both requests with the timeout result.
+    t.h.advance(15_000);
+    assert_eq!(sends(&t.timer(TIMER_RELAY_TIMEOUT_CHECKER)), 0);
+    t.h.advance(1);
+    let recs = t.timer(TIMER_RELAY_TIMEOUT_CHECKER);
+    assert_eq!(
+        sent(&recs, s),
+        Some(PostOfficeServiceRetrieveCharacterInfoFail {
+            game_tid: 7,
+            fail_reason: PostOfficeServiceFailReason(13)
+        })
+    );
+    assert_eq!(
+        sent(&recs, s),
+        Some(PostOfficeServiceCheckPostCapacityFail {
+            game_tid: 8,
+            fail_reason: PostOfficeServiceFailReason(19)
+        })
+    );
+    assert!(t.h.service.relays.is_empty());
+}
+
+#[test]
+fn cache_gate_channel_send_fragment_relay_request_link_down_waits_for_timeout() {
+    let (mut t, _) = T::ready();
+    let s = t.world(WID_A);
+    session_gone(&mut t);
+    // `SendFragmentRelayRequest` (0x71e0) skips the send and returns true: the post is in delivery.
+    let recs = t.register(s, PostOfficeServiceRegisterPostReq::CMD, &sample_post(WID_B), 9);
+    assert_eq!(
+        sent(&recs, s),
+        Some(PostOfficeServiceRegisterPostOk { tid: 9, post_id: 1 })
+    );
+    assert_eq!(sends(&recs), 1);
+    assert_eq!(t.h.service.unsent.count(WID_B), 0);
+    // The relay timeout makes the post unsent again.
+    t.h.advance(15_001);
+    assert_eq!(sends(&t.timer(TIMER_RELAY_TIMEOUT_CHECKER)), 0);
+    assert_eq!(t.h.service.unsent.count(WID_B), 1);
+    assert_eq!(t.db.0.post(1).unwrap().post_status, PostStatus::REGISTERED);
+}
+
 // ---- CacheGate link ----
 
 #[test]

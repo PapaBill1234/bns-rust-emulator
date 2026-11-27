@@ -547,6 +547,11 @@ impl PostOfficeDaemon {
         }
     }
 
+    /// The time limit of a new relay context. `None` when `relay-timeout-interval` is 0.
+    ///
+    // PARITY: the C++ limit is `_time64(nullptr) + interval` in seconds (0x1bb30), and the 1 s
+    // checker ends a request when `limit < now`: 0 to 2 s after the interval. The port counts in
+    // ms: 0 to 1 s after the interval. The peer sees the same timeout result.
     fn relay_limit(&self, cx: &PoCx<'_>) -> Option<contract::Millis> {
         let interval = PostOfficeConfig::seconds_to_ms(self.cfg.relay_timeout_interval);
         (interval > 0).then(|| cx.now + interval)
