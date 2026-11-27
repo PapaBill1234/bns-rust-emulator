@@ -11,6 +11,7 @@ use contract::{Address, Cx};
 use shared::np_channel2::{ECommand, EMessageType};
 
 use crate::lobby_job::{TaskParam, shard_of_key};
+use crate::np_lobby_charge_handler as charge;
 use crate::np_service_channel::{self as np, NpLobbyJobTransaction, NpMessage};
 use crate::{Job, LobbyDaemon, Msg};
 
@@ -71,8 +72,11 @@ pub fn dispatch_np_lobby_message_handler(cmd: ECommand) -> Option<NpHandler> {
         np::SRV_AUCTION_BID => handle_srv_auction_bid,
         np::SRV_VIRTUALCURRENCY_DEPOSIT => handle_srv_virtual_currency_deposit,
         // The handlers that change a cli-session. They run on the shard of the account.
-        // ❓ 2723, 2724, 2904, 2906 and 2907 (the grade and charge notify handlers and `Handle_SrvCharge_RequestStop`)
-        // come with the CliSession charge and grade functions.
+        np::SRV_CHARGE_REQUEST_STOP => charge::handle_srv_charge_request_stop,
+        np::SRV_CHARGE_NOTIFY_REMAIN_TIME => charge::handle_srv_charge_notify_remain_time,
+        np::SRV_CHARGE_NOTIFY_APPLY_NEW_CHARGE_ITEM => charge::handle_srv_charge_notify_apply_new_charge_item,
+        np::SRV_GRADE_NOTIFY_GRADE_CHANGED => charge::handle_srv_grade_notify_grade_changed,
+        np::SRV_GRADE_NOTIFY_SCORE_CHANGED => charge::handle_srv_grade_notify_score_changed,
         _ => return None,
     };
     Some(handler)

@@ -7,11 +7,13 @@ use std::collections::BTreeMap;
 
 use contract::{Cx, ShardId};
 
+use crate::abandon_charge_job::AbandonChargeJob;
 use crate::cancel_wait_character_deletion_job::CancelWaitCharacterDeletionJob;
 use crate::cli_session::CliSession;
 use crate::cli_session_table::CliSessionTable;
 use crate::create_character_job::CreateCharacterJob;
 use crate::delete_character_job::DeleteCharacterJob;
+use crate::get_charge_info_job::GetChargeInfoJob;
 use crate::init_cli_session_wlobby_token_job::InitCliSessionWlobbyTokenJob;
 use crate::init_cli_session_wnp_token_job::InitCliSessionWnpTokenJob;
 use crate::kick_job::KickJob;
@@ -20,8 +22,12 @@ use crate::lobby_predefine::CliState;
 use crate::logout_job::LogoutJob;
 use crate::np_service_channel::{NpLink, NpMessage};
 use crate::recover_pc_job::RecoverPcJob;
+use crate::second_password_get_status_job::SecondPasswordGetStatusJob;
+use crate::second_password_is_verified_job::SecondPasswordIsVerifiedJob;
+use crate::start_charge_job::StartChargeJob;
 use crate::start_cli_session_wlobby_token_job::StartCliSessionWlobbyTokenJob;
 use crate::start_cli_session_wnp_token_job::StartCliSessionWnpTokenJob;
+use crate::stop_charge_job::StopChargeJob;
 use crate::{Config, Env, Job, Msg};
 
 /// PDB: `LobbyJobDef`.
@@ -166,6 +172,18 @@ pub enum CliSessionJobKind {
     InitCliSessionWnpToken(InitCliSessionWnpTokenJob),
     /// PDB: `StartCliSessionWnpTokenJob`.
     StartCliSessionWnpToken(Box<StartCliSessionWnpTokenJob>),
+    /// PDB: `StartChargeJob`.
+    StartCharge(StartChargeJob),
+    /// PDB: `StopChargeJob`.
+    StopCharge(StopChargeJob),
+    /// PDB: `AbandonChargeJob`.
+    AbandonCharge(AbandonChargeJob),
+    /// PDB: `GetChargeInfoJob`.
+    GetChargeInfo(GetChargeInfoJob),
+    /// PDB: `SecondPasswordGetStatusJob`.
+    SecondPasswordGetStatus(SecondPasswordGetStatusJob),
+    /// PDB: `SecondPasswordIsVerifiedJob`.
+    SecondPasswordIsVerified(SecondPasswordIsVerifiedJob),
 }
 
 impl CliSessionJobKind {
@@ -181,6 +199,12 @@ impl CliSessionJobKind {
             Self::DeleteCharacter(_) => &DeleteCharacterJob::DEF,
             Self::InitCliSessionWnpToken(_) => &InitCliSessionWnpTokenJob::DEF,
             Self::StartCliSessionWnpToken(_) => &StartCliSessionWnpTokenJob::DEF,
+            Self::StartCharge(_) => &StartChargeJob::DEF,
+            Self::StopCharge(_) => &StopChargeJob::DEF,
+            Self::AbandonCharge(_) => &AbandonChargeJob::DEF,
+            Self::GetChargeInfo(_) => &GetChargeInfoJob::DEF,
+            Self::SecondPasswordGetStatus(_) => &SecondPasswordGetStatusJob::DEF,
+            Self::SecondPasswordIsVerified(_) => &SecondPasswordIsVerifiedJob::DEF,
         }
     }
 }
@@ -235,6 +259,12 @@ impl CliSessionJob {
             CliSessionJobKind::DeleteCharacter(j) => j.work(base, owner, env, task, param),
             CliSessionJobKind::InitCliSessionWnpToken(j) => j.work(base, owner, task),
             CliSessionJobKind::StartCliSessionWnpToken(j) => j.work(base, owner, env, task, param),
+            CliSessionJobKind::StartCharge(j) => j.work(base, owner, env, task, param),
+            CliSessionJobKind::StopCharge(j) => j.work(base, owner, env, task, param),
+            CliSessionJobKind::AbandonCharge(j) => j.work(base, owner, env, task),
+            CliSessionJobKind::GetChargeInfo(j) => j.work(base, owner, env, task),
+            CliSessionJobKind::SecondPasswordGetStatus(j) => j.work(base, owner, env, task, param),
+            CliSessionJobKind::SecondPasswordIsVerified(j) => j.work(base, owner, env, task, param),
         }
     }
 

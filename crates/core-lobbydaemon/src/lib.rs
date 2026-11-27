@@ -5,6 +5,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod abandon_charge_job;
 pub mod account_inventory;
 pub mod auction_escrow;
 pub mod banned_word;
@@ -14,6 +15,7 @@ pub mod character;
 pub mod character_ops;
 pub mod character_seam;
 pub mod cli_session;
+pub mod cli_session_charge;
 pub mod cli_session_ext;
 pub mod cli_session_service;
 pub mod cli_session_table;
@@ -22,11 +24,14 @@ pub mod create_character_job;
 pub mod delete_character_job;
 pub mod extend_jumping_character_creation_quota_job;
 pub mod fsd_showcase_record;
+pub mod gamed_channel_stub;
+pub mod get_charge_info_job;
 pub mod grade_service;
 pub mod init_cli_session_wlobby_token_job;
 pub mod init_cli_session_wnp_token_job;
 pub mod kick_job;
 pub mod lobby_daemon_np;
+pub mod lobby_daemon_start;
 pub mod lobby_db;
 pub mod lobby_db_call;
 pub mod lobby_gate_channel;
@@ -41,13 +46,18 @@ pub mod logout_job;
 pub mod manage_channel;
 pub mod membership_mileage;
 pub mod mileage;
+pub mod np_lobby_charge_handler;
 pub mod np_lobby_message_handler;
 pub mod np_register_service;
 pub mod np_service_channel;
 pub mod recover_pc_job;
 pub mod rule_set;
+pub mod second_password_get_status_job;
+pub mod second_password_is_verified_job;
+pub mod start_charge_job;
 pub mod start_cli_session_wlobby_token_job;
 pub mod start_cli_session_wnp_token_job;
+pub mod stop_charge_job;
 pub mod transaction_channel;
 
 use contract::service::{CloseReason, Origin};
@@ -301,7 +311,9 @@ impl Service for LobbyDaemon {
             Event::Timer { token } if token.0 >> 56 == KIND_COOL_DOWN >> 56 => {
                 self.cool_down_handle_event(cx)
             }
-            Event::Start => self.on_start_np(cx),
+            Event::Start => {
+                let _ = self.on_start(cx);
+            }
             Event::Stop => {}
             Event::Timer { token } => {
                 if !self.on_np_timer(cx, token) {
@@ -632,6 +644,8 @@ impl LobbyDaemon {
 
 #[cfg(test)]
 pub(crate) mod tests;
+#[cfg(test)]
+mod tests_charge;
 #[cfg(test)]
 mod tests_login;
 #[cfg(test)]
