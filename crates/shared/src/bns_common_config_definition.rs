@@ -195,6 +195,7 @@ impl BnsCommonConfig {
     /// PDB: `BnsCommonConfig::CheckMinMaxBoundary` (CacheGate 0x1a40), load form.
     /// Returns the checked program id and the two ids.
     pub fn check_min_max_boundary(load: &BnsCommonConfigLoad) -> Result<(u32, Id128, Id128), ConfigError> {
+        // PDB: the C++ loop tests each option and logs each bad one before it fails.
         let value = load.np_program_id;
         let program_id = u32::try_from(value)
             .ok()
@@ -213,9 +214,10 @@ impl BnsCommonConfig {
                     min: NP_PROGRAM_ID_MIN,
                     max: NP_PROGRAM_ID_MAX,
                 }
-            })?;
-        let (app, client) =
-            Self::check_min_max_boundary_reload(&load.np_app_id_str, &load.np_client_app_id_str)?;
+            });
+        let ids = Self::check_min_max_boundary_reload(&load.np_app_id_str, &load.np_client_app_id_str);
+        let program_id = program_id?;
+        let (app, client) = ids?;
         Ok((program_id, app, client))
     }
 
@@ -224,10 +226,9 @@ impl BnsCommonConfig {
         np_app_id_str: &str,
         np_client_app_id_str: &str,
     ) -> Result<(Id128, Id128), ConfigError> {
-        Ok((
-            check_guid(NP_APP_ID, np_app_id_str)?,
-            check_guid(NP_CLIENT_APP_ID, np_client_app_id_str)?,
-        ))
+        let app = check_guid(NP_APP_ID, np_app_id_str);
+        let client = check_guid(NP_CLIENT_APP_ID, np_client_app_id_str);
+        Ok((app?, client?))
     }
 
     /// True when a reload changes nothing.
@@ -260,10 +261,15 @@ impl BnsCommonConfig {
 
 /// Reads the config for the first time.
 ///
-/// PDB: `LoadBnsCommonConfig` (CacheGate 0x13e0). The steps are `Load`,
-/// `CheckMinMaxBoundary` and `UpdateAllVariable` (0x1c10).
+/// PDB: `BnsCommonConfig::LoadBnsCommonConfig` (CacheGate 0x13e0). The steps are `Load`,
+/// `CheckMinMaxBoundary` and `UpdateAllVariable`.
+/// PDB: `BnsCommonConfig::UpdateAllVariable` (CacheGate 0x1c10): the struct literal at the end.
+/// It copies each option and makes the id of each GUID option.
 // BUG(fixed): 0x13e0: a second call leaks the old `Config` object. Fix: the
 // caller owns the value and Rust drops the old one. Client sees: same.
+// BUG(fixed): 0x1c10, 0x1e30: `wcscpy_s(text, 260, value)` stops the process
+// for a text option of 260 or more characters. Fix: Rust keeps the full text.
+// Client sees: same.
 pub fn load_bns_common_config(text: &str) -> Result<BnsCommonConfig, ConfigError> {
     let load = BnsCommonConfigLoad::load(text)?;
     let (np_program_id, np_app_id, np_client_app_id) = BnsCommonConfig::check_min_max_boundary(&load)?;
@@ -280,7 +286,11 @@ pub fn load_bns_common_config(text: &str) -> Result<BnsCommonConfig, ConfigError
 
 /// Reads the config again. Returns `Ok(true)` when a value changed.
 ///
-/// PDB: `ReloadBnsCommonConfig` (CacheGate 0x1600).
+/// PDB: `BnsCommonConfig::ReloadBnsCommonConfig` (CacheGate 0x1600).
+/// PDB: `BnsCommonConfig::Copy` (CacheGate 0x1d50), `BnsCommonConfig::UpdateReloadedVariable` (CacheGate 0x1e30).
+/// The C++ copies the old config into a new object and then writes the two
+/// GUID options. The Rust code writes the two options in place: the caller
+/// owns the value, so no reader keeps the old object.
 ///
 /// | State | Result |
 /// | --- | --- |
@@ -378,6 +388,26 @@ mod tests {
             ));
             assert!(load_bns_common_config(&text).is_ok());
         }
+    }
+
+    #[test]
+    fn check_min_max_boundary_tests_all_options() {
+        // Program id and GUID both bad: the program id error comes back (first option).
+        let text = with(
+            "<option name='p-type' value='live'/><option name='np-program-id' value='10001'/>\
+             <option name='np-client-app-id' value='bad'/>",
+        );
+        assert!(matches!(
+            load_bns_common_config(&text),
+            Err(ConfigError::OutOfRange { .. })
+        ));
+        let text = with("<option name='p-type' value='live'/><option name='np-client-app-id' value='bad'/>");
+        assert_eq!(
+            load_bns_common_config(&text),
+            Err(ConfigError::Guid {
+                name: "np-client-app-id"
+            })
+        );
     }
 
     #[test]
