@@ -102,6 +102,9 @@ fn other_handler(cmd: u16) -> Option<crate::lobby_game_job_handler::Handler> {
     use LobbyGameMainPacketCommand as C;
     let h: crate::lobby_game_job_handler::Handler = match LobbyGameMainPacketCommand(cmd) {
         C::LOBBY_GAME_UPDATE_BOT_SCORE_NOTIFY_CMD => LobbyDaemon::handle_lobby_game_update_bot_score_notify,
+        C::LOBBY_GAME_START_CHARGE_REQ_CMD => LobbyDaemon::handle_lobby_game_start_charge_req,
+        C::LOBBY_GAME_STOP_CHARGE_REQ_CMD => LobbyDaemon::handle_lobby_game_stop_charge_req,
+        C::LOBBY_GAME_ABANDON_CHARGE_NOTIFY_CMD => LobbyDaemon::handle_lobby_game_abandon_charge_notify,
         C::LOBBY_GAME_FINISH_REGISTER_GUILD_NOTIFY_CMD => {
             LobbyDaemon::handle_lobby_game_finish_register_guild_notify
         }

@@ -53,10 +53,6 @@ impl AbandonChargeJob {
     ///
     /// BUG(fixed): 0x50d0: `wcscpy_s(_chargeKey, 65, ..)` stops the process when the key has more than 64
     /// characters. Fix: the job keeps the first 64 characters. Client sees: same (the key has at most 64).
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "caller LobbyGamePacketHandler (0x8be60) not ported")
-    )]
     pub(crate) fn initialize(owner: &CliSession, pcid: u64, charge_key: Option<&str>) -> Option<Self> {
         match charge_key {
             Some(key) if !key.is_empty() => Some(Self {

@@ -5,9 +5,11 @@ use contract::service::Origin;
 use contract::testing::Recorded;
 use contract::{Address, Event, ShardId, ShardInfo};
 use proto::lobby_game::LobbyGameMainPacketCommand as C;
+use proto::lobby_game::{LobbyGameFailReason, LobbyGameStartChargeFail, LobbyGameStopChargeFail};
 
 use crate::create_character_job::CreateCharacterOkParam;
 use crate::delete_character_job::DeleteCharacterOkParam;
+use crate::gamed_channel_stub::take_sent;
 use crate::lobby_db::{LobbyDbRunner, MemoryLobbyStore};
 use crate::lobby_db_call::LobbyDbCall;
 use crate::lobby_game_guild_handler::GamedDbLog;
@@ -17,7 +19,7 @@ use crate::lobby_game_packet_handler::tests::{WID, accept, daemon, gamed, gconfi
 use crate::lobby_game_pcid_handler::GamedPcidReq;
 use crate::lobby_job::{TaskParam, shard_key};
 use crate::lobby_predefine::CliState;
-use crate::tests::{H, Rec, feed_packet, in_world, seed};
+use crate::tests::{H, Rec, feed_packet, in_world, seed, send};
 use crate::tests_np::waiting_job;
 use crate::{Job, Msg};
 
@@ -335,6 +337,196 @@ fn update_bot_score_goes_to_the_next_shard() {
         },
     });
     assert_eq!(bot_score(&h1, clikey), 9);
+}
+
+// ---- HandleLobbyGame_StartChargeReq, StopChargeReq and AbandonChargeNotify ----
+
+/// The body "qqq[s]" after the command: tid (or pc id), pc id (or cli key), ... and an optional charge key.
+fn charge_body(values: &[u64], key: Option<&str>) -> Vec<u8> {
+    let mut b = qs(values);
+    if let Some(key) = key {
+        let units: Vec<u16> = key.encode_utf16().collect();
+        b.extend_from_slice(&u16::try_from(units.len()).unwrap_or(0).to_le_bytes());
+        b.extend(units.iter().flat_map(|u| u.to_le_bytes()));
+    }
+    b
+}
+
+/// True when the handler started a job: the job waits, or it sent a reply through the job stub.
+fn job_ran(h: &H, waiting: usize) -> bool {
+    h.service.waiting_jobs() > waiting || !take_sent().is_empty()
+}
+
+fn start_fail(reason: LobbyGameFailReason) -> Rec {
+    send(gamed(), &LobbyGameStartChargeFail { tid: TID, reason })
+}
+
+fn stop_fail(reason: LobbyGameFailReason) -> Rec {
+    send(gamed(), &LobbyGameStopChargeFail { tid: TID, reason })
+}
+
+#[test]
+fn start_charge_fails() {
+    let mut h = daemon();
+    let clikey = seed(&mut h, CliState::S4_0, in_world());
+    let cmd = C::LOBBY_GAME_START_CHARGE_REQ_CMD;
+    let waiting = h.service.waiting_jobs();
+    // Decompose fail: only a log.
+    let short = charge_body(&[TID, 0x100, clikey], None);
+    assert!(packet(&mut h, cmd, &short[..short.len() - 1]).is_empty());
+    // No such cli session.
+    assert_eq!(
+        packet(&mut h, cmd, &charge_body(&[TID, 0x200, clikey], None)),
+        vec![start_fail(LobbyGameFailReason::LOBBYGAME_NO_SUCH_SESSION)]
+    );
+    // Cli key mismatch.
+    assert_eq!(
+        packet(&mut h, cmd, &charge_body(&[TID, 0x100, clikey + 1], None)),
+        vec![start_fail(LobbyGameFailReason::LOBBYGAME_NO_SUCH_SESSION)]
+    );
+    assert_eq!(h.service.waiting_jobs(), waiting);
+}
+
+#[test]
+fn start_charge_starts_the_job() {
+    let mut h = daemon();
+    let clikey = seed(&mut h, CliState::S4_0, in_world());
+    let _ = take_sent();
+    let waiting = h.service.waiting_jobs();
+    let out = packet(
+        &mut h,
+        C::LOBBY_GAME_START_CHARGE_REQ_CMD,
+        &charge_body(&[TID, 0x100, clikey], None),
+    );
+    assert!(!out.contains(&start_fail(LobbyGameFailReason::LOBBYGAME_NO_SUCH_SESSION)));
+    assert!(!out.contains(&start_fail(LobbyGameFailReason::LOBBYGAME_SYSTEM_ERROR)));
+    assert!(job_ran(&h, waiting));
+}
+
+#[test]
+fn stop_charge_fails() {
+    let mut h = daemon();
+    let clikey = seed(&mut h, CliState::S4_0, in_world());
+    let cmd = C::LOBBY_GAME_STOP_CHARGE_REQ_CMD;
+    let waiting = h.service.waiting_jobs();
+    // Decompose fail: no charge key.
+    assert!(packet(&mut h, cmd, &charge_body(&[TID, 0x100, clikey], None)).is_empty());
+    // Decompose fail: the key has 65 characters.
+    let long = "k".repeat(65);
+    assert!(packet(&mut h, cmd, &charge_body(&[TID, 0x100, clikey], Some(&long))).is_empty());
+    // No such cli session.
+    assert_eq!(
+        packet(&mut h, cmd, &charge_body(&[TID, 0x200, clikey], Some("key"))),
+        vec![stop_fail(LobbyGameFailReason::LOBBYGAME_NO_SUCH_SESSION)]
+    );
+    // Cli key mismatch.
+    assert_eq!(
+        packet(&mut h, cmd, &charge_body(&[TID, 0x100, clikey + 1], Some("key"))),
+        vec![stop_fail(LobbyGameFailReason::LOBBYGAME_NO_SUCH_SESSION)]
+    );
+    // Init job fail: an empty charge key.
+    assert_eq!(
+        packet(&mut h, cmd, &charge_body(&[TID, 0x100, clikey], Some(""))),
+        vec![stop_fail(LobbyGameFailReason::LOBBYGAME_SYSTEM_ERROR)]
+    );
+    assert_eq!(h.service.waiting_jobs(), waiting);
+}
+
+#[test]
+fn stop_charge_starts_the_job() {
+    let mut h = daemon();
+    let clikey = seed(&mut h, CliState::S4_0, in_world());
+    let key = "k".repeat(64);
+    let _ = take_sent();
+    let waiting = h.service.waiting_jobs();
+    let out = packet(
+        &mut h,
+        C::LOBBY_GAME_STOP_CHARGE_REQ_CMD,
+        &charge_body(&[TID, 0x100, clikey], Some(&key)),
+    );
+    assert!(!out.contains(&stop_fail(LobbyGameFailReason::LOBBYGAME_NO_SUCH_SESSION)));
+    assert!(!out.contains(&stop_fail(LobbyGameFailReason::LOBBYGAME_SYSTEM_ERROR)));
+    assert!(job_ran(&h, waiting));
+}
+
+#[test]
+fn abandon_charge_fails_and_starts_the_job() {
+    let mut h = daemon();
+    let clikey = seed(&mut h, CliState::S4_0, in_world());
+    let cmd = C::LOBBY_GAME_ABANDON_CHARGE_NOTIFY_CMD;
+    // The four fail paths give only a log: decompose fail, no such cli session, cli key mismatch and init job
+    // fail (an empty key).
+    assert!(packet(&mut h, cmd, &charge_body(&[0x100, clikey], None)).is_empty());
+    assert!(packet(&mut h, cmd, &charge_body(&[0x200, clikey], Some("key"))).is_empty());
+    assert!(packet(&mut h, cmd, &charge_body(&[0x100, clikey + 1], Some("key"))).is_empty());
+    assert!(packet(&mut h, cmd, &charge_body(&[0x100, clikey], Some(""))).is_empty());
+    // The ok path starts the job. The job does not reply to the gamed.
+    let _ = packet(&mut h, cmd, &charge_body(&[0x100, clikey], Some("key")));
+    assert!(h.service.is_gamed_session(gamed()));
+}
+
+#[test]
+fn charge_requests_go_to_the_next_shard() {
+    let mut h0 = shard0();
+    let Some(channel) = h0.service.gamedchmgr.acquire(WID) else {
+        panic!("no gamed channel");
+    };
+    let req = GamedPcidReq::StopCharge {
+        channel,
+        tid: TID,
+        clikey: 0x77,
+        charge_key: "key".into(),
+    };
+    let route = |req: GamedPcidReq| Recorded::Post {
+        to: Address::Shard(ShardId(1)),
+        msg: Msg::GamedPcid {
+            wid: WID,
+            pcid: 0x100,
+            hops: 2,
+            req,
+        },
+    };
+    assert_eq!(
+        packet(
+            &mut h0,
+            C::LOBBY_GAME_STOP_CHARGE_REQ_CMD,
+            &charge_body(&[TID, 0x100, 0x77], Some("key"))
+        ),
+        vec![route(req.clone())]
+    );
+    let start = GamedPcidReq::StartCharge {
+        channel,
+        tid: TID,
+        clikey: 0x77,
+    };
+    assert_eq!(
+        packet(
+            &mut h0,
+            C::LOBBY_GAME_START_CHARGE_REQ_CMD,
+            &charge_body(&[TID, 0x100, 0x77], None)
+        ),
+        vec![route(start)]
+    );
+
+    // The last shard has no such pc-id: the fail goes to the gamed session.
+    let mut h1 = H::with_shard(
+        &gconfig(),
+        ShardInfo {
+            id: ShardId(1),
+            count: 2,
+        },
+    );
+    let _ = h1.feed(Event::Start);
+    let out = h1.feed(Event::Message {
+        from: Origin::Shard(ShardId(0)),
+        msg: Msg::GamedPcid {
+            wid: WID,
+            pcid: 0x100,
+            hops: 2,
+            req,
+        },
+    });
+    assert_eq!(out.len(), 1);
 }
 
 // ---- The guild notify handlers ----
