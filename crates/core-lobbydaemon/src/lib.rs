@@ -24,6 +24,7 @@ pub mod lobby_token;
 pub mod logout_job;
 pub mod manage_channel;
 pub mod start_cli_session_wlobby_token_job;
+pub mod transaction_channel;
 
 use contract::service::{CloseReason, Origin};
 use contract::{Address, CloseMode, Cx, Event, LinkId, ListenerId, Service, SessionId, ShardId, ShardInfo};

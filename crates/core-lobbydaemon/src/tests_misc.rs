@@ -6,8 +6,11 @@ use contract::testing::Recorded;
 use contract::{Address, Event, Millis, ShardId, ShardInfo, TimerToken};
 
 use crate::cool_down::{CoolDownMsg, KIND_COOL_DOWN};
+use crate::kick_job::KickJob;
+use crate::lobby_job::CliSessionJobKind;
 use crate::lobby_predefine::CliState;
 use crate::tests::{H, Rec, config, in_world, seed};
+use crate::transaction_channel::LobbyJobTransaction;
 use crate::{LobbyDaemon, Msg};
 
 // ---- CoolDown ----
@@ -200,4 +203,55 @@ fn cool_down_query_reports_sessions_to_home_shard() {
             }),
         }]
     );
+}
+
+// ---- TransactionChannel ----
+
+/// A daemon with one kick job that waits in the state `KickJob::KICK`.
+fn waiting_kick_job() -> (H, u64) {
+    let mut h = crate::tests::daemon(&config());
+    let clikey = seed(&mut h, CliState::S2_0, crate::tests::at_gate());
+    let kind = CliSessionJobKind::Kick(KickJob::new(1, None));
+    let (jobid, _) = h.with_cx(|d, cx| d.start_job(cx, clikey, kind, KickJob::TASK_INIT));
+    assert_eq!(h.service.waiting_jobs(), 1);
+    (h, jobid)
+}
+
+fn transaction_of(h: &H, jobid: u64, task: i32) -> LobbyJobTransaction {
+    let job = h.service.job_mgr.find(jobid).map(|j| &j.base);
+    let mut t = LobbyJobTransaction::default();
+    if let Some(job) = job {
+        t.set(job, task);
+    }
+    t
+}
+
+#[test]
+fn lobby_job_transaction_set_keeps_job_state_and_task() {
+    let (h, jobid) = waiting_kick_job();
+    let t = transaction_of(&h, jobid, KickJob::TASK_WORLD_KICK_EXPIRE);
+    assert_eq!(t.get_tid(), jobid);
+    assert_eq!(
+        (t.state, t.task),
+        (KickJob::KICK, KickJob::TASK_WORLD_KICK_EXPIRE)
+    );
+}
+
+#[test]
+fn lobby_job_transaction_expire_resumes_job_and_resets() {
+    let (mut h, jobid) = waiting_kick_job();
+    // The kick state does not know the task, so the resume ends the job (`LobbyJob::resume`).
+    let mut t = transaction_of(&h, jobid, KickJob::TASK_WORLD_KICK_OK);
+    let ((), _) = h.with_cx(|d, cx| t.expire(d, cx));
+    assert_eq!(h.service.waiting_jobs(), 0);
+    assert_eq!((t.get_tid(), t.state, t.task), (0, -1, 0));
+}
+
+#[test]
+fn lobby_job_transaction_expire_in_other_state_keeps_job() {
+    let (mut h, jobid) = waiting_kick_job();
+    let mut t = transaction_of(&h, jobid, KickJob::TASK_WORLD_KICK_OK);
+    t.state = KickJob::WORLD_KICK;
+    let ((), _) = h.with_cx(|d, cx| d.expire_transactions(cx, vec![t]));
+    assert_eq!(h.service.waiting_jobs(), 1);
 }
