@@ -505,49 +505,25 @@ pub fn find_character(owner: &mut CliSession, pcid: u64) -> Option<&mut Characte
     owner.characters.iter_mut().find(|c| c.db.pcid == pcid)
 }
 
-/// LIFT: the body of `CliSession::removeCharacter` (LobbyDaemon 0x35d30). The card ld-session ports the function
-/// with its address. It removes the first character with the pcid.
+/// LIFT: the free-function form that ld-char callers use. It calls [`CliSession::remove_character`].
 pub fn remove_character(owner: &mut CliSession, pcid: u64) {
-    if pcid == 0 {
-        return;
-    }
-    if let Some(i) = owner.characters.iter().position(|c| c.db.pcid == pcid) {
-        owner.characters.remove(i);
-    }
+    owner.remove_character(pcid);
 }
 
-/// LIFT: the body of `CliSession::getLobbyServiceByType` (LobbyDaemon 0x37670). The card ld-session ports the
-/// function with its address. The first entry with the service id decides.
+/// LIFT: the free-function form that ld-char callers use. It calls [`CliSession::get_lobby_service_by_type`].
 #[must_use]
 pub fn get_lobby_service_by_type(
     owner: &CliSession,
     service_id: u64,
     r#type: i32,
 ) -> Option<&LobbyServiceEntry> {
-    owner
-        .service_entries
-        .iter()
-        .find(|e| e.get_db().service_id == service_id)
-        .filter(|e| i32::from(e.get_db().service_type) == r#type)
+    owner.get_lobby_service_by_type(service_id, r#type)
 }
 
-/// LIFT: the body of `CliSession::queryLobbyService` (LobbyDaemon 0x376b0). The card ld-session ports the
-/// function with its address. It gives the first service entry for which `LobbyService::IsServiceTarget(pc)` is
-/// true.
-///
-/// LIFT: [`LobbyServiceEntry`] has no `IsServiceTarget(Character*)`. The base `LobbyService::IsServiceTarget`
-/// (0xefb20) gives false, so the function gives `None`.
-/// ❓ The C++ lift has only stubs for the overrides (`RenameCharacterService` 0x6e170, `ChangeCharacterRaceService`
-/// 0x6c760). Only IDA can give their bodies.
+/// LIFT: the free-function form that ld-char callers use. It calls [`CliSession::query_lobby_service`].
 #[must_use]
 pub fn query_lobby_service<'a>(owner: &'a CliSession, pc: &Character) -> Option<&'a LobbyServiceEntry> {
-    owner.service_entries.iter().find(|e| is_service_target(e, pc))
-}
-
-/// LIFT: stand-in for `LobbyService::IsServiceTarget(Character*)` (LobbyDaemon 0xefb20, folded). See
-/// [`query_lobby_service`].
-const fn is_service_target(_entry: &LobbyServiceEntry, _pc: &Character) -> bool {
-    false
+    owner.query_lobby_service(pc)
 }
 
 /// LIFT: the `stateCode` of `LobbyGateChannel::SendCancelWaitCharacterDeletionFail` (LobbyDaemon 0xbd330) and

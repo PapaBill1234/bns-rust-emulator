@@ -282,6 +282,8 @@ pub struct CliSession {
     pub service_entries: Vec<crate::character_seam::LobbyServiceEntry>,
     /// PDB: `_bans`.
     pub bans: Vec<ContentBan>,
+    /// PDB: `_renameUserServiceEntry`. `None` = null.
+    pub rename_user_service_entry: Option<crate::lobby_service::RenameUserService>,
     /// PDB: `_characters`.
     pub characters: Vec<Character>,
     /// PDB: `_npLogin`.
@@ -313,6 +315,7 @@ impl CliSession {
             external_account_key: Vec::new(),
             service_entries: Vec::new(),
             bans: Vec::new(),
+            rename_user_service_entry: None,
             characters: Vec::new(),
             np_login: false,
             login: false,

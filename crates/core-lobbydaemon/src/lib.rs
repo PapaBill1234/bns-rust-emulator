@@ -15,6 +15,7 @@ pub mod character_ops;
 pub mod character_seam;
 pub mod cli_session;
 pub mod cli_session_ext;
+pub mod cli_session_service;
 pub mod cli_session_table;
 pub mod cool_down;
 pub mod create_character_job;
