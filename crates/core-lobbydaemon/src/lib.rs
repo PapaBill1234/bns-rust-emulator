@@ -52,6 +52,7 @@ pub mod lobby_game_guild_handler;
 pub mod lobby_game_job_handler;
 pub mod lobby_game_packet_handler;
 pub mod lobby_game_pcid_handler;
+pub mod lobby_game_world_handler;
 pub mod lobby_gate_channel;
 pub mod lobby_gate_channel_send;
 pub mod lobby_job;
@@ -294,6 +295,9 @@ pub enum Msg {
         /// The work after the look-up.
         req: lobby_game_pcid_handler::GamedPcidReq,
     },
+    /// LIFT: a gamed enter world request for the shard of the token key. See
+    /// `LobbyDaemon::gamed_enter_world`.
+    GamedEnterWorld(lobby_game_world_handler::EnterWorldReq),
     /// LIFT: an account inventory response for a job of this shard.
     AccountInventoryExecute {
         /// The job id.
@@ -894,6 +898,7 @@ impl LobbyDaemon {
             Msg::PostOfficeExecute { tid, task, ack } => self.on_post_office_execute(cx, tid, task, ack),
             Msg::GamedExecute { tid, task, ack } => self.on_gamed_execute(cx, tid, task, &ack),
             Msg::GamedPcid { wid, pcid, hops, req } => self.gamed_pcid_route(cx, wid, pcid, hops, req),
+            Msg::GamedEnterWorld(req) => self.gamed_enter_world(cx, req),
             Msg::AccountInventoryExecute { tid, task, ack } => {
                 self.on_account_inventory_execute(cx, tid, task, &ack);
             }
@@ -987,3 +992,5 @@ mod tests_post_office;
 mod tests_session;
 #[cfg(test)]
 mod tests_world;
+#[cfg(test)]
+mod tests_world_handler;

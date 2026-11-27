@@ -118,6 +118,9 @@ fn other_handler(cmd: u16) -> Option<crate::lobby_game_job_handler::Handler> {
             LobbyDaemon::handle_lobby_game_cancel_rename_guild_notify
         }
         C::LOBBY_GAME_DELETE_GUILD_NOTIFY_CMD => LobbyDaemon::handle_lobby_game_delete_guild_notify,
+        C::LOBBY_GAME_ENTER_WORLD_REQ_CMD => LobbyDaemon::handle_lobby_game_enter_world_req,
+        C::LOBBY_GAME_LEAVE_WORLD_REQ_CMD => LobbyDaemon::handle_lobby_game_leave_world_req,
+        C::LOBBY_GAME_LOGOUT_NOTIFY_CMD => LobbyDaemon::handle_lobby_game_logout_notify,
         _ => return None,
     };
     Some(h)
