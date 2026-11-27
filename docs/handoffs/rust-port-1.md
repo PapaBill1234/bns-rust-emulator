@@ -17,13 +17,13 @@ Read this section, then section 5. Owner rule: lead context below 50k; after eac
 | Item | Value |
 | --- | --- |
 | Main | see `git log -1`; coverage: `docs/coverage/summary.md` |
-| Merged | cglg (`42e286a`, 120/120), shared (`2d39d2b`, 123/123), pod (`6d83a11`, 148/148), ld-char (`0ed2618`, 166/166, 1 523 tests), ld-session (`253b86e`, 366/366, 1 910 tests). Wave 1 done. LD todo = 168 MATCH + 53 DIFF = exactly `ld-world.tsv` (240 names) |
+| Merged | cglg (`42e286a`, 120/120), shared (`2d39d2b`, 123/123), pod (`6d83a11`, 148/148), ld-char (`0ed2618`, 166/166, 1 523 tests), ld-session (`253b86e`, 366/366, 1 910 tests), ld-world (`777ad16`, 176/221, 2 079 tests). LD todo = 23 MATCH + 22 DIFF = exactly `ld-world-2.tsv` (45 names) |
 | Brief + scopes | `private-project/bns-wt/r4-scope/BRIEF.md`, `<card>.tsv` |
 | Merge | `bns-wt/r4-scope/merge-ded.sh int/r4-<card> "<msg>"` (git on this host, four gates on bns-ded with cargo +1.99.1), then `python3 tools/coverage/coverage.py --write`, commit docs, push origin and `git push bns-ded-bns:src/bns-rust-emulator main`, `git worktree remove ../bns-wt/r4-<card>`, `ssh bns-ded-bns 'rm -rf ~/target/r4-<card> ~/src/wt/r4-<card>'` |
 | Build host | bns-ded since 2026-11-27 (`/data/parity-v2/dedops/RUST-ON-BNS-DED.md`). Agents use `bns-wt/r4-scope/gate-ded.sh` and `ded-cargo.sh`. No target dir on `/data`. Never build2/build3. |
 | Review per card | author Claude; no non-text files; read the `dropped` lines of `tools/coverage/overrides/r4-<card>.tsv`; new IDA files vs `/tmp/r4/ida-before.txt` (9 files) |
 
-Running agents: ld-world card agent (started 2026-11-27, worktree `bns-wt/r4-ld-world`, branch `int/r4-ld-world` from `cfeb189`). `coverage.py --check` ok at bns-lift `fc9d728`.
+Running agents: none.
 
 Agent limit (owner 2026-11-27 14:42Z, `/data/parity-v2/operator/agent-limit-2026-11-27.md`): at most 1 subagent at a time, no Workflow, no fan-out. The card agent must not start subagents (BRIEF.md Never rule). Run one card at a time.
 
@@ -31,7 +31,7 @@ Rules (owner 2026-11-27): answer "ready for clear" only when no background agent
 
 Do not read an output file whole (it is the full transcript); use `tail -c 3000`. Branch progress: `git log --oneline main..int/r4-<card>`.
 
-Next: start wave 2 card `ld-world` (scope `r4-scope/ld-world.tsv`, 240; worktree first: `git worktree add -b int/r4-ld-world ../bns-wt/r4-ld-world main`). Then for each C++ land: `coverage.py --check`, port the new symbols. ld-world must also: replace the GameWorld/GamedChannel stand-ins in `character_seam.rs`; do the two GamedChannel ExtendJumping sends. Follow-ups: `zstdPacketCompress` drop (cglg) rests on the broadcast ❓; LobbyGate addresses that differ from the lift (`rust-r4-cglg.md` 4). R95 `link_send` follow-up: done (6365dc7). After each merge: set ROADMAP R-4 and section 5.3.
+Next: card `ld-world-2` (scope `r4-scope/ld-world-2.tsv`, 45: the 6 game-world jobs TryEnter/Enter/EndWait/GiveupWait/Leave/LogoutIn, their 3 `HandleLobbyGame_*` starters, guild try, Update*Req, FriendMessage/SetAppData/NPPresenceKick; context `rust-r4-ld-world.md` 4-5). Worktree: `git worktree add -b int/r4-ld-world-2 ../bns-wt/r4-ld-world-2 main`. Then for each C++ land: `coverage.py --check`, port the new symbols. Follow-ups: `zstdPacketCompress` drop (cglg) rests on the broadcast ❓; LobbyGate addresses that differ from the lift (`rust-r4-cglg.md` 4). R95 `link_send` follow-up: done (6365dc7). After each merge: set ROADMAP R-4 and section 5.3.
 
 ## 1. Done
 
@@ -284,7 +284,8 @@ Scope files and the common brief: `bns-wt/r4-scope/` (outside the repo). Worktre
 | pod | 1 | PostOfficeDaemon (+ `link_send` timing follow-up) | 148 | merged 6d83a11: 119 ported, 12 replaced, 8 folded, 9 dropped (handoff `rust-r4-pod.md`). `link_send` follow-up settled (6365dc7). Follow-ups: `economy` text parser (`parseHexInt` "0x"/overflow, quoted `parseString`) differs from C++ (❓); DB connect is a stub |
 | ld-session | 1 | LobbyDaemon login, CliSession, NP, account inventory, charge | 366 | merged 253b86e: 321 ported, 20 replaced, 10 folded, 15 dropped (handoff `rust-r4-ld-session.md`). `GateRequest` arm for cmd 100 done; NP / AccountInventory / NpGameService stand-ins replaced. Follow-ups: `LobbyDaemon::initialize` (0x9b300, banned word filter load) and the onStart steps not ported; BannedWordFilter stand-in stays; TencentUic dropped; 45 ❓, 24 BUG |
 | ld-char | 1 | LobbyDaemon characters, LobbyDB, services, locale | 166 | merged 0ed2618: 162 ported, 1 replaced, 3 folded (handoff `rust-r4-ld-char.md`). Follow-ups: 16 service LobbyDB procs are `LIFT_STUB` in C++ (names guessed, 32 ❓); `CharacterConfig` keys → `Config`; `character_seam.rs` stand-ins to replace when ld-session / ld-world merge; jobs dead_code until gate handlers are lifted; Extend...WithAccountInventoryItemReq needs a `GateRequest` arm |
-| ld-world | 2 | LobbyDaemon game world, GamedChannel, InfoGate, PostOffice channel | 240 | running (agent started 2026-11-27) |
+| ld-world | 2 | LobbyDaemon game world, GamedChannel, InfoGate, PostOffice channel | 240 (221 + 19 EXCLUDED) | merged 777ad16: 159 ported, 6 replaced, 1 folded, 10 dropped, 45 left → ld-world-2 (handoff `rust-r4-ld-world.md`). character_seam stand-ins replaced; ExtendJumping sends done. Follow-ups: post office route open; GameTimeScheduler Start/Schedule; ChangeCharacter*/RenameCharacter jobs; `LobbyErrorDesc` table; pc-id shard order PARITY note |
+| ld-world-2 | 2 | The 45 left of ld-world (game-world jobs + starters) | 45 | next |
 
 ### 5.4 After the waves
 

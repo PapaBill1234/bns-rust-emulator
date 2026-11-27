@@ -1,10 +1,10 @@
-# anchor bns-lift 74e3c22	cpp	rust	where
+# anchor bns-lift fc9d728	cpp	rust	where
 AbandonChargeJob::GetDefinition	MATCH	ported	crates/core-lobbydaemon/src/abandon_charge_job.rs:23
 AbandonChargeJob::Initialize	MATCH	ported	crates/core-lobbydaemon/src/abandon_charge_job.rs:49
 AbandonChargeJob::_vtbl	MATCH	replaced	core_lobbydaemon::lobby_job::CliSessionJobKind (enum dispatch; no vtable pointer) (0x5020)
-AbandonChargeJob::init	EXCLUDED	ported	crates/core-lobbydaemon/src/abandon_charge_job.rs:116
-AbandonChargeJob::requestChargeAbandon	DIFF	ported	crates/core-lobbydaemon/src/abandon_charge_job.rs:137
-AbandonChargeJob::work	DIFF	ported	crates/core-lobbydaemon/src/abandon_charge_job.rs:80
+AbandonChargeJob::init	EXCLUDED	ported	crates/core-lobbydaemon/src/abandon_charge_job.rs:112
+AbandonChargeJob::requestChargeAbandon	DIFF	ported	crates/core-lobbydaemon/src/abandon_charge_job.rs:133
+AbandonChargeJob::work	DIFF	ported	crates/core-lobbydaemon/src/abandon_charge_job.rs:76
 AccountInventoryChannel::Connect	DIFF	replaced	core_lobbydaemon::account_inventory_channel::LobbyDaemon::on_start_account_inventory (Action::Connect host link; the C++ body is a LIFT stub) (0x6500)
 AccountInventoryChannel::SendConsumeWarehouseItemReq	MATCH	ported	crates/core-lobbydaemon/src/account_inventory_channel.rs:459
 AccountInventoryChannel::SendFinishWarehouseItemConsumptionReq	EXCLUDED	ported	crates/core-lobbydaemon/src/account_inventory_channel.rs:416
@@ -43,12 +43,12 @@ AlertSender::fini	DIFF	replaced	tracing
 AlertSender::run	MATCH	replaced	tracing
 AlertSender::sendRemain	MATCH	replaced	tracing
 AlertSender::writev2	MATCH	replaced	tracing
-AnonymousLobbyGatePresence::Close	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:169
-AnonymousLobbyGatePresence::GetKind	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:96
+AnonymousLobbyGatePresence::Close	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:200
+AnonymousLobbyGatePresence::GetKind	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:102
 AnonymousLobbyGatePresence::IsEqual	MATCH	ported	crates/core-lobbydaemon/src/cli_session_ext.rs:8
-AnonymousLobbyGatePresence::Kick	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:192
-AnonymousLobbyGatePresence::OnSet	EXCLUDED	ported	crates/core-lobbydaemon/src/cli_session.rs:106
-AnonymousLobbyGatePresence::OnUnset	EXCLUDED	ported	crates/core-lobbydaemon/src/cli_session.rs:142
+AnonymousLobbyGatePresence::Kick	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:223
+AnonymousLobbyGatePresence::OnSet	EXCLUDED	ported	crates/core-lobbydaemon/src/cli_session.rs:112
+AnonymousLobbyGatePresence::OnUnset	EXCLUDED	ported	crates/core-lobbydaemon/src/cli_session.rs:164
 AuctionEscrow::GetDeliveryPostMessage	DIFF	ported	crates/core-lobbydaemon/src/auction_escrow.rs:86
 AuctionEscrow::GetRollbackEscrowPostMessage	DIFF	ported	crates/core-lobbydaemon/src/auction_escrow.rs:147
 AutoDbTran::~AutoDbTran	MATCH	replaced	Drop (RAII)
@@ -82,8 +82,8 @@ BnsCommonConfig::Dump	DIFF	ported	crates/shared/src/bns_common_config_definition
 BnsCommonConfig::LoadBnsCommonConfig	DIFF	ported	crates/shared/src/bns_common_config_definition.rs:264
 BnsCommonConfig::UpdateAllVariable	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:266
 BnsCommonConfigLoad::Load	EXCLUDED	ported	crates/shared/src/bns_common_config_definition.rs:125
-BoundedList::Init	DIFF	replaced	Vec / Rust allocator
-BoundedList::Remove	MATCH	replaced	Vec / Rust allocator
+BoundedList::Init	DIFF	ported	crates/core-lobbydaemon/src/wait_queue.rs:120
+BoundedList::Remove	MATCH	ported	crates/core-lobbydaemon/src/wait_queue.rs:195
 CancelWaitCharacterDeletionJob::GetDefinition	MATCH	ported	crates/core-lobbydaemon/src/cancel_wait_character_deletion_job.rs:69
 CancelWaitCharacterDeletionJob::_vtbl	MATCH	folded	core_lobbydaemon::cancel_wait_character_deletion_job::CancelWaitCharacterDeletionJob
 CancelWaitCharacterDeletionJob::init	DIFF	ported	crates/core-lobbydaemon/src/cancel_wait_character_deletion_job.rs:168
@@ -131,53 +131,53 @@ Character::TryCreation	DIFF	ported	crates/core-lobbydaemon/src/character_ops.rs:
 Character::TryDeletion	DIFF	ported	crates/core-lobbydaemon/src/character_ops.rs:269
 Character::TryRestore	DIFF	ported	crates/core-lobbydaemon/src/character_ops.rs:382
 CharacterCosmesisService::Setup	MATCH	ported	crates/core-lobbydaemon/src/lobby_service.rs:403
-CliSession::ApplyNewChargeItem	EXCLUDED	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:510
+CliSession::ApplyNewChargeItem	EXCLUDED	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:512
 CliSession::BindCharacterSlot	DIFF	ported	crates/core-lobbydaemon/src/cli_session_service.rs:264
-CliSession::CliSession [??0CliSession@@AEAA@XZ]	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:332
-CliSession::FetchCharacterInfo	DIFF	ported	crates/core-lobbydaemon/src/cli_session.rs:518
-CliSession::FetchCharacterInfoList	DIFF	ported	crates/core-lobbydaemon/src/cli_session.rs:496
-CliSession::FetchServiceEntryList	EXCLUDED	ported	crates/core-lobbydaemon/src/cli_session.rs:535
-CliSession::NotifyChangedGrade	DIFF	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:362
-CliSession::NotifyChangedGradeLevel	MATCH	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:390
-CliSession::NotifyChargeRemainTime	EXCLUDED	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:546
-CliSession::OnChargeStopRequested	MATCH	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:485
-CliSession::ReserveStopPlay	DIFF	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:414
-CliSession::TimeoutStopPlay	MATCH	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:461
-CliSession::UpdateBotScore	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:549
+CliSession::CliSession [??0CliSession@@AEAA@XZ]	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:367
+CliSession::FetchCharacterInfo	DIFF	ported	crates/core-lobbydaemon/src/cli_session.rs:554
+CliSession::FetchCharacterInfoList	DIFF	ported	crates/core-lobbydaemon/src/cli_session.rs:532
+CliSession::FetchServiceEntryList	EXCLUDED	ported	crates/core-lobbydaemon/src/cli_session.rs:571
+CliSession::NotifyChangedGrade	DIFF	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:364
+CliSession::NotifyChangedGradeLevel	MATCH	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:392
+CliSession::NotifyChargeRemainTime	EXCLUDED	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:548
+CliSession::OnChargeStopRequested	MATCH	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:487
+CliSession::ReserveStopPlay	DIFF	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:416
+CliSession::TimeoutStopPlay	MATCH	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:463
+CliSession::UpdateBotScore	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:585
 CliSession::UpdateCharacterData	DIFF	ported	crates/core-lobbydaemon/src/cli_session_service.rs:322
 CliSession::UpdateCharacterLevel	EXCLUDED	ported	crates/core-lobbydaemon/src/cli_session_service.rs:401
 CliSession::addLobbyService	MATCH	ported	crates/core-lobbydaemon/src/lobby_service.rs:117
 CliSession::addRenameUserService	MATCH	ported	crates/core-lobbydaemon/src/cli_session_service.rs:239
-CliSession::cleanupCharge	MATCH	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:342
-CliSession::closePresence	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:414
-CliSession::completeRequestChargeStop	DIFF	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:306
+CliSession::cleanupCharge	MATCH	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:344
+CliSession::closePresence	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:450
+CliSession::completeRequestChargeStop	DIFF	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:308
 CliSession::fetchContentBans	MATCH	ported	crates/core-lobbydaemon/src/cli_session_service.rs:151
-CliSession::finalize	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:364
-CliSession::getCharacter	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:473
+CliSession::finalize	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:400
+CliSession::getCharacter	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:509
 CliSession::getLobbyServiceByType	MATCH	ported	crates/core-lobbydaemon/src/cli_session_service.rs:214
-CliSession::getPlayingCharacter	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:482
-CliSession::kickPresence	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:431
-CliSession::leave	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:448
-CliSession::logout	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:373
-CliSession::onPcCafeChargeStart	MATCH	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:593
-CliSession::onPcCafeChargeStop	MATCH	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:605
+CliSession::getPlayingCharacter	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:518
+CliSession::kickPresence	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:467
+CliSession::leave	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:484
+CliSession::logout	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:409
+CliSession::onPcCafeChargeStart	MATCH	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:595
+CliSession::onPcCafeChargeStop	MATCH	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:607
 CliSession::queryLobbyService	MATCH	ported	crates/core-lobbydaemon/src/cli_session_service.rs:225
 CliSession::removeCharacter	MATCH	ported	crates/core-lobbydaemon/src/cli_session_ext.rs:141
 CliSession::removeLobbyService	MATCH	ported	crates/core-lobbydaemon/src/cli_session_service.rs:184
-CliSession::setChargeKey	MATCH	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:297
+CliSession::setChargeKey	MATCH	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:299
 CliSession::setContentBans	DIFF	ported	crates/core-lobbydaemon/src/cli_session_service.rs:37
-CliSession::setPcCafe	MATCH	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:578
-CliSession::setPcCafeCode	MATCH	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:564
-CliSession::setPresence	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:394
+CliSession::setPcCafe	MATCH	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:580
+CliSession::setPcCafeCode	MATCH	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:566
+CliSession::setPresence	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:430
 CliSession::setRMSInquiryResult	MATCH	ported	crates/core-lobbydaemon/src/cli_session_service.rs:122
 CliSession::setRole	MATCH	ported	crates/core-lobbydaemon/src/cli_session_ext.rs:72
-CliSessionEnterWorldMessage::Dispatch	MATCH	todo	
+CliSessionEnterWorldMessage::Dispatch	MATCH	dropped	LobbyMessageAcceptor double dispatch. The body calls PcCafeMileage::Start and MembershipMileage::Start, and both are LIFT_STUB. The port has no mileage objects. An enum match takes its place when the mileage system is ported (LobbyDaemon 0x2fad0, folded).
 CliSessionEnterWorldMessage::~CliSessionEnterWorldMessage	MATCH	replaced	Drop (RAII)
-CliSessionGradeChangedMessage::Dispatch	DIFF	todo	
-CliSessionJob::CliSessionJob	MATCH	ported	crates/core-lobbydaemon/src/lobby_job.rs:275
-CliSessionJob::dispatch_work	MATCH	ported	crates/core-lobbydaemon/src/lobby_job.rs:290
+CliSessionGradeChangedMessage::Dispatch	DIFF	dropped	LobbyMessageAcceptor double dispatch. The body calls MembershipMileage::GradeChanged, and it is LIFT_STUB. The port has no mileage objects. An enum match takes its place when the mileage system is ported (LobbyDaemon 0x2fb10).
+CliSessionJob::CliSessionJob	MATCH	ported	crates/core-lobbydaemon/src/lobby_job.rs:292
+CliSessionJob::dispatch_work	MATCH	ported	crates/core-lobbydaemon/src/lobby_job.rs:307
 CliSessionJob::~CliSessionJob	MATCH	replaced	Drop (RAII)
-CliSessionLeaveWorldMessage::Dispatch	MATCH	todo	
+CliSessionLeaveWorldMessage::Dispatch	MATCH	dropped	LobbyMessageAcceptor double dispatch. The body calls PcCafeMileage::Stop and MembershipMileage::Stop, and both are LIFT_STUB. The port has no mileage objects. An enum match takes its place when the mileage system is ported (LobbyDaemon 0x2fa90, folded).
 CliSessionTable::Delete	MATCH	ported	crates/core-lobbydaemon/src/cli_session_table.rs:216
 CliSessionTable::Delete_index_account	EXCLUDED	ported	crates/core-lobbydaemon/src/cli_session_table.rs:113
 CliSessionTable::Delete_index_gate	MATCH	ported	crates/core-lobbydaemon/src/cli_session_table.rs:51
@@ -217,9 +217,9 @@ CrashHandler::SetLogPath	DIFF	replaced	Rust panic handler
 CrashHandler::SetMailInfo	MATCH	replaced	Rust panic handler
 CrashHandler::handleCrash	MATCH	replaced	Rust panic handler
 CreateCharacterJob::GetDefinition	MATCH	ported	crates/core-lobbydaemon/src/create_character_job.rs:140
-CreateCharacterJob::createCharacterExpire	DIFF	ported	crates/core-lobbydaemon/src/create_character_job.rs:977
-CreateCharacterJob::createCharacterFail	DIFF	ported	crates/core-lobbydaemon/src/create_character_job.rs:890
-CreateCharacterJob::createCharacterOk	DIFF	ported	crates/core-lobbydaemon/src/create_character_job.rs:755
+CreateCharacterJob::createCharacterExpire	DIFF	ported	crates/core-lobbydaemon/src/create_character_job.rs:981
+CreateCharacterJob::createCharacterFail	DIFF	ported	crates/core-lobbydaemon/src/create_character_job.rs:894
+CreateCharacterJob::createCharacterOk	DIFF	ported	crates/core-lobbydaemon/src/create_character_job.rs:759
 CreateCharacterJob::expireGetSlot	MATCH	ported	crates/core-lobbydaemon/src/create_character_job.rs:619
 CreateCharacterJob::init	DIFF	ported	crates/core-lobbydaemon/src/create_character_job.rs:270
 CreateCharacterJob::reqGetSlot	DIFF	ported	crates/core-lobbydaemon/src/create_character_job.rs:501
@@ -280,17 +280,17 @@ DeleteCharacterJob::checkSecondPasswordStatusResponse	DIFF	ported	crates/core-lo
 DeleteCharacterJob::checkSecondPasswordVerified	DIFF	ported	crates/core-lobbydaemon/src/delete_character_job.rs:615
 DeleteCharacterJob::checkSecondPasswordVerifiedExpire	EXCLUDED	ported	crates/core-lobbydaemon/src/delete_character_job.rs:708
 DeleteCharacterJob::checkSecondPasswordVerifiedResponse	EXCLUDED	ported	crates/core-lobbydaemon/src/delete_character_job.rs:658
-DeleteCharacterJob::deleteExpire	DIFF	ported	crates/core-lobbydaemon/src/delete_character_job.rs:1141
-DeleteCharacterJob::deleteFail	DIFF	ported	crates/core-lobbydaemon/src/delete_character_job.rs:1057
-DeleteCharacterJob::deleteOk	DIFF	ported	crates/core-lobbydaemon/src/delete_character_job.rs:1041
+DeleteCharacterJob::deleteExpire	DIFF	ported	crates/core-lobbydaemon/src/delete_character_job.rs:1147
+DeleteCharacterJob::deleteFail	DIFF	ported	crates/core-lobbydaemon/src/delete_character_job.rs:1063
+DeleteCharacterJob::deleteOk	DIFF	ported	crates/core-lobbydaemon/src/delete_character_job.rs:1047
 DeleteCharacterJob::deleteReq	DIFF	ported	crates/core-lobbydaemon/src/delete_character_job.rs:884
-DeleteCharacterJob::directDelete	DIFF	ported	crates/core-lobbydaemon/src/delete_character_job.rs:1156
+DeleteCharacterJob::directDelete	DIFF	ported	crates/core-lobbydaemon/src/delete_character_job.rs:1162
 DeleteCharacterJob::getCharacterGoodsCountExpire	DIFF	ported	crates/core-lobbydaemon/src/delete_character_job.rs:873
 DeleteCharacterJob::getCharacterGoodsCountFail	DIFF	ported	crates/core-lobbydaemon/src/delete_character_job.rs:839
 DeleteCharacterJob::getCharacterGoodsCountOk	MATCH	ported	crates/core-lobbydaemon/src/delete_character_job.rs:787
 DeleteCharacterJob::getCharacterGoodsReq	DIFF	ported	crates/core-lobbydaemon/src/delete_character_job.rs:746
 DeleteCharacterJob::init	DIFF	ported	crates/core-lobbydaemon/src/delete_character_job.rs:312
-DeleteCharacterJob::scheduleDelete	DIFF	ported	crates/core-lobbydaemon/src/delete_character_job.rs:1194
+DeleteCharacterJob::scheduleDelete	DIFF	ported	crates/core-lobbydaemon/src/delete_character_job.rs:1200
 DeleteCharacterJob::work	EXCLUDED	ported	crates/core-lobbydaemon/src/delete_character_job.rs:175
 DeleteCharacterJob::~DeleteCharacterJob	MATCH	replaced	Drop (RAII)
 DispatchNPLobbyMessageHandler	DIFF	ported	crates/core-lobbydaemon/src/np_lobby_message_handler.rs:22
@@ -309,26 +309,26 @@ EnterGameWorldJob::_vtbl	MATCH	todo
 EnterGameWorldJob::init	EXCLUDED	todo	
 EnterGameWorldJob::work	DIFF	todo	
 ExceptionCodeString	MATCH	replaced	Rust panic handler
-ExtendJumpingCharacterCreationQuotaJob::ExtendJumpingCharacterCreationQuotaJob	MATCH	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:203
-ExtendJumpingCharacterCreationQuotaJob::GetDefinition	MATCH	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:145
-ExtendJumpingCharacterCreationQuotaJob::checkAccountInventoryItem	MATCH	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:422
-ExtendJumpingCharacterCreationQuotaJob::checkAccountInventoryItemFail	EXCLUDED	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:498
-ExtendJumpingCharacterCreationQuotaJob::checkAccountInventoryItemOk	DIFF	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:446
-ExtendJumpingCharacterCreationQuotaJob::checkAccountInventoryItemTimeout	MATCH	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:524
-ExtendJumpingCharacterCreationQuotaJob::extendJumpingCharacterCreationQuota	DIFF	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:719
-ExtendJumpingCharacterCreationQuotaJob::finConsumeAccountInventoryItem	DIFF	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:767
-ExtendJumpingCharacterCreationQuotaJob::finConsumeAccountInventoryItemFail	EXCLUDED	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:857
-ExtendJumpingCharacterCreationQuotaJob::finConsumeAccountInventoryItemOk	DIFF	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:792
-ExtendJumpingCharacterCreationQuotaJob::finConsumeAccountInventoryItemTimeout	MATCH	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:870
-ExtendJumpingCharacterCreationQuotaJob::finServiceEntry	DIFF	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:882
-ExtendJumpingCharacterCreationQuotaJob::init	DIFF	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:352
-ExtendJumpingCharacterCreationQuotaJob::registerServiceEntry	DIFF	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:535
-ExtendJumpingCharacterCreationQuotaJob::sendFailReason	EXCLUDED	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:955
-ExtendJumpingCharacterCreationQuotaJob::tryConsumeAccountInventoryItem	DIFF	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:615
-ExtendJumpingCharacterCreationQuotaJob::tryConsumeAccountInventoryItemFail	EXCLUDED	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:694
-ExtendJumpingCharacterCreationQuotaJob::tryConsumeAccountInventoryItemOk	DIFF	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:639
-ExtendJumpingCharacterCreationQuotaJob::tryConsumeAccountInventoryItemTimeout	MATCH	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:707
-ExtendJumpingCharacterCreationQuotaJob::work	MATCH	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:220
+ExtendJumpingCharacterCreationQuotaJob::ExtendJumpingCharacterCreationQuotaJob	MATCH	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:204
+ExtendJumpingCharacterCreationQuotaJob::GetDefinition	MATCH	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:146
+ExtendJumpingCharacterCreationQuotaJob::checkAccountInventoryItem	MATCH	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:423
+ExtendJumpingCharacterCreationQuotaJob::checkAccountInventoryItemFail	EXCLUDED	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:499
+ExtendJumpingCharacterCreationQuotaJob::checkAccountInventoryItemOk	DIFF	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:447
+ExtendJumpingCharacterCreationQuotaJob::checkAccountInventoryItemTimeout	MATCH	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:525
+ExtendJumpingCharacterCreationQuotaJob::extendJumpingCharacterCreationQuota	DIFF	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:720
+ExtendJumpingCharacterCreationQuotaJob::finConsumeAccountInventoryItem	DIFF	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:768
+ExtendJumpingCharacterCreationQuotaJob::finConsumeAccountInventoryItemFail	EXCLUDED	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:858
+ExtendJumpingCharacterCreationQuotaJob::finConsumeAccountInventoryItemOk	DIFF	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:793
+ExtendJumpingCharacterCreationQuotaJob::finConsumeAccountInventoryItemTimeout	MATCH	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:871
+ExtendJumpingCharacterCreationQuotaJob::finServiceEntry	DIFF	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:883
+ExtendJumpingCharacterCreationQuotaJob::init	DIFF	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:353
+ExtendJumpingCharacterCreationQuotaJob::registerServiceEntry	DIFF	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:536
+ExtendJumpingCharacterCreationQuotaJob::sendFailReason	EXCLUDED	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:957
+ExtendJumpingCharacterCreationQuotaJob::tryConsumeAccountInventoryItem	DIFF	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:616
+ExtendJumpingCharacterCreationQuotaJob::tryConsumeAccountInventoryItemFail	EXCLUDED	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:695
+ExtendJumpingCharacterCreationQuotaJob::tryConsumeAccountInventoryItemOk	DIFF	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:640
+ExtendJumpingCharacterCreationQuotaJob::tryConsumeAccountInventoryItemTimeout	MATCH	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:708
+ExtendJumpingCharacterCreationQuotaJob::work	MATCH	ported	crates/core-lobbydaemon/src/extend_jumping_character_creation_quota_job.rs:221
 ExtendJumpingCharacterCreationQuotaJob::~ExtendJumpingCharacterCreationQuotaJob	MATCH	replaced	Drop (RAII)
 ExtendJumpingCharacterCreationQuotaService::ConsumeItemFinished	DIFF	ported	crates/core-lobbydaemon/src/lobby_service.rs:310
 ExtendJumpingCharacterCreationQuotaService::ConsumeItemTried	DIFF	ported	crates/core-lobbydaemon/src/lobby_service.rs:278
@@ -362,117 +362,117 @@ FsdDecomposer::GetString	DIFF	ported	crates/bloodlib/src/fsd_decomposer.rs:252
 FsdDecomposer::GetWord	MATCH	ported	crates/bloodlib/src/fsd_decomposer.rs:210
 GameAccount::GameAccount	DIFF	folded	core_lobbydaemon::cli_session::GameAccount derive(Default): zero ids and zero DB fields (0x33360)
 GameAccount::~GameAccount	MATCH	replaced	Drop (RAII)
-GameServiceLocation::ReserveStopPlay	MATCH	todo	
-GameServiceLocation::TimeoutStopPlay	MATCH	todo	
-GameTimeQueue::Block	DIFF	todo	
-GameTimeQueue::GameTimeQueue	MATCH	todo	
-GameTimeQueue::Release	MATCH	todo	
+GameServiceLocation::ReserveStopPlay	MATCH	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:244
+GameServiceLocation::TimeoutStopPlay	MATCH	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:263
+GameTimeQueue::Block	DIFF	ported	crates/core-lobbydaemon/src/game_time_schedule.rs:47
+GameTimeQueue::GameTimeQueue	MATCH	ported	crates/core-lobbydaemon/src/game_time_schedule.rs:37
+GameTimeQueue::Release	MATCH	ported	crates/core-lobbydaemon/src/game_time_schedule.rs:66
 GameTimeQueue::~GameTimeQueue	MATCH	replaced	Drop (RAII)
-GameTimeScheduler::GameTimeScheduler	MATCH	todo	
-GameTimeScheduler::HandleEvent	MATCH	todo	
+GameTimeScheduler::GameTimeScheduler	MATCH	ported	crates/core-lobbydaemon/src/game_time_schedule.rs:100
+GameTimeScheduler::HandleEvent	MATCH	ported	crates/core-lobbydaemon/src/game_time_schedule.rs:146
 GameTimeScheduler::Start	EXCLUDED	todo	
 GameTimeScheduler::Unschedule	EXCLUDED	todo	
 GameTimeScheduler::~GameTimeScheduler	MATCH	replaced	Drop (RAII)
-GameWorld::EnterUser	DIFF	todo	
-GameWorld::FetchWorldInfo	DIFF	todo	
-GameWorld::FetchWorldInfoForInfoGate	DIFF	todo	
-GameWorld::GameWorld	MATCH	todo	
-GameWorld::GetWid	MATCH	todo	
-GameWorld::PermitCharacterManagement	MATCH	todo	
-GameWorld::Setup	DIFF	todo	
-GameWorld::Update	DIFF	todo	
-GameWorldCluster::GameWorldCluster	MATCH	todo	
-GameWorldCluster::Setup	DIFF	todo	
-GameWorldCluster::UpdateCounters	MATCH	todo	
-GameWorldCluster::addGameWorld	MATCH	todo	
-GameWorldCluster::giveupWait	DIFF	todo	
+GameWorld::EnterUser	DIFF	ported	crates/core-lobbydaemon/src/game_world.rs:217
+GameWorld::FetchWorldInfo	DIFF	ported	crates/core-lobbydaemon/src/game_world.rs:158
+GameWorld::FetchWorldInfoForInfoGate	DIFF	ported	crates/core-lobbydaemon/src/game_world.rs:197
+GameWorld::GameWorld	MATCH	ported	crates/core-lobbydaemon/src/game_world.rs:56
+GameWorld::GetWid	MATCH	ported	crates/core-lobbydaemon/src/game_world.rs:62
+GameWorld::PermitCharacterManagement	MATCH	ported	crates/core-lobbydaemon/src/game_world.rs:259
+GameWorld::Setup	DIFF	ported	crates/core-lobbydaemon/src/game_world.rs:92
+GameWorld::Update	DIFF	ported	crates/core-lobbydaemon/src/game_world.rs:121
+GameWorldCluster::GameWorldCluster	MATCH	ported	crates/core-lobbydaemon/src/game_world.rs:324
+GameWorldCluster::Setup	DIFF	ported	crates/core-lobbydaemon/src/game_world.rs:361
+GameWorldCluster::UpdateCounters	MATCH	ported	crates/core-lobbydaemon/src/game_world.rs:395
+GameWorldCluster::addGameWorld	MATCH	ported	crates/core-lobbydaemon/src/game_world.rs:435
+GameWorldCluster::giveupWait	DIFF	ported	crates/core-lobbydaemon/src/game_world.rs:411
 GameWorldCluster::~GameWorldCluster	MATCH	replaced	Drop (RAII)
-GameWorldPresence::IsEqual	MATCH	todo	
-GameWorldPresence::Kick	MATCH	todo	
-GameWorldPresence::OnSet	MATCH	todo	
-GameWorldPresence::OnUnset	MATCH	todo	
-GameWorldRegistry::EnumerateCluster	MATCH	todo	
-GameWorldRegistry::FetchWorldInfoList	MATCH	todo	
-GameWorldRegistry::FetchWorldInfoListForInfoGate	MATCH	todo	
-GameWorldRegistry::GameWorldRegistry	MATCH	todo	
-GameWorldRegistry::Get	MATCH	todo	
-GameWorldRegistry::Setup	MATCH	todo	
-GameWorldRegistry::addGameWorldCluster	MATCH	todo	
-GameWorldRegistry::getGameWorldCluster	MATCH	todo	
+GameWorldPresence::IsEqual	MATCH	ported	crates/core-lobbydaemon/src/cli_session_ext.rs:9
+GameWorldPresence::Kick	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:224
+GameWorldPresence::OnSet	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:113
+GameWorldPresence::OnUnset	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:165
+GameWorldRegistry::EnumerateCluster	MATCH	ported	crates/core-lobbydaemon/src/game_world.rs:532
+GameWorldRegistry::FetchWorldInfoList	MATCH	ported	crates/core-lobbydaemon/src/game_world.rs:537
+GameWorldRegistry::FetchWorldInfoListForInfoGate	MATCH	ported	crates/core-lobbydaemon/src/game_world.rs:564
+GameWorldRegistry::GameWorldRegistry	MATCH	ported	crates/core-lobbydaemon/src/game_world.rs:462
+GameWorldRegistry::Get	MATCH	ported	crates/core-lobbydaemon/src/game_world.rs:486
+GameWorldRegistry::Setup	MATCH	ported	crates/core-lobbydaemon/src/game_world.rs:607
+GameWorldRegistry::addGameWorldCluster	MATCH	ported	crates/core-lobbydaemon/src/game_world.rs:596
+GameWorldRegistry::getGameWorldCluster	MATCH	ported	crates/core-lobbydaemon/src/game_world.rs:585
 GameWorldRegistry::~GameWorldRegistry	MATCH	replaced	Drop (RAII)
-GameWorldReport::GetPacket	MATCH	todo	
-GameWorldReport::Write	DIFF	todo	
+GameWorldReport::GetPacket	MATCH	ported	crates/core-lobbydaemon/src/game_world.rs:767
+GameWorldReport::Write	DIFF	ported	crates/core-lobbydaemon/src/game_world.rs:746
 GameWorldReport::~GameWorldReport	MATCH	replaced	Drop (RAII)
-GameWorldReporter::HandleEvent	MATCH	todo	
-GameWorldReporter::Initialize	DIFF	todo	
-GameWorldReporter::WriteReport	MATCH	todo	
+GameWorldReporter::HandleEvent	MATCH	ported	crates/core-lobbydaemon/src/game_world.rs:843
+GameWorldReporter::Initialize	DIFF	ported	crates/core-lobbydaemon/src/game_world.rs:791
+GameWorldReporter::WriteReport	MATCH	ported	crates/core-lobbydaemon/src/game_world.rs:820
 GameWorldReporter::~GameWorldReporter	MATCH	replaced	Drop (RAII)
-GameWorldReporterListener	MATCH	todo	
-GamedChannel::SendAccountInventoryNotify	DIFF	todo	
-GamedChannel::SendActivateGradeFail	MATCH	todo	
-GamedChannel::SendActivateGradeOk	MATCH	todo	
-GamedChannel::SendApplyNewChargeItemNotify	MATCH	todo	
-GamedChannel::SendAuctionBidFail	MATCH	todo	
-GamedChannel::SendAuctionBidOk	MATCH	todo	
-GamedChannel::SendAuctionEscrowReq	MATCH	todo	
-GamedChannel::SendChangeCharacterAppearanceReq	MATCH	todo	
-GamedChannel::SendChangeCharacterRaceReq	MATCH	todo	
-GamedChannel::SendChangeCharacterSexReq	MATCH	todo	
-GamedChannel::SendChangedGradeLevelNotify	MATCH	todo	
-GamedChannel::SendChangedGradeNotify	MATCH	todo	
-GamedChannel::SendCloseSessionNotify	MATCH	todo	
-GamedChannel::SendCreateCharacterReq	MATCH	todo	
-GamedChannel::SendDeleteCharacterCompleteNotify	MATCH	todo	
-GamedChannel::SendDeleteCharacterReq	MATCH	todo	
-GamedChannel::SendDepositGameMileageFail	MATCH	todo	
-GamedChannel::SendDepositGameMileageOk	MATCH	todo	
-GamedChannel::SendEnterWorldFail	MATCH	todo	
-GamedChannel::SendExtendJumpingCharacterCreationQuotaWithAccountInventoryItemFail	MATCH	todo	
-GamedChannel::SendExtendJumpingCharacterCreationQuotaWithAccountInventoryItemOk	MATCH	todo	
-GamedChannel::SendGetGradeListFail	MATCH	todo	
-GamedChannel::SendKickReq	MATCH	todo	
-GamedChannel::SendLeaveWorldFail	MATCH	todo	
-GamedChannel::SendLeaveWorldOk	MATCH	todo	
-GamedChannel::SendRenameCharacterReq	MATCH	todo	
-GamedChannel::SendRestoreCharacterReq	MATCH	todo	
-GamedChannel::SendSecondPasswordGetStatusFail	MATCH	todo	
-GamedChannel::SendSecondPasswordGetStatusOk	MATCH	todo	
-GamedChannel::SendSecondPasswordIsVerifiedFail	MATCH	todo	
-GamedChannel::SendSecondPasswordIsVerifiedOk	MATCH	todo	
-GamedChannel::SendStartChargeFail	MATCH	todo	
-GamedChannel::SendStartChargeOk	MATCH	todo	
-GamedChannel::SendStopChargeFail	MATCH	todo	
-GamedChannel::SendStopChargeOk	MATCH	todo	
-GamedChannel::SendStopPlayNotify	MATCH	todo	
-GamedChannel::SendTakeAccountTimeBasedPlayRewardFail	MATCH	todo	
-GamedChannel::SendTryRegisterGuildFail	MATCH	todo	
-GamedChannel::SendTryRegisterGuildOk	MATCH	todo	
-GamedChannel::SendTryRenameGuildFail	MATCH	todo	
-GamedChannel::SendTryRenameGuildOk	MATCH	todo	
-GamedChannel::SendUpdateAccountContentQuotaFail	MATCH	todo	
-GamedChannel::SendUpdateAccountContentQuotaOk	MATCH	todo	
-GamedChannel::SendUpdateAccountDataFail	MATCH	todo	
-GamedChannel::SendUpdateAccountDataOk	MATCH	todo	
-GamedChannel::SendUpdateAccountExpFail	MATCH	todo	
-GamedChannel::SendUpdateAccountExpOk	MATCH	todo	
-GamedChannel::SendUpdateAccountRecycleTimeFail	MATCH	todo	
-GamedChannel::SendUpdateAccountRecycleTimeOk	MATCH	todo	
-GamedChannel::SendUpdateCharacterDataFail	MATCH	todo	
-GamedChannel::SendUpdateCharacterDataOk	MATCH	todo	
-GamedChannel::SendUpdateChargeRemainTimeNotify	MATCH	todo	
-GamedChannel::SendUpdateJumpingCharacterStateFail	MATCH	todo	
-GamedChannel::SendUpdateJumpingCharacterStateOk	MATCH	todo	
-GamedChannel::SendUpgradeJumpingCharacterStateWithCreationQuotaFail	MATCH	todo	
-GamedChannel::SendUpgradeJumpingCharacterStateWithCreationQuotaOk	MATCH	todo	
-GamedChannelManager::Acquire	MATCH	todo	
-GamedChannelManager::Add	MATCH	todo	
-GamedChannelManager::OnAccept	MATCH	todo	
-GamedChannelManager::OnClose	DIFF	todo	
-GamedChannelManager::OnConnect	MATCH	todo	
-GamedChannelManager::PacketHandler	DIFF	todo	
-GamedChannelManager::Remove	MATCH	todo	
+GameWorldReporterListener	MATCH	ported	crates/core-lobbydaemon/src/game_world.rs:856
+GamedChannel::SendAccountInventoryNotify	DIFF	ported	crates/core-lobbydaemon/src/gamed_channel.rs:1044
+GamedChannel::SendActivateGradeFail	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:784
+GamedChannel::SendActivateGradeOk	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:759
+GamedChannel::SendApplyNewChargeItemNotify	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:410
+GamedChannel::SendAuctionBidFail	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:937
+GamedChannel::SendAuctionBidOk	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:926
+GamedChannel::SendAuctionEscrowReq	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:716
+GamedChannel::SendChangeCharacterAppearanceReq	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:431
+GamedChannel::SendChangeCharacterRaceReq	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:502
+GamedChannel::SendChangeCharacterSexReq	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:465
+GamedChannel::SendChangedGradeLevelNotify	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:836
+GamedChannel::SendChangedGradeNotify	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:806
+GamedChannel::SendCloseSessionNotify	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:200
+GamedChannel::SendCreateCharacterReq	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:131
+GamedChannel::SendDeleteCharacterCompleteNotify	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:193
+GamedChannel::SendDeleteCharacterReq	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:163
+GamedChannel::SendDepositGameMileageFail	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:896
+GamedChannel::SendDepositGameMileageOk	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:862
+GamedChannel::SendEnterWorldFail	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:230
+GamedChannel::SendExtendJumpingCharacterCreationQuotaWithAccountInventoryItemFail	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:578
+GamedChannel::SendExtendJumpingCharacterCreationQuotaWithAccountInventoryItemOk	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:565
+GamedChannel::SendGetGradeListFail	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:739
+GamedChannel::SendKickReq	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:207
+GamedChannel::SendLeaveWorldFail	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:244
+GamedChannel::SendLeaveWorldOk	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:237
+GamedChannel::SendRenameCharacterReq	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:541
+GamedChannel::SendRestoreCharacterReq	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:184
+GamedChannel::SendSecondPasswordGetStatusFail	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:680
+GamedChannel::SendSecondPasswordGetStatusOk	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:651
+GamedChannel::SendSecondPasswordIsVerifiedFail	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:702
+GamedChannel::SendSecondPasswordIsVerifiedOk	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:694
+GamedChannel::SendStartChargeFail	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:370
+GamedChannel::SendStartChargeOk	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:346
+GamedChannel::SendStopChargeFail	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:384
+GamedChannel::SendStopChargeOk	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:377
+GamedChannel::SendStopPlayNotify	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:124
+GamedChannel::SendTakeAccountTimeBasedPlayRewardFail	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:955
+GamedChannel::SendTryRegisterGuildFail	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:296
+GamedChannel::SendTryRegisterGuildOk	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:289
+GamedChannel::SendTryRenameGuildFail	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:327
+GamedChannel::SendTryRenameGuildOk	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:308
+GamedChannel::SendUpdateAccountContentQuotaFail	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:1011
+GamedChannel::SendUpdateAccountContentQuotaOk	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:1004
+GamedChannel::SendUpdateAccountDataFail	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:277
+GamedChannel::SendUpdateAccountDataOk	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:270
+GamedChannel::SendUpdateAccountExpFail	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:991
+GamedChannel::SendUpdateAccountExpOk	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:984
+GamedChannel::SendUpdateAccountRecycleTimeFail	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:1031
+GamedChannel::SendUpdateAccountRecycleTimeOk	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:1024
+GamedChannel::SendUpdateCharacterDataFail	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:258
+GamedChannel::SendUpdateCharacterDataOk	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:251
+GamedChannel::SendUpdateChargeRemainTimeNotify	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:391
+GamedChannel::SendUpdateJumpingCharacterStateFail	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:638
+GamedChannel::SendUpdateJumpingCharacterStateOk	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:622
+GamedChannel::SendUpgradeJumpingCharacterStateWithCreationQuotaFail	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:609
+GamedChannel::SendUpgradeJumpingCharacterStateWithCreationQuotaOk	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:591
+GamedChannelManager::Acquire	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:1176
+GamedChannelManager::Add	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:1131
+GamedChannelManager::OnAccept	MATCH	ported	crates/core-lobbydaemon/src/lobby_game_packet_handler.rs:154
+GamedChannelManager::OnClose	DIFF	ported	crates/core-lobbydaemon/src/lobby_game_packet_handler.rs:165
+GamedChannelManager::OnConnect	MATCH	dropped	The daemon never connects out to a GameDaemon. The C++ body only logs "== CRASH ==", sends an alert and refuses (LobbyDaemon 0x806e0).
+GamedChannelManager::PacketHandler	DIFF	ported	crates/core-lobbydaemon/src/lobby_game_packet_handler.rs:244
+GamedChannelManager::Remove	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:1161
 GamedChannelManager::~GamedChannelManager	MATCH	replaced	Drop (RAII)
-GenerateClikey	MATCH	ported	crates/core-lobbydaemon/src/lib.rs:309
+GenerateClikey	MATCH	ported	crates/core-lobbydaemon/src/lib.rs:420
 GenerateJobid	MATCH	ported	crates/core-smartcoupon/src/coupon_job.rs:74
 GenerateLobbyTokenkey	MATCH	ported	crates/core-lobbydaemon/src/lobby_token.rs:38
 GetChargeInfoJob::GetDefinition	MATCH	ported	crates/core-lobbydaemon/src/get_charge_info_job.rs:24
@@ -539,51 +539,51 @@ HandleAccountInventoryLobby_TakeGoodsFail	EXCLUDED	ported	crates/core-lobbydaemo
 HandleAccountInventoryLobby_TakeGoodsOk	EXCLUDED	ported	crates/core-lobbydaemon/src/account_inventory_lobby_packet_handler.rs:658
 HandleAccountInventoryLobby_TryWarehouseItemConsumptionFail	MATCH	ported	crates/core-lobbydaemon/src/account_inventory_lobby_packet_handler.rs:924
 HandleAccountInventoryLobby_TryWarehouseItemConsumptionOk	EXCLUDED	ported	crates/core-lobbydaemon/src/account_inventory_lobby_packet_handler.rs:896
-HandleLobbyGame_AbandonChargeNotify	DIFF	todo	
-HandleLobbyGame_CancelRegisterGuildNotify	MATCH	todo	
-HandleLobbyGame_CancelRenameGuildNotify	MATCH	todo	
-HandleLobbyGame_ChangeCharacterAppearanceFail	MATCH	todo	
-HandleLobbyGame_ChangeCharacterAppearanceOk	MATCH	todo	
-HandleLobbyGame_ChangeCharacterRaceFail	MATCH	todo	
-HandleLobbyGame_ChangeCharacterRaceOk	MATCH	todo	
-HandleLobbyGame_ChangeCharacterSexFail	MATCH	todo	
-HandleLobbyGame_ChangeCharacterSexOk	MATCH	todo	
-HandleLobbyGame_CreateCharacterFail	MATCH	todo	
-HandleLobbyGame_CreateCharacterOk	MATCH	todo	
-HandleLobbyGame_DeleteCharacterFail	MATCH	todo	
-HandleLobbyGame_DeleteCharacterOk	MATCH	todo	
-HandleLobbyGame_DeleteGuildNotify	MATCH	todo	
+HandleLobbyGame_AbandonChargeNotify	DIFF	ported	crates/core-lobbydaemon/src/lobby_game_pcid_handler.rs:62
+HandleLobbyGame_CancelRegisterGuildNotify	MATCH	ported	crates/core-lobbydaemon/src/lobby_game_guild_handler.rs:242
+HandleLobbyGame_CancelRenameGuildNotify	MATCH	ported	crates/core-lobbydaemon/src/lobby_game_guild_handler.rs:319
+HandleLobbyGame_ChangeCharacterAppearanceFail	MATCH	ported	crates/core-lobbydaemon/src/lobby_game_job_handler.rs:523
+HandleLobbyGame_ChangeCharacterAppearanceOk	MATCH	ported	crates/core-lobbydaemon/src/lobby_game_job_handler.rs:507
+HandleLobbyGame_ChangeCharacterRaceFail	MATCH	ported	crates/core-lobbydaemon/src/lobby_game_job_handler.rs:579
+HandleLobbyGame_ChangeCharacterRaceOk	MATCH	ported	crates/core-lobbydaemon/src/lobby_game_job_handler.rs:569
+HandleLobbyGame_ChangeCharacterSexFail	MATCH	ported	crates/core-lobbydaemon/src/lobby_game_job_handler.rs:552
+HandleLobbyGame_ChangeCharacterSexOk	MATCH	ported	crates/core-lobbydaemon/src/lobby_game_job_handler.rs:542
+HandleLobbyGame_CreateCharacterFail	MATCH	ported	crates/core-lobbydaemon/src/lobby_game_job_handler.rs:301
+HandleLobbyGame_CreateCharacterOk	MATCH	ported	crates/core-lobbydaemon/src/lobby_game_job_handler.rs:41
+HandleLobbyGame_DeleteCharacterFail	MATCH	ported	crates/core-lobbydaemon/src/lobby_game_job_handler.rs:356
+HandleLobbyGame_DeleteCharacterOk	MATCH	ported	crates/core-lobbydaemon/src/lobby_game_job_handler.rs:319
+HandleLobbyGame_DeleteGuildNotify	MATCH	ported	crates/core-lobbydaemon/src/lobby_game_guild_handler.rs:345
 HandleLobbyGame_EnterWorldReq	DIFF	todo	
 HandleLobbyGame_ExtendJumpingCharacterCreationQuotaWithAccountInventoryItemReq	EXCLUDED	todo	
-HandleLobbyGame_FinishRegisterGuildNotify	MATCH	todo	
-HandleLobbyGame_FinishRenameGuildNotify	MATCH	todo	
+HandleLobbyGame_FinishRegisterGuildNotify	MATCH	ported	crates/core-lobbydaemon/src/lobby_game_guild_handler.rs:213
+HandleLobbyGame_FinishRenameGuildNotify	MATCH	ported	crates/core-lobbydaemon/src/lobby_game_guild_handler.rs:271
 HandleLobbyGame_FriendMessageNotify	DIFF	todo	
-HandleLobbyGame_HelloReq	DIFF	todo	
-HandleLobbyGame_KickFail	MATCH	todo	
-HandleLobbyGame_KickOk	MATCH	todo	
+HandleLobbyGame_HelloReq	DIFF	ported	crates/core-lobbydaemon/src/lobby_game_packet_handler.rs:22
+HandleLobbyGame_KickFail	MATCH	ported	crates/core-lobbydaemon/src/lobby_game_job_handler.rs:184
+HandleLobbyGame_KickOk	MATCH	ported	crates/core-lobbydaemon/src/lobby_game_job_handler.rs:156
 HandleLobbyGame_LeaveWorldReq	DIFF	todo	
 HandleLobbyGame_LogoutNotify	DIFF	todo	
 HandleLobbyGame_NPPresenceKickReq	DIFF	todo	
-HandleLobbyGame_RenameCharacterFail	MATCH	todo	
-HandleLobbyGame_RenameCharacterOk	MATCH	todo	
-HandleLobbyGame_RestoreCharacterFail	MATCH	todo	
-HandleLobbyGame_RestoreCharacterOk	MATCH	todo	
+HandleLobbyGame_RenameCharacterFail	MATCH	ported	crates/core-lobbydaemon/src/lobby_game_job_handler.rs:637
+HandleLobbyGame_RenameCharacterOk	MATCH	ported	crates/core-lobbydaemon/src/lobby_job.rs:129
+HandleLobbyGame_RestoreCharacterFail	MATCH	ported	crates/core-lobbydaemon/src/lobby_game_job_handler.rs:406
+HandleLobbyGame_RestoreCharacterOk	MATCH	ported	crates/core-lobbydaemon/src/lobby_game_job_handler.rs:374
 HandleLobbyGame_SecondPasswordGetStatusReq	EXCLUDED	todo	
 HandleLobbyGame_SecondPasswordIsVerifiedReq	EXCLUDED	todo	
-HandleLobbyGame_ServiceOpenNotify	MATCH	todo	
+HandleLobbyGame_ServiceOpenNotify	MATCH	ported	crates/core-lobbydaemon/src/lobby_game_packet_handler.rs:452
 HandleLobbyGame_SetAppDataNotify	MATCH	todo	
-HandleLobbyGame_StartChargeReq	DIFF	todo	
-HandleLobbyGame_StopChargeReq	DIFF	todo	
+HandleLobbyGame_StartChargeReq	DIFF	ported	crates/core-lobbydaemon/src/lobby_game_pcid_handler.rs:42
+HandleLobbyGame_StopChargeReq	DIFF	ported	crates/core-lobbydaemon/src/lobby_game_pcid_handler.rs:51
 HandleLobbyGame_TryRegisterGuildReq	DIFF	todo	
 HandleLobbyGame_TryRenameGuildReq	DIFF	todo	
 HandleLobbyGame_UpdateAccountDataReq	DIFF	todo	
-HandleLobbyGame_UpdateBotScoreNotify	MATCH	todo	
+HandleLobbyGame_UpdateBotScoreNotify	MATCH	ported	crates/core-lobbydaemon/src/lobby_game_pcid_handler.rs:35
 HandleLobbyGame_UpdateCharacterDataReq	MATCH	todo	
 HandleLobbyGame_UpdateJumpingCharacterStateReq	DIFF	todo	
 HandleLobbyGame_UpgradeJumpingCharacterStateWithCreationQuotaReq	DIFF	todo	
-HandleLobbyInfoGate_AuthTokenReq	DIFF	todo	
-HandleLobbyInfoGate_GetWorldInfoListReq	DIFF	todo	
-HandleLobbyInfoGate_HelloReq	DIFF	todo	
+HandleLobbyInfoGate_AuthTokenReq	DIFF	ported	crates/core-lobbydaemon/src/info_gate_channel.rs:613
+HandleLobbyInfoGate_GetWorldInfoListReq	DIFF	ported	crates/core-lobbydaemon/src/info_gate_channel.rs:694
+HandleLobbyInfoGate_HelloReq	DIFF	ported	crates/core-lobbydaemon/src/info_gate_channel.rs:25
 HandleLobbyLobbyGate_CheckCharacterNameReq	MATCH	ported	crates/core-lobbydaemon/src/lobby_lobby_gate_packet_handler.rs:176
 HandleLobbyLobbyGate_ExtendJumpingCharacterCreationQuotaWithAccountInventoryItemReq	DIFF	ported	crates/core-lobbydaemon/src/lobby_lobby_gate_packet_handler.rs:166
 HandleLobbyLobbyGate_GetCharacterInfoListReq	DIFF	ported	crates/core-lobbydaemon/src/lobby_lobby_gate_packet_handler.rs:473
@@ -593,10 +593,10 @@ HandleLobbyLobbyGate_GetServiceEntryListReq	DIFF	ported	crates/core-lobbydaemon/
 HandleLobbyManage_CleanupGameAccountIdIndexReq	DIFF	ported	crates/core-lobbydaemon/src/manage_channel.rs:340
 HandleLobbyManage_CleanupPcidIndexReq	DIFF	ported	crates/core-lobbydaemon/src/manage_channel.rs:415
 HandleLobbyManage_HelloReq	MATCH	ported	crates/core-lobbydaemon/src/manage_channel.rs:24
-HandlePostOfficeHelloFail	MATCH	todo	
-HandlePostOfficeHelloOk	MATCH	todo	
-HandlePostOfficeRegisterPostFail	MATCH	todo	
-HandlePostOfficeRegisterPostOk	MATCH	todo	
+HandlePostOfficeHelloFail	MATCH	ported	crates/core-lobbydaemon/src/post_office_channel.rs:370
+HandlePostOfficeHelloOk	MATCH	ported	crates/core-lobbydaemon/src/post_office_channel.rs:361
+HandlePostOfficeRegisterPostFail	MATCH	ported	crates/core-lobbydaemon/src/lobby_job.rs:119
+HandlePostOfficeRegisterPostOk	MATCH	ported	crates/core-lobbydaemon/src/lobby_job.rs:117
 Handle_CommonGrade_GetLevel	MATCH	ported	crates/core-lobbydaemon/src/np_lobby_message_handler.rs:581
 Handle_CommonGrade_ListAllGrades	MATCH	ported	crates/core-lobbydaemon/src/np_lobby_message_handler.rs:571
 Handle_CommonGrade_ListGrades	MATCH	ported	crates/core-lobbydaemon/src/np_lobby_message_handler.rs:561
@@ -646,18 +646,18 @@ HeapMemoryManager::Free	MATCH	replaced	Vec / Rust allocator
 HeapMemoryManager::Initialize	MATCH	replaced	Vec / Rust allocator
 HeapMemoryManager::Realloc	MATCH	replaced	Vec / Rust allocator
 HeapMemoryManager::ReallocZero	MATCH	replaced	Vec / Rust allocator
-InfoGateChannel::SendAuthTokenFail	MATCH	todo	
-InfoGateChannel::SendAuthTokenOk	MATCH	todo	
-InfoGateChannel::SendGetWorldInfoListFail	MATCH	todo	
-InfoGateChannelManager::Acquire	MATCH	todo	
-InfoGateChannelManager::Add	MATCH	todo	
-InfoGateChannelManager::Broadcast	MATCH	todo	
-InfoGateChannelManager::BroadcastBoastEventInWorldNotify	MATCH	todo	
-InfoGateChannelManager::OnAccept	MATCH	todo	
-InfoGateChannelManager::OnClose	MATCH	todo	
-InfoGateChannelManager::OnConnect	MATCH	todo	
-InfoGateChannelManager::PacketHandler	DIFF	todo	
-InfoGateChannelManager::Remove	MATCH	todo	
+InfoGateChannel::SendAuthTokenFail	MATCH	ported	crates/core-lobbydaemon/src/info_gate_channel.rs:92
+InfoGateChannel::SendAuthTokenOk	MATCH	ported	crates/core-lobbydaemon/src/info_gate_channel.rs:68
+InfoGateChannel::SendGetWorldInfoListFail	MATCH	ported	crates/core-lobbydaemon/src/info_gate_channel.rs:106
+InfoGateChannelManager::Acquire	MATCH	ported	crates/core-lobbydaemon/src/info_gate_channel.rs:234
+InfoGateChannelManager::Add	MATCH	ported	crates/core-lobbydaemon/src/info_gate_channel.rs:189
+InfoGateChannelManager::Broadcast	MATCH	ported	crates/core-lobbydaemon/src/info_gate_channel.rs:270
+InfoGateChannelManager::BroadcastBoastEventInWorldNotify	MATCH	ported	crates/core-lobbydaemon/src/info_gate_channel.rs:299
+InfoGateChannelManager::OnAccept	MATCH	ported	crates/core-lobbydaemon/src/info_gate_channel.rs:339
+InfoGateChannelManager::OnClose	MATCH	ported	crates/core-lobbydaemon/src/info_gate_channel.rs:352
+InfoGateChannelManager::OnConnect	MATCH	dropped	The daemon never connects out to an InfoGate. The C++ body only logs "== CRASH ==" and refuses (LobbyDaemon 0x2f0b0).
+InfoGateChannelManager::PacketHandler	DIFF	ported	crates/core-lobbydaemon/src/info_gate_channel.rs:421
+InfoGateChannelManager::Remove	MATCH	ported	crates/core-lobbydaemon/src/info_gate_channel.rs:219
 InfoGateChannelManager::~InfoGateChannelManager	MATCH	replaced	Drop (RAII)
 InitCliSessionWlobbyTokenJob::GetDefinition	MATCH	ported	crates/core-lobbydaemon/src/init_cli_session_wlobby_token_job.rs:21
 InitCliSessionWlobbyTokenJob::_vtbl	MATCH	replaced	core_lobbydaemon::lobby_job::CliSessionJobKind (enum dispatch; no vtable pointer) (0x54890)
@@ -689,7 +689,7 @@ LeaveGameWorldJob::_vtbl	MATCH	todo
 LeaveGameWorldJob::init	EXCLUDED	todo	
 LeaveGameWorldJob::leaveGameWorld	DIFF	todo	
 LeaveGameWorldJob::work	MATCH	todo	
-LeaveGameWorldToken::GetKind	MATCH	todo	
+LeaveGameWorldToken::GetKind	MATCH	folded	core_lobbydaemon::lobby_token::LobbyToken::kind (Kind::TOKEN_LEAVE_GAME_WORLD); the kind is a field, not a class (LobbyDaemon 0x99980).
 ListGoodsJob::GetDefinition	MATCH	ported	crates/core-lobbydaemon/src/list_goods_job.rs:25
 ListGoodsJob::_vtbl	MATCH	replaced	core_lobbydaemon::lobby_job::CliSessionJobKind (enum dispatch; no vtable pointer) (0x54f40)
 ListGoodsJob::init	DIFF	ported	crates/core-lobbydaemon/src/lobby_job.rs:95
@@ -742,8 +742,8 @@ LobbyDB::UpdateGameAccountContentQuota	MATCH	ported	crates/core-lobbydaemon/src/
 LobbyDB::UpdateGameAccountExpInfo	MATCH	ported	crates/core-lobbydaemon/src/lobby_db_call.rs:607
 LobbyDB::UpdateGameAccountTimeBasedPlayInfo	MATCH	ported	crates/core-lobbydaemon/src/lobby_db_call.rs:183
 LobbyDB::UpdateJumpingCharacterStateComplete	MATCH	ported	crates/core-lobbydaemon/src/lobby_db_call.rs:552
-LobbyDB::UpdateLastLogout	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:379
-LobbyDB::UpdateLastPlayEnd	MATCH	ported	crates/core-lobbydaemon/src/lib.rs:253
+LobbyDB::UpdateLastLogout	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:415
+LobbyDB::UpdateLastPlayEnd	MATCH	ported	crates/core-lobbydaemon/src/lib.rs:356
 LobbyDB::UpdateLastPlayStart	MATCH	ported	crates/core-lobbydaemon/src/lobby_db_call.rs:380
 LobbyDaemon::CheckServiceItemDataId	MATCH	ported	crates/core-lobbydaemon/src/service_items.rs:99
 LobbyDaemon::Descriptions	MATCH	ported	crates/host-headless/src/exe.rs:183 (Exe::DESCRIPTIONS) (0x99250)
@@ -759,7 +759,7 @@ LobbyDaemon::ServiceName	MATCH	dropped	the display name of the Windows service o
 LobbyDaemon::SetTimeZoneBias	MATCH	ported	crates/host-headless/src/bin/lobbydaemon.rs:45
 LobbyDaemon::ShortName	MATCH	ported	crates/host-headless/src/exe.rs:181 (Exe::SHORT_NAME) (0x99220)
 LobbyDaemon::cooldown	MATCH	ported	crates/core-lobbydaemon/src/cool_down.rs:61
-LobbyDaemon::initNetwork	EXCLUDED	ported	crates/host-headless/src/bin/lobbydaemon.rs:98
+LobbyDaemon::initNetwork	EXCLUDED	ported	crates/host-headless/src/bin/lobbydaemon.rs:115
 LobbyDaemon::initialize	DIFF	ported	crates/bloodlib/src/banned_word_filter_lib.rs:18
 LobbyDaemon::onStart	DIFF	ported	crates/core-lobbydaemon/src/lobby_daemon_start.rs:16
 LobbyDaemon::setArgument	MATCH	replaced	host_headless::launch::parse_args (crates/host-headless/src/launch.rs:268); the C++ gives false (no LD RVA, the vftable slot folds)
@@ -770,8 +770,8 @@ LobbyGateChannel::SendCancelWaitCharacterDeletionFail	MATCH	ported	crates/core-l
 LobbyGateChannel::SendCancelWaitCharacterDeletionOk	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel_send.rs:363
 LobbyGateChannel::SendChangedGradeLevelNotify	EXCLUDED	ported	crates/core-lobbydaemon/src/lobby_gate_channel_send.rs:900
 LobbyGateChannel::SendChangedGradeNotify	EXCLUDED	ported	crates/core-lobbydaemon/src/lobby_gate_channel_send.rs:878
-LobbyGateChannel::SendCloseAnonymousSessionNotify	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel.rs:184
-LobbyGateChannel::SendCloseSessionNotify	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel.rs:192
+LobbyGateChannel::SendCloseAnonymousSessionNotify	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel.rs:207
+LobbyGateChannel::SendCloseSessionNotify	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel.rs:215
 LobbyGateChannel::SendCreateCharacterFail	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel_send.rs:305
 LobbyGateChannel::SendCreateCharacterOk	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel_send.rs:276
 LobbyGateChannel::SendDeleteCharacterFail	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel_send.rs:343
@@ -780,8 +780,8 @@ LobbyGateChannel::SendEndWaitCharacterDeletionNotify	MATCH	ported	crates/core-lo
 LobbyGateChannel::SendEndWaitNotify	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel_send.rs:522
 LobbyGateChannel::SendExtendJumpingCharacterCreationQuotaWithAccountInventoryItemFail	EXCLUDED	ported	crates/core-lobbydaemon/src/lobby_gate_channel_send.rs:857
 LobbyGateChannel::SendExtendJumpingCharacterCreationQuotaWithAccountInventoryItemOk	EXCLUDED	ported	crates/core-lobbydaemon/src/lobby_gate_channel_send.rs:836
-LobbyGateChannel::SendGetCharacterInfoFail	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel.rs:224
-LobbyGateChannel::SendGetCharacterInfoListFail	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel.rs:208
+LobbyGateChannel::SendGetCharacterInfoFail	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel.rs:247
+LobbyGateChannel::SendGetCharacterInfoListFail	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel.rs:231
 LobbyGateChannel::SendGetChargeInfoFail	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel_send.rs:552
 LobbyGateChannel::SendGetChargeInfoOk	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel_send.rs:533
 LobbyGateChannel::SendGetEnterWorldTokenFail	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel_send.rs:415
@@ -794,50 +794,50 @@ LobbyGateChannel::SendGetWaitInfoFail	MATCH	ported	crates/core-lobbydaemon/src/l
 LobbyGateChannel::SendGetWaitInfoOk	DIFF	ported	crates/core-lobbydaemon/src/lobby_gate_channel_send.rs:467
 LobbyGateChannel::SendGiveupWaitFail	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel_send.rs:506
 LobbyGateChannel::SendGiveupWaitOk	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel_send.rs:501
-LobbyGateChannel::SendInitSessionWithLobbyTokenFail	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel.rs:120
-LobbyGateChannel::SendInitSessionWithLobbyTokenOk	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel.rs:104
+LobbyGateChannel::SendInitSessionWithLobbyTokenFail	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel.rs:143
+LobbyGateChannel::SendInitSessionWithLobbyTokenOk	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel.rs:127
 LobbyGateChannel::SendInitSessionWithNPTokenFail	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel_send.rs:204
 LobbyGateChannel::SendInitSessionWithNPTokenOk	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel_send.rs:184
-LobbyGateChannel::SendKickNotify	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel.rs:197
+LobbyGateChannel::SendKickNotify	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel.rs:220
 LobbyGateChannel::SendListGoodsFail	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel_send.rs:691
 LobbyGateChannel::SendListGoodsOk	DIFF	ported	crates/core-lobbydaemon/src/lobby_gate_channel_send.rs:664
 LobbyGateChannel::SendListLobbyServiceItemInfoFail	EXCLUDED	ported	crates/core-lobbydaemon/src/lobby_gate_channel_send.rs:780
 LobbyGateChannel::SendListLobbyServiceItemInfoOk	DIFF	ported	crates/proto/src/lobby_lobby_gate.rs:105
 LobbyGateChannel::SendRecoverCharacterFail	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel_send.rs:579
 LobbyGateChannel::SendRecoverCharacterOk	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel_send.rs:568
-LobbyGateChannel::SendStartSessionWithLobbyTokenFail	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel.rs:168
-LobbyGateChannel::SendStartSessionWithLobbyTokenOk	DIFF	ported	crates/core-lobbydaemon/src/lobby_gate_channel.rs:136
+LobbyGateChannel::SendStartSessionWithLobbyTokenFail	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel.rs:191
+LobbyGateChannel::SendStartSessionWithLobbyTokenOk	DIFF	ported	crates/core-lobbydaemon/src/lobby_gate_channel.rs:159
 LobbyGateChannel::SendStartSessionWithNPTokenFail	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel_send.rs:260
 LobbyGateChannel::SendStartSessionWithNPTokenOk	DIFF	ported	crates/core-lobbydaemon/src/lobby_gate_channel_send.rs:220
 LobbyGateChannel::SendStartWaitNotify	DIFF	ported	crates/core-lobbydaemon/src/lobby_gate_channel_send.rs:449
 LobbyGateChannel::SendTakeGoodsFail	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel_send.rs:734
 LobbyGateChannel::SendTakeGoodsOk	DIFF	ported	crates/proto/src/lobby_lobby_gate.rs:105
-LobbyGateChannelManager::Acquire	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel.rs:290
-LobbyGateChannelManager::OnAccept	MATCH	ported	crates/core-lobbydaemon/src/lib.rs:365
-LobbyGateChannelManager::OnClose	DIFF	ported	crates/core-lobbydaemon/src/lib.rs:607
+LobbyGateChannelManager::Acquire	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel.rs:313
+LobbyGateChannelManager::OnAccept	MATCH	ported	crates/core-lobbydaemon/src/lib.rs:521
+LobbyGateChannelManager::OnClose	DIFF	ported	crates/core-lobbydaemon/src/lib.rs:797
 LobbyGateChannelManager::OnConnect	EXCLUDED	dropped	the daemon never connects out to a LobbyGate; the C++ body only logs and refuses (0xc0f80)
 LobbyGateChannelManager::PacketHandler	DIFF	ported	crates/core-lobbydaemon/src/lobby_lobby_gate_packet_handler.rs:103
-LobbyGateChannelManager::Remove	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel.rs:284
+LobbyGateChannelManager::Remove	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel.rs:307
 LobbyGateChannelManager::~LobbyGateChannelManager	MATCH	replaced	Drop (RAII)
-LobbyGatePresence::Close	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:169
+LobbyGatePresence::Close	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:200
 LobbyGatePresence::IsEqual	MATCH	ported	crates/core-lobbydaemon/src/cli_session_ext.rs:8
-LobbyGatePresence::Kick	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:192
+LobbyGatePresence::Kick	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:223
 LobbyGatePresence::NotifyChangedGrade	MATCH	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:153
 LobbyGatePresence::NotifyChangedGradeLevel	MATCH	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:200
-LobbyGatePresence::OnSet	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:106
-LobbyGatePresence::OnUnset	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:142
-LobbyJob::dispatch_work	MATCH	ported	crates/core-lobbydaemon/src/lobby_job.rs:290
-LobbyJob::execute	MATCH	ported	crates/core-lobbydaemon/src/lobby_job.rs:330
-LobbyJob::resume	MATCH	ported	crates/core-lobbydaemon/src/lobby_job.rs:352
-LobbyJob::transit	MATCH	ported	crates/core-lobbydaemon/src/lobby_job.rs:133
+LobbyGatePresence::OnSet	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:112
+LobbyGatePresence::OnUnset	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:164
+LobbyJob::dispatch_work	MATCH	ported	crates/core-lobbydaemon/src/lobby_job.rs:307
+LobbyJob::execute	MATCH	ported	crates/core-lobbydaemon/src/lobby_job.rs:347
+LobbyJob::resume	MATCH	ported	crates/core-lobbydaemon/src/lobby_job.rs:369
+LobbyJob::transit	MATCH	ported	crates/core-lobbydaemon/src/lobby_job.rs:150
 LobbyJob::~LobbyJob	MATCH	replaced	Drop (RAII)
-LobbyJobManager::Execute	MATCH	ported	crates/core-lobbydaemon/src/lobby_job.rs:491
-LobbyJobManager::ExecuteW	MATCH	ported	crates/core-lobbydaemon/src/lobby_job.rs:511
-LobbyJobManager::Register	MATCH	ported	crates/core-lobbydaemon/src/lobby_job.rs:490
-LobbyJobManager::ResumeW	MATCH	ported	crates/core-lobbydaemon/src/lobby_job.rs:523
-LobbyJobManager::Start	EXCLUDED	ported	crates/core-lobbydaemon/src/lobby_job.rs:490
+LobbyJobManager::Execute	MATCH	ported	crates/core-lobbydaemon/src/lobby_job.rs:508
+LobbyJobManager::ExecuteW	MATCH	ported	crates/core-lobbydaemon/src/lobby_job.rs:528
+LobbyJobManager::Register	MATCH	ported	crates/core-lobbydaemon/src/lobby_job.rs:507
+LobbyJobManager::ResumeW	MATCH	ported	crates/core-lobbydaemon/src/lobby_job.rs:540
+LobbyJobManager::Start	EXCLUDED	ported	crates/core-lobbydaemon/src/lobby_job.rs:507
 LobbyJobManager::add	EXCLUDED	folded	core_lobbydaemon::lobby_job::LobbyJobManager::start (BTreeMap insert) (0xc21f0)
-LobbyJobManager::find	MATCH	ported	crates/core-lobbydaemon/src/lobby_job.rs:535
+LobbyJobManager::find	MATCH	ported	crates/core-lobbydaemon/src/lobby_job.rs:552
 LobbyJobManager::remove	MATCH	folded	core_lobbydaemon::lobby_job::LobbyJobManager::execute_w / resume_w (BTreeMap remove) (0xc22d0)
 LobbyJobTransaction::Expire	MATCH	ported	crates/core-lobbydaemon/src/transaction_channel.rs:61
 LobbyJobTransaction::GetTid	MATCH	ported	crates/core-lobbydaemon/src/transaction_channel.rs:46
@@ -855,15 +855,15 @@ LobbyMessage::Dispatch	MATCH	dropped	the default visitor arm only logs "== CRASH
 LobbyMessage::~LobbyMessage	MATCH	replaced	Drop (RAII)
 LobbyObjPoolMemAllocator::Alloc	MATCH	replaced	Rust allocator; the C++ BUG (old block leak, no VirtualAlloc check) goes with it (0x99260)
 LobbyService::Fetch	DIFF	ported	crates/core-lobbydaemon/src/lobby_service.rs:131
-LobbyStats::HandleEvent	DIFF	todo	
-LobbyStats::Initialize	DIFF	todo	
-LobbyTick::Add	MATCH	todo	
-LobbyTick::HandleEvent	MATCH	todo	
-LobbyTick::Remove	MATCH	todo	
-LobbyTick::process	MATCH	todo	
+LobbyStats::HandleEvent	DIFF	dropped	The timer of the local stats file (see LobbyStats::Initialize) (LobbyDaemon 0x5a1d0).
+LobbyStats::Initialize	DIFF	dropped	Makes the local stats directory. The stats file has no effect on a client or a peer; LobbyStats::update is a lift stub (0x5a210) (LobbyDaemon 0x5a0b0).
+LobbyTick::Add	MATCH	replaced	Each listener has its own core timer (Cx::set_timer_in, Config::timer_interval), e.g. core_lobbydaemon::account_inventory_channel::ACCOUNT_INVENTORY_TICK_TIMER (LobbyDaemon 0x5a6e0).
+LobbyTick::HandleEvent	MATCH	replaced	The core timer event of each listener (see LobbyTick::Add) (LobbyDaemon 0x5a7f0).
+LobbyTick::Remove	MATCH	replaced	A listener stops its own core timer (see LobbyTick::Add) (LobbyDaemon 0x5a770).
+LobbyTick::process	MATCH	replaced	The core timer event of each listener (see LobbyTick::Add); no IOCP post (LobbyDaemon 0x5a830).
 LobbyTick::~LobbyTick	MATCH	replaced	Drop (RAII)
-LobbyTickEvent::HandleEvent	MATCH	todo	
-LobbyTickEvent::LobbyTickEvent	MATCH	todo	
+LobbyTickEvent::HandleEvent	MATCH	replaced	The timer arm calls the listener tick and sets the timer again (see LobbyTick::Add) (LobbyDaemon 0x5aa20).
+LobbyTickEvent::LobbyTickEvent	MATCH	replaced	No IOCP event object: the timer arm calls the listener tick at once (see LobbyTick::Add) (LobbyDaemon 0x5a900).
 LobbyTickEvent::~LobbyTickEvent	MATCH	replaced	Drop (RAII)
 LobbyToken::LobbyToken	MATCH	folded	core_lobbydaemon::lobby_token::LobbyTokenDesk::issue; the token keeps the cli-key, not a session reference (0x96750)
 LobbyTokenDesk::Issue	MATCH	ported	crates/core-lobbydaemon/src/lobby_token.rs:83
@@ -946,7 +946,7 @@ NPGameServiceChannel::SendRequestSlotGetSlot	MATCH	ported	crates/core-lobbydaemo
 NPGameServiceChannel::SendRequestSlotSetActivitySlotData	MATCH	ported	crates/core-lobbydaemon/src/np_service_channel.rs:899
 NPGameServiceChannel::SendResponseChargeRequestStopFail	DIFF	ported	crates/core-lobbydaemon/src/np_service_channel.rs:1098
 NPGameServiceChannelCmdDispatcher	MATCH	folded	core_lobbydaemon::np_service_channel::NpGameServiceChannel (NpChannel::poll_message does the registry lookup) (0xcfac0)
-NPLobbyJobTransaction::Expire	MATCH	ported	crates/core-lobbydaemon/src/lib.rs:218
+NPLobbyJobTransaction::Expire	MATCH	ported	crates/core-lobbydaemon/src/lib.rs:248
 NPLobbyMessageHandleEvent::HandleEvent	MATCH	ported	crates/core-lobbydaemon/src/lobby_daemon_np.rs:257
 NPLobbyMessageHandleEvent::~NPLobbyMessageHandleEvent	EXCLUDED	replaced	Drop (RAII)
 NPMsgHelper::LocaleHourToUTCTime	MATCH	ported	crates/core-lobbydaemon/src/lobby_daemon_np.rs:24
@@ -1023,8 +1023,8 @@ PacketHandleEvent::~PacketHandleEvent	MATCH	replaced	Drop (RAII)
 PagePoolMemoryManager::Alloc	MATCH	replaced	Vec / Rust allocator
 PagePoolMemoryManager::Initialize	MATCH	replaced	Vec / Rust allocator
 PagePoolMemoryManager::~PagePoolMemoryManager	MATCH	replaced	Drop (RAII)
-PerfCounterProvider::loadLibrary	MATCH	todo	
-PerfCounterProvider::setCounterSetInfo	DIFF	todo	
+PerfCounterProvider::loadLibrary	MATCH	dropped	Loads advapi32.dll for the Windows performance counters. No effect on a client or a peer (LobbyDaemon 0xe7ae0).
+PerfCounterProvider::setCounterSetInfo	DIFF	dropped	Registers the Windows performance counter sets. No effect on a client or a peer (LobbyDaemon 0xe7cd0).
 PipeCommandProcess::Name	MATCH	replaced	host-headless (service, config, signals); host-gui later
 PipeCommandProcess::PipeCommandProcess	MATCH	replaced	host-headless (service, config, signals); host-gui later
 PipeCommandProcess::addCommand	MATCH	replaced	host-headless (service, config, signals); host-gui later
@@ -1063,13 +1063,13 @@ PortListener::HandleFailedEvent	EXCLUDED	replaced	crates net + runtime (shard lo
 PortListener::Initialize	EXCLUDED	replaced	crates net + runtime (shard loop, timers)
 PortListener::accept	DIFF	replaced	crates net + runtime (shard loop, timers)
 PortListener::asyncAccept	EXCLUDED	replaced	crates net + runtime (shard loop, timers)
-PostOfficeChannel::Connect	DIFF	todo	
-PostOfficeChannel::SendHelloReq	MATCH	todo	
-PostOfficeChannel::SendRegisterPostReq	DIFF	todo	
-PostOfficeSessionHandler::OnAccept	MATCH	todo	
-PostOfficeSessionHandler::OnClose	DIFF	todo	
-PostOfficeSessionHandler::OnConnect	MATCH	todo	
-PostOfficeSessionHandler::PacketHandler	MATCH	todo	
+PostOfficeChannel::Connect	DIFF	ported	crates/core-lobbydaemon/src/post_office_channel.rs:49
+PostOfficeChannel::SendHelloReq	MATCH	ported	crates/core-lobbydaemon/src/post_office_channel.rs:71
+PostOfficeChannel::SendRegisterPostReq	DIFF	ported	crates/core-lobbydaemon/src/post_office_channel.rs:86
+PostOfficeSessionHandler::OnAccept	MATCH	ported	crates/core-lobbydaemon/src/post_office_channel.rs:250
+PostOfficeSessionHandler::OnClose	DIFF	ported	crates/core-lobbydaemon/src/post_office_channel.rs:298
+PostOfficeSessionHandler::OnConnect	MATCH	ported	crates/core-lobbydaemon/src/post_office_channel.rs:261
+PostOfficeSessionHandler::PacketHandler	MATCH	ported	crates/core-lobbydaemon/src/post_office_channel.rs:315
 Presence::~Presence	MATCH	replaced	Drop (RAII)
 Prng::Initialize	EXCLUDED	ported	crates/crypto/src/prng.rs:41
 Prng::addEntropy	MATCH	ported	crates/crypto/src/prng.rs:54
@@ -1193,11 +1193,11 @@ SharedChannelPacketHandleEvent::~SharedChannelPacketHandleEvent	MATCH	replaced	D
 StartChargeJob::GetDefinition	MATCH	ported	crates/core-lobbydaemon/src/start_charge_job.rs:23
 StartChargeJob::Initialize	MATCH	ported	crates/core-lobbydaemon/src/start_charge_job.rs:44
 StartChargeJob::_vtbl	MATCH	replaced	core_lobbydaemon::lobby_job::CliSessionJobKind (enum dispatch; no vtable pointer) (0x755d0)
-StartChargeJob::expireStartCharge	MATCH	ported	crates/core-lobbydaemon/src/start_charge_job.rs:251
-StartChargeJob::init	EXCLUDED	ported	crates/core-lobbydaemon/src/start_charge_job.rs:100
-StartChargeJob::requestStartCharge	DIFF	ported	crates/core-lobbydaemon/src/start_charge_job.rs:131
-StartChargeJob::responseStartCharge	DIFF	ported	crates/core-lobbydaemon/src/start_charge_job.rs:149
-StartChargeJob::work	EXCLUDED	ported	crates/core-lobbydaemon/src/start_charge_job.rs:74
+StartChargeJob::expireStartCharge	MATCH	ported	crates/core-lobbydaemon/src/start_charge_job.rs:247
+StartChargeJob::init	EXCLUDED	ported	crates/core-lobbydaemon/src/start_charge_job.rs:96
+StartChargeJob::requestStartCharge	DIFF	ported	crates/core-lobbydaemon/src/start_charge_job.rs:127
+StartChargeJob::responseStartCharge	DIFF	ported	crates/core-lobbydaemon/src/start_charge_job.rs:145
+StartChargeJob::work	EXCLUDED	ported	crates/core-lobbydaemon/src/start_charge_job.rs:70
 StartCliSessionWlobbyTokenJob::GetDefinition	MATCH	ported	crates/core-lobbydaemon/src/start_cli_session_wlobby_token_job.rs:20
 StartCliSessionWlobbyTokenJob::_vtbl	MATCH	replaced	core_lobbydaemon::lobby_job::CliSessionJobKind (enum dispatch; no vtable pointer) (0x762b0)
 StartCliSessionWlobbyTokenJob::getGradeLevelExpire	MATCH	ported	crates/core-lobbydaemon/src/start_cli_session_wlobby_token_job.rs:299
@@ -1240,11 +1240,11 @@ StaticPageMemoryManager::~StaticPageMemoryManager	MATCH	replaced	Drop (RAII)
 StopChargeJob::GetDefinition	MATCH	ported	crates/core-lobbydaemon/src/stop_charge_job.rs:24
 StopChargeJob::Initialize	MATCH	ported	crates/core-lobbydaemon/src/stop_charge_job.rs:45
 StopChargeJob::_vtbl	MATCH	replaced	core_lobbydaemon::lobby_job::CliSessionJobKind (enum dispatch; no vtable pointer) (0x77cf0)
-StopChargeJob::expireChargeStop	MATCH	ported	crates/core-lobbydaemon/src/stop_charge_job.rs:219
-StopChargeJob::init	EXCLUDED	ported	crates/core-lobbydaemon/src/stop_charge_job.rs:112
-StopChargeJob::requestChargeStop	DIFF	ported	crates/core-lobbydaemon/src/stop_charge_job.rs:158
-StopChargeJob::responseChargeStop	DIFF	ported	crates/core-lobbydaemon/src/stop_charge_job.rs:176
-StopChargeJob::work	EXCLUDED	ported	crates/core-lobbydaemon/src/stop_charge_job.rs:86
+StopChargeJob::expireChargeStop	MATCH	ported	crates/core-lobbydaemon/src/stop_charge_job.rs:215
+StopChargeJob::init	EXCLUDED	ported	crates/core-lobbydaemon/src/stop_charge_job.rs:108
+StopChargeJob::requestChargeStop	DIFF	ported	crates/core-lobbydaemon/src/stop_charge_job.rs:154
+StopChargeJob::responseChargeStop	DIFF	ported	crates/core-lobbydaemon/src/stop_charge_job.rs:172
+StopChargeJob::work	EXCLUDED	ported	crates/core-lobbydaemon/src/stop_charge_job.rs:82
 StrNormalize	MATCH	ported	crates/bloodlib/src/const_filter_name.rs:7
 String::GetId128FromGuidString	EXCLUDED	ported	crates/bloodlib/src/string_util.rs:86
 String::UnicodeToMultibyte	MATCH	ported	crates/bloodlib/src/string_util.rs:124
@@ -1255,7 +1255,7 @@ SysInfo::Hostname	MATCH	ported	crates/bloodlib/src/system_information.rs:21
 SysInfo::IpAddress	MATCH	ported	crates/bloodlib/src/system_information.rs:21
 SystemEvent::Make	MATCH	replaced	crates net + runtime (shard loop, timers)
 SystemEvent::~SystemEvent	MATCH	replaced	Drop (RAII)
-SystemPerfMonitor::Initialize	MATCH	todo	
+SystemPerfMonitor::Initialize	MATCH	dropped	Makes a Windows performance counter set. No effect on a client or a peer (LobbyDaemon 0x59d60).
 SystemPerfMonitor::~SystemPerfMonitor	MATCH	replaced	Drop (RAII)
 TakeGoodsJob::GetDefinition	MATCH	ported	crates/core-lobbydaemon/src/take_goods_job.rs:25
 TakeGoodsJob::_vtbl	MATCH	replaced	core_lobbydaemon::lobby_job::CliSessionJobKind (enum dispatch; no vtable pointer) (0x79f60)
@@ -1288,10 +1288,10 @@ ThreadManager::StopThread	DIFF	replaced	crates net + runtime (shard loop, timers
 ThreadManager::entry	MATCH	replaced	crates net + runtime (shard loop, timers)
 ThreadManager::~ThreadManager	MATCH	replaced	Drop (RAII)
 TimeBasedPlayInfoList::~TimeBasedPlayInfoList	MATCH	replaced	Drop (RAII)
-TimeBasedPlaySeasonSchedule::Compose	DIFF	todo	
-TimeBasedPlaySeasonSchedule::Data::GetNextResetTimeUTC	DIFF	todo	
-TimeBasedPlaySeasonSchedule::Rule::Rule	MATCH	todo	
-TimeBasedPlaySeasonSchedule::TimeBasedPlaySeasonSchedule	MATCH	todo	
+TimeBasedPlaySeasonSchedule::Compose	DIFF	ported	crates/core-lobbydaemon/src/time_based_play_season_schedule.rs:168
+TimeBasedPlaySeasonSchedule::Data::GetNextResetTimeUTC	DIFF	ported	crates/core-lobbydaemon/src/time_based_play_season_schedule.rs:108
+TimeBasedPlaySeasonSchedule::Rule::Rule	MATCH	ported	crates/core-lobbydaemon/src/time_based_play_season_schedule.rs:44
+TimeBasedPlaySeasonSchedule::TimeBasedPlaySeasonSchedule	MATCH	ported	crates/core-lobbydaemon/src/time_based_play_season_schedule.rs:156
 Timer::EventId	MATCH	replaced	crates net + runtime (shard loop, timers)
 Timer::~Timer	MATCH	replaced	Drop (RAII)
 TimerQueue::Add	MATCH	replaced	crates net + runtime (shard loop, timers)
@@ -1306,7 +1306,7 @@ TimerQueue::~TimerQueue	MATCH	replaced	Drop (RAII)
 TransactionChannel::InitializeTransactionChannel	MATCH	ported	crates/core-lobbydaemon/src/transaction_channel.rs:139
 TransactionChannel::Manager::Tick	DIFF	ported	crates/core-lobbydaemon/src/transaction_channel.rs:95
 TransactionChannel::Manager::remove	MATCH	ported	crates/core-lobbydaemon/src/transaction_channel.rs:85
-TransactionChannel::TSend	DIFF	ported	crates/core-lobbydaemon/src/account_inventory_channel.rs:65
+TransactionChannel::TSend	DIFF	ported	crates/core-lobbydaemon/src/gamed_channel.rs:77
 TransactionChannel::~TransactionChannel	MATCH	replaced	Drop (RAII)
 TrustedPacketBufferHandler::Clone	EXCLUDED	replaced	net::config::CryptFactory makes a crypto TrustedPacketCrypt for each session
 TrustedPacketBufferHandler::Destroy	MATCH	replaced	Rust Drop of Box<dyn PacketCrypt>
@@ -1334,10 +1334,10 @@ TryEnterGameWorldJob::restorePcOk	EXCLUDED	todo
 TryEnterGameWorldJob::restorePcReq	MATCH	todo	
 TryEnterGameWorldJob::work	DIFF	todo	
 TryEnterGameWorldJob::~TryEnterGameWorldJob	MATCH	replaced	Drop (RAII)
-WaitQueue::Remove	DIFF	todo	
-WaitQueue::WaitQueue	MATCH	todo	
+WaitQueue::Remove	DIFF	ported	crates/core-lobbydaemon/src/wait_queue.rs:365
+WaitQueue::WaitQueue	MATCH	ported	crates/core-lobbydaemon/src/wait_queue.rs:71
 WaitQueue::~WaitQueue	MATCH	replaced	Drop (RAII)
-WaitQueueList::Init	MATCH	todo	
+WaitQueueList::Init	MATCH	ported	crates/core-lobbydaemon/src/wait_queue.rs:334
 WaitQueueList::~WaitQueueList	MATCH	replaced	Drop (RAII)
 WinMsgHandler::Name	MATCH	replaced	crates net + runtime (shard loop, timers)
 WinMsgHandler::WaitInit	MATCH	replaced	crates net + runtime (shard loop, timers)
