@@ -37,3 +37,7 @@ SharedChannelPacketHandleEvent::HandleEvent	LobbyDaemon	folded	core_lobbydaemon:
 SharedChannelFragmentPacketHandleEvent::SharedChannelFragmentPacketHandleEvent	LobbyDaemon	folded	core_lobbydaemon::LobbyDaemon Event::Packet arm (lib.rs) and FragmentPacketConcatenater; no worker event object (0xbb950)
 SharedChannelFragmentPacketHandleEvent::HandleEvent	LobbyDaemon	folded	core_lobbydaemon::LobbyDaemon Event::Packet arm (lib.rs) and FragmentPacketConcatenater; no worker event object (0xbba60)
 PacketHandleEvent::HandleEvent	LobbyDaemon	folded	core_lobbydaemon::LobbyDaemon Event::Packet arm (lib.rs); the shard handles the packet; no worker event object (0xbbc60)
+AbandonChargeJob::_vtbl	LobbyDaemon	replaced	core_lobbydaemon::lobby_job::CliSessionJobKind (enum dispatch; no vtable pointer) (0x5020)
+GetChargeInfoJob::_vtbl	LobbyDaemon	replaced	core_lobbydaemon::lobby_job::CliSessionJobKind (enum dispatch; no vtable pointer) (0x505b0)
+StartChargeJob::_vtbl	LobbyDaemon	replaced	core_lobbydaemon::lobby_job::CliSessionJobKind (enum dispatch; no vtable pointer) (0x755d0)
+StopChargeJob::_vtbl	LobbyDaemon	replaced	core_lobbydaemon::lobby_job::CliSessionJobKind (enum dispatch; no vtable pointer) (0x77cf0)
