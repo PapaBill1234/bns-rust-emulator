@@ -32,6 +32,10 @@ MODULES = [
      "MarketDealerFailReason"),
     ("lobby_manage", "../../include/pdb/LobbyDaemon/types.h", "LobbyManageMainPacketCommand", None,
      "LobbyManageFailReason"),
+    ("lobby_game", "../../include/pdb/LobbyDaemon/types.h", "LobbyGameMainPacketCommand", None,
+     "LobbyGameFailReason"),
+    ("lobby_info_gate", "../../include/pdb/LobbyDaemon/types.h", "LobbyInfoGateMainPacketCommand", None,
+     "LobbyInfoGateFailReason"),
 ]
 
 # Commands that the lifted header does not have. module -> (note, [(name, value)]).

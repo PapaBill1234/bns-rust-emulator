@@ -27,6 +27,7 @@
 //! (0x8fb00) is in this module, because the card ld-session edits `lobby_lobby_gate_packet_handler.rs`.
 
 use contract::Cx;
+use proto::lobby_game::LobbyGameFailReason;
 use proto::lobby_lobby_gate::{
     LobbyLobbyGateExtendJumpingCharacterCreationQuotaWithAccountInventoryItemFail,
     LobbyLobbyGateExtendJumpingCharacterCreationQuotaWithAccountInventoryItemOk,
@@ -929,6 +930,7 @@ impl ExtendJumpingCharacterCreationQuotaJob {
             );
         } else if let Some(gamed) = self.gamed {
             gamed.send_extend_jumping_character_creation_quota_with_account_inventory_item_ok(
+                env.cx,
                 self.gamed_tid,
                 remain,
             );
@@ -970,8 +972,9 @@ impl ExtendJumpingCharacterCreationQuotaJob {
         } else if let Some(gamed) = self.gamed {
             let failreason = gamed_fail_reason(reason);
             gamed.send_extend_jumping_character_creation_quota_with_account_inventory_item_fail(
+                env.cx,
                 self.gamed_tid,
-                failreason,
+                LobbyGameFailReason(failreason.cast_unsigned()),
             );
             job_log!(
                 debug,
@@ -1201,12 +1204,16 @@ mod tests {
     use super::*;
     use crate::account_inventory_channel::{ACCOUNT_INVENTORY_TICK_TIMER, AccountInventoryLink};
     use crate::character_seam::testing::{
-        acciv_session, acciv_tran_count, db, exec, link_daemon, owner, seam, start,
+        acciv_session, acciv_tran_count, assert_gamed_sent, db, exec, link_daemon, owner, seam, start,
     };
     use crate::cli_session_table::CliSessionTable;
     use crate::lobby_db_call::{DbOut, LobbyDbCall};
     use crate::np_service_channel::NpLink;
     use crate::tests::{H, Rec, at_gate, drive, feed_packet, gate, lgate, seed, send};
+    use proto::lobby_game::{
+        LobbyGameExtendJumpingCharacterCreationQuotaWithAccountInventoryItemFail,
+        LobbyGameExtendJumpingCharacterCreationQuotaWithAccountInventoryItemOk,
+    };
 
     type J = ExtendJumpingCharacterCreationQuotaJob;
 
@@ -1235,11 +1242,8 @@ mod tests {
         TaskParam::ExtendJumpingCharacterCreationQuotaWithAccountInventoryItemReq(Box::new(p))
     }
 
-    const fn gamed() -> GamedChannel {
-        GamedChannel {
-            wid: 1101,
-            send_ok: true,
-        }
+    fn gamed() -> GamedChannel {
+        crate::character_seam::testing::gamed_channel()
     }
 
     fn fail(clikey: u64, reason: Reason) -> Rec {
@@ -2091,9 +2095,18 @@ mod tests {
     fn fin_service_entry_ok_extends_the_quota_and_replies_to_the_peer() {
         for (peer, gate_reply) in [(Some(lgate()), true), (None, false)] {
             for gamed in [Some(gamed()), None] {
-                let (mut h, clikey, out) = finish_ok(peer, gamed);
-                let rec = if gate_reply { vec![ok(clikey, 4)] } else { vec![] };
-                assert_eq!(out, (true, J::FIN, rec));
+                let (mut h, clikey, (done, next, rec)) = finish_ok(peer, gamed);
+                assert_eq!((done, next), (true, J::FIN));
+                if gate_reply {
+                    assert_eq!(rec, vec![ok(clikey, 4)]);
+                } else if gamed.is_some() {
+                    assert_gamed_sent(
+                        &rec,
+                        LobbyGameExtendJumpingCharacterCreationQuotaWithAccountInventoryItemOk::CMD,
+                    );
+                } else {
+                    assert_eq!(rec, vec![]);
+                }
                 let o = owner(&mut h, clikey);
                 assert!(o.service_entries.is_empty());
                 assert_eq!(o.jumping_character_creation_quota.creation_quota, 6);
@@ -2116,7 +2129,16 @@ mod tests {
                 J::TASK_CHECK_ACCOUNT_INVENTORY_ITEM_TIMEOUT,
                 TaskParam::None,
             );
-            assert_eq!(out, (true, J::FIN, vec![]));
+            let (done, next, rec) = out;
+            assert_eq!((done, next), (true, J::FIN));
+            if gamed.is_some() {
+                assert_gamed_sent(
+                    &rec,
+                    LobbyGameExtendJumpingCharacterCreationQuotaWithAccountInventoryItemFail::CMD,
+                );
+            } else {
+                assert_eq!(rec, vec![]);
+            }
         }
     }
 

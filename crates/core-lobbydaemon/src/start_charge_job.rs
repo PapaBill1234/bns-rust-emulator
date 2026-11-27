@@ -45,10 +45,6 @@ impl StartChargeJob {
     ///
     /// LIFT: the C++ constructor (inlined in the gamed packet handler, 0x8b5b0) and `Initialize` are one
     /// function. The function gives no job when `Initialize` gives false.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "caller LobbyGamePacketHandler (0x8b5b0) not ported")
-    )]
     pub(crate) fn initialize(
         owner: &CliSession,
         gamed: Option<GamedChannelStub>,

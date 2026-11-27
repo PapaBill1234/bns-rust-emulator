@@ -26,11 +26,15 @@ pub mod create_character_job;
 pub mod delete_character_job;
 pub mod extend_jumping_character_creation_quota_job;
 pub mod fsd_showcase_record;
+pub mod game_time_schedule;
+pub mod game_world;
+pub mod gamed_channel;
 pub mod gamed_channel_stub;
 pub mod get_charge_info_job;
 pub mod get_goods_count_job;
 pub mod get_lobby_service_item_job;
 pub mod grade_service;
+pub mod info_gate_channel;
 pub mod init_cli_session_wlobby_token_job;
 pub mod init_cli_session_wnp_token_job;
 pub mod kick_job;
@@ -40,6 +44,10 @@ pub mod lobby_daemon_np;
 pub mod lobby_daemon_start;
 pub mod lobby_db;
 pub mod lobby_db_call;
+pub mod lobby_game_guild_handler;
+pub mod lobby_game_job_handler;
+pub mod lobby_game_packet_handler;
+pub mod lobby_game_pcid_handler;
 pub mod lobby_gate_channel;
 pub mod lobby_gate_channel_send;
 pub mod lobby_job;
@@ -56,6 +64,7 @@ pub mod np_lobby_charge_handler;
 pub mod np_lobby_message_handler;
 pub mod np_register_service;
 pub mod np_service_channel;
+pub mod post_office_channel;
 pub mod recover_pc_job;
 pub mod rule_set;
 pub mod second_password_get_status_job;
@@ -66,7 +75,9 @@ pub mod start_cli_session_wlobby_token_job;
 pub mod start_cli_session_wnp_token_job;
 pub mod stop_charge_job;
 pub mod take_goods_job;
+pub mod time_based_play_season_schedule;
 pub mod transaction_channel;
+pub mod wait_queue;
 
 use contract::service::{CloseReason, Origin};
 use contract::{Address, CloseMode, Cx, Event, LinkId, ListenerId, Service, SessionId, ShardId, ShardInfo};
@@ -110,16 +121,27 @@ pub const ACCOUNT_INVENTORY_LINK: LinkId = LinkId(3);
 pub struct Config {
     /// The listener for the LobbyGates. PDB: `LobbyConfig::_lobbyGatePort`.
     pub lobby_gate_listener: ListenerId,
-    /// The listener for the game daemons. The side is not ported: the core closes each session.
+    /// The listener for the game daemons. PDB: `LobbyConfig::_worldPort`.
     pub gamed_listener: ListenerId,
-    /// The listener for the lobby info gates. The side is not ported: the core closes each session.
+    /// The listener for the lobby info gates. PDB: `LobbyConfig::_infoGatePort`.
     pub lobby_info_gate_listener: ListenerId,
+    /// PDB: `LobbyConfig::_useInfoGate`. False = the core closes each session of the info gate listener.
+    pub use_info_gate: bool,
+    /// PDB: `LobbyConfig::_reservedMinInfoGateWidRange`.
+    pub reserved_min_info_gate_wid_range: i16,
+    /// PDB: `LobbyConfig::_reservedMaxInfoGateWidRange`.
+    pub reserved_max_info_gate_wid_range: i16,
+    /// PDB: `LobbyDaemon::_daemonInfoTable`. The info gate and gamed hellos read it.
+    pub daemon_info_table: bl_daemon_info::BLDaemonInfoTable,
     /// The listener for the manage tool. PDB: `LobbyConfig::_managePort`.
     pub manage_listener: ListenerId,
     /// The link to the account inventory daemon. Not ported: the core closes the session.
     pub account_inventory_link: LinkId,
-    /// The link to the post office daemon. Not ported: the core closes the session.
+    /// The link to the post office daemon. Only shard 0 uses it.
     pub post_office_link: LinkId,
+    /// PDB: `LobbyConfig::_enableAuctionEscrowService`. True = shard 0 connects to the post office daemon. The NP
+    /// part reads the copy in `NpConfig`.
+    pub enable_auction_escrow_service: bool,
     /// The link to the NP game service. Only shard 0 uses it.
     pub np_game_service_link: LinkId,
     /// PDB: `LobbyConfig::_reservedMinLobbyGateWidRange`.
@@ -154,6 +176,14 @@ pub struct Config {
     pub world_id: i16,
     /// PDB: `LobbyConfig::_timerInterval`. Milliseconds.
     pub timer_interval: u64,
+    /// The rows of `GameWorldRegistry::Setup`. `None` = the host has no database (the registry stays empty).
+    pub game_worlds: Option<game_world::GameWorldRows>,
+    /// PDB: `LobbyConfig::_worldInfoListUpdatePeriod` (`"world-info-list-update-period"`, default 5000).
+    /// Milliseconds.
+    pub world_info_list_update_period: i32,
+    /// PDB: `LobbyConfig::_gameMileageEffectiveDurationInDays` (`"game-mileage-effective-duration-in-days"`). The
+    /// gamed hello ok sends it. 0 = no limit.
+    pub game_mileage_effective_duration_in_days: i32,
 }
 
 /// A message between shards, or from the host.
@@ -227,6 +257,38 @@ pub enum Msg {
     AccountInventorySend(Box<account_inventory_channel::AccountInventorySend>),
     /// LIFT: an account inventory transaction of this shard is out of time.
     AccountInventoryExpire(transaction_channel::LobbyJobTransaction),
+    /// LIFT: a post office response of shard 0 for a job of this shard. See
+    /// `LobbyDaemon::post_office_execute`.
+    PostOfficeExecute {
+        /// The job id.
+        tid: u64,
+        /// The task.
+        task: i32,
+        /// The param.
+        ack: post_office_channel::PostOfficeAck,
+    },
+    /// LIFT: a gamed response for a job of this shard. The shard of the gamed session sends it. See
+    /// `LobbyDaemon::gamed_execute`.
+    GamedExecute {
+        /// The job id.
+        tid: u64,
+        /// The task.
+        task: i32,
+        /// The param.
+        ack: lobby_game_job_handler::GamedAck,
+    },
+    /// LIFT: a gamed request that looks for a cli session by pc-id. It goes from shard to shard until one shard
+    /// has the pc-id. See `LobbyDaemon::gamed_pcid_route`.
+    GamedPcid {
+        /// The wid of the gamed.
+        wid: i16,
+        /// The pc-id.
+        pcid: u64,
+        /// The shards that looked, the receiver included.
+        hops: u16,
+        /// The work after the look-up.
+        req: lobby_game_pcid_handler::GamedPcidReq,
+    },
     /// LIFT: an account inventory response for a job of this shard.
     AccountInventoryExecute {
         /// The job id.
@@ -238,6 +300,47 @@ pub enum Msg {
     },
     /// LIFT: a goods inventory notify for an account of this shard.
     AccountInventoryNotify(Box<account_inventory_lobby_packet_handler::AccountInventoryNotify>),
+    /// An info gate did its hello on the sender shard. Each shard adds it to its info gate directory.
+    InfoGateUp {
+        /// The gate.
+        channel: info_gate_channel::InfoGateChannel,
+    },
+    /// The session of an info gate closed. Each shard removes it from its info gate directory.
+    InfoGateDown {
+        /// The wid of the gate.
+        wid: i16,
+        /// The session that closed.
+        session: SessionId,
+    },
+    /// An `AuthTokenReq` of an info gate for a cli-session of the receiver shard.
+    InfoGateAuthToken {
+        /// The gate that sent the request.
+        channel: info_gate_channel::InfoGateChannel,
+        /// The request.
+        req: proto::lobby_info_gate::LobbyInfoGateAuthTokenReq,
+    },
+    /// A gamed did its hello on the sender shard. Each shard adds it to its gamed directory.
+    GamedUp {
+        /// The gamed.
+        channel: gamed_channel::GamedChannel,
+    },
+    /// The session of a gamed closed. Each shard removes it and sets the world to not live.
+    GamedDown {
+        /// The wid of the gamed.
+        wid: i16,
+        /// The session that closed.
+        session: SessionId,
+    },
+    /// A gamed sent its service open notify. Each shard sets the world to live.
+    GameWorldOpen {
+        /// The wid of the world.
+        wid: i16,
+    },
+    /// LIFT: `SharedChannel::Close` for a session of the receiver shard.
+    CloseSession {
+        /// The session.
+        session: SessionId,
+    },
 }
 
 /// Blocking work for the job pool. `lobby_db` runs it.
@@ -261,6 +364,14 @@ pub enum Job {
         reply: Option<lobby_db_call::DbReply>,
         /// The call.
         call: lobby_db_call::LobbyDbCall,
+    },
+    /// LIFT: the `LobbyDB` call of a gamed guild notify handler. The job pool writes the handler log after the
+    /// call. See [`lobby_game_guild_handler`].
+    GamedDb {
+        /// The call.
+        call: lobby_db_call::LobbyDbCall,
+        /// The log fields of the handler.
+        log: lobby_game_guild_handler::GamedDbLog,
     },
 }
 
@@ -314,6 +425,28 @@ pub struct LobbyDaemon {
     pub(crate) cool_down: CoolDown,
     /// PDB: `LobbyDaemon::_acciv`. Only shard 0 has it.
     pub(crate) acciv: Option<account_inventory_channel::AccountInventoryChannel>,
+    /// PDB: `LobbyDaemon::_gameWorldRegistry`. Each shard has a copy.
+    pub(crate) game_world_registry: game_world::GameWorldRegistry,
+    /// PDB: `LobbyDaemon::_gameWorldReporter`. Only shard 0 starts it.
+    pub(crate) game_world_reporter: game_world::GameWorldReporter,
+    /// PDB: `LobbyDaemon::_infogatechmgr`. `None` = null (`_useInfoGate` is false). Each shard has all gates.
+    pub(crate) infogatechmgr: Option<info_gate_channel::InfoGateChannelManager>,
+    /// PDB: `LobbyDaemon::_gamedchmgr`. Each shard has all gameds.
+    pub(crate) gamedchmgr: gamed_channel::GamedChannelManager,
+    /// LIFT: the sessions of the gamed listener of this shard and their addresses. PDB: `Session::_connection`.
+    pub(crate) gamed_peers: Vec<(SessionId, std::net::SocketAddr)>,
+    /// PDB: `LobbyDaemon::_timeBasedPlaySeasonSchedule`.
+    pub(crate) time_based_play_season_schedule: time_based_play_season_schedule::TimeBasedPlaySeasonSchedule,
+    /// PDB: `LobbyDaemon::_currentRandomStoreInitSchedule`.
+    pub(crate) current_random_store_init_schedule:
+        lobby_game_packet_handler::RandomStoreInitializationSchedule,
+    /// PDB: `LobbyDaemon::_gameTimeScheduler`. ❓ Always `None`: the C++ makes it when
+    /// `LobbyConfig::_enableGameTimeSchedule` is set, but that flag is not in the core config.
+    pub(crate) game_time_scheduler: Option<game_time_schedule::GameTimeScheduler>,
+    /// PDB: `LobbyDaemon::_postOfficeChannel`. Only shard 0 has it, when `enable_auction_escrow_service` is set.
+    pub(crate) postoffice: Option<post_office_channel::PostOfficeChannel>,
+    /// LIFT: the result of the world part of `LobbyDaemon::init`. On false, `on_start` stops the daemon.
+    pub(crate) init_ok: bool,
 }
 
 impl Service for LobbyDaemon {
@@ -322,7 +455,7 @@ impl Service for LobbyDaemon {
     type Job = Job;
 
     fn new(config: &Config, shard: ShardInfo) -> Self {
-        Self {
+        let mut this = Self {
             config: config.clone(),
             shard,
             lgatechmgr: LobbyGateChannelManager::default(),
@@ -339,7 +472,21 @@ impl Service for LobbyDaemon {
             manage: ManageSessions::default(),
             cool_down: CoolDown::default(),
             acciv: None,
-        }
+            game_world_registry: game_world::GameWorldRegistry::new(),
+            game_world_reporter: game_world::GameWorldReporter::default(),
+            infogatechmgr: None,
+            gamedchmgr: gamed_channel::GamedChannelManager::new(),
+            gamed_peers: Vec::new(),
+            time_based_play_season_schedule:
+                time_based_play_season_schedule::TimeBasedPlaySeasonSchedule::new(),
+            current_random_store_init_schedule:
+                lobby_game_packet_handler::RandomStoreInitializationSchedule::default(),
+            game_time_scheduler: None,
+            postoffice: None,
+            init_ok: true,
+        };
+        this.init_ok = this.setup_game_worlds() && this.setup_gamed() && this.setup_info_gate();
+        this
     }
 
     fn handle(&mut self, cx: &mut Cx<'_, Msg, Job>, event: Event<'_, Msg>) {
@@ -351,8 +498,17 @@ impl Service for LobbyDaemon {
                 let _ = self.on_start(cx);
             }
             Event::Stop => {}
+            Event::Timer { token } if token == game_world::GAME_WORLD_REPORTER_TIMER => {
+                self.game_world_reporter_handle_event(cx);
+            }
+            Event::Timer { token } if token == game_time_schedule::GAME_TIME_SCHEDULER_TIMER => {
+                let _ = self.game_time_scheduler_handle_event(cx);
+            }
             Event::Timer { token } => {
-                if !self.on_np_timer(cx, token) && !self.on_account_inventory_timer(cx, token) {
+                if !self.on_np_timer(cx, token)
+                    && !self.on_account_inventory_timer(cx, token)
+                    && !self.on_post_office_timer(cx, token)
+                {
                     tracing::debug!(token = token.0, "unknown timer");
                 }
             }
@@ -373,6 +529,10 @@ impl Service for LobbyDaemon {
                     );
                 } else if listener == self.config.manage_listener {
                     self.manage_session_handler_on_accept(session);
+                } else if listener == self.config.gamed_listener {
+                    self.gamed_on_accept(session, peer);
+                } else if listener == self.config.lobby_info_gate_listener && self.infogatechmgr.is_some() {
+                    self.info_gate_on_accept(session, peer);
                 } else {
                     // LIFT: this side is not ported. A session that stays open would look like a service.
                     tracing::error!(
@@ -398,6 +558,13 @@ impl Service for LobbyDaemon {
                     cx.close(session, CloseMode::Abort);
                 }
             }
+            Event::Connected { session, link, .. }
+                if link == self.config.post_office_link && self.postoffice.is_some() =>
+            {
+                if !self.post_office_session_handler_on_connect(cx, link, session) {
+                    cx.close(session, CloseMode::Abort);
+                }
+            }
             Event::Connected { session, link, .. } => {
                 // LIFT: the link is not ported. See `Config`.
                 tracing::error!(
@@ -411,6 +578,11 @@ impl Service for LobbyDaemon {
                 if link == self.config.account_inventory_link && self.acciv.is_some() =>
             {
                 self.on_account_inventory_connect_failed(link);
+            }
+            Event::ConnectFailed { link }
+                if link == self.config.post_office_link && self.postoffice.is_some() =>
+            {
+                self.on_post_office_connect_failed(link);
             }
             Event::ConnectFailed { link } => {
                 tracing::debug!(link = link.0, "link connect fail; link not ported")
@@ -426,9 +598,24 @@ impl Service for LobbyDaemon {
                     cx.close(session, CloseMode::Abort);
                 }
             }
+            Event::Packet { session, frame } if self.is_post_office_session(session) => {
+                if !self.post_office_session_handler_packet_handler(cx, session, frame) {
+                    // PARITY: see the arm below.
+                    tracing::error!(session_id = session.raw(), "[session], packet handler failed");
+                    cx.close(session, CloseMode::Abort);
+                }
+            }
             Event::Packet { session, frame } => {
                 let result = if self.manage.contains(session) {
                     self.manage_session_handler_packet_handler(cx, session, frame)
+                } else if self
+                    .infogatechmgr
+                    .as_ref()
+                    .is_some_and(|m| m.peer(session).is_some())
+                {
+                    self.info_gate_packet_handler(cx, session, frame)
+                } else if self.is_gamed_session(session) {
+                    self.gamed_packet_handler(cx, session, frame)
                 } else {
                     self.packet_handler(cx, session, frame)
                 };
@@ -443,6 +630,9 @@ impl Service for LobbyDaemon {
                 if !self.on_np_closed(cx, session)
                     && !self.manage_session_handler_on_close(session)
                     && !self.on_account_inventory_closed(session)
+                    && !self.post_office_session_handler_on_close(session)
+                    && !self.info_gate_on_close(cx, session)
+                    && !self.gamed_on_close(cx, session)
                 {
                     self.on_close(cx, session, reason);
                 }
@@ -663,12 +853,24 @@ impl LobbyDaemon {
             Msg::AccountInventoryExpire(mut t) => {
                 t.expire(self, cx);
             }
+            Msg::PostOfficeExecute { tid, task, ack } => self.on_post_office_execute(cx, tid, task, ack),
+            Msg::GamedExecute { tid, task, ack } => self.on_gamed_execute(cx, tid, task, &ack),
+            Msg::GamedPcid { wid, pcid, hops, req } => self.gamed_pcid_route(cx, wid, pcid, hops, req),
             Msg::AccountInventoryExecute { tid, task, ack } => {
                 self.on_account_inventory_execute(cx, tid, task, &ack);
             }
             Msg::AccountInventoryNotify(notify) => {
                 self.on_account_inventory_notify(&notify.account, &notify.param)
             }
+            Msg::InfoGateUp { channel } => self.on_info_gate_up(cx, from, channel),
+            Msg::InfoGateDown { wid, session } => self.on_info_gate_down(wid, session),
+            Msg::InfoGateAuthToken { channel, req } => {
+                self.handle_lobby_info_gate_auth_token_req(cx, channel, req);
+            }
+            Msg::GamedUp { channel } => self.on_gamed_up(cx, from, channel),
+            Msg::GamedDown { wid, session } => self.on_gamed_down(from, wid, session),
+            Msg::GameWorldOpen { wid } => self.on_game_world_open(from, wid),
+            Msg::CloseSession { session } => cx.close(session, CloseMode::Abort),
         }
     }
 
@@ -732,6 +934,8 @@ mod tests_account_inventory;
 #[cfg(test)]
 mod tests_charge;
 #[cfg(test)]
+mod tests_lobby_game_job;
+#[cfg(test)]
 mod tests_login;
 #[cfg(test)]
 mod tests_manage;
@@ -739,5 +943,7 @@ mod tests_manage;
 mod tests_misc;
 #[cfg(test)]
 mod tests_np;
+#[cfg(test)]
+mod tests_post_office;
 #[cfg(test)]
 mod tests_session;

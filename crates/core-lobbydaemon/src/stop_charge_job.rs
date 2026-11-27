@@ -49,10 +49,6 @@ impl StopChargeJob {
     ///
     /// BUG(fixed): 0x77dc0: `wcscpy_s(_chargeKey, 65, ..)` stops the process when the key has more than 64
     /// characters. Fix: the job keeps the first 64 characters. Client sees: same (the key has at most 64).
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "caller LobbyGamePacketHandler (0x8b9b0) not ported")
-    )]
     pub(crate) fn initialize(
         owner: &CliSession,
         gamed: Option<GamedChannelStub>,

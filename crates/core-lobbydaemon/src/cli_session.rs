@@ -23,8 +23,14 @@ impl LobbyError {
     pub const LOBERR_INVALID_SESSION_STATE: Self = Self(5);
     /// PDB: `LOBERR_NO_SUCH_CHARACTER`.
     pub const LOBERR_NO_SUCH_CHARACTER: Self = Self(6);
+    /// PDB: `LOBERR_GAMEWORLD_NOT_ALIVE`.
+    pub const LOBERR_GAMEWORLD_NOT_ALIVE: Self = Self(8);
     /// PDB: `LOBERR_GAMEWORLD_NOT_USABLE`.
     pub const LOBERR_GAMEWORLD_NOT_USABLE: Self = Self(9);
+    /// PDB: `LOBERR_GAMEWORLD_ENTRANCE_NOT_ALLOWED`.
+    pub const LOBERR_GAMEWORLD_ENTRANCE_NOT_ALLOWED: Self = Self(10);
+    /// PDB: `LOBERR_GAMEWORLD_PRE_CHARACTER_CREATION_MODE`.
+    pub const LOBERR_GAMEWORLD_PRE_CHARACTER_CREATION_MODE: Self = Self(11);
     /// PDB: `LOBERR_GAMEWORLD_CHARACTER_MANAGEMENT_NOT_ALLOWED`.
     pub const LOBERR_GAMEWORLD_CHARACTER_MANAGEMENT_NOT_ALLOWED: Self = Self(13);
     /// PDB: `LOBERR_GAMEWORLD_NEW_ACCOUNT_CHARACTER_CREATION_NOT_ALLOWED`.
@@ -103,8 +109,8 @@ impl Presence {
         }
     }
 
-    /// PDB: `AnonymousLobbyGatePresence::OnSet` (0x3a530), `LobbyGatePresence::OnSet` (0x3a7d0),
-    /// `GameWorldPresence::OnSet` (0x3ae90).
+    /// PDB: `AnonymousLobbyGatePresence::OnSet` (0x3a530), `LobbyGatePresence::OnSet` (0x3a7d0).
+    /// PDB: `GameWorldPresence::OnSet` (LobbyDaemon 0x3ae90).
     fn on_set(&mut self, index: &mut CliSessionIndex, clikey: u64, state: CliState) -> bool {
         match self {
             Self::AnonymousLobbyGate { lgate, gatekey } => {
@@ -135,12 +141,28 @@ impl Presence {
                 *node = true;
                 true
             }
-            Self::GameWorld { wid, pcid, .. } => *wid != 0 && index.insert_index_pcid(*wid, *pcid, clikey),
+            Self::GameWorld { wid, pcid, .. } => {
+                if *wid == 0 {
+                    tracing::error!(
+                        cli_key = clikey, cli_state = %state,
+                        "== CRASH == [cs], on set game-world presence fail; invalid game-world wid"
+                    );
+                    return false;
+                }
+                if !index.insert_index_pcid(*wid, *pcid, clikey) {
+                    tracing::error!(
+                        cli_key = clikey, cli_state = %state,
+                        "[cs], on set game-world presence exception; insert pc-id index fail"
+                    );
+                    return false;
+                }
+                true
+            }
         }
     }
 
-    /// PDB: `AnonymousLobbyGatePresence::OnUnset`, `LobbyGatePresence::OnUnset` (0x3aa30),
-    /// `GameWorldPresence::OnUnset`.
+    /// PDB: `AnonymousLobbyGatePresence::OnUnset`, `LobbyGatePresence::OnUnset` (0x3aa30).
+    /// PDB: `GameWorldPresence::OnUnset` (LobbyDaemon 0x3aff0).
     fn on_unset(&mut self, index: &mut CliSessionIndex, clikey: u64, state: CliState) {
         match self {
             Self::AnonymousLobbyGate { lgate, gatekey } => index.delete_index_gatekey(lgate.wid, *gatekey),
@@ -162,7 +184,16 @@ impl Presence {
                 index.delete_index_gate(*gatewid, clikey);
                 *node = false;
             }
-            Self::GameWorld { wid, pcid, .. } => index.delete_index_pcid(*wid, *pcid),
+            Self::GameWorld { wid, pcid, .. } => {
+                if *wid == 0 {
+                    tracing::error!(
+                        cli_key = clikey, cli_state = %state,
+                        "== CRASH == [cs], on unset game-world presence fail; invalid game-world wid"
+                    );
+                    return;
+                }
+                index.delete_index_pcid(*wid, *pcid);
+            }
         }
     }
 
@@ -189,8 +220,8 @@ impl Presence {
         }
     }
 
-    /// PDB: `AnonymousLobbyGatePresence::Kick` (0x3a670), `LobbyGatePresence::Kick` (0x3ac20),
-    /// `GameWorldPresence::Kick`.
+    /// PDB: `AnonymousLobbyGatePresence::Kick` (0x3a670), `LobbyGatePresence::Kick` (0x3ac20).
+    /// PDB: `GameWorldPresence::Kick` (LobbyDaemon 0x3b120).
     fn kick(&self, env: &mut Env<'_, '_>, clikey: u64, state: CliState, reason: i32) {
         match self {
             Self::AnonymousLobbyGate { .. } => tracing::error!(
@@ -326,6 +357,10 @@ pub struct CliSession {
     pub pc_cafe_charged: bool,
     /// LIFT: the counter that gives each [`StopPlayTimerEvent`] its identity. The C++ compares the pointers.
     pub stop_play_seq: u64,
+    /// PDB: `_infoGateToken`. `HandleLobbyInfoGate_AuthTokenReq` (0x57350) compares it.
+    ///
+    /// ❓ The NP login that writes it (`InitCliSessionWnpTokenJob`) is not lifted. The value stays zero.
+    pub info_gate_token: Id128,
 }
 
 impl CliSession {
@@ -358,6 +393,7 @@ impl CliSession {
             pc_cafe: None,
             pc_cafe_charged: false,
             stop_play_seq: 0,
+            info_gate_token: Id128::ZERO,
         }
     }
 
@@ -556,10 +592,6 @@ impl CliSession {
     ///
     /// # Errors
     /// `LOBERR_INVALID_PARAMETER` if `pcid` is 0 or `bot_score` is less than 0.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "caller HandleLobbyGame_UpdateBotScoreNotify not ported")
-    )]
     pub(crate) fn update_bot_score(&mut self, pcid: u64, bot_score: i32) -> Result<(), LobbyError> {
         if pcid != 0 && bot_score >= 0 {
             self.acb.bot_score = bot_score;

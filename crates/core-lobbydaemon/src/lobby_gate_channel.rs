@@ -101,6 +101,29 @@ impl LobbyGateChannel {
         true
     }
 
+    /// LIFT: `SharedChannel::Send` for each packet of a finalized `FragmentPacket` (the frames of a
+    /// `GameWorldReport`). No PDB name: the C++ loop is in the folded `InfoGateChannelManager::Broadcast`
+    /// (LobbyDaemon 0x2ef40). Returns false if a frame is not sent.
+    pub fn send_frames(&self, cx: &mut Cx<'_, Msg, Job>, frames: &[Vec<u8>]) -> bool {
+        for frame in frames {
+            if self.session.shard() == cx.shard.id {
+                if let Err(error) = cx.out.send_frame(self.session, frame) {
+                    tracing::error!(gate_wid = self.wid, %error, "[lobby-gate], send fail");
+                    return false;
+                }
+            } else {
+                cx.post(
+                    Address::SessionOwner(self.session),
+                    Msg::GateFrame {
+                        session: self.session,
+                        frame: frame.clone(),
+                    },
+                );
+            }
+        }
+        true
+    }
+
     /// PDB: `LobbyGateChannel::SendInitSessionWithLobbyTokenOk` (LobbyDaemon 0xbc080).
     pub fn send_init_session_with_lobby_token_ok(
         &self,
@@ -299,6 +322,12 @@ impl LobbyGateChannelManager {
     #[must_use]
     pub fn by_session(&self, session: SessionId) -> Option<LobbyGateChannel> {
         self.channels.iter().find(|c| c.session == session).copied()
+    }
+
+    /// LIFT: the gates in wid order. PDB: the loop over `_channels` in the folded
+    /// `InfoGateChannelManager::Broadcast` (LobbyDaemon 0x2ef40).
+    pub fn iter(&self) -> impl Iterator<Item = &LobbyGateChannel> {
+        self.channels.iter()
     }
 }
 

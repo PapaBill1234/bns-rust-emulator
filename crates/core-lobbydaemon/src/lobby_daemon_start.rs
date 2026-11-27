@@ -25,8 +25,14 @@ impl LobbyDaemon {
         if self.shard.id != ShardId(0) {
             return true;
         }
+        // LIFT: `LobbyDaemon::init` gives false before `onStart` when the world registry or the world reporter
+        // fails (see `setup_game_worlds`). The core has no init step, so the daemon stops here.
+        if !self.init_ok {
+            cx.out.push(Action::Shutdown);
+            return false;
+        }
         // PARITY: `ObjPoolTimer::Start(1000)` and `_tick->Start()` are the host clock. The core has no pool timer.
-        // ❓ `_gameTimeScheduler` is not ported (`LobbyDaemon::_gameTimeSchedule` is omitted). The C++ step is
+        // ❓ `GameTimeScheduler::Start` is not ported (see `game_time_schedule`). The C++ step is
         // `"[lobby], start game-time-scheduler fail"`.
         if !self.on_start_np(cx) {
             return false;
@@ -56,13 +62,20 @@ impl LobbyDaemon {
             return false;
         }
         //
-        // ❓ The post-office step (`_enableAuctionEscrowService`, port 7) belongs to the card ld-world.
+        // The post-office step (`_enableAuctionEscrowService`, port 7).
+        if !self.on_start_post_office(cx) {
+            return false;
+        }
         //
         // PARITY: `Network::OpenPort` 5 (gamed), 4 (lobby gate), 6 (info gate, if `_useInfoGate`) and 1 (manage)
         // are the host listeners. A fail there stops the host before the core starts.
         //
-        // ❓ `_gameWorldReporter->Start`, `_charaterDeletionScheduler->Start`, `MileageBatchRetryDeposit`
-        // (`_enableMileageBatchRetryOnStartup`), `_stats->Start` and `_systemPerfMon->Start` are not ported.
+        if !self.game_world_reporter.start(cx) {
+            tracing::error!("[lobby], start world repoter fail");
+            return false;
+        }
+        // ❓ `_charaterDeletionScheduler->Start`, `MileageBatchRetryDeposit` (`_enableMileageBatchRetryOnStartup`),
+        // `_stats->Start` and `_systemPerfMon->Start` are not ported.
         tracing::info!("[lobby], ready");
         true
     }
@@ -74,6 +87,7 @@ mod tests {
     use contract::{Event, ShardId, ShardInfo};
 
     use crate::LobbyDaemon;
+    use crate::game_world::GAME_WORLD_REPORTER_TIMER;
     use crate::lobby_daemon_np::{NP_START_TIMER, NP_START_WAIT_MS};
     use crate::tests::config;
     use crate::tests_np::np_config;
@@ -98,7 +112,24 @@ mod tests {
         let mut h = Harness::<LobbyDaemon>::with_shard(&config(), shard(0, 1));
         let (ok, rec) = h.with_cx(LobbyDaemon::on_start);
         assert!(ok);
-        assert_eq!(rec, vec![]);
+        assert_eq!(
+            rec,
+            vec![Recorded::SetTimer {
+                token: GAME_WORLD_REPORTER_TIMER,
+                at: h.now + 5_000,
+            }]
+        );
+    }
+
+    #[test]
+    fn on_start_init_fail_stops() {
+        let mut cfg = config();
+        cfg.world_info_list_update_period = 0;
+        let mut h = Harness::<LobbyDaemon>::with_shard(&cfg, shard(0, 1));
+        assert!(!h.service.init_ok);
+        let (ok, rec) = h.with_cx(LobbyDaemon::on_start);
+        assert!(!ok);
+        assert_eq!(rec, vec![Recorded::Shutdown]);
     }
 
     #[test]
@@ -130,6 +161,15 @@ mod tests {
         let mut h = Harness::<LobbyDaemon>::with_shard(&config(), shard(0, 1));
         let (ok, rec) = h.with_cx(LobbyDaemon::on_start_after_np);
         assert!(ok);
+        assert_eq!(
+            rec,
+            vec![Recorded::SetTimer {
+                token: GAME_WORLD_REPORTER_TIMER,
+                at: h.now + 5_000,
+            }]
+        );
+        let (ok, rec) = h.with_cx(LobbyDaemon::on_start_after_np);
+        assert!(!ok);
         assert_eq!(rec, vec![]);
     }
 

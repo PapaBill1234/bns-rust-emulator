@@ -241,8 +241,9 @@ impl Presence {
 }
 
 impl ServiceLocation {
-    // LIFT: a copy of `GameServiceLocation::ReserveStopPlay` (0x3bb60). The function is not in this chunk. The
-    // null checks of the owner and the event are not necessary.
+    /// PDB: `GameServiceLocation::ReserveStopPlay` (LobbyDaemon 0x3bb60).
+    ///
+    /// The null checks of the owner and the event are not necessary: the caller gives both values.
     fn reserve_stop_play(&mut self, owner: (u64, CliState), event: StopPlayTimerEvent) -> bool {
         if self.reserved_stop_play.is_some() {
             tracing::error!(
@@ -259,8 +260,9 @@ impl ServiceLocation {
         true
     }
 
-    // LIFT: a copy of `GameServiceLocation::TimeoutStopPlay` (0x3bc80). The function is not in this chunk. The
-    // null checks of the owner and the event are not necessary.
+    /// PDB: `GameServiceLocation::TimeoutStopPlay` (LobbyDaemon 0x3bc80).
+    ///
+    /// The null checks of the owner and the event are not necessary: the caller gives both values.
     fn timeout_stop_play(&mut self, owner: (u64, CliState), event: StopPlayTimerEvent) -> bool {
         if self.reserved_stop_play != Some(event) {
             tracing::error!(

@@ -52,7 +52,20 @@ fn make_config(file: &LobbyDaemonSection) -> Result<Config, Error> {
         manage_listener: MANAGE_LISTENER,
         account_inventory_link: ACCOUNT_INVENTORY_LINK,
         post_office_link: POST_OFFICE_LINK,
+        enable_auction_escrow_service: d.enable_auction_escrow_service,
         np_game_service_link: NP_GAME_SERVICE_LINK,
+        use_info_gate: d.use_info_gate,
+        reserved_min_info_gate_wid_range: short(
+            "reserved-info-gate-wid-range-min",
+            d.reserved_min_info_gate_wid_range,
+        )?,
+        reserved_max_info_gate_wid_range: short(
+            "reserved-info-gate-wid-range-max",
+            d.reserved_max_info_gate_wid_range,
+        )?,
+        // LIFT: the host does not load the daemon info file yet. The table is empty, so each info gate hello
+        // fails with `LOBBYINFOGATE_HELLOFAIL_NO_SUCH_INFO_GATE`.
+        daemon_info_table: core_lobbydaemon::bl_daemon_info::BLDaemonInfoTable::default(),
         reserved_min_lobby_gate_wid_range: short(
             "reserved-lobby-gate-wid-range-min",
             d.reserved_min_lobby_gate_wid_range,
@@ -84,6 +97,10 @@ fn make_config(file: &LobbyDaemonSection) -> Result<Config, Error> {
         world_id: short("lobby-world-id", d.world_id)?,
         timer_interval: u64::try_from(d.timer_interval)
             .map_err(|_| bad("timer-interval", d.timer_interval))?,
+        // LIFT: the host has no lobby database (`NoLobbyDb`). The world registry stays empty.
+        game_worlds: None,
+        world_info_list_update_period: d.world_info_list_update_period,
+        game_mileage_effective_duration_in_days: d.game_mileage_effective_duration_in_days,
     })
 }
 
