@@ -8,11 +8,11 @@ use contract::service::Frame;
 use contract::{Address, Command, Cx, Decode, EncodeError, SessionId};
 use proto::lobby_lobby_gate::{
     LobbyLobbyGateFailReason, LobbyLobbyGateGetCharacterInfoListOk, LobbyLobbyGateGetCharacterInfoListReq,
-    LobbyLobbyGateGetCharacterInfoOk, LobbyLobbyGateGetCharacterInfoReq, LobbyLobbyGateGetServiceEntryListOk,
-    LobbyLobbyGateGetServiceEntryListReq, LobbyLobbyGateHelloFail, LobbyLobbyGateHelloOk,
-    LobbyLobbyGateHelloOkPcCafeMileage, LobbyLobbyGateHelloReq, LobbyLobbyGateInitSessionWithLobbyTokenReq,
-    LobbyLobbyGateLostConnectionNotify, LobbyLobbyGateMainPacketCommand,
-    LobbyLobbyGateStartSessionWithLobbyTokenReq,
+    LobbyLobbyGateGetCharacterInfoOk, LobbyLobbyGateGetCharacterInfoReq, LobbyLobbyGateGetEnterWorldTokenReq,
+    LobbyLobbyGateGetServiceEntryListOk, LobbyLobbyGateGetServiceEntryListReq, LobbyLobbyGateHelloFail,
+    LobbyLobbyGateHelloOk, LobbyLobbyGateHelloOkPcCafeMileage, LobbyLobbyGateHelloReq,
+    LobbyLobbyGateInitSessionWithLobbyTokenReq, LobbyLobbyGateLostConnectionNotify,
+    LobbyLobbyGateMainPacketCommand, LobbyLobbyGateStartSessionWithLobbyTokenReq,
 };
 
 use crate::cli_session::{ErrCode, LobbyError};
@@ -53,6 +53,8 @@ pub enum GateRequest {
     StartSessionWithLobbyToken(LobbyLobbyGateStartSessionWithLobbyTokenReq),
     /// Command 19.
     LostConnection(LobbyLobbyGateLostConnectionNotify),
+    /// Command 24.
+    GetEnterWorldToken(LobbyLobbyGateGetEnterWorldTokenReq),
     /// Command 35.
     GetCharacterInfoList(LobbyLobbyGateGetCharacterInfoListReq),
     /// Command 38.
@@ -69,6 +71,7 @@ impl GateRequest {
             Self::InitSessionWithLobbyToken(p) => p.cli_key,
             Self::StartSessionWithLobbyToken(p) => p.cli_key,
             Self::LostConnection(p) => p.cli_key,
+            Self::GetEnterWorldToken(p) => p.cli_key,
             Self::GetCharacterInfoList(p) => p.cli_key,
             Self::GetCharacterInfo(p) => p.cli_key,
             Self::GetServiceEntryList(p) => p.cli_key,
@@ -141,6 +144,9 @@ impl LobbyDaemon {
             LobbyLobbyGateLostConnectionNotify::CMD => {
                 decompose(frame, lgate, "lost connection notify").map(GateRequest::LostConnection)
             }
+            LobbyLobbyGateGetEnterWorldTokenReq::CMD => {
+                decompose(frame, lgate, "handle get enter world token").map(GateRequest::GetEnterWorldToken)
+            }
             LobbyLobbyGateGetCharacterInfoListReq::CMD => {
                 decompose(frame, lgate, "get character list").map(GateRequest::GetCharacterInfoList)
             }
@@ -193,6 +199,9 @@ impl LobbyDaemon {
             }
             GateRequest::LostConnection(p) => {
                 self.handle_lobby_lobby_gate_lost_connection_notify(cx, lgate, p)
+            }
+            GateRequest::GetEnterWorldToken(p) => {
+                self.handle_lobby_lobby_gate_get_enter_world_token_req(cx, lgate, p);
             }
             GateRequest::GetCharacterInfoList(p) => {
                 self.handle_lobby_lobby_gate_get_character_info_list_req(cx, lgate, p);
@@ -505,6 +514,36 @@ impl LobbyDaemon {
             return;
         }
         tracing::debug!(gate_wid, cli_key, "[lobby-gate], get character info list ok");
+    }
+
+    /// PDB: `HandleLobbyLobbyGate_GetEnterWorldTokenReq` (LobbyDaemon 0xc48b0).
+    ///
+    /// The C++ starts a `TryEnterGameWorldJob` (job task 13). // ❓ That job belongs to the game world part
+    /// (card ld-world) and is not ported. Until then, the function takes the C++ branch for
+    /// `TryEnterGameWorldJob::Initialize` fail: it logs and sends `GetEnterWorldTokenFail` with
+    /// `LOBBYLOBBYGATE_INVALID_PARAMETER`.
+    fn handle_lobby_lobby_gate_get_enter_world_token_req(
+        &self,
+        cx: &mut Cx<'_, Msg, Job>,
+        lgate: LobbyGateChannel,
+        p: LobbyLobbyGateGetEnterWorldTokenReq,
+    ) {
+        let (gate_wid, cli_key, slotid) = (lgate.wid, p.cli_key, Id128(p.slotid));
+        if self.clisessions.select(p.cli_key).is_none() {
+            tracing::error!(gate_wid, cli_key, slot_id = ?slotid, "[lobby-gate], handle get enter world token fail; no such cli-session");
+            lgate.send_get_enter_world_token_fail(
+                cx,
+                p.cli_key,
+                LobbyLobbyGateFailReason::LOBBYLOBBYGATE_NO_SUCH_SESSION,
+            );
+            return;
+        }
+        tracing::error!(gate_wid, cli_key, slot_id = ?slotid, "[lobby-gate], handle get enter world token fail; initialize job fail");
+        lgate.send_get_enter_world_token_fail(
+            cx,
+            p.cli_key,
+            LobbyLobbyGateFailReason::LOBBYLOBBYGATE_INVALID_PARAMETER,
+        );
     }
 
     /// PDB: `HandleLobbyLobbyGate_GetCharacterInfoReq` (LobbyDaemon 0xc5630).

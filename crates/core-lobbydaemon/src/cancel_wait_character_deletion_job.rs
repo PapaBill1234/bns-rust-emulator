@@ -123,7 +123,7 @@ impl CancelWaitCharacterDeletionJob {
         owner: &mut CliSession,
         env: &mut Env<'_, '_>,
         mut task: i32,
-        mut param: TaskParam,
+        mut param: TaskParam<'_>,
     ) -> bool {
         let mut result = false;
         if job.state == Self::INIT && task == Self::TASK_INIT {

@@ -182,7 +182,7 @@ impl DeleteCharacterJob {
         owner: &mut CliSession,
         env: &mut Env<'_, '_>,
         mut task: i32,
-        mut param: TaskParam,
+        mut param: TaskParam<'_>,
     ) -> bool {
         let mut result = false;
         if job.state == Self::INIT && task == Self::TASK_INIT {
@@ -534,7 +534,7 @@ impl DeleteCharacterJob {
         job: &mut LobbyJob,
         owner: &CliSession,
         env: &mut Env<'_, '_>,
-        param: TaskParam,
+        param: TaskParam<'_>,
     ) -> bool {
         job_log!(debug, job, owner, "[job], get status response recv");
         if owner.state != CliState::S2_0 {
@@ -652,7 +652,7 @@ impl DeleteCharacterJob {
         job: &mut LobbyJob,
         owner: &CliSession,
         env: &mut Env<'_, '_>,
-        param: TaskParam,
+        param: TaskParam<'_>,
     ) -> bool {
         if owner.state != CliState::S2_0 {
             job_log!(error, job, owner, "[job], invalid cli-session state");
@@ -777,7 +777,7 @@ impl DeleteCharacterJob {
         job: &mut LobbyJob,
         owner: &CliSession,
         env: &mut Env<'_, '_>,
-        param: TaskParam,
+        param: TaskParam<'_>,
     ) -> bool {
         let TaskParam::GetCharacterGoodsCountOk(ok) = param else {
             job_log!(error, job, owner, "[job], invalid param on ok ack");
@@ -824,7 +824,7 @@ impl DeleteCharacterJob {
         job: &mut LobbyJob,
         owner: &CliSession,
         env: &mut Env<'_, '_>,
-        param: TaskParam,
+        param: TaskParam<'_>,
     ) -> bool {
         let TaskParam::Short(acciv_reason) = param else {
             job_log!(error, job, owner, "[job], invalid param on fail ack");
@@ -1020,7 +1020,7 @@ impl DeleteCharacterJob {
     }
 
     /// PDB: `DeleteCharacterJob::deleteOk` (LobbyDaemon 0x48890).
-    fn delete_ok(&mut self, job: &mut LobbyJob, owner: &CliSession, param: TaskParam) -> bool {
+    fn delete_ok(&mut self, job: &mut LobbyJob, owner: &CliSession, param: TaskParam<'_>) -> bool {
         let level = match param {
             TaskParam::DeleteCharacterOk(ok) => ok.level,
             _ => 0,
@@ -1598,6 +1598,7 @@ mod tests {
                 config: &d.config,
                 index,
                 gates: &d.lgatechmgr,
+                np: crate::np_service_channel::NpLink::None,
             };
             let owner = sessions
                 .get_mut(&clikey)
@@ -1621,7 +1622,7 @@ mod tests {
         job: &mut DeleteCharacterJob,
         state: i32,
         task: i32,
-        param: TaskParam,
+        param: TaskParam<'_>,
     ) -> (bool, i32, Vec<Rec>) {
         run(h, clikey, job, state, |j, base, owner, env| {
             j.work(base, owner, env, task, param)
@@ -1681,7 +1682,7 @@ mod tests {
     }
 
     /// A job that waits for the result of `CancelCharacterDeletion` after a gamed fail with `reason`.
-    fn at_cancel_fail(reason: TaskParam) -> (H, u64, u64) {
+    fn at_cancel_fail(reason: TaskParam<'_>) -> (H, u64, u64) {
         let (mut h, clikey, jobid) = at_gamed(seam());
         let rec = exec(
             &mut h,
@@ -1710,7 +1711,7 @@ mod tests {
         error_code: i32,
         block_status: i32,
         action_mask: u64,
-    ) -> TaskParam {
+    ) -> TaskParam<'static> {
         TaskParam::SecondPasswordGetStatus(Box::new(StsMsgResponseSecondPasswordGetStatus {
             status_code,
             reason: reason.map(str::to_owned),
@@ -1721,7 +1722,7 @@ mod tests {
         }))
     }
 
-    fn verified(status_code: u32, error_code: i32) -> TaskParam {
+    fn verified(status_code: u32, error_code: i32) -> TaskParam<'static> {
         TaskParam::SecondPasswordIsVerified(Box::new(StsMsgResponseSecondPasswordIsVerified {
             status_code,
             reason: None,

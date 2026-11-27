@@ -207,7 +207,7 @@ impl CreateCharacterJob {
         owner: &mut CliSession,
         env: &mut Env<'_, '_>,
         mut task: i32,
-        mut param: TaskParam,
+        mut param: TaskParam<'_>,
     ) -> bool {
         let mut result = false;
         if job.state == Self::INIT {
@@ -273,7 +273,7 @@ impl CreateCharacterJob {
         owner: &CliSession,
         env: &mut Env<'_, '_>,
         task: i32,
-        param: TaskParam,
+        param: TaskParam<'_>,
     ) -> bool {
         if owner.state != CliState::S2_0 {
             job_log!(error, job, owner, "[job], cli-session not in lobby");
@@ -518,7 +518,7 @@ impl CreateCharacterJob {
         job: &mut LobbyJob,
         owner: &CliSession,
         env: &mut Env<'_, '_>,
-        param: TaskParam,
+        param: TaskParam<'_>,
     ) -> bool {
         if owner.state == CliState::S6_0 {
             job_log!(error, job, owner, "[job], cli-session finished");
@@ -746,7 +746,7 @@ impl CreateCharacterJob {
         job: &mut LobbyJob,
         owner: &mut CliSession,
         env: &mut Env<'_, '_>,
-        param: TaskParam,
+        param: TaskParam<'_>,
     ) -> bool {
         job_log!(debug, job, owner, "[job], create character ok recv");
         if owner.state == CliState::S6_0 {

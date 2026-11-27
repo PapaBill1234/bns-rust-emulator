@@ -621,7 +621,7 @@ pub(crate) mod testing {
         clikey: u64,
         kind: CliSessionJobKind,
         task: i32,
-        param: TaskParam,
+        param: TaskParam<'_>,
     ) -> (u64, Vec<Rec>) {
         drive(h, |d, cx| {
             let mut jc = JobCx {
@@ -629,6 +629,7 @@ pub(crate) mod testing {
                 config: &d.config,
                 table: &mut d.clisessions,
                 gates: &d.lgatechmgr,
+                np: crate::np_service_channel::NpLink::None,
             };
             d.job_mgr
                 .start(CliSessionJob::new(clikey, kind), &mut jc, task, param)
@@ -636,7 +637,7 @@ pub(crate) mod testing {
     }
 
     /// Runs a task of a job that waits. Returns the actions.
-    pub(crate) fn exec(h: &mut H, jobid: u64, task: i32, param: TaskParam) -> Vec<Rec> {
+    pub(crate) fn exec(h: &mut H, jobid: u64, task: i32, param: TaskParam<'_>) -> Vec<Rec> {
         let (found, rec) = drive(h, |d, cx| d.execute_job(cx, jobid, task, param));
         assert!(found, "the job waits");
         rec

@@ -13,12 +13,15 @@ use crate::cli_session_table::CliSessionTable;
 use crate::create_character_job::CreateCharacterJob;
 use crate::delete_character_job::DeleteCharacterJob;
 use crate::init_cli_session_wlobby_token_job::InitCliSessionWlobbyTokenJob;
+use crate::init_cli_session_wnp_token_job::InitCliSessionWnpTokenJob;
 use crate::kick_job::KickJob;
 use crate::lobby_gate_channel::LobbyGateChannelManager;
 use crate::lobby_predefine::CliState;
 use crate::logout_job::LogoutJob;
+use crate::np_service_channel::{NpLink, NpMessage};
 use crate::recover_pc_job::RecoverPcJob;
 use crate::start_cli_session_wlobby_token_job::StartCliSessionWlobbyTokenJob;
+use crate::start_cli_session_wnp_token_job::StartCliSessionWnpTokenJob;
 use crate::{Config, Env, Job, Msg};
 
 /// PDB: `LobbyJobDef`.
@@ -43,7 +46,7 @@ pub enum Result {
 
 /// LIFT: the `void* param` of `LobbyJob::work`. Each task knows the type of its parameter.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum TaskParam {
+pub enum TaskParam<'a> {
     /// PDB: `nullptr`.
     None,
     /// PDB: a `short*`. `KickJob::worldKickFail` reads it.
@@ -70,6 +73,8 @@ pub enum TaskParam {
     SecondPasswordGetStatus(Box<crate::character_seam::StsMsgResponseSecondPasswordGetStatus>),
     /// PDB: `StsMsgLib::_StsMsgResponseSecondPasswordIsVerified`.
     SecondPasswordIsVerified(Box<crate::character_seam::StsMsgResponseSecondPasswordIsVerified>),
+    /// PDB: a `_StsMsg*`. The NP message handlers give it (`NPLobbyMessageHandler.cpp`).
+    Np(&'a NpMessage),
 }
 
 /// PDB: `LobbyJob`. The part that all jobs have.
@@ -157,6 +162,10 @@ pub enum CliSessionJobKind {
     RecoverPc(Box<RecoverPcJob>),
     /// PDB: `DeleteCharacterJob`.
     DeleteCharacter(Box<DeleteCharacterJob>),
+    /// PDB: `InitCliSessionWnpTokenJob`.
+    InitCliSessionWnpToken(InitCliSessionWnpTokenJob),
+    /// PDB: `StartCliSessionWnpTokenJob`.
+    StartCliSessionWnpToken(Box<StartCliSessionWnpTokenJob>),
 }
 
 impl CliSessionJobKind {
@@ -170,6 +179,8 @@ impl CliSessionJobKind {
             Self::CancelWaitCharacterDeletion(_) => &CancelWaitCharacterDeletionJob::DEF,
             Self::RecoverPc(_) => &RecoverPcJob::DEF,
             Self::DeleteCharacter(_) => &DeleteCharacterJob::DEF,
+            Self::InitCliSessionWnpToken(_) => &InitCliSessionWnpTokenJob::DEF,
+            Self::StartCliSessionWnpToken(_) => &StartCliSessionWnpTokenJob::DEF,
         }
     }
 }
@@ -201,24 +212,29 @@ impl CliSessionJob {
         }
     }
 
-    /// PDB: `LobbyJob::work`, the virtual function.
+    /// PDB: `CliSessionJob::dispatch_work` (LobbyDaemon 0x3c010) and `LobbyJob::dispatch_work` (0x122b0): they
+    /// call `LobbyJob::work`, the virtual function.
+    ///
+    /// LIFT: the owner lock of `CliSessionJob::dispatch_work` is not necessary. The shard owns the session.
     fn dispatch_work(
         &mut self,
         owner: &mut CliSession,
         env: &mut Env<'_, '_>,
         task: i32,
-        param: TaskParam,
+        param: TaskParam<'_>,
     ) -> bool {
         let base = &mut self.base;
         match &mut self.kind {
             CliSessionJobKind::InitCliSessionWlobbyToken(j) => j.work(base, owner, env, task),
-            CliSessionJobKind::StartCliSessionWlobbyToken(j) => j.work(base, owner, env, task),
+            CliSessionJobKind::StartCliSessionWlobbyToken(j) => j.work(base, owner, env, task, param),
             CliSessionJobKind::Logout(j) => j.work(base, owner, env, task),
             CliSessionJobKind::Kick(j) => j.work(base, owner, env, task, param),
             CliSessionJobKind::CreateCharacter(j) => j.work(base, owner, env, task, param),
             CliSessionJobKind::CancelWaitCharacterDeletion(j) => j.work(base, owner, env, task, param),
             CliSessionJobKind::RecoverPc(j) => j.work(base, owner, env, task, param),
             CliSessionJobKind::DeleteCharacter(j) => j.work(base, owner, env, task, param),
+            CliSessionJobKind::InitCliSessionWnpToken(j) => j.work(base, owner, task),
+            CliSessionJobKind::StartCliSessionWnpToken(j) => j.work(base, owner, env, task, param),
         }
     }
 
@@ -228,7 +244,7 @@ impl CliSessionJob {
         owner: &mut CliSession,
         env: &mut Env<'_, '_>,
         task: i32,
-        param: TaskParam,
+        param: TaskParam<'_>,
     ) -> Result {
         let fin = self.base.def.fin;
         if self.base.state == fin {
@@ -273,6 +289,8 @@ pub struct JobCx<'a, 'c> {
     pub table: &'a mut CliSessionTable,
     /// The gate directory.
     pub gates: &'a LobbyGateChannelManager,
+    /// The way to the NP channel.
+    pub np: NpLink<'a>,
 }
 
 /// PDB: `LobbyJobManager`. It holds the jobs that wait for an event.
@@ -348,7 +366,7 @@ impl LobbyJobManager {
         jc: &mut JobCx<'_, '_>,
         resume: Option<i32>,
         task: i32,
-        param: TaskParam,
+        param: TaskParam<'_>,
     ) -> Result {
         let CliSessionTable { sessions, index } = &mut *jc.table;
         let mut env = Env {
@@ -356,6 +374,7 @@ impl LobbyJobManager {
             config: jc.config,
             index,
             gates: jc.gates,
+            np: jc.np.reborrow(),
         };
         let clikey = job.owner;
         let step = |owner: &mut CliSession, env: &mut Env<'_, '_>| match resume {
@@ -376,7 +395,8 @@ impl LobbyJobManager {
         result
     }
 
-    /// PDB: `LobbyJobManager::Start` (LobbyDaemon 0xc1ed0): `Register` (0xc1c90), then `Execute` (0xc2020).
+    /// PDB: `LobbyJobManager::Start` (LobbyDaemon 0xc1ed0): `LobbyJobManager::Register` (0xc1c90), then
+    /// PDB: `LobbyJobManager::Execute` (0xc2020).
     /// Returns the job id.
     ///
     /// LIFT: the job goes into the map only if it must wait. A job that ends in its first step makes no map
@@ -386,7 +406,7 @@ impl LobbyJobManager {
         mut job: CliSessionJob,
         jc: &mut JobCx<'_, '_>,
         task: i32,
-        param: TaskParam,
+        param: TaskParam<'_>,
     ) -> u64 {
         job.base.id = self.idgen();
         let id = job.base.id;
@@ -397,7 +417,7 @@ impl LobbyJobManager {
     }
 
     /// PDB: `LobbyJobManager::ExecuteW` (LobbyDaemon 0xc20a0).
-    pub fn execute_w(&mut self, jobid: u64, jc: &mut JobCx<'_, '_>, task: i32, param: TaskParam) -> bool {
+    pub fn execute_w(&mut self, jobid: u64, jc: &mut JobCx<'_, '_>, task: i32, param: TaskParam<'_>) -> bool {
         let Some(job) = self.jobs.get_mut(&jobid) else {
             tracing::error!(tid = jobid, "[job-mgr], execute fail; no such job");
             return false;

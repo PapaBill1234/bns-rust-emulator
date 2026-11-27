@@ -57,6 +57,7 @@ pub struct KickJob {
 
 impl KickJob {
     /// PDB: `KickJob::_def` (LobbyDaemon 0x2018f0).
+    /// PDB: `KickJob::GetDefinition` (LobbyDaemon 0x861a0) returns it.
     pub const DEF: LobbyJobDef = LobbyJobDef {
         r#type: 4,
         fin: Self::FIN,
@@ -111,7 +112,7 @@ impl KickJob {
         owner: &mut CliSession,
         env: &mut Env<'_, '_>,
         task: i32,
-        param: TaskParam,
+        param: TaskParam<'_>,
     ) -> bool {
         let mut result = false;
         if job.state == Self::INIT && task == Self::TASK_INIT {

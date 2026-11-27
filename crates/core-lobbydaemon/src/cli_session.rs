@@ -86,7 +86,7 @@ pub enum Presence {
 }
 
 impl Presence {
-    /// PDB: `Presence::GetKind`.
+    /// PDB: `Presence::GetKind` and `AnonymousLobbyGatePresence::GetKind` (LobbyDaemon 0xe3ec0).
     #[must_use]
     pub const fn get_kind(&self) -> PresenceKind {
         match self {
@@ -231,10 +231,14 @@ pub struct ExpInfo {
 pub struct GameAccount {
     /// PDB: `GameAccount::_id`.
     pub id: Id128,
+    /// PDB: `GameAccount::_userid`. The NP user id (portal account id).
+    pub userid: Id128,
     /// PDB: `GameAccount::DB::botScore`.
     pub bot_score: i32,
     /// PDB: `GameAccount::_accountExp`.
     pub account_exp: ExpInfo,
+    /// PDB: `GameAccount::_roles`.
+    pub roles: crate::cli_session_ext::Role,
 }
 
 /// PDB: `JumpingCharacterCreationQuota::DB`.
@@ -291,6 +295,8 @@ pub struct CliSession {
     /// LIFT: `finalize` sets it. The owner of the table then removes the session. PDB: `_table->Delete(_clikey)`
     /// in `CliSession::finalize`.
     pub deleted: bool,
+    /// PDB: `_auth`.
+    pub auth: crate::cli_session_ext::Authority,
 }
 
 impl CliSession {
@@ -313,6 +319,7 @@ impl CliSession {
             presence: None,
             srvloc: None,
             deleted: false,
+            auth: crate::cli_session_ext::Authority::default(),
         }
     }
 
