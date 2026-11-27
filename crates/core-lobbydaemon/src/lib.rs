@@ -20,6 +20,7 @@ pub mod lobby_lobby_gate_packet_handler;
 pub mod lobby_predefine;
 pub mod lobby_token;
 pub mod logout_job;
+pub mod service_items;
 pub mod start_cli_session_wlobby_token_job;
 
 use contract::service::{CloseReason, Origin};
