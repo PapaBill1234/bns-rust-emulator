@@ -112,7 +112,7 @@ impl KickJob {
         owner: &mut CliSession,
         env: &mut Env<'_, '_>,
         task: i32,
-        param: TaskParam,
+        param: TaskParam<'_>,
     ) -> bool {
         let mut result = false;
         if job.state == Self::INIT && task == Self::TASK_INIT {

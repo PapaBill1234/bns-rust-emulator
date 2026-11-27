@@ -6,6 +6,7 @@ Usage: tools/gen_ids.py <bns-lift/src/Server>
 Run it from crates/proto. Then run `cargo fmt --all`.
 The headers are the source. Do not edit an ids.rs file by hand.
 """
+import posixpath
 import re
 import sys
 from pathlib import Path
@@ -29,6 +30,8 @@ MODULES = [
      "Economy/MarketDealerDaemon/MarketDealerDefine.h", "MarketManagerFailReason"),
     ("market_dealer", "Economy/MarketDealerDaemon/MarketDealerDefine.h", "MarketDealerPacketCommand", None,
      "MarketDealerFailReason"),
+    ("lobby_manage", "../../include/pdb/LobbyDaemon/types.h", "LobbyManageMainPacketCommand", None,
+     "LobbyManageFailReason"),
 ]
 
 # Commands that the lifted header does not have. module -> (note, [(name, value)]).
@@ -77,7 +80,7 @@ def main():
         o = []
         o.append(f"//! Command ids and fail reasons of `{module}`. Made by `tools/gen_ids.py`. Do not edit.")
         o.append("//!")
-        o.append(f"//! Source: bns-lift `src/Server/{header}`"
+        o.append(f"//! Source: bns-lift `{posixpath.normpath('src/Server/' + header)}`"
                  + (f" and `src/Server/{reason_header}`." if reason_header else "."))
         if note:
             o.append("//!")
