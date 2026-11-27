@@ -44,6 +44,9 @@ pub mod smart_coupon;
 pub mod smart_coupon_manager;
 
 #[cfg(test)]
+#[allow(unreachable_pub)] // The `record!` macro writes `pub` items. These test records are private.
+mod cpp_lift_vectors;
+#[cfg(test)]
 mod testing;
 
 pub use field::{Field, FieldSink, Fields, Repeat, Rest};

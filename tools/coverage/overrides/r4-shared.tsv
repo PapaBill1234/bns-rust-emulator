@@ -22,3 +22,41 @@ BigInteger::InvMod	*	dropped	only ExpMod with a negative exponent calls it (0x48
 BigInteger::invMod	*	dropped	only InvMod calls it (0x49db0); see BigInteger::InvMod
 CryptoKey::Initialize	*	replaced	crypto::prng::Prng::from_entropy (host Entropy, no rand/time seed) + crypto::aes128 CPU test (0x526e0; init count is global state that Rust does not need)
 Crypto::Destroy	*	replaced	Rust Drop of each crypto type (Aes128, Blowfish, RsaPublic, RsaPrivate) (0x35be0): type switch + dtor + free
+Packet::Add	*	replaced	proto::field::Rest (Field::put); test proto::cpp_lift_vectors::plain_packet_all_fields gives the C++ bytes (vector A)
+Packet::AddSize	*	folded	contract::wire::Writer length; the Rust frame length is the buffer length (vector A, proto::cpp_lift_vectors::plain_packet_all_fields)
+Packet::Compose	*	replaced	proto Fields/Field::put into contract::wire::Writer; test proto::cpp_lift_vectors::plain_packet_all_fields and plain_packet_repeat give the C++ bytes (vectors A, A2)
+Packet::Decompose	*	replaced	contract::wire::Decode + Reader (wstr_max, blob_max); test proto::cpp_lift_vectors::decompose_limits gives the C++ results (vector B)
+Packet::GetFreeBody	*	folded	contract::wire::Writer appends at the end of the buffer; no pointer to the free body
+PacketBuffer::CheckCompose	*	replaced	proto::fragment::FragmentPacket field (FieldSink::field: free_size test, new frame) and Writer free-size check; test proto::cpp_lift_vectors::fragment_packet_frames (vector C)
+PacketBuffer::Decompose	*	replaced	contract::wire::Reader (len_prefix, wstr_max, blob_max: negative length, small dest and cut buffer fail); test proto::cpp_lift_vectors::decompose_limits (vector B)
+PacketBuffer::deallocate_me	*	replaced	Rust Vec owns the frame bytes; no PacketBufferAllocator (0x23EA0 SmartCouponDaemon)
+PacketBuffer::encrypt	*	replaced	contract::PacketCrypt::encrypt for each frame in net send path; crypto TrustedPacketCrypt test trusted_to_buffer_equals_cpp_frame gives the C++ frame (0x23D90 SmartCouponDaemon)
+PacketConcatenateBuffer::Clear	*	folded	proto::fragment::FragmentPacketConcatenater::clear (buffer.clear) (0x1BAE0)
+PacketConcatenateBuffer::Decompose	*	replaced	contract::wire::Reader on the Completed payload of FragmentPacketConcatenater::add; test proto::cpp_lift_vectors::fragment_concatenater_join (0x1BC10)
+PacketConcatenateBuffer::copy	*	replaced	Rust Clone or a copy of the Completed payload slice; no gbuffer ownership (0x1BE20)
+PacketDecomposer::Reset	*	replaced	a new contract::wire::Reader for each packet (index 0, offset 0)
+PacketFormatIterator::CurrentFormat	*	replaced	no runtime format string: the Rust field type selects the wire form (proto::field::Field); test proto::cpp_lift_vectors walk() checks the C++ format
+PacketFormatIterator::Forward	*	replaced	no runtime format string: one Field call is one format character (proto::field)
+PacketFormatIterator::GetIndex	*	replaced	no runtime format string (proto::field); vector A2.index checks the C++ end index
+PacketFormatIterator::Rewind	*	replaced	no runtime format string (proto::field)
+PacketFormatIterator::SetFormat	*	replaced	no runtime format string: Fields::FORMAT is a const for the walk() test only (proto::field)
+PacketFormatIterator::skipRepeatFormat	*	replaced	no runtime format string: proto::field::Repeat and FragmentPacket::pop_repeat_count close a C block
+RepeatPacketComposer::Allocated	*	replaced	proto::fragment::FragmentPacket keeps count offsets in one buffer; a new frame does not move them; test proto::cpp_lift_vectors::fragment_packet_frames (vector C)
+RepeatPacketComposer::CurrentFormat	*	replaced	no runtime format string (proto::field::Repeat, FragmentPacket::start_repeat)
+RepeatPacketComposer::Forward	*	replaced	no runtime format string (proto::field::Repeat)
+RepeatPacketComposer::Reset	*	replaced	proto::fragment::FragmentPacket::reset (depth 0)
+RepeatPacketComposer::Rewind	*	replaced	no runtime format string: proto::field::Repeat loops over items; test proto::cpp_lift_vectors::plain_packet_repeat (vector A2)
+RepeatPacketComposer::skipRepeatFormat	*	replaced	no runtime format string: FragmentPacket::pop_repeat_count (vector C)
+RepeatPacketDecomposer::PopRepeatCount	*	replaced	proto::field::Repeat::get and proto::fragment::repeat_count give the count; the caller loops (test proto::cpp_lift_vectors::plain_packet_repeat)
+RepeatPacketDecomposer::Reset	*	replaced	a new contract::wire::Reader for each packet
+RawPacketBufferHandler::AllocSize	*	replaced	net::config::CryptFactory makes a crypto RawPacketCrypt for each session; no prototype object
+RawPacketBufferHandler::Clone	*	replaced	net::config::CryptFactory makes a crypto RawPacketCrypt for each session
+RawPacketBufferHandler::Destroy	*	replaced	Rust Drop of Box<dyn PacketCrypt>
+TrustedPacketBufferHandler::Clone	*	replaced	net::config::CryptFactory makes a crypto TrustedPacketCrypt for each session
+TrustedPacketBufferHandler::Destroy	*	replaced	Rust Drop of Box<dyn PacketCrypt>
+FragmentPacketConcatenater::AllocSize	*	replaced	proto::fragment::FragmentPacketConcatenater is a plain value in each session; no prototype object
+FragmentPacketConcatenater::Clone	*	replaced	proto::fragment::FragmentPacketConcatenater::new for each session
+FragmentPacketConcatenater::Copy	*	replaced	Rust copy of the Completed payload slice (FragmentPacketConcatenater::add); no gbuffer hand-over (0x2770)
+FragmentPacketConcatenater::Destroy	*	replaced	Rust Drop of FragmentPacketConcatenater
+FragmentPacketSplitter::AddBuffer	*	folded	proto::fragment::FragmentPacket::allocate (cmd, marker -1 slot) + finalize (markers); test proto::cpp_lift_vectors::fragment_packet_frames gives the C++ frames (vector C). Command 0: C++ logs and returns false; Rust does not test it (0x2280)
+FragmentPacketSplitter::Clear	*	folded	proto::fragment::FragmentPacket::reset (frames.clear) (0x2410)
