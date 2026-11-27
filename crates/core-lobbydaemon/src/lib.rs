@@ -5,10 +5,17 @@
 
 #![forbid(unsafe_code)]
 
+pub mod cancel_wait_character_deletion_job;
 pub mod character;
 pub mod character_ops;
+pub mod character_seam;
 pub mod cli_session;
 pub mod cli_session_table;
+pub mod create_character_job;
+pub mod delete_character_job;
+pub mod extend_jumping_character_creation_quota_job;
+pub mod fsd_showcase_record;
+pub mod grade_service;
 pub mod init_cli_session_wlobby_token_job;
 pub mod kick_job;
 pub mod lobby_db;
@@ -18,8 +25,12 @@ pub mod lobby_job;
 pub mod lobby_lobby_gate_packet_handler;
 pub mod lobby_locale;
 pub mod lobby_predefine;
+pub mod lobby_service;
 pub mod lobby_token;
 pub mod logout_job;
+pub mod membership_mileage;
+pub mod np_register_service;
+pub mod recover_pc_job;
 pub mod rule_set;
 pub mod start_cli_session_wlobby_token_job;
 
