@@ -27,11 +27,11 @@ use proto::post_office_service::{
     PostOfficeServiceRetrieveCharacterInfoOk,
 };
 use proto::{FieldSink, Fields};
-use tracing::{error, info};
+use tracing::{debug, error, info};
 
 use crate::post_context::{AttachedItemInfo, MAX_NAME_UNITS, PostInfo, PostStatus};
 use crate::post_office_config::PostOfficeConfig;
-use crate::post_office_daemon::{PoCx, PostOfficeDaemon, ping_timer};
+use crate::post_office_daemon::{PoCx, PostOfficeDaemon};
 use crate::post_office_db::Job;
 
 /// The first command of the CacheEconomy table. PDB: `CACHEECONOMY_CMD_MIN` is the entry before it.
@@ -903,22 +903,18 @@ impl PostOfficeDaemon {
 
     // ---- ping ----
 
-    fn add_next_ping(&self, cx: &mut PoCx<'_>, wid: u16) {
-        cx.set_timer_in(
-            ping_timer(wid),
-            PostOfficeConfig::seconds_to_ms(self.cfg.ping_interval),
-        );
-    }
-
     /// PDB: `PingGenerator::HandleEvent` (PostOfficeDaemon 0x4d70), `PingGenerator::sendPing` (0x4ed0).
     pub(crate) fn ping_generator_on_timer(&mut self, cx: &mut PoCx<'_>, wid: u16) {
-        if !self.cachegate_available {
+        debug!("[ping-generator], <BEGIN TIMER HANDLER>");
+        if !self.check_cache_gate_service_state() {
             error!("[ping-generator], cannot send ping relay request, wid:{wid}");
-            self.add_next_ping(cx, wid);
+            debug!("[ping-generator], <END TIMER HANDLER>");
+            self.add_timer(cx, wid, false);
             return;
         }
         let economy_header = self.economy_header(wid);
-        let Some(watchdog) = self.watchdogs.get(wid) else {
+        let Some(watchdog) = self.watchdogs.get_cached_watchdog(wid) else {
+            // LIFT: the C++ timer object holds the sequence, so it always has one.
             return;
         };
         watchdog.ping_seq += 1;
@@ -942,8 +938,11 @@ impl PostOfficeDaemon {
             error!(
                 "[ping-generator], failed to send ping relay request, relayTid:0x{relay_tid:X}, wid:{wid}, pingSeq:{ping_seq}"
             );
-            self.add_next_ping(cx, wid);
+            debug!("[ping-generator], <END TIMER HANDLER>");
+            self.add_timer(cx, wid, false);
+            return;
         }
+        debug!("[ping-generator], <END TIMER HANDLER>");
     }
 
     /// PDB: `PingRelayContext::processRelayResponse` (0xabd0).
@@ -956,8 +955,14 @@ impl PostOfficeDaemon {
     ) {
         let wid = context.economy_header.to_wid;
         let relay_tid = context.economy_header.relay_tid;
-        let Some(current) = self.watchdogs.get(wid).map(|w| w.ping_seq) else {
-            return;
+        // LIFT: `CachedWatchdogManager::GetCurrentPingSeq` is inlined here (0xabd0). It gives 0
+        // when there is no watchdog. The name comes from the log text.
+        let current = match self.watchdogs.get_cached_watchdog(wid) {
+            Some(w) => w.ping_seq,
+            None => {
+                error!("[cached-watchdog], no such cached watchdog, wid:{wid}, cachedWatchdog:0x0");
+                0
+            }
         };
         let available = match response.result_state {
             ResultState::SUCCESS | ResultState::FAILURE => {
@@ -977,10 +982,18 @@ impl PostOfficeDaemon {
                 }
                 response.result_state == ResultState::SUCCESS
             }
-            _ => false,
+            ResultState::RELAY_ERROR | ResultState::RELAY_TIMEOUT => false,
+            ResultState(state) => {
+                error!(
+                    "== CRASH == [relay-context], invalid result state, relayTid:0x{relay_tid:X}, resultState:{state}"
+                );
+                return;
+            }
         };
         self.watchdogs.set_service_state(wid, available);
-        self.add_next_ping(cx, wid);
+        if !self.add_next_ping(cx, wid) {
+            error!("== CRASH == [relay-context], failed to add next ping, destinationWid:{wid}");
+        }
     }
 
     // ---- deliver post ----

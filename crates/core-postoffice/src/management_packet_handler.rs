@@ -224,7 +224,7 @@ impl PostOfficeDaemon {
         } = request;
         // The C++ call fails when the world has no unsent list. The list is there for each world of the config.
         let result = result.and_then(|post| {
-            if self.cfg.worlds.iter().any(|w| w.wid == post.recipient_wid) {
+            if self.world_configs.contains(post.recipient_wid) {
                 Ok(post)
             } else {
                 Err(0)

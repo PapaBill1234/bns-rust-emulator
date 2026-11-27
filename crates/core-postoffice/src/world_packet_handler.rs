@@ -25,7 +25,6 @@ use crate::post_office_daemon::{
 };
 use crate::post_office_db::{DB_RET_DUPLICATED_INVOICE_ID, DbRetValue, Job};
 use crate::relay_context::{CharacterName, RelayRequest, RelayRequestKind};
-use crate::world_config_manager::check_world_config;
 
 impl PostOfficeDaemon {
     /// PDB: `WorldSessionHandler::PacketHandler` (0x1f270).
@@ -105,7 +104,7 @@ impl PostOfficeDaemon {
                     Reason::POSTOFFICESERVICE_HELLOFAIL_POSTOFFICE_SERVICE_PACKET_VERSION_MISMATCH
                 } else if req.economy_common_packet_version != ECONOMY_COMMON_PACKET_VERSION {
                     Reason::POSTOFFICESERVICE_HELLOFAIL_ECONOMY_COMMON_PACKET_VERSION_MISMATCH
-                } else if !check_world_config(&self.cfg.worlds, wid, ip_address, port_no) {
+                } else if !self.world_configs.check_world_config(wid, ip_address, port_no) {
                     Reason::POSTOFFICESERVICE_HELLOFAIL_WORLD_CONFIG_MISMATCH
                 } else {
                     Reason::POSTOFFICESERVICE_NO_ERROR

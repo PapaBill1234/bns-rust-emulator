@@ -467,6 +467,95 @@ fn post_office_daemon_start_invalid_config() {
 }
 
 #[test]
+fn post_office_daemon_init_world_config_dependency_manager_wid_out_of_range_stops_start() {
+    // wid / 1000 >= 33: `initWatchdogManager` fails, so the daemon does not start.
+    let mut bad = cfg();
+    bad.worlds.push(WorldConfig {
+        wid: 33_000,
+        ip_address: IP,
+        internal_port: PORT,
+    });
+    let mut h = Harness::<PostOfficeDaemon>::with_shard(
+        &bad,
+        ShardInfo {
+            id: ShardId(0),
+            count: 1,
+        },
+    );
+    assert_eq!(h.feed(Event::Start), vec![Recorded::Shutdown]);
+}
+
+const WID_C: u16 = 4010;
+
+fn reload(t: &mut T, worlds: Option<Vec<WorldConfig>>) -> Vec<Rec> {
+    let recs = t.h.feed(Event::Message {
+        from: Origin::Host,
+        msg: Msg::Reload {
+            worlds: worlds.map(std::sync::Arc::new),
+        },
+    });
+    t.run_jobs(recs)
+}
+
+fn hello_reason(t: &mut T, hello: &PostOfficeServiceHelloReq) -> Option<u16> {
+    let session = t.accept(WORLD_LISTENER);
+    let recs = t.packet(session, 1, &enc(hello));
+    if sent::<PostOfficeServiceHelloOk>(&recs, session).is_some() {
+        return None;
+    }
+    sent::<PostOfficeServiceHelloFail>(&recs, session).map(|fail| fail.fail_reason.0)
+}
+
+#[test]
+fn post_office_daemon_reload_adds_new_worlds_and_updates_addresses() {
+    let mut t = T::new();
+    let hello_c = T::world_hello(WID_C);
+    let world_config_mismatch = hello_reason(&mut t, &hello_c).unwrap();
+    // A failed file read changes nothing.
+    assert!(reload(&mut t, None).is_empty());
+    assert_eq!(hello_reason(&mut t, &hello_c), Some(world_config_mismatch));
+    // A new world C, and world A on a new port.
+    let mut worlds = cfg().worlds;
+    worlds[0].internal_port = PORT + 1;
+    worlds.push(WorldConfig {
+        wid: WID_C,
+        ip_address: IP,
+        internal_port: PORT,
+    });
+    let recs = reload(&mut t, Some(worlds));
+    // The new watchdog sends its first ping after 1 s.
+    assert_eq!(
+        recs,
+        vec![Recorded::SetTimer {
+            token: ping_timer(WID_C),
+            at: contract::Millis(t.h.now.0 + 1000)
+        }]
+    );
+    assert_eq!(hello_reason(&mut t, &hello_c), None);
+    assert_eq!(
+        hello_reason(&mut t, &T::world_hello(WID_A)),
+        Some(world_config_mismatch)
+    );
+    let moved = PostOfficeServiceHelloReq {
+        port_no: (PORT + 1).cast_signed(),
+        ..T::world_hello(WID_A)
+    };
+    assert_eq!(hello_reason(&mut t, &moved), None);
+    // C has an unsent list and a watchdog now.
+    let cg = t.link_up();
+    t.ping_ok(cg, WID_C);
+    assert!(t.h.service.check_destination_service_state(WID_C));
+    // A world out of range stops the reload after the unsent lists.
+    let mut far = cfg().worlds;
+    far.push(WorldConfig {
+        wid: 40_000,
+        ip_address: IP,
+        internal_port: PORT,
+    });
+    assert!(reload(&mut t, Some(far)).is_empty());
+}
+
+#[test]
 fn post_office_daemon_on_accept_unknown_listener() {
     let mut t = T::new();
     let session = t.id();
