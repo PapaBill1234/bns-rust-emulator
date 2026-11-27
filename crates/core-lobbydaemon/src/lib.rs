@@ -14,9 +14,11 @@ pub mod lobby_db;
 pub mod lobby_gate_channel;
 pub mod lobby_job;
 pub mod lobby_lobby_gate_packet_handler;
+pub mod lobby_locale;
 pub mod lobby_predefine;
 pub mod lobby_token;
 pub mod logout_job;
+pub mod rule_set;
 pub mod start_cli_session_wlobby_token_job;
 
 use contract::service::{CloseReason, Origin};
