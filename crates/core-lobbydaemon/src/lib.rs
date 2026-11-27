@@ -6,6 +6,7 @@
 #![forbid(unsafe_code)]
 
 pub mod account_inventory;
+pub mod auction_escrow;
 pub mod banned_word;
 pub mod bl_daemon_info;
 pub mod character;
