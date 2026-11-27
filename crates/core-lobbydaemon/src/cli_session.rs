@@ -279,6 +279,8 @@ pub struct GameAccount {
     pub bot_score: i32,
     /// PDB: `GameAccount::_accountExp`.
     pub account_exp: ExpInfo,
+    /// PDB: `GameAccount::_timeBasedPlayInfoList`.
+    pub time_based_play_info_list: crate::lobby_db_call::TimeBasedPlayInfoList,
     /// PDB: `GameAccount::_roles`.
     pub roles: crate::cli_session_ext::Role,
 }

@@ -48,6 +48,7 @@ pub mod lobby_daemon_np;
 pub mod lobby_daemon_start;
 pub mod lobby_db;
 pub mod lobby_db_call;
+pub mod lobby_game_account_data_handler;
 pub mod lobby_game_data_handler;
 pub mod lobby_game_guild_handler;
 pub mod lobby_game_job_handler;
@@ -1013,6 +1014,8 @@ mod tests_post_office;
 mod tests_session;
 #[cfg(test)]
 mod tests_world;
+#[cfg(test)]
+mod tests_world_account;
 #[cfg(test)]
 mod tests_world_data;
 #[cfg(test)]

@@ -135,6 +135,7 @@ fn other_handler(cmd: u16) -> Option<crate::lobby_game_job_handler::Handler> {
         }
         C::LOBBY_GAME_SET_APP_DATA_NOTIFY_CMD => LobbyDaemon::handle_lobby_game_set_app_data_notify,
         C::LOBBY_GAME_FRIEND_MESSAGE_NOTIFY_CMD => LobbyDaemon::handle_lobby_game_friend_message_notify,
+        C::LOBBY_GAME_UPDATE_ACCOUNT_DATA_REQ_CMD => LobbyDaemon::handle_lobby_game_update_account_data_req,
         _ => return None,
     };
     Some(h)

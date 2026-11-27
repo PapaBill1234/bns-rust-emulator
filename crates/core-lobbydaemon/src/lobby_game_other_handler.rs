@@ -13,6 +13,7 @@ use proto::lobby_game::{LobbyGameFailReason as R, LobbyGameNpPresenceKickNotify}
 use crate::cli_session::{CliSession, LobbyError};
 use crate::gamed_channel::GamedChannel;
 use crate::lobby_db_call::DbOutcome;
+use crate::lobby_game_account_data_handler::AccountDataReq;
 use crate::lobby_game_data_handler::GamedDbReply;
 use crate::lobby_game_job_handler::Fields;
 use crate::logout_in_game_world_job::hex;
@@ -47,6 +48,9 @@ pub enum OtherPcidReq {
     /// PDB: the step after `Select_index_pcid` in `HandleLobbyGame_UpgradeJumpingCharacterStateWithCreationQuotaReq`
     /// (0x8ffc0) and `HandleLobbyGame_UpdateJumpingCharacterStateReq` (0x903d0).
     Jumping(JumpingReq),
+    /// PDB: the step after `Select_index_pcid` in `HandleLobbyGame_UpdateAccountDataReq` (0x8c660). See
+    /// `lobby_game_account_data_handler`.
+    AccountData(Box<AccountDataReq>),
 }
 
 impl OtherPcidReq {
@@ -69,6 +73,7 @@ impl OtherPcidReq {
                 "[gamed], handle friend-message notify fail; cli-session not found"
             ),
             Self::Jumping(req) => req.no_session(cx),
+            Self::AccountData(req) => req.no_session(cx),
         }
     }
 }
@@ -201,7 +206,7 @@ impl UpdateLevelReq {
 /// LIFT: `RepeatPacketDecomposer::PushRepeatCount`. The handlers keep the count in a 16-bit value.
 // ❓ The C++ result when the read of the count fails is not known. The port uses 0, as in
 // `account_inventory_lobby_packet_handler`.
-fn push_repeat_count(r: &mut Reader<'_>) -> i16 {
+pub(crate) fn push_repeat_count(r: &mut Reader<'_>) -> i16 {
     repeat_count(r).map_or(0, u16::cast_signed)
 }
 
@@ -553,6 +558,7 @@ impl LobbyDaemon {
         let (clikey, user_id) = (cs.clikey, cs.acb.id);
         match req {
             OtherPcidReq::Jumping(req) => req.run(cx, cs),
+            OtherPcidReq::AccountData(req) => self.account_data_run(cx, found, *req),
             OtherPcidReq::NpPresenceKick {
                 channel,
                 target_app,

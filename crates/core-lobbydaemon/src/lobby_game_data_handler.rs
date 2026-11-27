@@ -86,6 +86,10 @@ pub struct GamedSeam {
     pub np_app_id: Id128,
     /// PDB: `BnsCommonConfig::_npClientAppId` (`np-client-app-id`).
     pub np_client_app_id: Id128,
+    /// PDB: `ContentsRuleConfig::GetUseTimeBasedPlaySchedule`.
+    pub use_time_based_play_schedule: bool,
+    /// PDB: `ContentsRuleConfig::GetEnableAccountContents`.
+    pub enable_account_contents: bool,
 }
 
 impl GamedSeam {
@@ -105,6 +109,9 @@ impl GamedSeam {
         // LIFT: the daemon config does not hold `BnsCommonConfig` yet. Required keys; the zero id is a stand-in.
         np_app_id: Id128::ZERO,
         np_client_app_id: Id128::ZERO,
+        // ❓ The daemon does not load `ContentsRuleConfig` (see `on_start_after_np`). The port uses false.
+        use_time_based_play_schedule: false,
+        enable_account_contents: false,
     };
 
     /// PDB: the `RuleSet::CheckName` call of the two guild handlers, with the guild name keys.
@@ -152,6 +159,8 @@ pub enum GamedDbReply {
         /// The log fields.
         req: crate::lobby_game_other_handler::UpdateLevelReq,
     },
+    /// `HandleLobbyGame_UpdateAccountDataReq` (0x8c660), after one `LobbyDB` call of its `CliSession` updates.
+    AccountData(Box<crate::lobby_game_account_data_handler::AccountDataRun>),
 }
 
 /// LIFT: the decoded fields of `HandleLobbyGame_TryRegisterGuildReq` (0x8d590). No PDB name.
@@ -609,6 +618,7 @@ impl LobbyDaemon {
             GamedDbReply::UpdateCharacterLevel { found, req } => {
                 self.update_character_level_done(found, &req, outcome);
             }
+            GamedDbReply::AccountData(run) => self.account_data_done(cx, *run, outcome),
         }
     }
 
