@@ -6,6 +6,7 @@
 #![forbid(unsafe_code)]
 
 pub mod account_inventory;
+pub mod banned_word;
 pub mod bl_daemon_info;
 pub mod character;
 pub mod cli_session;
@@ -23,6 +24,7 @@ pub mod lobby_predefine;
 pub mod lobby_token;
 pub mod logout_job;
 pub mod manage_channel;
+pub mod membership_mileage;
 pub mod start_cli_session_wlobby_token_job;
 pub mod transaction_channel;
 
