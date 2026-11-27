@@ -1288,6 +1288,51 @@ fn deliver_post_link_down_keeps_post_unsent() {
     assert_eq!(t.h.service.unsent.count(WID_B), 1);
 }
 
+#[test]
+fn world_channel_send_relay_response_uses_the_current_world_session() {
+    let (mut t, cg) = T::ready();
+    let old = t.world(WID_A);
+    let recs = t.packet(old, 7, &capacity(7, WID_B, 5));
+    let relay = t.one_relay(&recs, cg);
+    let ok = CacheEconomyCheckPostCapacityOk {
+        from_wid: relay.economy.from_wid.cast_signed(),
+        to_wid: relay.economy.to_wid.cast_signed(),
+        relay_tid: relay.economy.relay_tid.cast_signed(),
+        game_tid: 7,
+    };
+    // The world connects again before the response. `GetWorldChannel(GetRequestWid())` gives
+    // the new session.
+    t.h.feed(Event::Closed {
+        session: old,
+        reason: contract::service::CloseReason::Remote,
+    });
+    let new = t.world(WID_A);
+    let recs = t.reply(cg, &relay, &ok);
+    assert_eq!(
+        sent(&recs, new),
+        Some(PostOfficeServiceCheckPostCapacityOk { game_tid: 7 })
+    );
+    assert_eq!(sends(&recs), 1);
+    // The world is gone: no packet (C++: "world is not connecting").
+    let recs = t.packet(new, 7, &capacity(8, WID_B, 5));
+    let relay = t.one_relay(&recs, cg);
+    t.h.feed(Event::Closed {
+        session: new,
+        reason: contract::service::CloseReason::Remote,
+    });
+    let recs = t.reply(
+        cg,
+        &relay,
+        &CacheEconomyCheckPostCapacityOk {
+            relay_tid: relay.economy.relay_tid.cast_signed(),
+            game_tid: 8,
+            ..ok
+        },
+    );
+    assert_eq!(recs, vec![]);
+    assert!(t.h.service.relays.is_empty());
+}
+
 /// The link session is gone, but the service state is still `AVAILABLE`. This is the C++ race:
 /// the link closes after `checkDestinationServiceState` and before `GetSession`.
 fn session_gone(t: &mut T) {

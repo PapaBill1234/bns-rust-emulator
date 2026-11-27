@@ -172,6 +172,17 @@ pub enum Msg {
     RelayRequest(RelayRequest),
     /// A parsed CacheGate packet. From the link home shard to the shard of the relay id.
     RelayReply(RelayReply),
+    /// The response packet of a relay. To `owner_of(request_wid)`. PDB: `WorldChannel::SendRelayResponse`.
+    RelayResponse {
+        /// PDB: `_requestWid`.
+        request_wid: u16,
+        /// PDB: `_relayTid`.
+        relay_tid: u64,
+        /// The world command.
+        cmd: u16,
+        /// The packet body.
+        body: Vec<u8>,
+    },
     /// A new post is in the database. To `owner_of(recipient_wid)`.
     DeliverNewPost {
         /// The post with its id.
@@ -482,6 +493,12 @@ impl PostOfficeDaemon {
             Msg::RemoveWorldChannel { wid, session } => self.remove_world_channel(wid, session),
             Msg::RelayRequest(request) => self.relay_request(cx, request),
             Msg::RelayReply(reply) => self.relay_reply(cx, reply),
+            Msg::RelayResponse {
+                request_wid,
+                relay_tid,
+                cmd,
+                body,
+            } => self.relay_response(cx, request_wid, relay_tid, cmd, body),
             Msg::DeliverNewPost { post } => self.deliver_new_post(cx, post),
             Msg::AddLoadedPost { post } => {
                 self.add_loaded_post(post);

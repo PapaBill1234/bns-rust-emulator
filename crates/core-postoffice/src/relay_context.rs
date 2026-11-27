@@ -175,9 +175,9 @@ pub(crate) enum RelayRequestData {
     /// PDB: `PingRelayContext`.
     Ping,
     /// PDB: `RetrieveCharacterInfoRelayContext`.
-    RetrieveCharacterInfo { session: SessionId, game_tid: u64 },
+    RetrieveCharacterInfo { request_wid: u16, game_tid: u64 },
     /// PDB: `CheckPostCapacityRelayContext`.
-    CheckPostCapacity { session: SessionId, game_tid: u64 },
+    CheckPostCapacity { request_wid: u16, game_tid: u64 },
     /// PDB: `DeliverPostRelayContext`.
     DeliverPost { post_id: i64 },
 }
@@ -614,7 +614,10 @@ impl PostOfficeDaemon {
                     cx,
                     RelayContext {
                         economy_header,
-                        request: RelayRequestData::RetrieveCharacterInfo { session, game_tid },
+                        request: RelayRequestData::RetrieveCharacterInfo {
+                            request_wid: request.request_wid,
+                            game_tid,
+                        },
                     },
                     &CacheEconomyRetrieveCharacterInfoReq {
                         from_wid: economy_header.from_wid.cast_signed(),
@@ -628,7 +631,10 @@ impl PostOfficeDaemon {
                     cx,
                     RelayContext {
                         economy_header,
-                        request: RelayRequestData::CheckPostCapacity { session, game_tid },
+                        request: RelayRequestData::CheckPostCapacity {
+                            request_wid: request.request_wid,
+                            game_tid,
+                        },
                     },
                     &CacheEconomyCheckPostCapacityReq {
                         from_wid: economy_header.from_wid.cast_signed(),
@@ -782,6 +788,7 @@ impl PostOfficeDaemon {
         body: RelayReplyBody,
     ) {
         let to_wid = context.economy_header.to_wid;
+        let relay_tid = context.economy_header.relay_tid;
         let success = response.result_state == ResultState::SUCCESS;
         match context.request {
             RelayRequestData::Ping => {
@@ -797,11 +804,15 @@ impl PostOfficeDaemon {
             // cmd 5 "hqq". FAILURE, RELAY_ERROR and RELAY_TIMEOUT give cmd 6 with `convertFailReason`.
             // LIFT: the C++ default case (an other result state: CRASH log, no packet) has no Rust
             // equivalent. `relay_reply` and `check_relay_timeout` make only the 4 states.
-            RelayRequestData::RetrieveCharacterInfo { session, game_tid } => match body {
+            RelayRequestData::RetrieveCharacterInfo {
+                request_wid,
+                game_tid,
+            } => match body {
                 RelayReplyBody::RetrieveCharacterInfoOk { result_pc_id, .. } if success => {
-                    self.send_to(
+                    self.send_relay_response(
                         cx,
-                        session,
+                        request_wid,
+                        relay_tid,
                         &PostOfficeServiceRetrieveCharacterInfoOk {
                             game_tid: game_tid.cast_signed(),
                             result_pc_id,
@@ -810,9 +821,10 @@ impl PostOfficeDaemon {
                 }
                 _ => {
                     let fail_reason = convert_retrieve_character_info_fail_reason(response);
-                    self.send_to(
+                    self.send_relay_response(
                         cx,
-                        session,
+                        request_wid,
+                        relay_tid,
                         &PostOfficeServiceRetrieveCharacterInfoFail {
                             game_tid: game_tid.cast_signed(),
                             fail_reason,
@@ -823,20 +835,25 @@ impl PostOfficeDaemon {
             // PDB: `CheckPostCapacityRelayContext::ComposeResponsePacket` (0x9570). SUCCESS gives
             // cmd 8 "hq". FAILURE, RELAY_ERROR and RELAY_TIMEOUT give cmd 9 with `convertFailReason`.
             // LIFT: the C++ default case has no Rust equivalent (see above).
-            RelayRequestData::CheckPostCapacity { session, game_tid } => {
+            RelayRequestData::CheckPostCapacity {
+                request_wid,
+                game_tid,
+            } => {
                 if success {
-                    self.send_to(
+                    self.send_relay_response(
                         cx,
-                        session,
+                        request_wid,
+                        relay_tid,
                         &PostOfficeServiceCheckPostCapacityOk {
                             game_tid: game_tid.cast_signed(),
                         },
                     );
                 } else {
                     let fail_reason = convert_check_post_capacity_fail_reason(response);
-                    self.send_to(
+                    self.send_relay_response(
                         cx,
-                        session,
+                        request_wid,
+                        relay_tid,
                         &PostOfficeServiceCheckPostCapacityFail {
                             game_tid: game_tid.cast_signed(),
                             fail_reason,
