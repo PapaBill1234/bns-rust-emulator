@@ -23,7 +23,7 @@ Read this section, then section 5. Owner rule: lead context below 50k; after eac
 | Build host | bns-ded since 2026-11-27 (`/data/parity-v2/dedops/RUST-ON-BNS-DED.md`). Agents use `bns-wt/r4-scope/gate-ded.sh` and `ded-cargo.sh`. No target dir on `/data`. Never build2/build3. |
 | Review per card | author Claude; no non-text files; read the `dropped` lines of `tools/coverage/overrides/r4-<card>.tsv`; new IDA files vs `/tmp/r4/ida-before.txt` (9 files) |
 
-Running agents: none.
+Running agents: ld-world card agent (started 2026-11-27, worktree `bns-wt/r4-ld-world`, branch `int/r4-ld-world` from `cfeb189`). `coverage.py --check` ok at bns-lift `fc9d728`.
 
 Agent limit (owner 2026-11-27 14:42Z, `/data/parity-v2/operator/agent-limit-2026-11-27.md`): at most 1 subagent at a time, no Workflow, no fan-out. The card agent must not start subagents (BRIEF.md Never rule). Run one card at a time.
 
@@ -284,7 +284,7 @@ Scope files and the common brief: `bns-wt/r4-scope/` (outside the repo). Worktre
 | pod | 1 | PostOfficeDaemon (+ `link_send` timing follow-up) | 148 | merged 6d83a11: 119 ported, 12 replaced, 8 folded, 9 dropped (handoff `rust-r4-pod.md`). `link_send` follow-up settled (6365dc7). Follow-ups: `economy` text parser (`parseHexInt` "0x"/overflow, quoted `parseString`) differs from C++ (❓); DB connect is a stub |
 | ld-session | 1 | LobbyDaemon login, CliSession, NP, account inventory, charge | 366 | merged 253b86e: 321 ported, 20 replaced, 10 folded, 15 dropped (handoff `rust-r4-ld-session.md`). `GateRequest` arm for cmd 100 done; NP / AccountInventory / NpGameService stand-ins replaced. Follow-ups: `LobbyDaemon::initialize` (0x9b300, banned word filter load) and the onStart steps not ported; BannedWordFilter stand-in stays; TencentUic dropped; 45 ❓, 24 BUG |
 | ld-char | 1 | LobbyDaemon characters, LobbyDB, services, locale | 166 | merged 0ed2618: 162 ported, 1 replaced, 3 folded (handoff `rust-r4-ld-char.md`). Follow-ups: 16 service LobbyDB procs are `LIFT_STUB` in C++ (names guessed, 32 ❓); `CharacterConfig` keys → `Config`; `character_seam.rs` stand-ins to replace when ld-session / ld-world merge; jobs dead_code until gate handlers are lifted; Extend...WithAccountInventoryItemReq needs a `GateRequest` arm |
-| ld-world | 2 | LobbyDaemon game world, GamedChannel, InfoGate, PostOffice channel | 240 | next (after clear) |
+| ld-world | 2 | LobbyDaemon game world, GamedChannel, InfoGate, PostOffice channel | 240 | running (agent started 2026-11-27) |
 
 ### 5.4 After the waves
 
