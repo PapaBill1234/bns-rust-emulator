@@ -9,6 +9,7 @@
 //! PARITY: the reply and the "db fail" or "ok" log come after the handler returns. Another packet of the same gamed
 //! can come between the request and the reply.
 
+use bloodlib::string_util::Id128;
 use contract::{Cx, Reader};
 
 use proto::lobby_game::LobbyGameFailReason as R;
@@ -76,6 +77,15 @@ pub struct GamedSeam {
     pub localeset: LobbyLocaleSet,
     /// PDB: `LobbyDaemon::_bannedWordFilter`.
     pub banned_word_filter: Option<BannedWordFilter>,
+    /// PDB: `LobbyConfig::_enableFriendMessageNotification` (`enable-friend-message-notification`).
+    pub enable_friend_message_notification: bool,
+    /// PDB: `LobbyConfig::_friendMessageRecipientAppIdList` and `_friendMessageRecipientAppIdCount`
+    /// (`friend-message-recipient-app-id-list`).
+    pub friend_message_recipient_app_ids: Vec<Id128>,
+    /// PDB: `BnsCommonConfig::_npAppId` (`np-app-id`).
+    pub np_app_id: Id128,
+    /// PDB: `BnsCommonConfig::_npClientAppId` (`np-client-app-id`).
+    pub np_client_app_id: Id128,
 }
 
 impl GamedSeam {
@@ -88,6 +98,13 @@ impl GamedSeam {
             languages: [false; LanguageType::LANGUAGE_MAX],
         },
         banned_word_filter: None,
+        // ❓ A required key with no default in `LobbyConfigDef.cpp`. The value is a guess.
+        enable_friend_message_notification: false,
+        // The default of `LobbyConfigDef.cpp` is an empty text: no recipient.
+        friend_message_recipient_app_ids: Vec::new(),
+        // LIFT: the daemon config does not hold `BnsCommonConfig` yet. Required keys; the zero id is a stand-in.
+        np_app_id: Id128::ZERO,
+        np_client_app_id: Id128::ZERO,
     };
 
     /// PDB: the `RuleSet::CheckName` call of the two guild handlers, with the guild name keys.
@@ -127,6 +144,13 @@ pub enum GamedDbReply {
         found: u64,
         /// The request.
         req: UpdateCharacterDataReq,
+    },
+    /// `HandleLobbyGame_FriendMessageNotify` (0x90f70), after `LobbyDB::UpdateCharacterLevel`.
+    UpdateCharacterLevel {
+        /// The cli key of the session that `Select_index_pcid` found.
+        found: u64,
+        /// The log fields.
+        req: crate::lobby_game_other_handler::UpdateLevelReq,
     },
 }
 
@@ -581,6 +605,9 @@ impl LobbyDaemon {
             GamedDbReply::TryRenameGuild(req) => req.done(cx, outcome),
             GamedDbReply::UpdateCharacterData { found, req } => {
                 self.update_character_data_done(cx, found, &req, outcome);
+            }
+            GamedDbReply::UpdateCharacterLevel { found, req } => {
+                self.update_character_level_done(found, &req, outcome);
             }
         }
     }

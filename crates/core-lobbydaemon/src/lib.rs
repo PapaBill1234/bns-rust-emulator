@@ -51,6 +51,7 @@ pub mod lobby_db_call;
 pub mod lobby_game_data_handler;
 pub mod lobby_game_guild_handler;
 pub mod lobby_game_job_handler;
+pub mod lobby_game_other_handler;
 pub mod lobby_game_packet_handler;
 pub mod lobby_game_pcid_handler;
 pub mod lobby_game_world_handler;
@@ -1016,3 +1017,5 @@ mod tests_world;
 mod tests_world_data;
 #[cfg(test)]
 mod tests_world_handler;
+#[cfg(test)]
+mod tests_world_other;

@@ -19,6 +19,7 @@ use crate::abandon_charge_job::AbandonChargeJob;
 use crate::gamed_channel::GamedChannel;
 use crate::gamed_channel_stub::GamedChannelStub;
 use crate::lobby_game_job_handler::Fields;
+use crate::lobby_game_other_handler::OtherPcidReq;
 use crate::lobby_game_world_handler::WorldPcidReq;
 use crate::lobby_job::CliSessionJobKind;
 use crate::start_charge_job::StartChargeJob;
@@ -69,11 +70,19 @@ pub enum GamedPcidReq {
     },
     /// The world handlers. See `lobby_game_world_handler`.
     World(WorldPcidReq),
+    /// The NP and jumping handlers. See `lobby_game_other_handler`.
+    Other(OtherPcidReq),
 }
 
 impl From<WorldPcidReq> for GamedPcidReq {
     fn from(req: WorldPcidReq) -> Self {
         Self::World(req)
+    }
+}
+
+impl From<OtherPcidReq> for GamedPcidReq {
+    fn from(req: OtherPcidReq) -> Self {
+        Self::Other(req)
     }
 }
 
@@ -122,6 +131,7 @@ impl GamedPcidReq {
                 "[gamed], handle abandon charge req fail; no such cli-session"
             ),
             Self::World(req) => req.no_session(cx, wid, pcid),
+            Self::Other(req) => req.no_session(cx, wid, pcid),
         }
     }
 }
@@ -454,6 +464,7 @@ impl LobbyDaemon {
                 );
             }
             GamedPcidReq::World(req) => self.world_pcid_run(cx, found, wid, pcid, req),
+            GamedPcidReq::Other(req) => self.other_pcid_run(cx, found, wid, pcid, req),
         }
     }
 }

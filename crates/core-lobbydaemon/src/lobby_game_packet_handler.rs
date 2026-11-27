@@ -126,6 +126,15 @@ fn other_handler(cmd: u16) -> Option<crate::lobby_game_job_handler::Handler> {
         C::LOBBY_GAME_UPDATE_CHARACTER_DATA_REQ_CMD => {
             LobbyDaemon::handle_lobby_game_update_character_data_req
         }
+        C::LOBBY_GAME_NP_PRESENCE_KICK_REQ_CMD => LobbyDaemon::handle_lobby_game_np_presence_kick_req,
+        C::LOBBY_GAME_UPGRADE_JUMPING_CHARACTER_STATE_WITH_CREATION_QUOTA_REQ_CMD => {
+            LobbyDaemon::handle_lobby_game_upgrade_jumping_character_state_with_creation_quota_req
+        }
+        C::LOBBY_GAME_UPDATE_JUMPING_CHARACTER_STATE_REQ_CMD => {
+            LobbyDaemon::handle_lobby_game_update_jumping_character_state_req
+        }
+        C::LOBBY_GAME_SET_APP_DATA_NOTIFY_CMD => LobbyDaemon::handle_lobby_game_set_app_data_notify,
+        C::LOBBY_GAME_FRIEND_MESSAGE_NOTIFY_CMD => LobbyDaemon::handle_lobby_game_friend_message_notify,
         _ => return None,
     };
     Some(h)
