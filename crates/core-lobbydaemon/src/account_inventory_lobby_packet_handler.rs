@@ -1281,3 +1281,46 @@ impl LobbyDaemon {
         }
     }
 }
+
+impl LobbyDaemon {
+    /// LIFT: `LobbyJobManager::Start` with a task param. `LobbyDaemon::start_job` always gives `nullptr`.
+    /// `ListGoodsJob` reads the language code from the param of its first task.
+    #[cfg_attr(
+        not(test),
+        allow(
+            dead_code,
+            reason = "The LobbyGate handlers that start these jobs are not in this card."
+        )
+    )]
+    pub(crate) fn start_job_with_param(
+        &mut self,
+        cx: &mut Cx<'_, Msg, Job>,
+        clikey: u64,
+        kind: crate::lobby_job::CliSessionJobKind,
+        task: i32,
+        param: TaskParam<'_>,
+    ) -> u64 {
+        let mut jc = crate::lobby_job::JobCx {
+            cx,
+            config: &self.config,
+            table: &mut self.clisessions,
+            gates: &self.lgatechmgr,
+            np: crate::np_service_channel::NpLink::new(
+                &mut self.npservchmgr,
+                self.config.np.is_some(),
+                self.shard.id,
+            ),
+            acciv: crate::account_inventory_channel::AccountInventoryLink::new(
+                &mut self.acciv,
+                self.config.use_account_inventory,
+                self.shard.id,
+            ),
+        };
+        self.job_mgr.start(
+            crate::lobby_job::CliSessionJob::new(clikey, kind),
+            &mut jc,
+            task,
+            param,
+        )
+    }
+}
