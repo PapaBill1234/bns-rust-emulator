@@ -5,6 +5,8 @@
 //! does what the C++ does when the part is missing: no world, no gamed channel, no NP channel. A test gives
 //! other values to reach the later branches.
 
+use std::borrow::Cow;
+
 use bloodlib::string_util::Id128;
 
 use crate::Env;
@@ -65,6 +67,12 @@ pub struct CharacterConfig {
     /// PDB: `LobbyConfig::_longTermWaitCharacterDeletionCriteriaLevel`
     /// (`long-term-character-deletion-criteria-level`).
     pub long_term_wait_character_deletion_criteria_level: i32,
+    /// PDB: `LobbyConfig::_itemDataIdsForExtendJumpingCharacterCreationQuota`
+    /// (`extend-jumping-character-creation-quota-item-data-ids`).
+    ///
+    /// LIFT: the C++ key is a string with ids and `;`. `ServiceItems::Add` (LobbyDaemon) parses it into
+    /// `LobbyDaemon::_serviceItems`. This field holds the parsed ids.
+    pub item_data_ids_for_extend_jumping_character_creation_quota: Cow<'static, [u32]>,
 }
 
 impl CharacterConfig {
@@ -96,6 +104,7 @@ impl CharacterConfig {
         short_term_wait_character_deletion_time: 600,
         long_term_wait_character_deletion_time: 86400,
         long_term_wait_character_deletion_criteria_level: 10,
+        item_data_ids_for_extend_jumping_character_creation_quota: Cow::Borrowed(&[111]),
     };
 
     /// LIFT: the test `_useJumpingCharacterCreationQuota && !_useJumpingCharacterCreationQuotaInWorld`. The C++
@@ -227,6 +236,36 @@ impl GamedChannel {
             "[gamed], send restore character req; gamed link not ported"
         );
         self.send_ok
+    }
+
+    /// LIFT: stand-in for `GamedChannel::SendExtendJumpingCharacterCreationQuotaWithAccountInventoryItemOk`
+    /// (LobbyDaemon 0x82f70).
+    pub fn send_extend_jumping_character_creation_quota_with_account_inventory_item_ok(
+        &self,
+        game_tid: u64,
+        remain_quota: i32,
+    ) {
+        tracing::debug!(
+            wid = self.wid,
+            game_tid,
+            remain_quota,
+            "[gamed], send extend jumping character creation quota ok; gamed link not ported"
+        );
+    }
+
+    /// LIFT: stand-in for `GamedChannel::SendExtendJumpingCharacterCreationQuotaWithAccountInventoryItemFail`
+    /// (LobbyDaemon 0x83060).
+    pub fn send_extend_jumping_character_creation_quota_with_account_inventory_item_fail(
+        &self,
+        game_tid: u64,
+        reason: i16,
+    ) {
+        tracing::debug!(
+            wid = self.wid,
+            game_tid,
+            reason,
+            "[gamed], send extend jumping character creation quota fail; gamed link not ported"
+        );
     }
 }
 
@@ -369,6 +408,97 @@ impl AccountInventoryChannel {
         );
         self.send_ok
     }
+
+    /// LIFT: stand-in for `AccountInventoryChannel::SendRetrieveSingleWarehouseItemReq` (LobbyDaemon 0x72f0).
+    pub fn send_retrieve_single_warehouse_item_req(
+        &self,
+        jobid: u64,
+        item_instance_id: u64,
+        account: &Id128,
+        owner_pc_id: u64,
+    ) -> bool {
+        tracing::debug!(
+            tid = jobid,
+            item_instance_id,
+            account = %account,
+            owner_pc_id,
+            "[acciv], send retrieve single warehouse item req; account inventory link not ported"
+        );
+        self.send_ok
+    }
+
+    /// LIFT: stand-in for `AccountInventoryChannel::SendTryWarehouseItemConsumptionReq` (LobbyDaemon 0x7590).
+    pub fn send_try_warehouse_item_consumption_req(
+        &self,
+        jobid: u64,
+        label_id: u64,
+        item_instance_id: u64,
+        account: &Id128,
+    ) -> bool {
+        tracing::debug!(
+            tid = jobid,
+            label_id,
+            item_instance_id,
+            account = %account,
+            "[acciv], send try warehouse item consumption req; account inventory link not ported"
+        );
+        self.send_ok
+    }
+
+    /// LIFT: stand-in for `AccountInventoryChannel::SendFinishWarehouseItemConsumptionReq` (LobbyDaemon 0x7810).
+    pub fn send_finish_warehouse_item_consumption_req(
+        &self,
+        jobid: u64,
+        label_id: u64,
+        item_instance_id: u64,
+        account: &Id128,
+        result: i16,
+    ) -> bool {
+        tracing::debug!(
+            tid = jobid,
+            label_id,
+            item_instance_id,
+            account = %account,
+            result,
+            "[acciv], send finish warehouse item consumption req; account inventory link not ported"
+        );
+        self.send_ok
+    }
+}
+
+/// PDB: `LobbyServiceItem` (`LobbyGoodsTypes.h`).
+///
+/// LIFT: the card ld-session ports the account inventory messages. This is part of a task parameter until then.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct LobbyServiceItem {
+    /// PDB: `ownerPcId`.
+    pub owner_pc_id: u64,
+    /// PDB: `instanceId`.
+    pub instance_id: u64,
+    /// PDB: `labelId`.
+    pub label_id: u64,
+    /// PDB: `dataId`.
+    pub data_id: u32,
+    /// PDB: `state`. 1 = usable.
+    pub state: i8,
+}
+
+/// PDB: `RetrieveSingleWarehouseItemOkParam`. The parameter of the account inventory "retrieve single warehouse
+/// item" ok task.
+///
+/// LIFT: the card ld-session ports the account inventory messages. This is the task parameter until then.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RetrieveSingleWarehouseItemOkParam {
+    /// PDB: `item`. `None` = null.
+    pub item: Option<LobbyServiceItem>,
+}
+
+/// LIFT: stand-in for `LobbyDaemon::CheckServiceItemDataId` (LobbyDaemon 0x9f340). The card ld-session ports it
+/// with `ServiceItems`. `ids` is the id list of one `ServiceItemType`. The C++ sorts the list and does a binary
+/// search. The result is the same as `contains`.
+#[must_use]
+pub fn check_service_item_data_id(ids: &[u32], item_data_id: u32) -> bool {
+    ids.contains(&item_data_id)
 }
 
 /// PDB: `StsMsgLib::_StsMsgResponseSlotGetSlot`. The fields that `CreateCharacterJob::responseGetSlot` reads.
@@ -529,6 +659,72 @@ pub fn get_lobby_service_by_type(
         .iter()
         .find(|e| e.get_db().service_id == service_id)
         .filter(|e| i32::from(e.get_db().service_type) == r#type)
+}
+
+/// LIFT: [`get_lobby_service_by_type`] for a change of the entry. The C++ gives a pointer that the caller can
+/// change.
+pub fn get_lobby_service_by_type_mut(
+    owner: &mut CliSession,
+    service_id: u64,
+    r#type: i32,
+) -> Option<&mut LobbyServiceEntry> {
+    owner
+        .service_entries
+        .iter_mut()
+        .find(|e| e.get_db().service_id == service_id)
+        .filter(|e| i32::from(e.get_db().service_type) == r#type)
+}
+
+/// LIFT: the body of `CliSession::addLobbyService` (LobbyDaemon 0x373a0). The card ld-session ports the function
+/// with its address.
+///
+/// LIFT: the C++ tests `serviceEntry == nullptr` and logs `[cs], add lobby-service fail; invalid param`. A Rust
+/// value is never null, so the function always succeeds.
+pub fn add_lobby_service(owner: &mut CliSession, service_entry: LobbyServiceEntry) {
+    let db = *service_entry.get_db();
+    owner.service_entries.push(service_entry);
+    tracing::debug!(
+        lobby_service_id = db.service_id,
+        r#type = db.service_type,
+        state = db.service_state,
+        item_instance_id = db.item_instance_id,
+        cli_key = owner.clikey,
+        cli_state = %owner.state,
+        "[cs], add lobby-service ok"
+    );
+}
+
+/// LIFT: the body of `CliSession::removeLobbyService` (LobbyDaemon 0x37530). The card ld-session ports the
+/// function with its address. It removes the first entry with the service id.
+pub fn remove_lobby_service(owner: &mut CliSession, service_id: u64) {
+    if service_id == 0 {
+        tracing::error!(
+            cli_key = owner.clikey,
+            cli_state = %owner.state,
+            "[cs], remove service entry fail; invalid parameter"
+        );
+        return;
+    }
+    if let Some(i) = owner
+        .service_entries
+        .iter()
+        .position(|e| e.get_db().service_id == service_id)
+    {
+        owner.service_entries.remove(i);
+        tracing::debug!(
+            lobby_service_id = service_id,
+            cli_key = owner.clikey,
+            cli_state = %owner.state,
+            "[cs], remove service entry ok"
+        );
+        return;
+    }
+    tracing::error!(
+        lobby_service_id = service_id,
+        cli_key = owner.clikey,
+        cli_state = %owner.state,
+        "[cs], remove service entry fail; no such entry exists"
+    );
 }
 
 /// LIFT: the body of `CliSession::queryLobbyService` (LobbyDaemon 0x376b0). The card ld-session ports the
@@ -717,6 +913,41 @@ mod tests {
         assert!(get_lobby_service_by_type(&s, 7, 1).is_none());
         assert!(get_lobby_service_by_type(&s, 7, 2).is_some());
         assert!(get_lobby_service_by_type(&s, 8, 2).is_none());
+    }
+
+    #[test]
+    fn get_lobby_service_by_type_mut_first_id_match_decides() {
+        let mut s = CliSession::new(1);
+        s.service_entries = vec![
+            crate::lobby_service::tests::entry(7, 2),
+            crate::lobby_service::tests::entry(7, 1),
+        ];
+        assert!(get_lobby_service_by_type_mut(&mut s, 7, 1).is_none());
+        assert!(get_lobby_service_by_type_mut(&mut s, 7, 2).is_some());
+        assert!(get_lobby_service_by_type_mut(&mut s, 8, 2).is_none());
+    }
+
+    #[test]
+    fn add_and_remove_lobby_service_keep_each_branch() {
+        let mut s = CliSession::new(1);
+        add_lobby_service(&mut s, crate::lobby_service::tests::entry(7, 6));
+        add_lobby_service(&mut s, crate::lobby_service::tests::entry(7, 2));
+        assert_eq!(s.service_entries.len(), 2);
+        remove_lobby_service(&mut s, 0);
+        assert_eq!(s.service_entries.len(), 2);
+        remove_lobby_service(&mut s, 8);
+        assert_eq!(s.service_entries.len(), 2);
+        remove_lobby_service(&mut s, 7);
+        assert_eq!(s.service_entries.len(), 1);
+        assert_eq!(s.service_entries[0].get_db().service_type, 2);
+    }
+
+    #[test]
+    fn check_service_item_data_id_finds_listed_ids() {
+        let ids = CharacterConfig::DEFAULT.item_data_ids_for_extend_jumping_character_creation_quota;
+        assert!(check_service_item_data_id(&ids, 111));
+        assert!(!check_service_item_data_id(&ids, 112));
+        assert!(!check_service_item_data_id(&[], 111));
     }
 
     #[test]

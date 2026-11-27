@@ -12,6 +12,7 @@ use crate::cli_session::CliSession;
 use crate::cli_session_table::CliSessionTable;
 use crate::create_character_job::CreateCharacterJob;
 use crate::delete_character_job::DeleteCharacterJob;
+use crate::extend_jumping_character_creation_quota_job::ExtendJumpingCharacterCreationQuotaJob;
 use crate::init_cli_session_wlobby_token_job::InitCliSessionWlobbyTokenJob;
 use crate::kick_job::KickJob;
 use crate::lobby_gate_channel::LobbyGateChannelManager;
@@ -70,6 +71,14 @@ pub enum TaskParam {
     SecondPasswordGetStatus(Box<crate::character_seam::StsMsgResponseSecondPasswordGetStatus>),
     /// PDB: `StsMsgLib::_StsMsgResponseSecondPasswordIsVerified`.
     SecondPasswordIsVerified(Box<crate::character_seam::StsMsgResponseSecondPasswordIsVerified>),
+    /// PDB: `ExtendJumpingCharacterCreationQuotaWithAccountInventoryItemReqParam`.
+    ExtendJumpingCharacterCreationQuotaWithAccountInventoryItemReq(
+        Box<
+            crate::extend_jumping_character_creation_quota_job::ExtendJumpingCharacterCreationQuotaWithAccountInventoryItemReqParam,
+        >,
+    ),
+    /// PDB: `RetrieveSingleWarehouseItemOkParam`.
+    RetrieveSingleWarehouseItemOk(crate::character_seam::RetrieveSingleWarehouseItemOkParam),
 }
 
 /// PDB: `LobbyJob`. The part that all jobs have.
@@ -157,6 +166,8 @@ pub enum CliSessionJobKind {
     RecoverPc(Box<RecoverPcJob>),
     /// PDB: `DeleteCharacterJob`.
     DeleteCharacter(Box<DeleteCharacterJob>),
+    /// PDB: `ExtendJumpingCharacterCreationQuotaJob`.
+    ExtendJumpingCharacterCreationQuota(Box<ExtendJumpingCharacterCreationQuotaJob>),
 }
 
 impl CliSessionJobKind {
@@ -170,6 +181,7 @@ impl CliSessionJobKind {
             Self::CancelWaitCharacterDeletion(_) => &CancelWaitCharacterDeletionJob::DEF,
             Self::RecoverPc(_) => &RecoverPcJob::DEF,
             Self::DeleteCharacter(_) => &DeleteCharacterJob::DEF,
+            Self::ExtendJumpingCharacterCreationQuota(_) => &ExtendJumpingCharacterCreationQuotaJob::DEF,
         }
     }
 }
@@ -219,6 +231,9 @@ impl CliSessionJob {
             CliSessionJobKind::CancelWaitCharacterDeletion(j) => j.work(base, owner, env, task, param),
             CliSessionJobKind::RecoverPc(j) => j.work(base, owner, env, task, param),
             CliSessionJobKind::DeleteCharacter(j) => j.work(base, owner, env, task, param),
+            CliSessionJobKind::ExtendJumpingCharacterCreationQuota(j) => {
+                j.work(base, owner, env, task, param)
+            }
         }
     }
 
