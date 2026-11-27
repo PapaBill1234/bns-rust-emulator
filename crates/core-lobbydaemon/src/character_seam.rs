@@ -392,15 +392,9 @@ pub struct StsMsgResponseSlotGetSlot {
     pub service_id: i64,
 }
 
-/// LIFT: stand-in for `LobbyService` in `CliSession::_serviceEntries`. Only the two `LobbyService::DB` fields
-/// that `CliSession::getLobbyServiceByType` reads. The card that ports `LobbyService.cpp` replaces it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct LobbyServiceEntry {
-    /// PDB: `LobbyService::DB::serviceId`.
-    pub service_id: u64,
-    /// PDB: `LobbyService::DB::serviceType`.
-    pub service_type: i32,
-}
+/// PDB: `LobbyService`, the type of the entries in `CliSession::_serviceEntries`. The port is in
+/// [`crate::lobby_service`].
+pub use crate::lobby_service::LobbyServiceEntry;
 
 /// LIFT: stand-in for `TencentUIC` (`LobbyDaemon::_tencentUIC`). The card ld-session ports it. The production
 /// value denies each name.
@@ -529,30 +523,25 @@ pub fn get_lobby_service_by_type(
     owner: &CliSession,
     service_id: u64,
     r#type: i32,
-) -> Option<LobbyServiceEntry> {
+) -> Option<&LobbyServiceEntry> {
     owner
         .service_entries
         .iter()
-        .find(|e| e.service_id == service_id)
-        .filter(|e| e.service_type == r#type)
-        .copied()
+        .find(|e| e.get_db().service_id == service_id)
+        .filter(|e| i32::from(e.get_db().service_type) == r#type)
 }
 
 /// LIFT: the body of `CliSession::queryLobbyService` (LobbyDaemon 0x376b0). The card ld-session ports the
 /// function with its address. It gives the first service entry for which `LobbyService::IsServiceTarget(pc)` is
 /// true.
 ///
-/// LIFT: the stand-in [`LobbyServiceEntry`] has no `IsServiceTarget`. The base `LobbyService::IsServiceTarget`
-/// (0xefb20) gives false, so the stand-in gives `None`.
+/// LIFT: [`LobbyServiceEntry`] has no `IsServiceTarget(Character*)`. The base `LobbyService::IsServiceTarget`
+/// (0xefb20) gives false, so the function gives `None`.
 /// ❓ The C++ lift has only stubs for the overrides (`RenameCharacterService` 0x6e170, `ChangeCharacterRaceService`
 /// 0x6c760). Only IDA can give their bodies.
 #[must_use]
-pub fn query_lobby_service(owner: &CliSession, pc: &Character) -> Option<LobbyServiceEntry> {
-    owner
-        .service_entries
-        .iter()
-        .find(|e| is_service_target(e, pc))
-        .copied()
+pub fn query_lobby_service<'a>(owner: &'a CliSession, pc: &Character) -> Option<&'a LobbyServiceEntry> {
+    owner.service_entries.iter().find(|e| is_service_target(e, pc))
 }
 
 /// LIFT: stand-in for `LobbyService::IsServiceTarget(Character*)` (LobbyDaemon 0xefb20, folded). See
@@ -722,14 +711,8 @@ mod tests {
     fn get_lobby_service_by_type_first_id_match_decides() {
         let mut s = CliSession::new(1);
         s.service_entries = vec![
-            LobbyServiceEntry {
-                service_id: 7,
-                service_type: 2,
-            },
-            LobbyServiceEntry {
-                service_id: 7,
-                service_type: 1,
-            },
+            crate::lobby_service::tests::entry(7, 2),
+            crate::lobby_service::tests::entry(7, 1),
         ];
         assert!(get_lobby_service_by_type(&s, 7, 1).is_none());
         assert!(get_lobby_service_by_type(&s, 7, 2).is_some());

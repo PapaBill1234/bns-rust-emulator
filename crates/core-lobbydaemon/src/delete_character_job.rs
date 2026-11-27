@@ -1844,10 +1844,7 @@ mod tests {
         let clikey = seed(&mut h, CliState::S2_0, at_gate());
         owner(&mut h, clikey)
             .service_entries
-            .push(crate::character_seam::LobbyServiceEntry {
-                service_id: 1,
-                service_type: 1,
-            });
+            .push(crate::lobby_service::tests::entry(1, 1));
         let (jobid, rec) = start(
             &mut h,
             clikey,

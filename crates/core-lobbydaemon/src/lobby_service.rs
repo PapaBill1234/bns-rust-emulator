@@ -1016,10 +1016,21 @@ impl LobbyServiceEntry {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     const ITEM: u64 = 0x1234;
+
+    /// A service entry with the service id and the type. Other modules use it in tests.
+    pub(crate) fn entry(service_id: u64, service_type: i8) -> LobbyServiceEntry {
+        let mut s = ExtendJumpingCharacterCreationQuotaService::default();
+        s.setup(&LobbyServiceDb {
+            service_id,
+            service_type,
+            ..LobbyServiceDb::default()
+        });
+        LobbyServiceEntry::ExtendJumpingCharacterCreationQuota(s)
+    }
 
     fn owner() -> CliSession {
         let mut s = CliSession::new(1);

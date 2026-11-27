@@ -1783,10 +1783,7 @@ mod tests {
         for (i, (edit, want)) in cases.into_iter().enumerate() {
             let (mut h, clikey, jobid) = at_get_slot(seam(), req());
             // The service entry 9 has the type 1: it holds the slot.
-            owner(&mut h, clikey).service_entries = vec![crate::character_seam::LobbyServiceEntry {
-                service_id: 9,
-                service_type: SLOT_LOBBY_SERVICE_TYPE,
-            }];
+            owner(&mut h, clikey).service_entries = vec![crate::lobby_service::tests::entry(9, 1)];
             let mut res = slot_res();
             edit(&mut res);
             let rec = exec(
