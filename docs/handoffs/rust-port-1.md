@@ -29,6 +29,8 @@ Running agents (background, started about 10:15; a notification comes on finish;
 | ld-session | `aab630e9b85c64227` | `/tmp/claude-1000/-home-ubuntu-Documents-Codex-private-project-bns-lift/42e96ef4-be46-4263-adda-9be9fd075b78/tasks/aab630e9b85c64227.output` |
 | ld-char | `a5cf782f13e25feed` | `/tmp/claude-1000/-home-ubuntu-Documents-Codex-private-project-bns-lift/42e96ef4-be46-4263-adda-9be9fd075b78/tasks/a5cf782f13e25feed.output` |
 
+Rules (owner 2026-11-27): answer "ready for clear" only when no background agent and no background shell of the lead session runs; never stop an agent for it. Disk: at most 4 worktrees with own target dirs; total `/data/cargo-target/bns-rust-emulator` below 25 GB (`du -sh` before each new agent); delete `wt-r4-<card>` at merge.
+
 Do not read an output file whole (it is the full transcript); use `tail -c 3000`. Branch progress: `git log --oneline main..int/r4-<card>`.
 
 Next: merge each card on its report. Then start wave 2 card `ld-world` (scope `r4-scope/ld-world.tsv`, 240; worktree first: `git worktree add -b int/r4-ld-world ../bns-wt/r4-ld-world main`). Then for each C++ land: `coverage.py --check`, port the new symbols. Follow-ups: `zstdPacketCompress` drop (cglg) rests on the broadcast ❓; LobbyGate addresses that differ from the lift (`rust-r4-cglg.md` 4). R95 `link_send` follow-up: done (6365dc7). After each merge: set ROADMAP R-4 and section 5.3.
