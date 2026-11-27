@@ -1,4 +1,4 @@
-# anchor bns-lift ed50e0a	cpp	rust	where
+# anchor bns-lift 74e3c22	cpp	rust	where
 Aes128::BlockSize	MATCH	ported	crates/crypto/src/aes128.rs:18
 Aes128::Cleanup	MATCH	replaced	crypto trait boilerplate
 Aes128::Decrypt	MATCH	ported	crates/crypto/src/aes128.rs:263
@@ -136,8 +136,8 @@ DaemonChannel::OnClose	MATCH	ported	crates/core-cachegate/src/cache_gate.rs:361
 DaemonChannel::OnConnect	MATCH	ported	crates/core-cachegate/src/cache_d_channel.rs:11
 DaemonChannel::~DaemonChannel	MATCH	replaced	Drop (RAII)
 DaemonConfig::AllocConfig	MATCH	replaced	Rust struct values (serde, bloodlib::daemon_config); no Memory::_Manager[1] alloc (0xc9f0)
-DaemonConfig::Dump	DIFF	ported	crates/host-headless/src/config/mod.rs:221
-DaemonConfig::Load	MATCH	ported	crates/host-headless/src/config/mod.rs:58
+DaemonConfig::Dump	DIFF	ported	crates/host-headless/src/config/mod.rs:222
+DaemonConfig::Load	MATCH	ported	crates/host-headless/src/config/mod.rs:59
 DelayedRelease::Add	MATCH	replaced	ownership (Box/Arc), runtime
 DelayedRelease::Cleanup	MATCH	replaced	ownership (Box/Arc), runtime
 DelayedRelease::Release	MATCH	replaced	ownership (Box/Arc), runtime

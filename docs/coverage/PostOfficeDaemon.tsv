@@ -1,4 +1,4 @@
-# anchor bns-lift ed50e0a	cpp	rust	where
+# anchor bns-lift 74e3c22	cpp	rust	where
 Aes128::BlockSize	MATCH	ported	crates/crypto/src/aes128.rs:18
 Aes128::Cleanup	MATCH	replaced	crypto trait boilerplate
 Aes128::Decrypt	MATCH	ported	crates/crypto/src/aes128.rs:263
@@ -158,7 +158,7 @@ Daemon::startDaemon	MATCH	replaced	host-headless::win_service::run_as_service (s
 Daemon::timerMain	MATCH	replaced	runtime::shard event loop + runtime::timer wheel: Event::Timer goes to the core; no IOCP post, no DelayedRelease (0xc370)
 Daemon::~Daemon	MATCH	replaced	Drop (RAII)
 DaemonConfig::AllocConfig	MATCH	replaced	Rust struct values (serde, bloodlib::daemon_config); no Memory::_Manager[1] alloc (0xc9f0)
-DaemonConfig::Load	MATCH	ported	crates/host-headless/src/config/mod.rs:58
+DaemonConfig::Load	MATCH	ported	crates/host-headless/src/config/mod.rs:59
 Db::AllocTransaction	MATCH	replaced	Store seam: core_lobbydaemon::lobby_db::LobbyStore, core_postoffice::PostOfficeStore, core_marketdealer::MarketDb, core_smartcoupon::smart_coupon_db::SmartCouponDb; host-headless::no_db stand-ins until a SQL client; no ODBC
 Db::Clear	MATCH	replaced	Store seam (see Db::AllocTransaction); Rust Drop of the store
 Db::Initialize	MATCH	replaced	Store seam (see Db::AllocTransaction); the host makes the store at start
