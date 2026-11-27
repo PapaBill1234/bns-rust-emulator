@@ -12,3 +12,27 @@ Packet::Concatenate	CacheGate	replaced	proto::fragment::SendFragmentPacketConcat
 SendFragmentPacketConcatenater::AllocSize	CacheGate	replaced	proto::fragment::SendFragmentPacketConcatenater (Rust allocator; no placement buffer).
 SendFragmentPacketConcatenater::Clone	CacheGate	replaced	proto::fragment::SendFragmentPacketConcatenater (one value in core_cachegate SessionState; no clone into a session buffer).
 SendFragmentPacketConcatenater::Destroy	CacheGate	replaced	proto::fragment::SendFragmentPacketConcatenater: Drop (RAII).
+# ---- SmartCouponDaemon
+CouponJob::dispatch_work	SmartCouponDaemon	folded	core_smartcoupon SmartCouponDaemon::coupon_job_execute and coupon_job_resume call event_noti_job_work direct. One job class, so no virtual call (SmartCouponDaemon 0x98D0).
+DChannelMgr::DChannelMgr	SmartCouponDaemon	folded	core_smartcoupon::daemon_channel::DChannelMgr: Default. The C++ body is empty (SmartCouponDaemon 0xC8C0).
+DChannelMgr::OnConnect	SmartCouponDaemon	folded	core_smartcoupon SmartCouponDaemon::handle, Event::Connected: a link that is not the NP link closes (Abort). The core starts no daemon link, so the C++ "connect, invalid call" log cannot occur (SmartCouponDaemon 0xDE60). Test on_connect_unknown_link_aborts.
+DChannelMgr::writeFileUtf8	SmartCouponDaemon	folded	core_smartcoupon::daemon_channel::DAEMON_LIST_XML_TEMPLATE is the UTF-8 text. The host writes the file (SmartCouponDaemon 0xD8E0).
+EventNotiJob::GetDefinition	SmartCouponDaemon	folded	core_smartcoupon::event_noti_job::EVENT_NOTI_JOB_DEF. The callers read the const (SmartCouponDaemon 0x9920).
+EventNotiJob::deallocate_me	SmartCouponDaemon	replaced	ownership: core_smartcoupon::coupon_job::JobManager owns each EventNotiJob by value; Drop. No object pool (SmartCouponDaemon 0x9930).
+GameEventManager::Clear	SmartCouponDaemon	replaced	runtime: no game event worker threads. The shard runs each event at once; the host job runner does the database work (SmartCouponDaemon 0xAF40).
+GameEventManager::GameEventManager	SmartCouponDaemon	replaced	runtime: no game event IOCP and no end event object (SmartCouponDaemon 0xAAE0).
+GameEventManager::Initialize	SmartCouponDaemon	replaced	runtime: no game event IOCP. game-event-worker-thread is a host value (SmartCouponConfig::game_event_worker_thread_count) (SmartCouponDaemon 0xAC90).
+GameEventManager::initWorkerThread	SmartCouponDaemon	replaced	runtime: the host job runner threads do the database work (SmartCouponDaemon 0xAE20).
+GameEventWorker::Initialize	SmartCouponDaemon	replaced	runtime: no game event worker thread (SmartCouponDaemon 0xB370).
+GameEventWorker::Name	SmartCouponDaemon	replaced	runtime: no game event worker thread; the thread name "GameEvent" has no use (SmartCouponDaemon 0xAA80).
+GameEventWorker::handleFailedEvent	SmartCouponDaemon	replaced	runtime: each HandleEvent of the C++ returns true, so no event fails. The core calls the handlers direct (SmartCouponDaemon 0xB650).
+GameEventWorker::run	SmartCouponDaemon	replaced	runtime: the shard loop gives Msg values to SmartCouponDaemon::on_message (SmartCouponDaemon 0xB410).
+GameEventWorker::stop	SmartCouponDaemon	replaced	runtime: the shard loop stops at Event::Stop (SmartCouponDaemon 0xB5F0).
+JobManager::Initialize	SmartCouponDaemon	replaced	core_smartcoupon::coupon_job::JobManager::default: one BTreeMap, no hash buckets. The caller makes the hash count more than 0, so the fail branch cannot occur (SmartCouponDaemon 0x6E10).
+ManagerSessionHandler::OnConnect	SmartCouponDaemon	folded	core_smartcoupon SmartCouponDaemon::handle, Event::Connected: a link that is not the NP link closes (Abort). The core starts no manager link (SmartCouponDaemon 0xE7F0). Test on_connect_unknown_link_aborts.
+NPSessionHandler::OnAccept	SmartCouponDaemon	folded	core_smartcoupon SmartCouponDaemon::handle, Event::Accepted: a listener that is not the daemon or manage listener closes (Abort). The NP port has no listener (SmartCouponDaemon 0x4A60). Test on_accept_unknown_listener_aborts.
+RetrieveEventLogContext::AddEventLogInfo	SmartCouponDaemon	replaced	Vec::push in the SmartCouponDb rows (core_smartcoupon::smart_coupon_db). No realloc fail (SmartCouponDaemon 0x10A00).
+RetrievePublicationContext::AddPublicationInfo	SmartCouponDaemon	replaced	Vec::push in the SmartCouponDb rows (core_smartcoupon::smart_coupon_db). No realloc fail (SmartCouponDaemon 0x108E0).
+STSMSGLIB_CHECK_DLL_VERSION	SmartCouponDaemon	replaced	host STS codec (host_headless bin smartcoupon, StsCodec). No StsMsgLib DLL, so no DLL version check (SmartCouponDaemon 0x4350).
+SmartCouponDaemon::FailedEventObjectHandler	SmartCouponDaemon	replaced	runtime: a message is a typed Msg in a bounded queue. No EventObject can fail, so no handler logs it (SmartCouponDaemon 0x14EB0).
+SmartCouponDaemon::setArgument	SmartCouponDaemon	replaced	host_headless::launch::Args. The C++ returns false and reads no argument (SmartCouponDaemon 0x14A90).

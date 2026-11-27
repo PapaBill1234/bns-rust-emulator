@@ -51,13 +51,18 @@ impl EventTargetType {
     }
 }
 
-/// PDB: `GameEventLogEvent` (event id 128, `GetEventId` 0x7D80).
+/// PDB: `GameEventLogEvent`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct GameEventLogEvent {
     /// PDB: `_logId`, `_gameAccountId`, `_wid`, `_pcdbid`, `_gameEventId`.
     pub info: EventLogInfo,
     /// PDB: `_eventTargetType`.
     pub event_target_type: EventTargetType,
+}
+
+impl GameEventLogEvent {
+    /// PDB: `GameEventLogEvent::EventId` (SmartCouponDaemon 0x7D80).
+    pub const EVENT_ID: u32 = 128;
 }
 
 /// PDB: `SendPublicationEvent`.
@@ -73,7 +78,12 @@ pub struct SendPublicationEvent {
     pub management_tid: i64,
 }
 
-/// PDB: `RetryCouponPublicationEvent` (event id 130, `GetEventId` 0xEF00).
+impl SendPublicationEvent {
+    /// PDB: `SendPublicationEvent::EventId` (SmartCouponDaemon 0xAA90).
+    pub const EVENT_ID: u32 = 129;
+}
+
+/// PDB: `RetryCouponPublicationEvent`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RetryCouponPublicationEvent {
     /// PDB: `_tid`.
@@ -82,6 +92,11 @@ pub struct RetryCouponPublicationEvent {
     pub game_account_id: Id128,
     /// PDB: `_publicationId`.
     pub publication_id: i64,
+}
+
+impl RetryCouponPublicationEvent {
+    /// PDB: `RetryCouponPublicationEvent::EventId` (SmartCouponDaemon 0xEF00).
+    pub const EVENT_ID: u32 = 130;
 }
 
 /// PDB: `SendRetryCouponPublicationOkEvent`.
@@ -93,6 +108,11 @@ pub struct SendRetryCouponPublicationOkEvent {
     pub accept_tid: i64,
 }
 
+impl SendRetryCouponPublicationOkEvent {
+    /// PDB: `SendRetryCouponPublicationOkEvent::EventId` (SmartCouponDaemon 0x9970).
+    pub const EVENT_ID: u32 = 131;
+}
+
 /// PDB: `SendRetryCouponPublicationFailEvent`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SendRetryCouponPublicationFailEvent {
@@ -100,6 +120,11 @@ pub struct SendRetryCouponPublicationFailEvent {
     pub tid: i64,
     /// PDB: `_reason`.
     pub reason: SmartCouponManagerFailReason,
+}
+
+impl SendRetryCouponPublicationFailEvent {
+    /// PDB: `SendRetryCouponPublicationFailEvent::EventId` (SmartCouponDaemon 0x99B0).
+    pub const EVENT_ID: u32 = 132;
 }
 
 /// The reply to a retry request of the manager daemon.
@@ -367,8 +392,8 @@ impl SmartCouponDaemon {
 
     /// Sends the reply to the manager daemon.
     ///
-    /// PDB: `SendRetryCouponPublicationOkEvent::HandleEvent` (SmartCouponDaemon 0xC6E0),
-    /// `SendRetryCouponPublicationFailEvent::HandleEvent` (0xC7D0).
+    /// PDB: `SendRetryCouponPublicationOkEvent::HandleEvent` (SmartCouponDaemon 0xC6E0).
+    /// PDB: `SendRetryCouponPublicationFailEvent::HandleEvent` (SmartCouponDaemon 0xC7D0).
     pub(crate) fn handle_retry_coupon_publication_reply(
         &mut self,
         cx: &mut Cx<'_>,

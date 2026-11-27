@@ -343,9 +343,10 @@ pub struct SmartCoupon;
 
 impl Exe for SmartCoupon {
     const BIN: &'static str = "smartcoupon";
-    const SHORT_NAME: &'static str = "smartcoupond";
-    const NAME: &'static str = "SmartCouponDaemon";
-    const DESCRIPTIONS: &'static str = "Blade&Soul SmartCoupon Daemon";
+    const SHORT_NAME: &'static str = core_smartcoupon::smart_coupon_daemon::SHORT_NAME;
+    const NAME: &'static str = core_smartcoupon::smart_coupon_daemon::NAME;
+    const DESCRIPTIONS: &'static str = core_smartcoupon::smart_coupon_daemon::DESCRIPTIONS;
+    const PRINT_DEPENDENCY: &'static str = core_smartcoupon::smart_coupon_daemon::PRINT_DEPENDENCY;
     const CPP_CONFIG_FILE: &'static str = "smartcoupond.config.xml";
     type Daemon = SmartCouponSection;
     type Core = core_smartcoupon::smart_coupon_daemon::SmartCouponDaemon;

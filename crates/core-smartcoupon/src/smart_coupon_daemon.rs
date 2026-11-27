@@ -29,11 +29,11 @@ use crate::smart_coupon_db::{EventLogInfo, PublicationInfo};
 
 /// PDB: `SmartCouponDaemon::ShortName` (SmartCouponDaemon 0x14A30). The module name of the config file too.
 pub const SHORT_NAME: &str = "smartcoupond";
-/// PDB: `SmartCouponDaemon::Name`.
+/// PDB: `SmartCouponDaemon::Name` (SmartCouponDaemon 0x14A40).
 pub const NAME: &str = "SmartCouponDaemon";
-/// PDB: `SmartCouponDaemon::ServiceName`.
+/// PDB: `SmartCouponDaemon::ServiceName` (SmartCouponDaemon 0x14A50).
 pub const SERVICE_NAME: &str = "BnS smartcoupond";
-/// PDB: `SmartCouponDaemon::Descriptions`.
+/// PDB: `SmartCouponDaemon::Descriptions` (SmartCouponDaemon 0x14A60).
 pub const DESCRIPTIONS: &str = "Blade&Soul SmartCoupon Daemon";
 /// The name of the option file. PDB: the string in `SmartCouponDaemon::initLog` (0x14F40).
 pub const CONFIG_FILE: &str = "smartcoupond.config.xml";
@@ -41,6 +41,11 @@ pub const CONFIG_FILE: &str = "smartcoupond.config.xml";
 pub const TIMER_INTERVAL: u32 = 1000;
 /// PDB: `SmartCouponDaemon::GetTimerMaxTime`. Host value.
 pub const TIMER_MAX_TIME: u32 = 20;
+/// The text after the version. The host writes it for `--version`.
+///
+/// PDB: `SmartCouponDaemon::PrintDependency` (SmartCouponDaemon 0x14E30).
+pub const PRINT_DEPENDENCY: &str = "packet smartcoupon-game 1.0\npacket smartcouponmanager 2.0\nlib xmlreader 15.0\n\
+lib stsmsglib 119.0\nsecurity cert 6.0\nconfig bns-common-config 2\n";
 
 /// PDB: the port id of the NP link in `SmartCouponDaemon::initNetwork` (0x155F0).
 pub const NP_PORT_ID: u16 = 1;
@@ -691,9 +696,7 @@ impl Service for SmartCouponDaemon {
                 }
             }
             Event::Connected { session, link, first } => {
-                if link != self.np_link
-                    || !self.np_service_channel_manager_on_connect(cx, link, session, first)
-                {
+                if link != self.np_link || !self.np_session_handler_on_connect(cx, link, session, first) {
                     cx.close(session, CloseMode::Abort);
                 }
             }
