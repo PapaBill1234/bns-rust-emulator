@@ -20,6 +20,7 @@ pub mod lobby_lobby_gate_packet_handler;
 pub mod lobby_predefine;
 pub mod lobby_token;
 pub mod logout_job;
+pub mod manage_channel;
 pub mod start_cli_session_wlobby_token_job;
 
 use contract::service::{CloseReason, Origin};
@@ -34,6 +35,7 @@ use crate::lobby_job::{
 };
 use crate::lobby_lobby_gate_packet_handler::GateRequest;
 use crate::lobby_token::{Kind, LobbyTokenDesk};
+use crate::manage_channel::{ManageMsg, ManageSessions};
 use bloodlib::string_util::Id128;
 
 // LIFT: no PDB name for the constants. The values are the C++ port ids: the first argument of
@@ -63,7 +65,7 @@ pub struct Config {
     pub gamed_listener: ListenerId,
     /// The listener for the lobby info gates. The side is not ported: the core closes each session.
     pub lobby_info_gate_listener: ListenerId,
-    /// The listener for the manage tool. The side is not ported: the core closes each session.
+    /// The listener for the manage tool. PDB: `LobbyConfig::_managePort`.
     pub manage_listener: ListenerId,
     /// The link to the account inventory daemon. Not ported: the core closes the session.
     pub account_inventory_link: LinkId,
@@ -130,6 +132,8 @@ pub enum Msg {
         /// PDB: `KickJob::_demander`.
         demander: Option<Demander>,
     },
+    /// The manage work of another shard. See `manage_channel`.
+    Manage(ManageMsg),
 }
 
 /// Blocking work for the job pool. `lobby_db` runs it.
@@ -187,6 +191,8 @@ pub struct LobbyDaemon {
     pub(crate) token_desk: LobbyTokenDesk,
     /// PDB: the static counter of `GenerateClikey` (LobbyDaemon 0x993c0).
     clikey_seed: u64,
+    /// The manage sessions of this shard. PDB: `LobbyDaemon::_manageSessionHandler` and the session channels.
+    pub(crate) manage: ManageSessions,
 }
 
 impl Service for LobbyDaemon {
@@ -208,6 +214,7 @@ impl Service for LobbyDaemon {
             job_mgr: LobbyJobManager::initialize(shard.id),
             token_desk: LobbyTokenDesk::new(config.lobby_token_life_time, shard.id),
             clikey_seed: 0,
+            manage: ManageSessions::default(),
         }
     }
 
@@ -229,6 +236,8 @@ impl Service for LobbyDaemon {
                         port = peer.port(),
                         "[lobby-gate], accept session"
                     );
+                } else if listener == self.config.manage_listener {
+                    self.manage_session_handler_on_accept(session);
                 } else {
                     // LIFT: this side is not ported. A session that stays open would look like a service.
                     tracing::error!(
@@ -252,14 +261,23 @@ impl Service for LobbyDaemon {
                 tracing::debug!(link = link.0, "link connect fail; link not ported")
             }
             Event::Packet { session, frame } => {
-                if !self.packet_handler(cx, session, frame) {
+                let result = if self.manage.contains(session) {
+                    self.manage_session_handler_packet_handler(cx, session, frame)
+                } else {
+                    self.packet_handler(cx, session, frame)
+                };
+                if !result {
                     // PARITY: BloodLib `Session` stops the read when the handler gives false. The session then
                     // closes. ❓ The close mode is not sure; the core drops the session at once.
                     tracing::error!(session_id = session.raw(), "[session], packet handler failed");
                     cx.close(session, CloseMode::Abort);
                 }
             }
-            Event::Closed { session, reason } => self.on_close(cx, session, reason),
+            Event::Closed { session, reason } => {
+                if !self.manage_session_handler_on_close(session) {
+                    self.on_close(cx, session, reason);
+                }
+            }
             Event::Message { from, msg } => self.on_message(cx, from, msg),
         }
     }
@@ -440,6 +458,7 @@ impl LobbyDaemon {
                 kick_reason,
                 demander,
             } => self.kick(cx, clikey, kick_reason, demander),
+            Msg::Manage(msg) => self.on_manage_message(cx, msg),
         }
     }
 
@@ -498,5 +517,7 @@ impl LobbyDaemon {
 
 #[cfg(test)]
 pub(crate) mod tests;
+#[cfg(test)]
+mod tests_manage;
 #[cfg(test)]
 mod tests_session;
