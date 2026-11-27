@@ -309,6 +309,20 @@ impl SmartCouponDaemon {
     /// The work for `Event::Connected` of the NP link. Returns false when the
     /// event is not for the NP channel or the channel refused the session.
     ///
+    /// PDB: `NPSessionHandler::OnConnect` (SmartCouponDaemon 0x4AD0). It logs the
+    /// connect after the channel work, also when the work fails.
+    pub(crate) fn np_session_handler_on_connect(
+        &mut self,
+        cx: &mut Cx<'_>,
+        link: LinkId,
+        session: contract::SessionId,
+        first_connected: bool,
+    ) -> bool {
+        let result = self.np_service_channel_manager_on_connect(cx, link, session, first_connected);
+        tracing::debug!(session_id = session.raw(), "[np-session-handler], connected");
+        result
+    }
+
     /// PDB: `NPServiceChannelManager::OnConnect` (SmartCouponDaemon 0x104A0).
     // PARITY: the `PipeConsole::SetInvalidInfo` calls are not here. The host has no pipe console.
     pub(crate) fn np_service_channel_manager_on_connect(
@@ -376,8 +390,8 @@ impl SmartCouponDaemon {
         }
     }
 
-    /// PDB: `NPServiceChannelManager::HandleMessage` (SmartCouponDaemon 0x10700),
-    /// `NPMsgHandleEvent::HandleEvent` (0x102C0).
+    /// PDB: `NPServiceChannelManager::HandleMessage` (SmartCouponDaemon 0x10700).
+    /// PDB: `NPMsgHandleEvent::HandleEvent` (SmartCouponDaemon 0x102C0).
     ///
     /// The C++ posts an event to the IOCP. The core calls the handler at once.
     /// The result of the handler is not used, as in the C++.

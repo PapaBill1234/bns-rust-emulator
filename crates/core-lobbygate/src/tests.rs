@@ -440,6 +440,58 @@ fn lobby_gate_init_other_shard_does_nothing() {
 }
 
 #[test]
+fn lobby_gate_shutdown_gives_no_action() {
+    // PDB: `LobbyGate::shutdown` (0x13580) frees the managers. Here `Drop` does that.
+    for id in [0, 1] {
+        let mut h = H::with_shard(
+            &config(),
+            ShardInfo {
+                id: ShardId(id),
+                count: 2,
+            },
+        );
+        assert_eq!(h.feed(Event::Stop), [], "shard {id}");
+    }
+}
+
+#[test]
+fn lobby_gate_names_are_the_cpp_values() {
+    assert_eq!(crate::SHORT_NAME, "lobbygate");
+    assert_eq!(crate::NAME, "LobbyGate");
+    assert_eq!(crate::SERVICE_NAME, "BnS lobby gate");
+    assert_eq!(crate::DESCRIPTIONS, "Blade&Soul Lobby Gate");
+}
+
+#[test]
+fn lobby_gate_print_dependency_has_one_line_for_each_cpp_wprintf() {
+    // PDB: `LobbyGate::PrintDependency` (0x12b60) has 7 wprintf calls.
+    let lines: Vec<&str> = crate::PRINT_DEPENDENCY.lines().collect();
+    assert_eq!(
+        lines,
+        [
+            "packet lobbygate 58.0",
+            "packet lobby-lobbygate 58.0",
+            "lib xmlreader 15.0",
+            "security cert 6.0",
+            "config bns-common-config 2",
+            "config contents-rule-client 65.0",
+            "config contents-rule-server 72.0",
+        ]
+    );
+    assert!(crate::PRINT_DEPENDENCY.ends_with('\n'));
+}
+
+#[test]
+fn pc_cafe_mileage_fever_time_schedule_list_set_replaces_the_old_list() {
+    let mut m =
+        crate::pc_cafe_mileage_fever_time_schedule_list::PcCafeMileageFeverTimeScheduleListManager::default();
+    assert_eq!(m.acquire_schedule_list(), None);
+    m.set_schedule_list(Arc::from(&[1u8][..]));
+    m.set_schedule_list(Arc::from(&[2u8, 3][..]));
+    assert_eq!(m.acquire_schedule_list(), Some(&[2u8, 3][..]));
+}
+
+#[test]
 fn contents_rule_config_load_no_file_stops_the_daemon() {
     let mut h = H::new(&config());
     let recs = h.feed(Event::Message {
@@ -662,6 +714,27 @@ fn client_session_handler_on_close_authed_sends_lost_connection_notify() {
     // The keys are free: a packet of LobbyD for the client finds nothing.
     let body = B::default().i64(CLI_KEY).raw(&[1]).0;
     assert_eq!(h.packet(lobbyd(), 26, &body), []);
+}
+
+#[test]
+fn lobby_d_send_lost_notify_not_connected_sends_nothing() {
+    // PDB: `LobbyD::SendLostConnectionNotify` (0xad20) and
+    // `SendLostAnonymousConnectionNotify` (0xab20): no LobbyD session = log, no send.
+    let (mut h, s) = authed();
+    let anonymous = session(6);
+    accept(&mut h, anonymous);
+    login_np_init(&mut h, anonymous);
+    h.feed(Event::Closed {
+        session: lobbyd(),
+        reason: CloseReason::Remote,
+    });
+    for c in [s, anonymous] {
+        let recs = h.feed(Event::Closed {
+            session: c,
+            reason: CloseReason::Remote,
+        });
+        assert_eq!(recs, [], "session {c}");
+    }
 }
 
 #[test]
@@ -1516,6 +1589,23 @@ fn handle_lobby_lobby_gate_get_service_entry_list_ok_drops_the_client_key() {
             0x50,
             &B::default().i64(CLI_KEY).i16(2).fill(0, 43).frag()
         ),
+        []
+    );
+}
+
+#[test]
+fn client_send_list_ok_unknown_client_keeps_the_link() {
+    // PDB: `Client::SendListLobbyServiceItemInfoOk` (0x5320) and
+    // `Client::SendGetServiceEntryListOk` (0x5760): no client session = no send.
+    let mut h = in_service();
+    let rest = B::default().u8(1).i32(3).i16(3).fill(0xE3, 87).0;
+    assert_eq!(
+        h.packet(lobbyd(), 0x4A, &B::default().i64(99).raw(&rest).frag()),
+        []
+    );
+    let rest = B::default().i16(1).fill(0xE4, 43).0;
+    assert_eq!(
+        h.packet(lobbyd(), 0x50, &B::default().i64(99).raw(&rest).frag()),
         []
     );
 }

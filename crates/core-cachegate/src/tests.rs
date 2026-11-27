@@ -266,6 +266,46 @@ fn shutdown_clears_the_tables() {
 }
 
 #[test]
+fn remove_session_all_stops_and_closes_the_links() {
+    let mut h = H::new(&config());
+    link_up(&mut h, session(3), CACHED_WID);
+    link_up(&mut h, session(4), CACHED_WID_2);
+    assert_eq!(
+        h.feed(Event::Stop),
+        vec![
+            Recorded::StopReconnect {
+                link: LinkId(CACHED_WID)
+            },
+            close(session(3)),
+            Recorded::StopReconnect {
+                link: LinkId(CACHED_WID_2)
+            },
+            close(session(4)),
+        ]
+    );
+    assert!(h.service.find_cached(CACHED_WID).is_none());
+    // The close event after the stop finds no `CacheD` and does nothing.
+    assert!(closed(&mut h, session(3)).is_empty());
+}
+
+#[test]
+fn remove_session_all_skips_a_link_of_another_shard() {
+    let mut h = shard_harness(1, 2);
+    let other = sid(0, 3);
+    msg(
+        &mut h,
+        0,
+        Msg::CacheDStatus {
+            wid: CACHED_WID,
+            status: CACHED_STATUS_HELLO_OK,
+            session: Some(other),
+        },
+    );
+    assert!(h.feed(Event::Stop).is_empty());
+    assert!(h.service.find_cached(CACHED_WID).is_none());
+}
+
+#[test]
 fn timer_and_connect_failed_do_nothing() {
     let mut h = H::new(&config());
     assert!(

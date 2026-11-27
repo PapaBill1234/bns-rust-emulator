@@ -16,6 +16,10 @@ pub trait CachedListStore: Send + 'static {
     fn read_cached_list_config(&mut self) -> Result<String, StoreError>;
     /// Makes the file with this text. It must fail when the file exists
     /// (`CREATE_NEW`, `CacheDList::CreateCachedListConfigFile` 0x3060).
+    ///
+    /// PDB: `CacheDList::writeConfigString` (CacheGate 0x32c0) is the write
+    /// of each part: UTF-8 bytes with no terminator (`size - 1`). A Rust
+    /// `str` is UTF-8, so the store writes `text.as_bytes()`.
     fn create_cached_list_config(&mut self, text: &str) -> Result<(), StoreError>;
 }
 
@@ -34,7 +38,7 @@ pub fn create_cached_list_config_file<T: CachedListStore + ?Sized>(store: &mut T
     store.create_cached_list_config(CACHED_LIST_SAMPLE_CONFIG)
 }
 
-/// PDB: the cached list part of `CacheGate::init` (CacheGate 0x4510). The
+/// PDB: the cached list part of `CacheGate::initialize` (CacheGate 0x4510). The
 /// host calls it before it makes [`crate::Config`].
 ///
 /// When the load fails, or the file has an element that is not `cached`,

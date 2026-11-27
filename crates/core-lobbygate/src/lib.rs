@@ -54,6 +54,7 @@ pub use proto::client::{ClientListener, DialectId};
 pub use crate::client::ClientEffect;
 pub use crate::contents_rule_config_definition::{CONTENTS_RULE_CONFIG_FILENAME, ContentsRuleConfigError};
 pub use crate::error::HandlerError;
+pub use crate::lobby_gate::{DESCRIPTIONS, NAME, PRINT_DEPENDENCY, SERVICE_NAME, SHORT_NAME};
 pub use crate::lobby_gate_config::LobbyGateConfig;
 pub use crate::lobby_gate_packet_handler::{Handshake, HandshakeCrypts, HandshakeError};
 pub use crate::store::{Job, MemoryStore, Store, StoreRunner};
@@ -80,7 +81,7 @@ pub(crate) const LOBBY_D_STATE_ENABLE_SERVICE: u8 = 1;
 const HOME_SHARD: ShardId = ShardId(0);
 
 // LIFT: no PDB name for the two constants. The values are the C++ port ids: the first argument of
-// `Network::OpenPort` in `LobbyGate::init` (LobbyGate 0x12d90). The C++ opens no listen socket for
+// `Network::OpenPort` in `LobbyGate::initNetwork` (LobbyGate 0x13220). The C++ opens no listen socket for
 // `internal-port`: that value only goes to LobbyD in the hello (`LobbyD::hello`).
 /// PDB: `Network::OpenPort(1, _clientPort, ..)`. The id of the `client-port` listener.
 pub const CLIENT_LISTENER: ListenerId = ListenerId(1);
@@ -285,15 +286,7 @@ impl Service for LobbyGate {
 
     fn handle(&mut self, cx: &mut Cx<'_, Msg, Job>, event: Event<'_, Msg>) {
         match event {
-            // PDB: `LobbyGate::init` (LobbyGate 0x12d90): load the contents rule config, connect to LobbyD.
-            Event::Start => {
-                if self.home.is_some() {
-                    cx.job(Job::LoadContentsRuleConfig);
-                    cx.out.push(Action::Connect {
-                        link: self.lobby_d_link,
-                    });
-                }
-            }
+            Event::Start => self.init_network(cx),
             Event::Accepted {
                 session,
                 listener,
@@ -343,7 +336,7 @@ impl Service for LobbyGate {
                 _ => tracing::error!(?token, "[lobbygate], timer with no handler"),
             },
             Event::Message { from, msg } => self.message(cx, from, msg),
-            Event::Stop => {}
+            Event::Stop => self.shutdown(),
         }
     }
 }
@@ -432,7 +425,7 @@ impl LobbyGate {
     /// PDB: `ContentsRuleConfigLoad::Load` (LobbyGate 0x8220) and
     /// `ContentsRuleConfig::MakeListPacket` (0x8a40), after the file read.
     ///
-    /// A load error stops the daemon: the C++ `LobbyGate::init` fails.
+    /// A load error stops the daemon: the C++ `LobbyGate::initialize` fails.
     fn contents_rule_config_loaded(&mut self, cx: &mut Cx<'_, Msg, Job>, text: Option<&str>) {
         let Some(text) = text else {
             tracing::error!(

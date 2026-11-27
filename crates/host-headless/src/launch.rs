@@ -308,6 +308,10 @@ where
         Err(e) => {
             // `--help` and `--version` come here too. clap picks stdout or stderr.
             let _ = e.print();
+            if e.kind() == clap::error::ErrorKind::DisplayVersion {
+                // PDB: `BloodDaemonMain` calls `Daemon::PrintDependency` after the version line.
+                let _ = std::io::Write::write_all(&mut std::io::stdout(), E::PRINT_DEPENDENCY.as_bytes());
+            }
             return if e.use_stderr() {
                 ExitCode::from(EXIT_USAGE)
             } else {

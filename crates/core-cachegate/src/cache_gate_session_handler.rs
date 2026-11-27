@@ -46,6 +46,11 @@ impl CacheGate {
     /// Fix: command 0 and each command from 10 close the session.
     /// Client sees: the connection closes (the C++ daemon crashes or runs
     /// unknown memory).
+    ///
+    /// PDB: `CacheDChannel::PacketHandler` (CacheGate 0x4150) is the same
+    /// code for the link sessions (COMDAT folded with
+    /// `CacheGateSessionHandler::PacketHandler`). It reads the same list and
+    /// returns false for a null slot. The links use this function too.
     pub(crate) fn packet_handler(&mut self, cx: &mut CgCx<'_>, session: SessionId, frame: Frame<'_>) {
         let result = match CacheGatePacketCommand(frame.cmd) {
             CacheGatePacketCommand::CACHE_GATE_HELLO_CMD => self.handle_cache_gate_hello(cx, session, frame),
