@@ -23,7 +23,7 @@ Read this section, then section 5. Owner rule: lead context below 50k; after eac
 | Build host | bns-ded since 2026-11-27 (`/data/parity-v2/dedops/RUST-ON-BNS-DED.md`). Agents use `bns-wt/r4-scope/gate-ded.sh` and `ded-cargo.sh`. No target dir on `/data`. Never build2/build3. |
 | Review per card | author Claude; no non-text files; read the `dropped` lines of `tools/coverage/overrides/r4-<card>.tsv`; new IDA files vs `/tmp/r4/ida-before.txt` (9 files) |
 
-Running agents: none. Landed this lead session: ld-world, ld-world-2.
+Running agents: wire-1 card agent (started 2026-11-27, worktree `bns-wt/r4-wire-1`, branch `int/r4-wire-1` from `4ba03b6`). Landed this lead session: ld-world, ld-world-2.
 
 Agent limit (owner 2026-11-27 14:42Z, `/data/parity-v2/operator/agent-limit-2026-11-27.md`): at most 1 subagent at a time, no Workflow, no fan-out. The card agent must not start subagents (BRIEF.md Never rule). Run one card at a time.
 
@@ -31,7 +31,7 @@ Rules (owner 2026-11-27): answer "ready for clear" only when no background agent
 
 Do not read an output file whole (it is the full transcript); use `tail -c 3000`. Branch progress: `git log --oneline main..int/r4-<card>`.
 
-Next: follow-up card `wire-1` (config wiring, see 5.3). Then for each C++ land: `coverage.py --check`, port the new symbols. Open owner question: `coverage.py` does not track GameDaemon (bns-lift `GameDaemon.json` exists, S4 running); no Rust GameDaemon crate. Follow-ups: `zstdPacketCompress` drop (cglg) rests on the broadcast ❓; LobbyGate addresses that differ from the lift (`rust-r4-cglg.md` 4). R95 `link_send` follow-up: done (6365dc7). After each merge: set ROADMAP R-4 and section 5.3.
+Next: review and merge `wire-1` (config wiring, see 5.3), then clear. Then for each C++ land: `coverage.py --check`, port the new symbols. Open owner question: `coverage.py` does not track GameDaemon (bns-lift `GameDaemon.json` exists, S4 running); no Rust GameDaemon crate. Follow-ups: `zstdPacketCompress` drop (cglg) rests on the broadcast ❓; LobbyGate addresses that differ from the lift (`rust-r4-cglg.md` 4). R95 `link_send` follow-up: done (6365dc7). After each merge: set ROADMAP R-4 and section 5.3.
 
 
 ## 1-4. Archive
@@ -75,6 +75,7 @@ Scope files and the common brief: `bns-wt/r4-scope/` (outside the repo). Worktre
 | ld-char | 1 | LobbyDaemon characters, LobbyDB, services, locale | 166 | merged 0ed2618: 162 ported, 1 replaced, 3 folded (handoff `rust-r4-ld-char.md`). Follow-ups: 16 service LobbyDB procs are `LIFT_STUB` in C++ (names guessed, 32 ❓); `CharacterConfig` keys → `Config`; `character_seam.rs` stand-ins to replace when ld-session / ld-world merge; jobs dead_code until gate handlers are lifted; Extend...WithAccountInventoryItemReq needs a `GateRequest` arm |
 | ld-world | 2 | LobbyDaemon game world, GamedChannel, InfoGate, PostOffice channel | 240 (221 + 19 EXCLUDED) | merged 777ad16: 159 ported, 6 replaced, 1 folded, 10 dropped, 45 left → ld-world-2 (handoff `rust-r4-ld-world.md`). character_seam stand-ins replaced; ExtendJumping sends done. Follow-ups: post office route open; GameTimeScheduler Start/Schedule; ChangeCharacter*/RenameCharacter jobs; `LobbyErrorDesc` table; pc-id shard order PARITY note |
 | ld-world-2 | 2 | The 45 left of ld-world (game-world jobs + starters) | 45 | merged a15aac2: 38 ported, 7 replaced (handoff `rust-r4-ld-world-2.md`). Enter world stops at 4 lift stubs (`responseChargeGetInfo`, `expireChargeGetInfo`, `tryEnterGameWorld`, `issueGameWorldToken`; IDA only) → SYSTEM_ERROR. Config keys default false; ContentsRuleConfig not loaded in LD |
+| wire-1 | follow-up | Config wiring: LD `Config` keys (CharacterConfig, GamedSeam, TryEnterGameWorldSeam), ContentsRuleConfig in LD, core-lobbygate on the shared reader, BannedWordFilterLib load, config dir = exe dir, LG `bns.common.config.xml` | 6 items | running |
 
 ### 5.4 After the waves
 
