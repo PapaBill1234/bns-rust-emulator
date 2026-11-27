@@ -20,3 +20,24 @@ CacheGateChannel::GetId	PostOfficeDaemon	dropped	0x5d860 (ICF with PingGenerator
 AgentChannelManager::initChannelManager	PostOfficeDaemon	replaced	0x36c0 checks that _postAgentChannel is null. The port has no agent channel object; `PostOfficeDaemon::new` makes the session table once (crates/core-postoffice)
 CacheGateChannelManager::initChannelManager	PostOfficeDaemon	replaced	0x7740 checks that _cachegateChannel is null. `PostOfficeDaemon::new` sets `cachegate_session` to None once (crates/core-postoffice)
 WorldChannelManager::initChannelManager	PostOfficeDaemon	replaced	0x1e720 makes the 33 bucket locks and maps. `PostOfficeDaemon::new` makes the map `world_channels` once; the shard owns it, so it needs no lock (crates/core-postoffice)
+AttachedItemContext::operator=	PostOfficeDaemon	folded	0x110e0: the derived Clone of AttachedItemInfo and AttachedItemInfo::from_packet (crates/core-postoffice/src/post_context.rs)
+PostContext::InitAttachedItemInfo	PostOfficeDaemon	folded	0x11620: decompose_post pushes the items into PostInfo.items (crates/core-postoffice/src/post_context.rs)
+PostContextManager::initContextManager	PostOfficeDaemon	replaced	0x11d10 makes the bucket arrays. The HashMap is made in Default; the bucketCount check is not needed (crates/core-postoffice/src/post_context.rs)
+PostOfficeDaemon::setArgument	PostOfficeDaemon	dropped	0x12c10 returns false. The BloodLib lift has no caller; the host parses the arguments (crates/host-headless/src/exe.rs)
+PostOfficeDaemon::FailedEventObjectHandler	PostOfficeDaemon	dropped	0x12fe0 is the IOCP failed-event callback. It does nothing for the event ids 3 and 5 and logs "unknown event object id" for others. The port has no IOCP event objects
+PostOfficeDaemon::initialize	PostOfficeDaemon	replaced	0x132b0 (DIFF) reads the DSN from the cert file and calls Db::Initialize(1, dsn). The host has no SQL store and uses NoPostOfficeDb (crates/host-headless/src/bin/postoffice.rs)
+PostOfficeDaemon::initChannelManager	PostOfficeDaemon	replaced	0x14090 calls the three initChannelManager functions. PostOfficeDaemon::new makes the maps once (crates/core-postoffice/src/post_office_daemon.rs)
+PostOfficeDaemon::initContextManager	PostOfficeDaemon	replaced	0x14280 calls the context manager init functions. PostOfficeDaemon::new makes the managers; on_start calls the unsent post and watchdog init (crates/core-postoffice/src/post_office_daemon.rs)
+PostOfficeDaemon::openListenPort	PostOfficeDaemon	replaced	0x14520 opens the world, agent and management ports. The host opens all listeners at the launch (crates/host-headless/src/bin/postoffice.rs)
+Packet::ComposeText	PostOfficeDaemon	ported	BloodLib Packet.cpp:76: economy::text_packet::compose_text (crates/economy/src/text_packet.rs:54). Card bloodlib owns the crate
+PacketBuffer::ComposeText	PostOfficeDaemon	ported	BloodLib 0x2F530: economy::text_packet::compose_text (crates/economy/src/text_packet.rs:54)
+Packet::DecomposeText	PostOfficeDaemon	ported	BloodLib Packet.cpp:91: economy::text_packet::decompose_text (crates/economy/src/text_packet.rs:18)
+PacketBuffer::DecomposeText	PostOfficeDaemon	ported	BloodLib 0x2FAB0: economy::text_packet::decompose_text (crates/economy/src/text_packet.rs:18)
+isHex	PostOfficeDaemon	ported	BloodLib 0x2F7D0: the 0x prefix test in economy::text_packet::parse_i64 (crates/economy/src/text_packet.rs:35)
+parseHexInt	PostOfficeDaemon	ported	BloodLib 0x2F850: economy::text_packet::parse_i64 (crates/economy/src/text_packet.rs:35). ❓ DIFF: the C++ gives 0 for "0x" with no digits and wraps on overflow; parse_i64 refuses both
+parseDecInt	PostOfficeDaemon	ported	BloodLib 0x2F940: economy::text_packet::parse_i64 (crates/economy/src/text_packet.rs:35)
+parseString	PostOfficeDaemon	ported	BloodLib 0x2FA20: economy::text_packet::tokens (crates/economy/src/text_packet.rs:29). ❓ DIFF: the C++ accepts quoted strings; tokens splits at spaces only
+TextStreamPacketBufferHandler::AllocSize	PostOfficeDaemon	replaced	BloodLib 0x2C3E0 returns 64. TextStreamPacketCrypt (crates/crypto/src/packet_buffer_handler.rs) via host-headless crypt::text_stream; the port does not allocate handlers by size
+TextStreamPacketBufferHandler::Clone	PostOfficeDaemon	replaced	BloodLib 0x2C3F0. TextStreamPacketCrypt is Copy; host-headless crypt::text_stream makes one for each session (crates/host-headless/src/crypt.rs:27)
+TextStreamPacketBufferHandler::Destroy	PostOfficeDaemon	replaced	BloodLib 0x2C4A0. Rust drops TextStreamPacketCrypt (crates/crypto/src/packet_buffer_handler.rs)
+TextStreamPacketBufferHandler::Initialize	PostOfficeDaemon	replaced	BloodLib 0x2C560 sets the delimiter to "\n". TextStreamPacketCrypt::default has crlf false (crates/crypto/src/packet_buffer_handler.rs)
