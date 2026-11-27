@@ -26,6 +26,7 @@ pub mod create_character_job;
 pub mod delete_character_job;
 pub mod extend_jumping_character_creation_quota_job;
 pub mod fsd_showcase_record;
+pub mod gamed_channel;
 pub mod gamed_channel_stub;
 pub mod get_charge_info_job;
 pub mod get_goods_count_job;
