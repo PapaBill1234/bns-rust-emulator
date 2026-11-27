@@ -9,6 +9,7 @@ use contract::{Cx, ShardId};
 
 use crate::cli_session::CliSession;
 use crate::cli_session_table::CliSessionTable;
+use crate::create_character_job::CreateCharacterJob;
 use crate::init_cli_session_wlobby_token_job::InitCliSessionWlobbyTokenJob;
 use crate::kick_job::KickJob;
 use crate::lobby_gate_channel::LobbyGateChannelManager;
@@ -38,7 +39,7 @@ pub enum Result {
 }
 
 /// LIFT: the `void* param` of `LobbyJob::work`. Each task knows the type of its parameter.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TaskParam {
     /// PDB: `nullptr`.
     None,
@@ -46,6 +47,12 @@ pub enum TaskParam {
     Short(i16),
     /// LIFT: the result of a `LobbyDB` call. The C++ calls the database in the task and has no parameter.
     Db(crate::lobby_db_call::DbOutcome),
+    /// PDB: `CreateCharacterReqParam`.
+    CreateCharacterReq(Box<crate::create_character_job::CreateCharacterReqParam>),
+    /// PDB: `CreateCharacterOkParam`.
+    CreateCharacterOk(Box<crate::create_character_job::CreateCharacterOkParam>),
+    /// PDB: `StsMsgLib::_StsMsgResponseSlotGetSlot`.
+    ResponseSlotGetSlot(Box<crate::character_seam::StsMsgResponseSlotGetSlot>),
 }
 
 /// PDB: `LobbyJob`. The part that all jobs have.
@@ -125,6 +132,8 @@ pub enum CliSessionJobKind {
     Logout(LogoutJob),
     /// PDB: `KickJob`.
     Kick(KickJob),
+    /// PDB: `CreateCharacterJob`.
+    CreateCharacter(Box<CreateCharacterJob>),
 }
 
 impl CliSessionJobKind {
@@ -134,6 +143,7 @@ impl CliSessionJobKind {
             Self::StartCliSessionWlobbyToken(_) => &StartCliSessionWlobbyTokenJob::DEF,
             Self::Logout(_) => &LogoutJob::DEF,
             Self::Kick(_) => &KickJob::DEF,
+            Self::CreateCharacter(_) => &CreateCharacterJob::DEF,
         }
     }
 }
@@ -179,6 +189,7 @@ impl CliSessionJob {
             CliSessionJobKind::StartCliSessionWlobbyToken(j) => j.work(base, owner, env, task),
             CliSessionJobKind::Logout(j) => j.work(base, owner, env, task),
             CliSessionJobKind::Kick(j) => j.work(base, owner, env, task, param),
+            CliSessionJobKind::CreateCharacter(j) => j.work(base, owner, env, task, param),
         }
     }
 
@@ -318,7 +329,7 @@ impl LobbyJobManager {
             gates: jc.gates,
         };
         let clikey = job.owner;
-        let mut step = |owner: &mut CliSession, env: &mut Env<'_, '_>| match resume {
+        let step = |owner: &mut CliSession, env: &mut Env<'_, '_>| match resume {
             Some(state) => job.resume(owner, env, state, task),
             None => job.execute(owner, env, task, param),
         };

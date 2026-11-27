@@ -22,6 +22,12 @@ impl LobbyError {
     pub const LOBERR_INVALID_SESSION_STATE: Self = Self(5);
     /// PDB: `LOBERR_NO_SUCH_CHARACTER`.
     pub const LOBERR_NO_SUCH_CHARACTER: Self = Self(6);
+    /// PDB: `LOBERR_GAMEWORLD_NOT_USABLE`.
+    pub const LOBERR_GAMEWORLD_NOT_USABLE: Self = Self(9);
+    /// PDB: `LOBERR_GAMEWORLD_CHARACTER_MANAGEMENT_NOT_ALLOWED`.
+    pub const LOBERR_GAMEWORLD_CHARACTER_MANAGEMENT_NOT_ALLOWED: Self = Self(13);
+    /// PDB: `LOBERR_GAMEWORLD_NEW_ACCOUNT_CHARACTER_CREATION_NOT_ALLOWED`.
+    pub const LOBERR_GAMEWORLD_NEW_ACCOUNT_CHARACTER_CREATION_NOT_ALLOWED: Self = Self(14);
 }
 
 /// PDB: `CliSession::ErrCode`.
@@ -240,6 +246,17 @@ pub struct JumpingCharacterCreationQuota {
     pub creation_count: i32,
 }
 
+/// PDB: `ContentBan`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ContentBan {
+    /// PDB: `id`.
+    pub id: i32,
+    /// PDB: `from`, in Unix seconds.
+    pub from: i64,
+    /// PDB: `to`, in Unix seconds.
+    pub to: i64,
+}
+
 /// PDB: `CliSession`. Only the members that ported code reads.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CliSession {
@@ -253,6 +270,14 @@ pub struct CliSession {
     pub acb: GameAccount,
     /// PDB: `_jumpingCharacterCreationQuota`.
     pub jumping_character_creation_quota: JumpingCharacterCreationQuota,
+    /// PDB: `_jumpingCharacterCreationQuota._reservedCreationCount`.
+    pub reserved_creation_count: i32,
+    /// PDB: `_externalAccountKey` and `_externalAccountKeySize`.
+    pub external_account_key: Vec<u8>,
+    /// PDB: `_serviceEntries`.
+    pub service_entries: Vec<crate::character_seam::LobbyServiceEntry>,
+    /// PDB: `_bans`.
+    pub bans: Vec<ContentBan>,
     /// PDB: `_characters`.
     pub characters: Vec<Character>,
     /// PDB: `_npLogin`.
@@ -278,6 +303,10 @@ impl CliSession {
             ipv4: 0,
             acb: GameAccount::default(),
             jumping_character_creation_quota: JumpingCharacterCreationQuota::default(),
+            reserved_creation_count: 0,
+            external_account_key: Vec::new(),
+            service_entries: Vec::new(),
+            bans: Vec::new(),
             characters: Vec::new(),
             np_login: false,
             login: false,
