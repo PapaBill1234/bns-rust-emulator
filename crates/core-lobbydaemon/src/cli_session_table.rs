@@ -60,6 +60,20 @@ impl CliSessionIndex {
             .map(|&(_, clikey)| clikey)
     }
 
+    /// PDB: `CliSessionTable::Select_index_gate` (LobbyDaemon 0x3eef0). Gives the cli-keys of all sessions of one
+    /// gate, or `None` when the gate wid is out of range.
+    #[must_use]
+    pub fn select_index_gate(&self, gatewid: i16) -> Option<Vec<u64>> {
+        if !self.in_gate_range(gatewid) {
+            tracing::error!(
+                gate_wid = gatewid,
+                "[cs-table], select * from gate-index fail; gate-wid out of range"
+            );
+            return None;
+        }
+        Some(self.select_all_index_gate(gatewid).collect())
+    }
+
     /// PDB: `CliSessionTable::Insert_index_gatekey` (LobbyDaemon 0x3e270).
     pub fn insert_index_gatekey(&mut self, gatewid: i16, gatekey: u64, clikey: u64) -> bool {
         if gatewid == 0 || gatekey == 0 || !self.in_gate_range(gatewid) {
@@ -204,6 +218,11 @@ impl CliSessionTable {
         self.sessions.remove(&clikey);
     }
 
+    /// PDB: `CliSessionTable::SelectAll` (LobbyDaemon 0x3ed50). Gives the cli-keys of all sessions.
+    pub fn select_all(&self) -> impl Iterator<Item = u64> + '_ {
+        self.sessions.keys().copied()
+    }
+
     /// PDB: `CliSessionTable::Select` (LobbyDaemon 0x3e180).
     #[must_use]
     pub fn select(&self, clikey: u64) -> Option<&CliSession> {
@@ -249,6 +268,19 @@ mod tests {
         assert_eq!(t.index.select_all_index_gate(12).collect::<Vec<_>>(), [1, 2]);
         t.index.delete_index_gate(12, 1);
         assert_eq!(t.index.select_all_index_gate(12).collect::<Vec<_>>(), [2]);
+        assert_eq!(t.index.select_index_gate(12), Some(vec![2]));
+        assert_eq!(t.index.select_index_gate(11), Some(vec![3]));
+        assert_eq!(t.index.select_index_gate(13), None);
+        assert_eq!(t.index.select_index_gate(9), None);
+    }
+
+    #[test]
+    fn select_all_gives_all_keys() {
+        let mut t = table();
+        assert_eq!(t.select_all().count(), 0);
+        assert!(t.insert(CliSession::new(7)));
+        assert!(t.insert(CliSession::new(3)));
+        assert_eq!(t.select_all().collect::<Vec<_>>(), [3, 7]);
     }
 
     #[test]

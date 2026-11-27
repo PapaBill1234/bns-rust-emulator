@@ -16,6 +16,7 @@
 
 pub mod cachegate;
 pub mod lobbydaemon;
+pub mod lobbydaemon_check;
 pub mod lobbygate;
 pub mod marketdealer;
 pub mod postoffice;

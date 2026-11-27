@@ -7,20 +7,39 @@ use std::collections::BTreeMap;
 
 use contract::{Cx, ShardId};
 
+use crate::abandon_charge_job::AbandonChargeJob;
 use crate::cancel_wait_character_deletion_job::CancelWaitCharacterDeletionJob;
 use crate::cli_session::CliSession;
 use crate::cli_session_table::CliSessionTable;
 use crate::create_character_job::CreateCharacterJob;
 use crate::delete_character_job::DeleteCharacterJob;
 use crate::extend_jumping_character_creation_quota_job::ExtendJumpingCharacterCreationQuotaJob;
+use crate::get_charge_info_job::GetChargeInfoJob;
 use crate::init_cli_session_wlobby_token_job::InitCliSessionWlobbyTokenJob;
+use crate::init_cli_session_wnp_token_job::InitCliSessionWnpTokenJob;
 use crate::kick_job::KickJob;
 use crate::lobby_gate_channel::LobbyGateChannelManager;
 use crate::lobby_predefine::CliState;
 use crate::logout_job::LogoutJob;
+use crate::np_service_channel::{NpLink, NpMessage};
 use crate::recover_pc_job::RecoverPcJob;
+use crate::second_password_get_status_job::SecondPasswordGetStatusJob;
+use crate::second_password_is_verified_job::SecondPasswordIsVerifiedJob;
+use crate::start_charge_job::StartChargeJob;
 use crate::start_cli_session_wlobby_token_job::StartCliSessionWlobbyTokenJob;
+use crate::start_cli_session_wnp_token_job::StartCliSessionWnpTokenJob;
+use crate::stop_charge_job::StopChargeJob;
 use crate::{Config, Env, Job, Msg};
+
+use proto::lobby_lobby_gate::LobbyLobbyGateLobbyServiceItem;
+
+use crate::account_inventory::Goods;
+use crate::account_inventory_channel::AccountInventoryLink;
+use crate::get_goods_count_job::GetGoodsCountJob;
+use crate::get_lobby_service_item_job::GetLobbyServiceItemJob;
+use crate::list_goods_job::ListGoodsJob;
+use crate::list_lobby_service_item_job::ListLobbyServiceItemJob;
+use crate::take_goods_job::TakeGoodsJob;
 
 /// PDB: `LobbyJobDef`.
 #[derive(Debug, PartialEq, Eq)]
@@ -44,7 +63,7 @@ pub enum Result {
 
 /// LIFT: the `void* param` of `LobbyJob::work`. Each task knows the type of its parameter.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum TaskParam {
+pub enum TaskParam<'a> {
     /// PDB: `nullptr`.
     None,
     /// PDB: a `short*`. `KickJob::worldKickFail` reads it.
@@ -55,8 +74,6 @@ pub enum TaskParam {
     CreateCharacterReq(Box<crate::create_character_job::CreateCharacterReqParam>),
     /// PDB: `CreateCharacterOkParam`.
     CreateCharacterOk(Box<crate::create_character_job::CreateCharacterOkParam>),
-    /// PDB: `StsMsgLib::_StsMsgResponseSlotGetSlot`.
-    ResponseSlotGetSlot(Box<crate::character_seam::StsMsgResponseSlotGetSlot>),
     /// PDB: `CancelWaitCharacterDeletionReqParam`.
     CancelWaitCharacterDeletionReq(
         Box<crate::cancel_wait_character_deletion_job::CancelWaitCharacterDeletionReqParam>,
@@ -65,20 +82,38 @@ pub enum TaskParam {
     DeleteCharacterReq(Box<crate::delete_character_job::DeleteCharacterReqParam>),
     /// PDB: `DeleteCharacterOkParam`.
     DeleteCharacterOk(crate::delete_character_job::DeleteCharacterOkParam),
-    /// PDB: `GetCharacterGoodsCountOkParam`.
-    GetCharacterGoodsCountOk(crate::delete_character_job::GetCharacterGoodsCountOkParam),
-    /// PDB: `StsMsgLib::_StsMsgResponseSecondPasswordGetStatus`.
-    SecondPasswordGetStatus(Box<crate::character_seam::StsMsgResponseSecondPasswordGetStatus>),
-    /// PDB: `StsMsgLib::_StsMsgResponseSecondPasswordIsVerified`.
-    SecondPasswordIsVerified(Box<crate::character_seam::StsMsgResponseSecondPasswordIsVerified>),
+    /// PDB: a `_StsMsg*`. The NP message handlers give it (`NPLobbyMessageHandler.cpp`).
+    Np(&'a NpMessage),
     /// PDB: `ExtendJumpingCharacterCreationQuotaWithAccountInventoryItemReqParam`.
     ExtendJumpingCharacterCreationQuotaWithAccountInventoryItemReq(
         Box<
             crate::extend_jumping_character_creation_quota_job::ExtendJumpingCharacterCreationQuotaWithAccountInventoryItemReqParam,
         >,
     ),
-    /// PDB: `RetrieveSingleWarehouseItemOkParam`.
-    RetrieveSingleWarehouseItemOk(crate::character_seam::RetrieveSingleWarehouseItemOkParam),
+    /// PDB: an `int*`. `HandleAccountInventoryLobby_GetGoodsCountOk` gives it.
+    Int(i32),
+    /// PDB: a `char*`. The language code of `ListGoodsJob::init`.
+    Char(u8),
+    /// PDB: `ListGoodsOkParam*`.
+    Goods(&'a [Goods]),
+    /// PDB: `RetrieveLobbyServiceItemListOkParam*`.
+    ServiceItemList {
+        /// PDB: `searchCount`.
+        search_count: i32,
+        /// PDB: `items`.
+        items: &'a [LobbyLobbyGateLobbyServiceItem],
+    },
+    /// PDB: `TakeGoodsOkParam*`.
+    TakeGoods(&'a [LobbyLobbyGateLobbyServiceItem]),
+    /// PDB: `RetrieveSingleWarehouseItemOkParam*`. The item pointer can be null.
+    Item(Option<&'a LobbyLobbyGateLobbyServiceItem>),
+    /// PDB: `GetCharacterGoodsCountOkParam*` (`LobbyJobParams.h`).
+    CharacterGoodsCount {
+        /// PDB: `goodsCount`.
+        goods_count: i32,
+        /// PDB: `takedGoodsCount`.
+        taked_goods_count: i32,
+    },
 }
 
 /// PDB: `LobbyJob`. The part that all jobs have.
@@ -166,8 +201,34 @@ pub enum CliSessionJobKind {
     RecoverPc(Box<RecoverPcJob>),
     /// PDB: `DeleteCharacterJob`.
     DeleteCharacter(Box<DeleteCharacterJob>),
+    /// PDB: `InitCliSessionWnpTokenJob`.
+    InitCliSessionWnpToken(InitCliSessionWnpTokenJob),
+    /// PDB: `StartCliSessionWnpTokenJob`.
+    StartCliSessionWnpToken(Box<StartCliSessionWnpTokenJob>),
+    /// PDB: `StartChargeJob`.
+    StartCharge(StartChargeJob),
+    /// PDB: `StopChargeJob`.
+    StopCharge(StopChargeJob),
+    /// PDB: `AbandonChargeJob`.
+    AbandonCharge(AbandonChargeJob),
+    /// PDB: `GetChargeInfoJob`.
+    GetChargeInfo(GetChargeInfoJob),
+    /// PDB: `SecondPasswordGetStatusJob`.
+    SecondPasswordGetStatus(SecondPasswordGetStatusJob),
+    /// PDB: `SecondPasswordIsVerifiedJob`.
+    SecondPasswordIsVerified(SecondPasswordIsVerifiedJob),
     /// PDB: `ExtendJumpingCharacterCreationQuotaJob`.
     ExtendJumpingCharacterCreationQuota(Box<ExtendJumpingCharacterCreationQuotaJob>),
+    /// PDB: `GetGoodsCountJob`.
+    GetGoodsCount(GetGoodsCountJob),
+    /// PDB: `ListGoodsJob`.
+    ListGoods(ListGoodsJob),
+    /// PDB: `TakeGoodsJob`.
+    TakeGoods(TakeGoodsJob),
+    /// PDB: `ListLobbyServiceItemJob`.
+    ListLobbyServiceItem(ListLobbyServiceItemJob),
+    /// PDB: `GetLobbyServiceItemJob`.
+    GetLobbyServiceItem(GetLobbyServiceItemJob),
 }
 
 impl CliSessionJobKind {
@@ -181,7 +242,20 @@ impl CliSessionJobKind {
             Self::CancelWaitCharacterDeletion(_) => &CancelWaitCharacterDeletionJob::DEF,
             Self::RecoverPc(_) => &RecoverPcJob::DEF,
             Self::DeleteCharacter(_) => &DeleteCharacterJob::DEF,
+            Self::InitCliSessionWnpToken(_) => &InitCliSessionWnpTokenJob::DEF,
+            Self::StartCliSessionWnpToken(_) => &StartCliSessionWnpTokenJob::DEF,
+            Self::StartCharge(_) => &StartChargeJob::DEF,
+            Self::StopCharge(_) => &StopChargeJob::DEF,
+            Self::AbandonCharge(_) => &AbandonChargeJob::DEF,
+            Self::GetChargeInfo(_) => &GetChargeInfoJob::DEF,
+            Self::SecondPasswordGetStatus(_) => &SecondPasswordGetStatusJob::DEF,
+            Self::SecondPasswordIsVerified(_) => &SecondPasswordIsVerifiedJob::DEF,
             Self::ExtendJumpingCharacterCreationQuota(_) => &ExtendJumpingCharacterCreationQuotaJob::DEF,
+            Self::GetGoodsCount(_) => &GetGoodsCountJob::DEF,
+            Self::ListGoods(_) => &ListGoodsJob::DEF,
+            Self::TakeGoods(_) => &TakeGoodsJob::DEF,
+            Self::ListLobbyServiceItem(_) => &ListLobbyServiceItemJob::DEF,
+            Self::GetLobbyServiceItem(_) => &GetLobbyServiceItemJob::DEF,
         }
     }
 }
@@ -213,27 +287,43 @@ impl CliSessionJob {
         }
     }
 
-    /// PDB: `LobbyJob::work`, the virtual function.
+    /// PDB: `CliSessionJob::dispatch_work` (LobbyDaemon 0x3c010) and `LobbyJob::dispatch_work` (0x122b0): they
+    /// call `LobbyJob::work`, the virtual function.
+    ///
+    /// LIFT: the owner lock of `CliSessionJob::dispatch_work` is not necessary. The shard owns the session.
     fn dispatch_work(
         &mut self,
         owner: &mut CliSession,
         env: &mut Env<'_, '_>,
         task: i32,
-        param: TaskParam,
+        param: TaskParam<'_>,
     ) -> bool {
         let base = &mut self.base;
         match &mut self.kind {
             CliSessionJobKind::InitCliSessionWlobbyToken(j) => j.work(base, owner, env, task),
-            CliSessionJobKind::StartCliSessionWlobbyToken(j) => j.work(base, owner, env, task),
+            CliSessionJobKind::StartCliSessionWlobbyToken(j) => j.work(base, owner, env, task, param),
             CliSessionJobKind::Logout(j) => j.work(base, owner, env, task),
             CliSessionJobKind::Kick(j) => j.work(base, owner, env, task, param),
             CliSessionJobKind::CreateCharacter(j) => j.work(base, owner, env, task, param),
             CliSessionJobKind::CancelWaitCharacterDeletion(j) => j.work(base, owner, env, task, param),
             CliSessionJobKind::RecoverPc(j) => j.work(base, owner, env, task, param),
             CliSessionJobKind::DeleteCharacter(j) => j.work(base, owner, env, task, param),
+            CliSessionJobKind::InitCliSessionWnpToken(j) => j.work(base, owner, task),
+            CliSessionJobKind::StartCliSessionWnpToken(j) => j.work(base, owner, env, task, param),
+            CliSessionJobKind::StartCharge(j) => j.work(base, owner, env, task, param),
+            CliSessionJobKind::StopCharge(j) => j.work(base, owner, env, task, param),
+            CliSessionJobKind::AbandonCharge(j) => j.work(base, owner, env, task),
+            CliSessionJobKind::GetChargeInfo(j) => j.work(base, owner, env, task),
+            CliSessionJobKind::SecondPasswordGetStatus(j) => j.work(base, owner, env, task, param),
+            CliSessionJobKind::SecondPasswordIsVerified(j) => j.work(base, owner, env, task, param),
             CliSessionJobKind::ExtendJumpingCharacterCreationQuota(j) => {
                 j.work(base, owner, env, task, param)
             }
+            CliSessionJobKind::GetGoodsCount(j) => j.work(base, owner, env, task, param),
+            CliSessionJobKind::ListGoods(j) => j.work(base, owner, env, task, param),
+            CliSessionJobKind::TakeGoods(j) => j.work(base, owner, env, task, param),
+            CliSessionJobKind::ListLobbyServiceItem(j) => j.work(base, owner, env, task, param),
+            CliSessionJobKind::GetLobbyServiceItem(j) => j.work(base, owner, env, task, param),
         }
     }
 
@@ -243,7 +333,7 @@ impl CliSessionJob {
         owner: &mut CliSession,
         env: &mut Env<'_, '_>,
         task: i32,
-        param: TaskParam,
+        param: TaskParam<'_>,
     ) -> Result {
         let fin = self.base.def.fin;
         if self.base.state == fin {
@@ -288,6 +378,10 @@ pub struct JobCx<'a, 'c> {
     pub table: &'a mut CliSessionTable,
     /// The gate directory.
     pub gates: &'a LobbyGateChannelManager,
+    /// The way to the NP channel.
+    pub np: NpLink<'a>,
+    /// The way to the account inventory channel.
+    pub acciv: AccountInventoryLink<'a>,
 }
 
 /// PDB: `LobbyJobManager`. It holds the jobs that wait for an event.
@@ -363,7 +457,7 @@ impl LobbyJobManager {
         jc: &mut JobCx<'_, '_>,
         resume: Option<i32>,
         task: i32,
-        param: TaskParam,
+        param: TaskParam<'_>,
     ) -> Result {
         let CliSessionTable { sessions, index } = &mut *jc.table;
         let mut env = Env {
@@ -371,6 +465,8 @@ impl LobbyJobManager {
             config: jc.config,
             index,
             gates: jc.gates,
+            np: jc.np.reborrow(),
+            acciv: jc.acciv.reborrow(),
         };
         let clikey = job.owner;
         let step = |owner: &mut CliSession, env: &mut Env<'_, '_>| match resume {
@@ -391,7 +487,8 @@ impl LobbyJobManager {
         result
     }
 
-    /// PDB: `LobbyJobManager::Start` (LobbyDaemon 0xc1ed0): `Register` (0xc1c90), then `Execute` (0xc2020).
+    /// PDB: `LobbyJobManager::Start` (LobbyDaemon 0xc1ed0): `LobbyJobManager::Register` (0xc1c90), then
+    /// PDB: `LobbyJobManager::Execute` (0xc2020).
     /// Returns the job id.
     ///
     /// LIFT: the job goes into the map only if it must wait. A job that ends in its first step makes no map
@@ -401,7 +498,7 @@ impl LobbyJobManager {
         mut job: CliSessionJob,
         jc: &mut JobCx<'_, '_>,
         task: i32,
-        param: TaskParam,
+        param: TaskParam<'_>,
     ) -> u64 {
         job.base.id = self.idgen();
         let id = job.base.id;
@@ -412,7 +509,7 @@ impl LobbyJobManager {
     }
 
     /// PDB: `LobbyJobManager::ExecuteW` (LobbyDaemon 0xc20a0).
-    pub fn execute_w(&mut self, jobid: u64, jc: &mut JobCx<'_, '_>, task: i32, param: TaskParam) -> bool {
+    pub fn execute_w(&mut self, jobid: u64, jc: &mut JobCx<'_, '_>, task: i32, param: TaskParam<'_>) -> bool {
         let Some(job) = self.jobs.get_mut(&jobid) else {
             tracing::error!(tid = jobid, "[job-mgr], execute fail; no such job");
             return false;

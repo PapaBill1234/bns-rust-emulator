@@ -33,7 +33,13 @@ use host_headless::{Error, StackLauncher};
 type Core = core_lobbydaemon::LobbyDaemon;
 
 /// Makes the core config from the `[daemon]` section.
-fn make_config(d: &LobbyDaemonSection) -> Result<Config, Error> {
+fn make_config(file: &LobbyDaemonSection) -> Result<Config, Error> {
+    // PDB: `LobbyConfig::Check` (LobbyDaemon 0x98980). The C++ calls it after the load.
+    // ❓ The host does not load `ContentsRuleConfig`. `_useBotPriorityQueue` keeps its C++ default (false).
+    // LIFT: no core part reads the two lists of the check yet.
+    let mut d = file.clone();
+    d.check(false).map_err(|reason| Error::Launch(reason.into()))?;
+    let d = &d;
     // LIFT: one warning for each host seam.
     tracing::warn!("[lobbyd], no database in this host: each db call gives the fail result");
     // LIFT: host seam. PDB: `LobbyDaemon::SetTimeZoneBias` reads `GetTimeZoneInformation`.
@@ -67,8 +73,17 @@ fn make_config(d: &LobbyDaemonSection) -> Result<Config, Error> {
         use_grade: d.use_grade,
         use_grade_level: d.use_grade_level,
         enable_reload_grade_while_return_to_lobby: d.enable_reload_grade_while_return_to_lobby,
+        grade_level_group_id: d.grade_level_group_id,
+        game_grade_key_for_get_level: d.game_grade_key_for_get_level,
         lobby_token_life_time: u64::try_from(d.lobby_token_life_time)
             .map_err(|_| bad("lobby-token-life-time", d.lobby_token_life_time))?,
+        // LIFT: the host has no STS codec yet (StsMsgSrv64.dll). The NP channel stays off.
+        np: None,
+        use_account_inventory: d.use_account_inventory,
+        lobby_job_transaction_life_time: d.lobby_job_transaction_life_time,
+        world_id: short("lobby-world-id", d.world_id)?,
+        timer_interval: u64::try_from(d.timer_interval)
+            .map_err(|_| bad("timer-interval", d.timer_interval))?,
     })
 }
 

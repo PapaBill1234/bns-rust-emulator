@@ -127,7 +127,7 @@ impl RecoverPcJob {
         owner: &mut CliSession,
         env: &mut Env<'_, '_>,
         mut task: i32,
-        param: TaskParam,
+        param: TaskParam<'_>,
     ) -> bool {
         let mut result = false;
         if job.state == Self::INIT && task == Self::TASK_INIT {
@@ -674,7 +674,7 @@ mod tests {
     }
 
     /// A job that waits for the `LobbyDB` call of `__restoreStuckPc`. `task` and `param` are the gamed reply.
-    fn at_stuck_pc_db(pc: CharacterState, task: i32, param: TaskParam) -> (H, u64, u64) {
+    fn at_stuck_pc_db(pc: CharacterState, task: i32, param: TaskParam<'_>) -> (H, u64, u64) {
         let (mut h, clikey, jobid) = at_gamed(pc);
         let rec = exec(&mut h, jobid, task, param);
         assert_eq!(

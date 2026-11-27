@@ -15,6 +15,8 @@
 //! | [`smart_coupon_manager`] | `SmartCouponManagerPacketCommand.h` | a manager and SmartCouponDaemon |
 //! | [`market_manager`] | `MarketManagerPacketCommand.h` | a manager and MarketDealerDaemon |
 //! | [`market_dealer`] | `MarketDealerDefine.h` (no command header in the lift) | an agent and MarketDealerDaemon |
+//! | [`account_inventory_lobby`] | (no C++ header; enums in `include/pdb/LobbyDaemon/types.h`) | LobbyDaemon and the account inventory daemon |
+//! | [`lobby_manage`] | `types.h` of the LobbyDaemon PDB (no command header in the lift) | a manage tool and LobbyDaemon |
 //!
 //! Each module has the command ids, the fail reasons, `command_name` and one
 //! packet type for each command that the lift sends or reads. A packet type
@@ -31,11 +33,13 @@ mod macros;
 pub mod field;
 pub mod fragment;
 
+pub mod account_inventory_lobby;
 pub mod cache_economy;
 pub mod cache_gate;
 pub mod client;
 pub mod lobby_gate;
 pub mod lobby_lobby_gate;
+pub mod lobby_manage;
 pub mod market_dealer;
 pub mod market_manager;
 pub mod post_office;

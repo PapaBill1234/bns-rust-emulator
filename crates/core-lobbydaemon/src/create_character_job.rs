@@ -27,6 +27,7 @@ use crate::lobby_db_call::{DbOutcome, LobbyDbCall};
 use crate::lobby_gate_channel::LobbyGateChannel;
 use crate::lobby_job::{LobbyJob, LobbyJobDef, TaskParam, job_log};
 use crate::lobby_predefine::CliState;
+use crate::np_service_channel::{NpLobbyJobTransaction, NpMessageBody, ResponseSlotGetSlot};
 use crate::rule_set::{CheckNameResult, RuleSet};
 
 /// PDB: the size of `CreateCharacterReqParam::characterName` (`wchar_t[33]`), with the end zero.
@@ -207,7 +208,7 @@ impl CreateCharacterJob {
         owner: &mut CliSession,
         env: &mut Env<'_, '_>,
         mut task: i32,
-        mut param: TaskParam,
+        mut param: TaskParam<'_>,
     ) -> bool {
         let mut result = false;
         if job.state == Self::INIT {
@@ -273,7 +274,7 @@ impl CreateCharacterJob {
         owner: &CliSession,
         env: &mut Env<'_, '_>,
         task: i32,
-        param: TaskParam,
+        param: TaskParam<'_>,
     ) -> bool {
         if owner.state != CliState::S2_0 {
             job_log!(error, job, owner, "[job], cli-session not in lobby");
@@ -498,11 +499,17 @@ impl CreateCharacterJob {
     }
 
     /// PDB: `CreateCharacterJob::reqGetSlot` (LobbyDaemon 0x43260).
+    ///
+    /// BUG(fixed): 0x43260: the C++ does not test `_gameServChannel` for null, so a daemon with no NP link
+    /// crashes. Fix: with no NP link the send fails and the job takes the "unsent" path. Client sees: diff (a
+    /// `SYSTEM_ERROR` fail; the C++ daemon stops).
     fn req_get_slot(&self, job: &LobbyJob, owner: &CliSession, env: &mut Env<'_, '_>) -> bool {
-        if self
-            .seam
-            .np_game_serv_channel
-            .send_request_slot_get_slot(job.id, &owner.acb.id, &self.slotid)
+        let tran = Some(NpLobbyJobTransaction::set(job, Self::TASK_EXPIRE_GET_SLOT));
+        // ❓ 0x43260: the lift gives `_acb._id`, but `TryEnterGameWorldJob` gives `_acb._userid` to the NP slot
+        // service. Only IDA can tell which member the call reads.
+        if env
+            .np
+            .send_request_slot_get_slot(env.cx, tran, owner.acb.id, self.slotid)
         {
             return true;
         }
@@ -518,26 +525,25 @@ impl CreateCharacterJob {
         job: &mut LobbyJob,
         owner: &CliSession,
         env: &mut Env<'_, '_>,
-        param: TaskParam,
+        param: TaskParam<'_>,
     ) -> bool {
         if owner.state == CliState::S6_0 {
             job_log!(error, job, owner, "[job], cli-session finished");
             return self.fail_fin(job, owner, env, Reason::LOBBYLOBBYGATE_INVALID_SESSION_STATE);
         }
-        let TaskParam::ResponseSlotGetSlot(res) = param else {
+        let TaskParam::Np(msg) = param else {
             job_log!(error, job, owner, "[job], null param");
             return self.fail_fin(job, owner, env, Reason::LOBBYLOBBYGATE_SYSTEM_ERROR);
         };
-        let reason = res.reason.as_deref().unwrap_or("null");
-        if !(res.status_code == 200 || (res.status_code == 400 && reason.eq_ignore_ascii_case("Success"))) {
+        if !msg.is_success() {
             job_log!(
                 error,
                 job,
                 owner,
                 "[job], get slot fail",
-                status_code = res.status_code,
-                reason = reason,
-                error_code = res.error_code
+                status_code = msg.status_code,
+                reason = msg.reason_text(),
+                error_code = msg.error_code
             );
             return self.fail_fin(
                 job,
@@ -546,13 +552,22 @@ impl CreateCharacterJob {
                 Reason::LOBBYLOBBYGATE_CREATECHARACTERFAILREASON_INVALID_SLOT,
             );
         }
-        if res.guid_slot_id != self.slotid {
+        // LIFT: a message with no `_StsMsgResponseSlotGetSlot` body reads as the zero struct (zero slot id, null
+        // slot type).
+        let zero;
+        let res = if let NpMessageBody::SlotGetSlot(res) = &msg.body {
+            res
+        } else {
+            zero = ResponseSlotGetSlot::default();
+            &zero
+        };
+        if res.slot_id != self.slotid {
             job_log!(
                 error,
                 job,
                 owner,
                 "[job], slot-id mismatch",
-                recv_slot_id = tracing::field::display(res.guid_slot_id)
+                recv_slot_id = tracing::field::display(res.slot_id)
             );
             return self.fail_fin(job, owner, env, Reason::LOBBYLOBBYGATE_SYSTEM_ERROR);
         }
@@ -577,7 +592,7 @@ impl CreateCharacterJob {
             job,
             owner,
             "[job], get slot ok",
-            slot_id = tracing::field::display(res.guid_slot_id)
+            slot_id = tracing::field::display(res.slot_id)
         );
         if !res.system_slot
             && get_lobby_service_by_type(owner, res.service_id.cast_unsigned(), SLOT_LOBBY_SERVICE_TYPE)
@@ -746,7 +761,7 @@ impl CreateCharacterJob {
         job: &mut LobbyJob,
         owner: &mut CliSession,
         env: &mut Env<'_, '_>,
-        param: TaskParam,
+        param: TaskParam<'_>,
     ) -> bool {
         job_log!(debug, job, owner, "[job], create character ok recv");
         if owner.state == CliState::S6_0 {
@@ -1136,12 +1151,14 @@ mod tests {
 
     use super::*;
     use crate::character::tests::character;
-    use crate::character_seam::testing::{db, exec, owner, seam, start};
-    use crate::character_seam::{BannedWordFilter, GameWorld, StsMsgResponseSlotGetSlot};
+    use crate::character_seam::testing::{db, exec, np_daemon, np_request, owner, seam, start};
+    use crate::character_seam::{BannedWordFilter, GameWorld};
     use crate::cli_session::ContentBan;
     use crate::lobby_db_call::DbOut;
     use crate::lobby_job::CliSessionJobKind;
+    use crate::np_service_channel::{self as np, NpMessage, NpRequestBody};
     use crate::tests::{H, Rec, at_gate, config, daemon, gate, lgate, seed, send};
+    use crate::tests_np::{receive, response};
 
     const WID: i16 = 1101;
     const PCID: u64 = 0x300;
@@ -1179,15 +1196,25 @@ mod tests {
         )
     }
 
-    fn slot_res() -> StsMsgResponseSlotGetSlot {
-        StsMsgResponseSlotGetSlot {
-            status_code: 200,
+    /// The NP answer to the slot request.
+    fn slot_res() -> NpMessage {
+        NpMessage {
             reason: Some("Success".to_owned()),
-            error_code: 0,
-            guid_slot_id: slot(),
-            slot_type: Some("char".to_owned()),
-            system_slot: false,
-            service_id: 77,
+            body: NpMessageBody::SlotGetSlot(ResponseSlotGetSlot {
+                slot_id: slot(),
+                slot_type: Some("char".to_owned()),
+                system_slot: false,
+                service_id: 77,
+            }),
+            ..response(np::COMMON_SLOT_GET_SLOT)
+        }
+    }
+
+    /// The slot body of `m`.
+    fn body(m: &mut NpMessage) -> &mut ResponseSlotGetSlot {
+        match &mut m.body {
+            NpMessageBody::SlotGetSlot(res) => res,
+            _ => unreachable!("a slot answer"),
         }
     }
 
@@ -1209,9 +1236,14 @@ mod tests {
         s
     }
 
-    /// A daemon, a lobby session and a job that `init` started. Gives the actions of the start.
+    /// A daemon with a connected NP link, a lobby session and a job that `init` started. Gives the actions of the
+    /// start.
     fn begin(s: CharacterSeam, r: CreateCharacterReqParam) -> (H, u64, u64, Vec<Rec>) {
-        let mut h = daemon(&config());
+        begin_on(np_daemon(true), s, r)
+    }
+
+    /// A lobby session on `h` and a job that `init` started. Gives the actions of the start.
+    fn begin_on(mut h: H, s: CharacterSeam, r: CreateCharacterReqParam) -> (H, u64, u64, Vec<Rec>) {
         let clikey = seed(&mut h, CliState::S2_0, at_gate());
         let (jobid, rec) = start(
             &mut h,
@@ -1225,7 +1257,12 @@ mod tests {
 
     /// A job that waits for the result of `CheckValidityOfCharacterName`.
     fn at_check_name(s: CharacterSeam, r: CreateCharacterReqParam) -> (H, u64, u64) {
-        let (h, clikey, jobid, rec) = begin(s, r);
+        at_check_name_on(np_daemon(true), s, r)
+    }
+
+    /// A job on `h` that waits for the result of `CheckValidityOfCharacterName`.
+    fn at_check_name_on(h: H, s: CharacterSeam, r: CreateCharacterReqParam) -> (H, u64, u64) {
+        let (h, clikey, jobid, rec) = begin_on(h, s, r);
         let call = LobbyDbCall::CheckValidityOfCharacterName { name: w("Hong") };
         assert_eq!(
             rec,
@@ -1235,8 +1272,8 @@ mod tests {
         (h, clikey, jobid)
     }
 
-    /// A job that waits for the NP slot (state `GET_SLOT`).
-    fn at_get_slot(s: CharacterSeam, r: CreateCharacterReqParam) -> (H, u64, u64) {
+    /// A job that waits for the NP slot (state `GET_SLOT`). Gives the transaction id of the request.
+    fn at_get_slot_txn(s: CharacterSeam, r: CreateCharacterReqParam) -> (H, u64, u64, u32) {
         let (mut h, clikey, jobid) = at_check_name(s, r);
         let rec = exec(
             &mut h,
@@ -1244,8 +1281,29 @@ mod tests {
             CreateCharacterJob::TASK_CHECK_NAME_DONE,
             TaskParam::Db(Ok(DbOut::None)),
         );
-        assert_eq!(rec, vec![]);
+        let (request, tran) = np_request(&h, &rec, np::COMMON_SLOT_GET_SLOT);
+        assert_eq!(
+            request.3,
+            Some(NpRequestBody::SlotGetSlot {
+                user_id: owner(&mut h, clikey).acb.id,
+                slot_id: slot(),
+            })
+        );
+        assert_eq!(
+            tran,
+            Some(NpLobbyJobTransaction {
+                jobid,
+                state: CreateCharacterJob::GET_SLOT,
+                task: CreateCharacterJob::TASK_EXPIRE_GET_SLOT,
+            })
+        );
         assert_eq!(waits(&h, jobid), Some(CreateCharacterJob::GET_SLOT));
+        (h, clikey, jobid, request.1)
+    }
+
+    /// A job that waits for the NP slot (state `GET_SLOT`).
+    fn at_get_slot(s: CharacterSeam, r: CreateCharacterReqParam) -> (H, u64, u64) {
+        let (h, clikey, jobid, _) = at_get_slot_txn(s, r);
         (h, clikey, jobid)
     }
 
@@ -1256,7 +1314,7 @@ mod tests {
             &mut h,
             jobid,
             CreateCharacterJob::TASK_RESPONSE_GET_SLOT,
-            TaskParam::ResponseSlotGetSlot(Box::new(slot_res())),
+            TaskParam::Np(&slot_res()),
         );
         let call = LobbyDbCall::TryCharacterCreation {
             game_account_id: owner(&mut h, clikey).acb.id,
@@ -1696,25 +1754,31 @@ mod tests {
 
     #[test]
     fn req_get_slot_unsent_sends_system_error() {
-        let mut s = seam();
-        s.np_game_serv_channel.connected = false;
-        let (mut h, clikey, jobid) = at_check_name(s, req());
-        let rec = exec(
-            &mut h,
-            jobid,
-            CreateCharacterJob::TASK_CHECK_NAME_DONE,
-            TaskParam::Db(Ok(DbOut::None)),
-        );
-        assert_eq!(rec, vec![fail(clikey, Reason::LOBBYLOBBYGATE_SYSTEM_ERROR)]);
-        assert_eq!(waits(&h, jobid), None);
+        // No NP link, then an NP link with no session (the send fails).
+        for h in [daemon(&config()), np_daemon(false)] {
+            let (mut h, clikey, jobid) = at_check_name_on(h, seam(), req());
+            let rec = exec(
+                &mut h,
+                jobid,
+                CreateCharacterJob::TASK_CHECK_NAME_DONE,
+                TaskParam::Db(Ok(DbOut::None)),
+            );
+            assert_eq!(rec, vec![fail(clikey, Reason::LOBBYLOBBYGATE_SYSTEM_ERROR)]);
+            assert_eq!(waits(&h, jobid), None);
+        }
     }
 
     #[test]
     fn response_get_slot_session_finished_sends_invalid_session_state() {
         let (mut h, clikey, jobid) = at_get_slot(seam(), req());
         owner(&mut h, clikey).state = CliState::S6_0;
-        let param = TaskParam::ResponseSlotGetSlot(Box::new(slot_res()));
-        let rec = exec(&mut h, jobid, CreateCharacterJob::TASK_RESPONSE_GET_SLOT, param);
+        let msg = slot_res();
+        let rec = exec(
+            &mut h,
+            jobid,
+            CreateCharacterJob::TASK_RESPONSE_GET_SLOT,
+            TaskParam::Np(&msg),
+        );
         assert_eq!(
             rec,
             vec![fail(clikey, Reason::LOBBYLOBBYGATE_INVALID_SESSION_STATE)]
@@ -1736,12 +1800,12 @@ mod tests {
     }
 
     /// An edit of the NP answer.
-    type SlotEdit = fn(&mut StsMsgResponseSlotGetSlot);
+    type SlotEdit = fn(&mut NpMessage);
 
     #[test]
     fn response_get_slot_checks_each_field() {
         let invalid_slot = Some(Reason::LOBBYLOBBYGATE_CREATECHARACTERFAILREASON_INVALID_SLOT);
-        let cases: [(SlotEdit, Option<Reason>); 10] = [
+        let cases: [(SlotEdit, Option<Reason>); 11] = [
             (|r| r.status_code = 500, invalid_slot),
             (|r| r.status_code = 400, None),
             (
@@ -1766,16 +1830,21 @@ mod tests {
                 invalid_slot,
             ),
             (
-                |r| r.guid_slot_id = Id128::from_halves(1, 2),
+                |r| body(r).slot_id = Id128::from_halves(1, 2),
                 Some(Reason::LOBBYLOBBYGATE_SYSTEM_ERROR),
             ),
-            (|r| r.slot_type = Some("acct".to_owned()), invalid_slot),
-            (|r| r.slot_type = None, invalid_slot),
-            (|r| r.service_id = 9, invalid_slot),
+            // A message with no slot body reads as the zero struct: the slot id does not agree.
+            (
+                |r| r.body = NpMessageBody::None,
+                Some(Reason::LOBBYLOBBYGATE_SYSTEM_ERROR),
+            ),
+            (|r| body(r).slot_type = Some("acct".to_owned()), invalid_slot),
+            (|r| body(r).slot_type = None, invalid_slot),
+            (|r| body(r).service_id = 9, invalid_slot),
             (
                 |r| {
-                    r.service_id = 9;
-                    r.system_slot = true;
+                    body(r).service_id = 9;
+                    body(r).system_slot = true;
                 },
                 None,
             ),
@@ -1790,7 +1859,7 @@ mod tests {
                 &mut h,
                 jobid,
                 CreateCharacterJob::TASK_RESPONSE_GET_SLOT,
-                TaskParam::ResponseSlotGetSlot(Box::new(res)),
+                TaskParam::Np(&res),
             );
             match want {
                 Some(reason) => {
@@ -1819,6 +1888,36 @@ mod tests {
         assert_eq!(waits(&h, jobid), None);
     }
 
+    #[test]
+    fn np_answer_through_handler_goes_on_to_try_creation() {
+        let (mut h, clikey, jobid, txn) = at_get_slot_txn(seam(), req());
+        // Task 37: `handle_common_slot_get_slot`.
+        let rec = receive(
+            &mut h,
+            NpMessage {
+                txn_id: txn,
+                ..slot_res()
+            },
+        );
+        let call = LobbyDbCall::TryCharacterCreation {
+            game_account_id: owner(&mut h, clikey).acb.id,
+            slotid: slot(),
+            wid: WID,
+            name: w("Hong"),
+            right: 1,
+        };
+        assert_eq!(
+            rec,
+            vec![db(
+                clikey,
+                jobid,
+                CreateCharacterJob::TASK_TRY_CREATION_DONE,
+                call
+            )]
+        );
+        assert_eq!(waits(&h, jobid), Some(CreateCharacterJob::CREATE_CHARACTER));
+    }
+
     // tryCreateCharacter
 
     fn slot_res_rec(h: &mut H, jobid: u64) -> Vec<Rec> {
@@ -1826,7 +1925,7 @@ mod tests {
             h,
             jobid,
             CreateCharacterJob::TASK_RESPONSE_GET_SLOT,
-            TaskParam::ResponseSlotGetSlot(Box::new(slot_res())),
+            TaskParam::Np(&slot_res()),
         )
     }
 

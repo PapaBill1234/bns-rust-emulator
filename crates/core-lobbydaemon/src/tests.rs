@@ -48,11 +48,18 @@ pub(crate) fn config() -> Config {
         use_grade: false,
         use_grade_level: false,
         enable_reload_grade_while_return_to_lobby: false,
+        grade_level_group_id: 0,
+        game_grade_key_for_get_level: 0,
         lobby_token_life_time: 60_000,
+        np: None,
+        use_account_inventory: false,
+        lobby_job_transaction_life_time: 30_000,
+        world_id: 0,
+        timer_interval: 500,
     }
 }
 
-fn body<P: Encode>(p: &P) -> Vec<u8> {
+pub(crate) fn body<P: Encode>(p: &P) -> Vec<u8> {
     let mut buf = Vec::new();
     assert!(p.encode(&mut Writer::new(&mut buf, MAX_BODY)).is_ok());
     buf
@@ -67,7 +74,7 @@ pub(crate) fn send<P: Command + Encode>(to: SessionId, p: &P) -> Rec {
 }
 
 /// The sends of one fragment packet.
-fn fragment(to: SessionId, fp: &mut FragmentPacket) -> Vec<Rec> {
+pub(crate) fn fragment(to: SessionId, fp: &mut FragmentPacket) -> Vec<Rec> {
     let cmd = fp.command();
     fp.frames()
         .unwrap()
@@ -107,7 +114,12 @@ fn service_entry_list_ok(to: SessionId, cli_key: u64) -> Rec {
 }
 
 /// The `StartSessionWithLobbyTokenOk` of the daemon: no grade data.
-fn start_session_ok(to: SessionId, cli_key: u64, quota: i32, exp: LobbyLobbyGateAccountExpInfo) -> Rec {
+pub(crate) fn start_session_ok(
+    to: SessionId,
+    cli_key: u64,
+    quota: i32,
+    exp: LobbyLobbyGateAccountExpInfo,
+) -> Rec {
     let mut fp = FragmentPacket::new(LobbyLobbyGateStartSessionWithLobbyTokenOk::CMD);
     fp.compose(&LobbyLobbyGateStartSessionWithLobbyTokenOk { cli_key })
         .unwrap();
@@ -123,7 +135,7 @@ fn start_session_ok(to: SessionId, cli_key: u64, quota: i32, exp: LobbyLobbyGate
     fragment(to, &mut fp).remove(0)
 }
 
-fn feed_packet<P: Command + Encode>(h: &mut H, from: SessionId, p: &P) -> Vec<Rec> {
+pub(crate) fn feed_packet<P: Command + Encode>(h: &mut H, from: SessionId, p: &P) -> Vec<Rec> {
     h.packet(from, P::CMD, &body(p))
 }
 
@@ -185,7 +197,7 @@ pub(crate) fn seed(h: &mut H, state: CliState, presence: Option<Presence>) -> u6
     clikey
 }
 
-fn in_world() -> Option<Presence> {
+pub(crate) fn in_world() -> Option<Presence> {
     Some(Presence::GameWorld {
         wid: WORLD_WID,
         pcid: 0x100,
@@ -200,14 +212,14 @@ pub(crate) fn at_gate() -> Option<Presence> {
     })
 }
 
-fn anonymous() -> Option<Presence> {
+pub(crate) fn anonymous() -> Option<Presence> {
     Some(Presence::AnonymousLobbyGate {
         lgate: lgate(),
         gatekey: GATE_KEY,
     })
 }
 
-fn logout_job(h: &H) -> Rec {
+pub(crate) fn logout_job(h: &H) -> Rec {
     Recorded::Job {
         job: Job::UpdateLastLogout {
             game_account_id: account(h.shard),
@@ -216,7 +228,7 @@ fn logout_job(h: &H) -> Rec {
     }
 }
 
-fn state_of(h: &H, clikey: u64) -> Option<CliState> {
+pub(crate) fn state_of(h: &H, clikey: u64) -> Option<CliState> {
     h.service.select_cli_session(clikey).map(|s| s.state)
 }
 
@@ -273,7 +285,7 @@ fn on_accept_lobby_gate_listener_keeps_session() {
 fn on_accept_other_listener_closes_session() {
     let mut h = H::new(&config());
     let peer = "10.0.0.5:4000".parse().unwrap_or_else(|_| unreachable!());
-    for listener in [ListenerId(2), ListenerId(3), ListenerId(4), ListenerId(77)] {
+    for listener in [ListenerId(2), ListenerId(3), ListenerId(77)] {
         assert_eq!(
             h.feed(Event::Accepted {
                 session: session(9),
@@ -391,7 +403,7 @@ fn packet_handler_no_hello_closes_session() {
 #[test]
 fn packet_handler_handler_not_ported_keeps_session() {
     let mut h = daemon(&config());
-    for cmd in [6, 9, 18, 23, 24, 44, 47, 106] {
+    for cmd in [6, 9, 18, 23, 44, 47, 106] {
         assert_eq!(h.packet(gate(), cmd, &[0; 32]), vec![]);
     }
 }
@@ -399,7 +411,7 @@ fn packet_handler_handler_not_ported_keeps_session() {
 #[test]
 fn packet_handler_decompose_fail_keeps_session() {
     let mut h = daemon(&config());
-    for cmd in [12, 15, 19, 35, 38, 79] {
+    for cmd in [12, 15, 19, 24, 35, 38, 79] {
         assert_eq!(h.packet(gate(), cmd, &[1, 2, 3]), vec![]);
     }
 }
@@ -648,7 +660,7 @@ fn init_cli_session_wlobby_token_job_init_ok_set_presence_fail_finalizes_session
 
 // ---- HandleLobbyLobbyGate_StartSessionWithLobbyTokenReq and StartCliSessionWlobbyTokenJob ----
 
-fn start_fail(clikey: u64, reason: LobbyLobbyGateFailReason) -> Rec {
+pub(crate) fn start_fail(clikey: u64, reason: LobbyLobbyGateFailReason) -> Rec {
     send(
         gate(),
         &LobbyLobbyGateStartSessionWithLobbyTokenFail {
@@ -847,7 +859,7 @@ fn start_cli_session_wlobby_token_job_start_set_presence_fail_finalizes_session(
 
 #[test]
 fn start_cli_session_wlobby_token_job_get_grade_level_expire_finalizes_session() {
-    // No request goes out in this port, so the test puts the job in the wait state by hand.
+    // The test puts the job in the wait state by hand.
     for (state, task) in [
         (
             StartCliSessionWlobbyTokenJob::GET_GRADE_LEVEL,
@@ -873,6 +885,8 @@ fn start_cli_session_wlobby_token_job_get_grade_level_expire_finalizes_session()
                 config: &d.config,
                 index,
                 gates: &d.lgatechmgr,
+                np: crate::np_service_channel::NpLink::None,
+                acciv: crate::account_inventory_channel::AccountInventoryLink::None,
             };
             let owner = sessions.get_mut(&clikey).unwrap_or_else(|| unreachable!());
             let result = job.execute(owner, &mut env, task, TaskParam::None);
@@ -1238,6 +1252,8 @@ fn kick_job_world_kick_results() {
                 config: &d.config,
                 index,
                 gates: &d.lgatechmgr,
+                np: crate::np_service_channel::NpLink::None,
+                acciv: crate::account_inventory_channel::AccountInventoryLink::None,
             };
             let owner = sessions.get_mut(&clikey).unwrap_or_else(|| unreachable!());
             // PARITY: the result task does not go on. Task 0 then finalizes the session.

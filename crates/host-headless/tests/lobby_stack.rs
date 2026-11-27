@@ -157,6 +157,11 @@ fn lobbydaemon_bin_answers_hello_req() {
     file.daemon.manage_port = i32::from(free_port());
     file.daemon.reserved_min_lobby_gate_wid_range = 4000;
     file.daemon.reserved_max_lobby_gate_wid_range = 4100;
+    // PDB: `LobbyConfig::Check` (LobbyDaemon 0x98980) needs each reservation range.
+    file.daemon.reserved_min_game_world_wid_range = 1000;
+    file.daemon.reserved_max_game_world_wid_range = 1100;
+    file.daemon.reserved_min_info_gate_wid_range = 5000;
+    file.daemon.reserved_max_info_gate_wid_range = 5100;
     let _bin = start(env!("CARGO_BIN_EXE_lobbydaemon"), &dir, file);
 
     let mut gate = None;

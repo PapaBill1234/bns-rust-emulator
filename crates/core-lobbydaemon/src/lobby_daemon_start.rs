@@ -1,0 +1,145 @@
+//! `LobbyDaemon::onStart`: the start steps of the daemon.
+//!
+//! The C++ runs all steps in one call and waits for the first NP connect in `startNPChannel`. The core does not
+//! wait. It sets a timer and goes on after the first connect. Thus the steps are in two parts:
+//!
+//! | Part | Steps |
+//! | --- | --- |
+//! | [`LobbyDaemon::on_start`] | `ObjPoolTimer::Start`, `_tick->Start`, game-time scheduler, `startNPChannel` |
+//! | [`LobbyDaemon::on_start_after_np`] | time based play schedule, account inventory, post office, the ports, world reporter, character deletion scheduler, mileage batch retry, stats, perf monitor, `"[lobby], ready"` |
+
+use contract::{Action, Cx, ShardId};
+
+use crate::{Job, LobbyDaemon, Msg};
+
+impl LobbyDaemon {
+    /// PDB: `LobbyDaemon::onStart` (LobbyDaemon 0x9dca0). The first part, up to `startNPChannel`.
+    ///
+    /// Returns false when a step fails. Then `Action::Shutdown` is in the actions (the C++ caller stops the
+    /// daemon when `onStart` gives false): `on_start_np` pushes it, or this function pushes it when
+    /// [`Self::on_start_after_np`] fails. Returns true when the start goes on: then
+    /// [`Self::on_start_after_np`] runs now, or after the first NP connect.
+    ///
+    /// LIFT: only shard 0 runs the start steps. The other shards have no channel to start.
+    pub(crate) fn on_start(&mut self, cx: &mut Cx<'_, Msg, Job>) -> bool {
+        if self.shard.id != ShardId(0) {
+            return true;
+        }
+        // PARITY: `ObjPoolTimer::Start(1000)` and `_tick->Start()` are the host clock. The core has no pool timer.
+        // ❓ `_gameTimeScheduler` is not ported (`LobbyDaemon::_gameTimeSchedule` is omitted). The C++ step is
+        // `"[lobby], start game-time-scheduler fail"`.
+        if !self.on_start_np(cx) {
+            return false;
+        }
+        if self.npservchmgr.start_wait {
+            // `on_np_initial_connect` calls `on_start_after_np`.
+            return true;
+        }
+        if !self.on_start_after_np(cx) {
+            cx.out.push(Action::Shutdown);
+            return false;
+        }
+        true
+    }
+
+    /// LIFT: the second part of `LobbyDaemon::onStart` (LobbyDaemon 0x9dca0), after `startNPChannel`. The core
+    /// calls it when the first NP connect is done, or at once when the NP channel is off.
+    ///
+    /// Returns false when a step fails, true at `"[lobby], ready"`.
+    pub(crate) fn on_start_after_np(&mut self, cx: &mut Cx<'_, Msg, Job>) -> bool {
+        // ❓ `ContentsRuleConfig::GetUseTimeBasedPlaySchedule` is not loaded (false), and
+        // `LobbyDaemon::setupNpScheduleInfo` is `LIFT_STUB` (0x9f130). The C++ step is
+        // `"[lobby], request time based play season schedule to np fail"`.
+        //
+        // The account inventory step (`_useAccountInventory`).
+        if !self.on_start_account_inventory(cx) {
+            return false;
+        }
+        //
+        // ❓ The post-office step (`_enableAuctionEscrowService`, port 7) belongs to the card ld-world.
+        //
+        // PARITY: `Network::OpenPort` 5 (gamed), 4 (lobby gate), 6 (info gate, if `_useInfoGate`) and 1 (manage)
+        // are the host listeners. A fail there stops the host before the core starts.
+        //
+        // ❓ `_gameWorldReporter->Start`, `_charaterDeletionScheduler->Start`, `MileageBatchRetryDeposit`
+        // (`_enableMileageBatchRetryOnStartup`), `_stats->Start` and `_systemPerfMon->Start` are not ported.
+        tracing::info!("[lobby], ready");
+        true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use contract::testing::{Harness, Recorded};
+    use contract::{Event, ShardId, ShardInfo};
+
+    use crate::LobbyDaemon;
+    use crate::lobby_daemon_np::{NP_START_TIMER, NP_START_WAIT_MS};
+    use crate::tests::config;
+    use crate::tests_np::np_config;
+
+    fn shard(id: u16, count: u16) -> ShardInfo {
+        ShardInfo {
+            id: ShardId(id),
+            count,
+        }
+    }
+
+    #[test]
+    fn on_start_other_shard_does_nothing() {
+        let mut h = Harness::<LobbyDaemon>::with_shard(&np_config(false), shard(1, 2));
+        let (ok, rec) = h.with_cx(LobbyDaemon::on_start);
+        assert!(ok);
+        assert_eq!(rec, vec![]);
+    }
+
+    #[test]
+    fn on_start_np_off_goes_to_ready() {
+        let mut h = Harness::<LobbyDaemon>::with_shard(&config(), shard(0, 1));
+        let (ok, rec) = h.with_cx(LobbyDaemon::on_start);
+        assert!(ok);
+        assert_eq!(rec, vec![]);
+    }
+
+    #[test]
+    fn on_start_np_waits_for_first_connect() {
+        let mut h = Harness::<LobbyDaemon>::with_shard(&np_config(false), shard(0, 1));
+        let (ok, rec) = h.with_cx(LobbyDaemon::on_start);
+        assert!(ok);
+        assert!(h.service.npservchmgr.start_wait);
+        assert!(rec.contains(&Recorded::SetTimer {
+            token: NP_START_TIMER,
+            at: h.now + NP_START_WAIT_MS,
+        }));
+    }
+
+    #[test]
+    fn on_start_np_fail_gives_false() {
+        let mut cfg = np_config(false);
+        if let Some(np) = cfg.np.as_mut() {
+            np.program_id = 0;
+        }
+        let mut h = Harness::<LobbyDaemon>::with_shard(&cfg, shard(0, 1));
+        let (ok, rec) = h.with_cx(LobbyDaemon::on_start);
+        assert!(!ok);
+        assert_eq!(rec, vec![Recorded::Shutdown]);
+    }
+
+    #[test]
+    fn on_start_after_np_is_ready() {
+        let mut h = Harness::<LobbyDaemon>::with_shard(&config(), shard(0, 1));
+        let (ok, rec) = h.with_cx(LobbyDaemon::on_start_after_np);
+        assert!(ok);
+        assert_eq!(rec, vec![]);
+    }
+
+    #[test]
+    fn start_event_runs_on_start() {
+        let mut h = Harness::<LobbyDaemon>::with_shard(&np_config(false), shard(0, 1));
+        let rec = h.feed(Event::Start);
+        assert!(rec.contains(&Recorded::SetTimer {
+            token: NP_START_TIMER,
+            at: h.now + NP_START_WAIT_MS,
+        }));
+    }
+}
