@@ -5,6 +5,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod account_inventory;
 pub mod character;
 pub mod cli_session;
 pub mod cli_session_table;
@@ -12,6 +13,7 @@ pub mod init_cli_session_wlobby_token_job;
 pub mod kick_job;
 pub mod lobby_db;
 pub mod lobby_gate_channel;
+pub mod lobby_gate_channel_send;
 pub mod lobby_job;
 pub mod lobby_lobby_gate_packet_handler;
 pub mod lobby_predefine;
@@ -495,3 +497,5 @@ impl LobbyDaemon {
 
 #[cfg(test)]
 pub(crate) mod tests;
+#[cfg(test)]
+mod tests_session;

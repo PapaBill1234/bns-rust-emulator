@@ -24,14 +24,14 @@ use crate::start_cli_session_wlobby_token_job::StartCliSessionWlobbyTokenJob;
 use crate::{Config, Job, LobbyDaemon, Msg};
 use bloodlib::string_util::Id128;
 
-type Rec = Recorded<Msg, Job>;
-type H = Harness<LobbyDaemon>;
+pub(crate) type Rec = Recorded<Msg, Job>;
+pub(crate) type H = Harness<LobbyDaemon>;
 
 const GATE_WID: i16 = 11;
 const GATE_KEY: u64 = 0x6A7E;
 const WORLD_WID: i16 = 1101;
 
-fn config() -> Config {
+pub(crate) fn config() -> Config {
     Config {
         lobby_gate_listener: ListenerId(1),
         gamed_listener: ListenerId(2),
@@ -52,13 +52,13 @@ fn config() -> Config {
     }
 }
 
-fn body<P: Encode>(p: &P) -> Vec<u8> {
+pub(crate) fn body<P: Encode>(p: &P) -> Vec<u8> {
     let mut buf = Vec::new();
     assert!(p.encode(&mut Writer::new(&mut buf, MAX_BODY)).is_ok());
     buf
 }
 
-fn send<P: Command + Encode>(to: SessionId, p: &P) -> Rec {
+pub(crate) fn send<P: Command + Encode>(to: SessionId, p: &P) -> Rec {
     Recorded::Send {
         session: to,
         cmd: P::CMD,
@@ -67,7 +67,7 @@ fn send<P: Command + Encode>(to: SessionId, p: &P) -> Rec {
 }
 
 /// The sends of one fragment packet.
-fn fragment(to: SessionId, fp: &mut FragmentPacket) -> Vec<Rec> {
+pub(crate) fn fragment(to: SessionId, fp: &mut FragmentPacket) -> Vec<Rec> {
     let cmd = fp.command();
     fp.frames()
         .unwrap()
@@ -123,15 +123,15 @@ fn start_session_ok(to: SessionId, cli_key: u64, quota: i32, exp: LobbyLobbyGate
     fragment(to, &mut fp).remove(0)
 }
 
-fn feed_packet<P: Command + Encode>(h: &mut H, from: SessionId, p: &P) -> Vec<Rec> {
+pub(crate) fn feed_packet<P: Command + Encode>(h: &mut H, from: SessionId, p: &P) -> Vec<Rec> {
     h.packet(from, P::CMD, &body(p))
 }
 
-fn gate() -> SessionId {
+pub(crate) fn gate() -> SessionId {
     session(1)
 }
 
-fn lgate() -> LobbyGateChannel {
+pub(crate) fn lgate() -> LobbyGateChannel {
     LobbyGateChannel {
         session: gate(),
         wid: GATE_WID,
@@ -148,7 +148,7 @@ fn hello(h: &mut H, from: SessionId, gate_wid: i16) -> Vec<Rec> {
 }
 
 /// A daemon with one gate that did its hello.
-fn daemon(config: &Config) -> H {
+pub(crate) fn daemon(config: &Config) -> H {
     let mut h = H::new(config);
     assert_eq!(hello(&mut h, gate(), GATE_WID).len(), 2);
     h
@@ -163,7 +163,7 @@ fn account(shard: ShardInfo) -> Id128 {
 }
 
 /// Adds a session that has a login, 2 characters and the given state and presence.
-fn seed(h: &mut H, state: CliState, presence: Option<Presence>) -> u64 {
+pub(crate) fn seed(h: &mut H, state: CliState, presence: Option<Presence>) -> u64 {
     let clikey = h.service.generate_clikey();
     let mut s = CliSession::new(clikey);
     s.state = state;
@@ -185,7 +185,7 @@ fn seed(h: &mut H, state: CliState, presence: Option<Presence>) -> u64 {
     clikey
 }
 
-fn in_world() -> Option<Presence> {
+pub(crate) fn in_world() -> Option<Presence> {
     Some(Presence::GameWorld {
         wid: WORLD_WID,
         pcid: 0x100,
@@ -193,14 +193,14 @@ fn in_world() -> Option<Presence> {
     })
 }
 
-fn at_gate() -> Option<Presence> {
+pub(crate) fn at_gate() -> Option<Presence> {
     Some(Presence::LobbyGate {
         gatewid: GATE_WID,
         node: false,
     })
 }
 
-fn anonymous() -> Option<Presence> {
+pub(crate) fn anonymous() -> Option<Presence> {
     Some(Presence::AnonymousLobbyGate {
         lgate: lgate(),
         gatekey: GATE_KEY,
@@ -388,7 +388,7 @@ fn packet_handler_no_hello_closes_session() {
 #[test]
 fn packet_handler_handler_not_ported_keeps_session() {
     let mut h = daemon(&config());
-    for cmd in [6, 9, 18, 23, 24, 44, 47, 106] {
+    for cmd in [6, 9, 18, 23, 44, 47, 106] {
         assert_eq!(h.packet(gate(), cmd, &[0; 32]), vec![]);
     }
 }
@@ -396,7 +396,7 @@ fn packet_handler_handler_not_ported_keeps_session() {
 #[test]
 fn packet_handler_decompose_fail_keeps_session() {
     let mut h = daemon(&config());
-    for cmd in [12, 15, 19, 35, 38, 79] {
+    for cmd in [12, 15, 19, 24, 35, 38, 79] {
         assert_eq!(h.packet(gate(), cmd, &[1, 2, 3]), vec![]);
     }
 }
