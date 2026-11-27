@@ -240,15 +240,21 @@ fn invalid_parameter<T>() -> Option<T> {
 /// Reads the body of `CacheGate_RelayCmd` or the joined payload of
 /// `CacheGate_FragmentRelayCmd`: `"hhqhqh"` and one CacheEconomy packet.
 ///
-/// PDB: `HandleCacheGateRelay` (0x8070), `HandleCacheGateFragmentRelay`
-/// (0x82c0) and the handlers of `CacheEconomyPacketHandler.cpp`.
+/// PDB: `HandleCacheGateRelay` (PostOfficeDaemon 0x8070), `HandleCacheGateFragmentRelay` (0x82c0).
+/// The table `CacheEconomyPacketClientSideHandlerList` (0x976c0) picks the handler. A null entry
+/// gives "invalid cache economy packet command".
 pub(crate) fn parse_cache_gate_relay(service_wid: u16, body: &[u8]) -> Option<RelayReply> {
+    use CacheEconomyPacketCommand as C;
     use RelayReplyBody as B;
     let mut r = Reader::new(body);
     let (Ok(relay), Ok(economy_cmd)) = (OuterWorldDdataHeader::decode(&mut r), r.u16()) else {
         error!("[cachegate], failed to decompose packet");
         return None;
     };
+    debug!(
+        "[cachegate], decomposed packet, fromWid:{}, toWid:{}, relayTid:0x{:X}, hint:{}, reserved:{}, economyCmd:{economy_cmd}",
+        relay.from_wid, relay.to_wid, relay.tid, relay.hint, relay.reserved
+    );
     if service_wid != relay.to_wid {
         error!(
             "[cachegate], invalid destination, serviceWid:{service_wid}, fromWid:{}, toWid:{}, relayTid:0x{:X}",
@@ -257,105 +263,113 @@ pub(crate) fn parse_cache_gate_relay(service_wid: u16, body: &[u8]) -> Option<Re
         return None;
     }
     // BUG(fixed): 0x8070, 0x82c0: the C++ uses `economyCmd - 1024` as a table index with no range check. Fix: refuse a command out of the table. Client sees: same.
-    if !(CACHEECONOMY_FIRST..CacheEconomyPacketCommand::CACHEECONOMY_CMD_MAX.0).contains(&economy_cmd) {
+    if !(CACHEECONOMY_FIRST..C::CACHEECONOMY_CMD_MAX.0).contains(&economy_cmd) {
         error!("[cachegate], invalid cache economy packet command, command:{economy_cmd}");
         return None;
     }
     let r = &mut r;
-    let (header, body) = match economy_cmd {
-        CacheEconomyPingOk::CMD => {
+    let (header, body) = match C(economy_cmd) {
+        // PDB: `HandleCacheEconomyPingOk` (0x5120), "hhhqq".
+        C::CACHE_ECONOMY_PING_OK_CMD => {
             let p: CacheEconomyPingOk = decode(r)?;
-            (
-                economy_header(p.from_wid, p.to_wid, p.relay_tid),
-                B::PingOk {
-                    ping_seq: p.ping_seq.cast_unsigned(),
-                },
-            )
+            let body = B::PingOk {
+                ping_seq: p.ping_seq.cast_unsigned(),
+            };
+            (economy_header(p.from_wid, p.to_wid, p.relay_tid), body)
         }
-        CacheEconomyPingFail::CMD => {
+        // PDB: `HandleCacheEconomyPingFail` (0x5490), "hhhqqE".
+        C::CACHE_ECONOMY_PING_FAIL_CMD => {
             let p: CacheEconomyPingFail = decode(r)?;
-            (
-                economy_header(p.from_wid, p.to_wid, p.relay_tid),
-                B::PingFail {
-                    ping_seq: p.ping_seq.cast_unsigned(),
-                    fail_reason: p.fail_reason.0,
-                },
-            )
+            let body = B::PingFail {
+                ping_seq: p.ping_seq.cast_unsigned(),
+                fail_reason: p.fail_reason.0,
+            };
+            (economy_header(p.from_wid, p.to_wid, p.relay_tid), body)
         }
-        CacheEconomyRetrieveCharacterInfoOk::CMD => {
+        // PDB: `HandleCacheEconomyRetrieveCharacterInfoOk` (0x57f0), "hhhqqq".
+        C::CACHE_ECONOMY_RETRIEVE_CHARACTER_INFO_OK_CMD => {
             let p: CacheEconomyRetrieveCharacterInfoOk = decode(r)?;
-            if p.game_tid == 0 || p.result_pc_id == 0 {
-                return invalid_parameter();
-            }
-            (
-                economy_header(p.from_wid, p.to_wid, p.relay_tid),
-                B::RetrieveCharacterInfoOk {
-                    game_tid: p.game_tid.cast_unsigned(),
-                    result_pc_id: p.result_pc_id,
-                },
-            )
+            let body = B::RetrieveCharacterInfoOk {
+                game_tid: p.game_tid.cast_unsigned(),
+                result_pc_id: p.result_pc_id,
+            };
+            (economy_header(p.from_wid, p.to_wid, p.relay_tid), body)
         }
-        CacheEconomyRetrieveCharacterInfoFail::CMD => {
+        // PDB: `HandleCacheEconomyRetrieveCharacterInfoFail` (0x5b80), "hhhqqE".
+        C::CACHE_ECONOMY_RETRIEVE_CHARACTER_INFO_FAIL_CMD => {
             let p: CacheEconomyRetrieveCharacterInfoFail = decode(r)?;
-            if p.game_tid == 0 {
-                return invalid_parameter();
-            }
-            (
-                economy_header(p.from_wid, p.to_wid, p.relay_tid),
-                B::RetrieveCharacterInfoFail {
-                    game_tid: p.game_tid.cast_unsigned(),
-                    fail_reason: p.fail_reason.0,
-                },
-            )
+            let body = B::RetrieveCharacterInfoFail {
+                game_tid: p.game_tid.cast_unsigned(),
+                fail_reason: p.fail_reason.0,
+            };
+            (economy_header(p.from_wid, p.to_wid, p.relay_tid), body)
         }
-        CacheEconomyCheckPostCapacityOk::CMD => {
+        // PDB: `HandleCacheEconomyCheckPostCapacityOk` (0x5ee0), "hhhqq".
+        C::CACHE_ECONOMY_CHECK_POST_CAPACITY_OK_CMD => {
             let p: CacheEconomyCheckPostCapacityOk = decode(r)?;
-            if p.game_tid == 0 {
-                return invalid_parameter();
-            }
-            (
-                economy_header(p.from_wid, p.to_wid, p.relay_tid),
-                B::CheckPostCapacityOk {
-                    game_tid: p.game_tid.cast_unsigned(),
-                },
-            )
+            let body = B::CheckPostCapacityOk {
+                game_tid: p.game_tid.cast_unsigned(),
+            };
+            (economy_header(p.from_wid, p.to_wid, p.relay_tid), body)
         }
-        CacheEconomyCheckPostCapacityFail::CMD => {
+        // PDB: `HandleCacheEconomyCheckPostCapacityFail` (0x6260), "hhhqqE".
+        C::CACHE_ECONOMY_CHECK_POST_CAPACITY_FAIL_CMD => {
             let p: CacheEconomyCheckPostCapacityFail = decode(r)?;
-            if p.game_tid == 0 {
-                return invalid_parameter();
-            }
-            (
-                economy_header(p.from_wid, p.to_wid, p.relay_tid),
-                B::CheckPostCapacityFail {
-                    game_tid: p.game_tid.cast_unsigned(),
-                    fail_reason: p.fail_reason.0,
-                },
-            )
+            let body = B::CheckPostCapacityFail {
+                game_tid: p.game_tid.cast_unsigned(),
+                fail_reason: p.fail_reason.0,
+            };
+            (economy_header(p.from_wid, p.to_wid, p.relay_tid), body)
         }
-        CacheEconomyDeliverPostOk::CMD => {
+        // PDB: `HandleCacheEconomyDeliverPostOk` (0x65c0), "hhhq".
+        C::CACHE_ECONOMY_DELIVER_POST_OK_CMD => {
             let p: CacheEconomyDeliverPostOk = decode(r)?;
             (
                 economy_header(p.from_wid, p.to_wid, p.relay_tid),
                 B::DeliverPostOk,
             )
         }
-        CacheEconomyDeliverPostFail::CMD => {
+        // PDB: `HandleCacheEconomyDeliverPostFail` (0x6920), "hhhqE".
+        C::CACHE_ECONOMY_DELIVER_POST_FAIL_CMD => {
             let p: CacheEconomyDeliverPostFail = decode(r)?;
-            (
-                economy_header(p.from_wid, p.to_wid, p.relay_tid),
-                B::DeliverPostFail {
-                    fail_reason: p.fail_reason.0,
-                },
-            )
+            let body = B::DeliverPostFail {
+                fail_reason: p.fail_reason.0,
+            };
+            (economy_header(p.from_wid, p.to_wid, p.relay_tid), body)
         }
-        // HelloOk, HelloFail, Fail, RemovePawnOk, RemovePawnFail and the request commands.
-        _ => {
+        // PDB: `HandleCacheEconomyHelloOk` (0x6c90), `HandleCacheEconomyHelloFail` (0x6d30),
+        // PDB: `HandleCacheEconomyFail` (0x6dd0), `HandleCacheEconomyRemovePawnOk` (0x6e70),
+        // PDB: `HandleCacheEconomyRemovePawnFail` (0x6f10). Each logs and does nothing.
+        C::CACHE_ECONOMY_HELLO_OK_CMD
+        | C::CACHE_ECONOMY_HELLO_FAIL_CMD
+        | C::CACHE_ECONOMY_FAIL_CMD
+        | C::CACHE_ECONOMY_REMOVE_PAWN_OK_CMD
+        | C::CACHE_ECONOMY_REMOVE_PAWN_FAIL_CMD => {
             error!("[cache-economy], not support packet command, command:{economy_cmd}");
             return None;
         }
+        // The null entries of the table: the request commands and the free slots.
+        _ => {
+            error!("[cachegate], invalid cache economy packet command, command:{economy_cmd}");
+            return None;
+        }
     };
-    if header.relay_tid == 0 {
+    debug!(
+        "[cache-economy], decomposed packet, fromWid:{}, toWid:{}, relayTid:0x{:X}, {body:?}",
+        header.from_wid, header.to_wid, header.relay_tid
+    );
+    let invalid = header.relay_tid == 0
+        || match body {
+            B::RetrieveCharacterInfoOk {
+                game_tid,
+                result_pc_id,
+            } => game_tid == 0 || result_pc_id == 0,
+            B::RetrieveCharacterInfoFail { game_tid, .. }
+            | B::CheckPostCapacityOk { game_tid }
+            | B::CheckPostCapacityFail { game_tid, .. } => game_tid == 0,
+            _ => false,
+        };
+    if invalid {
         return invalid_parameter();
     }
     Some(RelayReply { header, body })

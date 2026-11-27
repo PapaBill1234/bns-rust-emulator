@@ -2047,3 +2047,178 @@ fn ping_of_a_different_shard_uses_the_link_of_the_home_shard() {
     assert!(timer_at(&recs, ping_timer(wid)).is_some());
     assert!(h1.service.check_destination_service_state(wid));
 }
+
+// ---- cache economy table ----
+
+/// The body of `CacheGate_RelayCmd` with the economy command `cmd` and the field bytes `fields`.
+fn relay_body(to_wid: u16, cmd: u16, fields: &[u8]) -> Vec<u8> {
+    let mut body = Vec::new();
+    let mut w = Writer::new(&mut body, 1 << 20);
+    OuterWorldDdataHeader {
+        from_wid: WID_B,
+        to_wid,
+        tid: 9,
+        hint: cmd,
+        reserved: 0,
+    }
+    .fields(&mut w)
+    .unwrap();
+    w.u16(cmd).unwrap();
+    body.extend_from_slice(fields);
+    body
+}
+
+#[test]
+fn handle_cache_gate_relay_handler_list_branches() {
+    use crate::relay_context::{RelayReplyBody as B, parse_cache_gate_relay};
+    let parse =
+        |cmd: u16, fields: &[u8]| parse_cache_gate_relay(SERVICE_WID, &relay_body(SERVICE_WID, cmd, fields));
+    let ok = |p: &dyn Fn(i64) -> Vec<u8>, cmd: u16| parse(cmd, &p(5)).map(|r| r.body);
+
+    // Invalid destination and a short header.
+    assert!(
+        parse_cache_gate_relay(
+            SERVICE_WID,
+            &relay_body(WID_A, CacheEconomyDeliverPostOk::CMD, &[])
+        )
+        .is_none()
+    );
+    assert!(parse_cache_gate_relay(SERVICE_WID, &[1, 2]).is_none());
+    // Out of the table, the null entries and the "not support" handlers.
+    for cmd in [
+        1023, 1046, 1024, 1025, 1029, 1031, 1034, 1037, 1040, 1043, 1026, 1027, 1028, 1035, 1036,
+    ] {
+        assert!(parse(cmd, &[0; 32]).is_none(), "cmd {cmd}");
+    }
+    // A short body fails to decompose.
+    assert!(parse(CacheEconomyPingOk::CMD, &[0; 3]).is_none());
+
+    let ping_ok = |relay_tid| {
+        enc(&CacheEconomyPingOk {
+            from_wid: 1,
+            to_wid: 2,
+            relay_tid,
+            ping_seq: 3,
+        })
+    };
+    assert_eq!(
+        ok(&ping_ok, CacheEconomyPingOk::CMD),
+        Some(B::PingOk { ping_seq: 3 })
+    );
+    // A zero relay id is an invalid parameter.
+    assert!(parse(CacheEconomyPingOk::CMD, &ping_ok(0)).is_none());
+
+    let ping_fail = |relay_tid| {
+        enc(&CacheEconomyPingFail {
+            from_wid: 1,
+            to_wid: 2,
+            relay_tid,
+            ping_seq: 3,
+            fail_reason: CacheEconomyFailReason(4),
+        })
+    };
+    assert_eq!(
+        ok(&ping_fail, CacheEconomyPingFail::CMD),
+        Some(B::PingFail {
+            ping_seq: 3,
+            fail_reason: 4
+        })
+    );
+
+    let rci_ok = |game_tid: i64, result_pc_id: i64| {
+        enc(&CacheEconomyRetrieveCharacterInfoOk {
+            from_wid: 1,
+            to_wid: 2,
+            relay_tid: 5,
+            game_tid,
+            result_pc_id,
+        })
+    };
+    let cmd = CacheEconomyRetrieveCharacterInfoOk::CMD;
+    assert_eq!(
+        parse(cmd, &rci_ok(6, 7)).map(|r| r.body),
+        Some(B::RetrieveCharacterInfoOk {
+            game_tid: 6,
+            result_pc_id: 7
+        })
+    );
+    assert!(parse(cmd, &rci_ok(0, 7)).is_none());
+    assert!(parse(cmd, &rci_ok(6, 0)).is_none());
+
+    let rci_fail = |game_tid: i64| {
+        enc(&CacheEconomyRetrieveCharacterInfoFail {
+            from_wid: 1,
+            to_wid: 2,
+            relay_tid: 5,
+            game_tid,
+            fail_reason: CacheEconomyFailReason(4),
+        })
+    };
+    let cmd = CacheEconomyRetrieveCharacterInfoFail::CMD;
+    assert!(parse(cmd, &rci_fail(6)).is_some());
+    assert!(parse(cmd, &rci_fail(0)).is_none());
+
+    let cpc_ok = |game_tid: i64| {
+        enc(&CacheEconomyCheckPostCapacityOk {
+            from_wid: 1,
+            to_wid: 2,
+            relay_tid: 5,
+            game_tid,
+        })
+    };
+    let cmd = CacheEconomyCheckPostCapacityOk::CMD;
+    assert_eq!(
+        parse(cmd, &cpc_ok(6)).map(|r| r.body),
+        Some(B::CheckPostCapacityOk { game_tid: 6 })
+    );
+    assert!(parse(cmd, &cpc_ok(0)).is_none());
+
+    let cpc_fail = |game_tid: i64| {
+        enc(&CacheEconomyCheckPostCapacityFail {
+            from_wid: 1,
+            to_wid: 2,
+            relay_tid: 5,
+            game_tid,
+            fail_reason: CacheEconomyFailReason(4),
+        })
+    };
+    let cmd = CacheEconomyCheckPostCapacityFail::CMD;
+    assert!(parse(cmd, &cpc_fail(6)).is_some());
+    assert!(parse(cmd, &cpc_fail(0)).is_none());
+
+    let dp_ok = |relay_tid| {
+        enc(&CacheEconomyDeliverPostOk {
+            from_wid: 1,
+            to_wid: 2,
+            relay_tid,
+        })
+    };
+    assert_eq!(ok(&dp_ok, CacheEconomyDeliverPostOk::CMD), Some(B::DeliverPostOk));
+    assert!(parse(CacheEconomyDeliverPostOk::CMD, &dp_ok(0)).is_none());
+
+    let dp_fail = |relay_tid| {
+        enc(&CacheEconomyDeliverPostFail {
+            from_wid: 1,
+            to_wid: 2,
+            relay_tid,
+            fail_reason: CacheEconomyFailReason(4),
+        })
+    };
+    assert_eq!(
+        ok(&dp_fail, CacheEconomyDeliverPostFail::CMD),
+        Some(B::DeliverPostFail { fail_reason: 4 })
+    );
+    assert!(parse(CacheEconomyDeliverPostFail::CMD, &dp_fail(0)).is_none());
+}
+
+#[test]
+fn handle_cache_gate_the_other_side_list_req_and_ack_do_nothing() {
+    let (mut t, cg) = T::ready();
+    for cmd in [
+        CacheGatePacketCommand::CACHE_GATE_HELLO_CMD,
+        CacheGatePacketCommand::CACHE_GATE_THE_OTHER_SIDE_LIST_REQ_CMD,
+        CacheGatePacketCommand::CACHE_GATE_THE_OTHER_SIDE_LIST_ACK_CMD,
+    ] {
+        assert!(t.packet(cg, cmd.0, &[]).is_empty(), "cmd {}", cmd.0);
+    }
+}
