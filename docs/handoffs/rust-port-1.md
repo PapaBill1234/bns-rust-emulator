@@ -225,3 +225,44 @@ Open (❓):
 - The cached client lists (world list, PC cafe list, contents rule list, announce) hold the bytes of one dialect. A second client listener on one LobbyGate needs a cache for each dialect.
 - `RaceId` sign, `JobId` width (C++ `char` vs `short`), `GoodsId` (content or instance).
 - W1-W5 in `docs/plan/wire-167-vs-2019.md`.
+
+## 5. R-4 sync with the C++ lift (owner change, 2026-11-27)
+
+Owner, 2026-11-27: "we need the modern rust version to move aswel and get uptodate with c++ lift version". The 10 % step gate (section 3) is gone. Rust ports every lifted C++ function now, then follows each C++ land.
+
+### 5.1 Method
+
+| Item | Value |
+| --- | --- |
+| Tool | `tools/coverage/coverage.py` (commit `0daa9c6`). It reads `bns-lift/Docs/Parity/baseline/<Exe>.json` and gives each symbol one status. |
+| Status | `ported` (a Rust `PDB:` line names it), `replaced` (rule in `tools/coverage/rules.tsv`: infrastructure that the modern runtime replaces), override (`tools/coverage/overrides/<card>.tsv`: dropped, folded, other Rust form), `todo`. |
+| Output | `docs/coverage/<Exe>.tsv` and `docs/coverage/summary.md` (`--write`; lead only). |
+| Sync check | `coverage.py --check` exits 1 when bns-lift main has a symbol that the committed `<Exe>.tsv` does not have. |
+| Scope | MATCH and DIFF symbols (DIFF code is lifted logic too). EXCLUDED symbols are not counted. |
+
+### 5.2 Start (anchor bns-lift `69967df`)
+
+| Exe | Symbols | ported | replaced | todo MATCH | todo DIFF |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| CacheGate | 491 | 95 | 328 | 66 | 2 |
+| SmartCouponDaemon | 668 | 192 | 352 | 120 | 4 |
+| PostOfficeDaemon | 758 | 154 | 352 | 241 | 11 |
+| LobbyGate | 738 | 184 | 402 | 137 | 15 |
+| LobbyDaemon | 1 324 | 173 | 362 | 570 | 219 |
+
+### 5.3 Cards
+
+Scope files and the common brief: `bns-wt/r4-scope/` (outside the repo). Worktrees: `bns-wt/r4-<card>`. Cargo target: `/data/cargo-target/bns-rust-emulator/wt-r4-<card>` (delete after merge).
+
+| Card | Wave | Scope | Symbols | State |
+| --- | --- | --- | ---: | --- |
+| shared | 1 | Library symbols that 2 or more exes use (BigInteger, Packet*, Daemon, Db*, configs) | 123 | running |
+| cglg | 1 | CacheGate, SmartCouponDaemon, LobbyGate | 120 | running |
+| pod | 1 | PostOfficeDaemon (+ `link_send` timing follow-up) | 148 | running |
+| ld-session | 1 | LobbyDaemon login, CliSession, NP, account inventory, charge | 366 | running |
+| ld-char | 1 | LobbyDaemon characters, LobbyDB, services, locale | 166 | running |
+| ld-world | 2 | LobbyDaemon game world, GamedChannel, InfoGate, PostOffice channel | 240 | waiting for wave 1 |
+
+### 5.4 After the waves
+
+For each C++ land on bns-lift main: run `coverage.py --check`. Port the new symbols (one small card), then `--write` and commit with the new anchor.
