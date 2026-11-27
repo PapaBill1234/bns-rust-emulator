@@ -17,6 +17,7 @@ use proto::lobby_game::LobbyGameFailReason as R;
 use crate::enter_game_world_job::EnterGameWorldJob;
 use crate::gamed_channel::GamedChannel;
 use crate::leave_game_world_job::LeaveGameWorldJob;
+use crate::lobby_game_data_handler::UpdateCharacterDataReq;
 use crate::lobby_game_job_handler::Fields;
 use crate::lobby_job::{CliSessionJobKind, shard_of_key};
 use crate::lobby_token::{Kind, VerifyFail};
@@ -57,6 +58,8 @@ pub enum WorldPcidReq {
         /// PDB: `clikey`.
         clikey: u64,
     },
+    /// PDB: the step after `Select_index_pcid` in `HandleLobbyGame_UpdateCharacterDataReq` (0x8c250).
+    UpdateCharacterData(UpdateCharacterDataReq),
 }
 
 impl WorldPcidReq {
@@ -83,6 +86,7 @@ impl WorldPcidReq {
                 cli_key = hex(*clikey),
                 "[gamed], handle logout notify fail; no such cli-session"
             ),
+            Self::UpdateCharacterData(req) => req.no_session(cx),
         }
     }
 }
@@ -339,6 +343,11 @@ impl LobbyDaemon {
                     cli_key,
                     "[gamed], handle logout notify ok"
                 );
+            }
+            WorldPcidReq::UpdateCharacterData(req) => {
+                if let Some(cs) = self.clisessions.select(found) {
+                    req.run(cx, cs, found);
+                }
             }
         }
     }

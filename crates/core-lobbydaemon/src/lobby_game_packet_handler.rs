@@ -121,6 +121,11 @@ fn other_handler(cmd: u16) -> Option<crate::lobby_game_job_handler::Handler> {
         C::LOBBY_GAME_ENTER_WORLD_REQ_CMD => LobbyDaemon::handle_lobby_game_enter_world_req,
         C::LOBBY_GAME_LEAVE_WORLD_REQ_CMD => LobbyDaemon::handle_lobby_game_leave_world_req,
         C::LOBBY_GAME_LOGOUT_NOTIFY_CMD => LobbyDaemon::handle_lobby_game_logout_notify,
+        C::LOBBY_GAME_TRY_REGISTER_GUILD_REQ_CMD => LobbyDaemon::handle_lobby_game_try_register_guild_req,
+        C::LOBBY_GAME_TRY_RENAME_GUILD_REQ_CMD => LobbyDaemon::handle_lobby_game_try_rename_guild_req,
+        C::LOBBY_GAME_UPDATE_CHARACTER_DATA_REQ_CMD => {
+            LobbyDaemon::handle_lobby_game_update_character_data_req
+        }
         _ => return None,
     };
     Some(h)

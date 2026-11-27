@@ -48,6 +48,7 @@ pub mod lobby_daemon_np;
 pub mod lobby_daemon_start;
 pub mod lobby_db;
 pub mod lobby_db_call;
+pub mod lobby_game_data_handler;
 pub mod lobby_game_guild_handler;
 pub mod lobby_game_job_handler;
 pub mod lobby_game_packet_handler;
@@ -298,6 +299,13 @@ pub enum Msg {
     /// LIFT: a gamed enter world request for the shard of the token key. See
     /// `LobbyDaemon::gamed_enter_world`.
     GamedEnterWorld(lobby_game_world_handler::EnterWorldReq),
+    /// LIFT: the result of a [`Job::GamedDbReply`]. See `lobby_game_data_handler`.
+    GamedDbDone {
+        /// The reply step of the handler.
+        reply: Box<lobby_game_data_handler::GamedDbReply>,
+        /// The result of the call.
+        outcome: lobby_db_call::DbOutcome,
+    },
     /// LIFT: an account inventory response for a job of this shard.
     AccountInventoryExecute {
         /// The job id.
@@ -381,6 +389,14 @@ pub enum Job {
         call: lobby_db_call::LobbyDbCall,
         /// The log fields of the handler.
         log: lobby_game_guild_handler::GamedDbLog,
+    },
+    /// LIFT: the `LobbyDB` call of a gamed handler that sends a reply. The job pool gives the result back as
+    /// [`Msg::GamedDbDone`]. See [`lobby_game_data_handler`].
+    GamedDbReply {
+        /// The call.
+        call: lobby_db_call::LobbyDbCall,
+        /// The reply step of the handler.
+        reply: Box<lobby_game_data_handler::GamedDbReply>,
     },
 }
 
@@ -485,6 +501,8 @@ pub struct LobbyDaemon {
     pub(crate) postoffice: Option<post_office_channel::PostOfficeChannel>,
     /// LIFT: the result of the world part of `LobbyDaemon::init`. On false, `on_start` stops the daemon.
     pub(crate) init_ok: bool,
+    /// LIFT: the config and the parts that the gamed data handlers read. See `lobby_game_data_handler`.
+    pub(crate) gamed_seam: lobby_game_data_handler::GamedSeam,
 }
 
 impl Service for LobbyDaemon {
@@ -522,6 +540,7 @@ impl Service for LobbyDaemon {
             game_time_scheduler: None,
             postoffice: None,
             init_ok: true,
+            gamed_seam: lobby_game_data_handler::GamedSeam::DEFAULT,
         };
         this.init_ok = this.setup_game_worlds() && this.setup_gamed() && this.setup_info_gate();
         this
@@ -899,6 +918,7 @@ impl LobbyDaemon {
             Msg::GamedExecute { tid, task, ack } => self.on_gamed_execute(cx, tid, task, &ack),
             Msg::GamedPcid { wid, pcid, hops, req } => self.gamed_pcid_route(cx, wid, pcid, hops, req),
             Msg::GamedEnterWorld(req) => self.gamed_enter_world(cx, req),
+            Msg::GamedDbDone { reply, outcome } => self.gamed_db_done(cx, *reply, outcome),
             Msg::AccountInventoryExecute { tid, task, ack } => {
                 self.on_account_inventory_execute(cx, tid, task, &ack);
             }
@@ -992,5 +1012,7 @@ mod tests_post_office;
 mod tests_session;
 #[cfg(test)]
 mod tests_world;
+#[cfg(test)]
+mod tests_world_data;
 #[cfg(test)]
 mod tests_world_handler;
