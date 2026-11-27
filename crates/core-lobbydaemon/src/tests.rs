@@ -36,6 +36,10 @@ pub(crate) fn config() -> Config {
         lobby_gate_listener: ListenerId(1),
         gamed_listener: ListenerId(2),
         lobby_info_gate_listener: ListenerId(3),
+        use_info_gate: true,
+        reserved_min_info_gate_wid_range: 30,
+        reserved_max_info_gate_wid_range: 39,
+        daemon_info_table: crate::bl_daemon_info::BLDaemonInfoTable::default(),
         manage_listener: ListenerId(4),
         account_inventory_link: LinkId(1),
         post_office_link: LinkId(2),
@@ -287,7 +291,7 @@ fn on_accept_lobby_gate_listener_keeps_session() {
 fn on_accept_other_listener_closes_session() {
     let mut h = H::new(&config());
     let peer = "10.0.0.5:4000".parse().unwrap_or_else(|_| unreachable!());
-    for listener in [ListenerId(2), ListenerId(3), ListenerId(77)] {
+    for listener in [ListenerId(2), ListenerId(77)] {
         assert_eq!(
             h.feed(Event::Accepted {
                 session: session(9),

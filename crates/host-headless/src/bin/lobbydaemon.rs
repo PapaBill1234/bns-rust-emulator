@@ -53,6 +53,18 @@ fn make_config(file: &LobbyDaemonSection) -> Result<Config, Error> {
         account_inventory_link: ACCOUNT_INVENTORY_LINK,
         post_office_link: POST_OFFICE_LINK,
         np_game_service_link: NP_GAME_SERVICE_LINK,
+        use_info_gate: d.use_info_gate,
+        reserved_min_info_gate_wid_range: short(
+            "reserved-info-gate-wid-range-min",
+            d.reserved_min_info_gate_wid_range,
+        )?,
+        reserved_max_info_gate_wid_range: short(
+            "reserved-info-gate-wid-range-max",
+            d.reserved_max_info_gate_wid_range,
+        )?,
+        // LIFT: the host does not load the daemon info file yet. The table is empty, so each info gate hello
+        // fails with `LOBBYINFOGATE_HELLOFAIL_NO_SUCH_INFO_GATE`.
+        daemon_info_table: core_lobbydaemon::bl_daemon_info::BLDaemonInfoTable::default(),
         reserved_min_lobby_gate_wid_range: short(
             "reserved-lobby-gate-wid-range-min",
             d.reserved_min_lobby_gate_wid_range,

@@ -33,6 +33,7 @@ pub mod get_charge_info_job;
 pub mod get_goods_count_job;
 pub mod get_lobby_service_item_job;
 pub mod grade_service;
+pub mod info_gate_channel;
 pub mod init_cli_session_wlobby_token_job;
 pub mod init_cli_session_wnp_token_job;
 pub mod kick_job;
@@ -115,8 +116,16 @@ pub struct Config {
     pub lobby_gate_listener: ListenerId,
     /// The listener for the game daemons. The side is not ported: the core closes each session.
     pub gamed_listener: ListenerId,
-    /// The listener for the lobby info gates. The side is not ported: the core closes each session.
+    /// The listener for the lobby info gates. PDB: `LobbyConfig::_infoGatePort`.
     pub lobby_info_gate_listener: ListenerId,
+    /// PDB: `LobbyConfig::_useInfoGate`. False = the core closes each session of the info gate listener.
+    pub use_info_gate: bool,
+    /// PDB: `LobbyConfig::_reservedMinInfoGateWidRange`.
+    pub reserved_min_info_gate_wid_range: i16,
+    /// PDB: `LobbyConfig::_reservedMaxInfoGateWidRange`.
+    pub reserved_max_info_gate_wid_range: i16,
+    /// PDB: `LobbyDaemon::_daemonInfoTable`. The info gate and gamed hellos read it.
+    pub daemon_info_table: bl_daemon_info::BLDaemonInfoTable,
     /// The listener for the manage tool. PDB: `LobbyConfig::_managePort`.
     pub manage_listener: ListenerId,
     /// The link to the account inventory daemon. Not ported: the core closes the session.
@@ -246,6 +255,30 @@ pub enum Msg {
     },
     /// LIFT: a goods inventory notify for an account of this shard.
     AccountInventoryNotify(Box<account_inventory_lobby_packet_handler::AccountInventoryNotify>),
+    /// An info gate did its hello on the sender shard. Each shard adds it to its info gate directory.
+    InfoGateUp {
+        /// The gate.
+        channel: info_gate_channel::InfoGateChannel,
+    },
+    /// The session of an info gate closed. Each shard removes it from its info gate directory.
+    InfoGateDown {
+        /// The wid of the gate.
+        wid: i16,
+        /// The session that closed.
+        session: SessionId,
+    },
+    /// An `AuthTokenReq` of an info gate for a cli-session of the receiver shard.
+    InfoGateAuthToken {
+        /// The gate that sent the request.
+        channel: info_gate_channel::InfoGateChannel,
+        /// The request.
+        req: proto::lobby_info_gate::LobbyInfoGateAuthTokenReq,
+    },
+    /// LIFT: `SharedChannel::Close` for a session of the receiver shard.
+    CloseSession {
+        /// The session.
+        session: SessionId,
+    },
 }
 
 /// Blocking work for the job pool. `lobby_db` runs it.
@@ -326,6 +359,8 @@ pub struct LobbyDaemon {
     pub(crate) game_world_registry: game_world::GameWorldRegistry,
     /// PDB: `LobbyDaemon::_gameWorldReporter`. Only shard 0 starts it.
     pub(crate) game_world_reporter: game_world::GameWorldReporter,
+    /// PDB: `LobbyDaemon::_infogatechmgr`. `None` = null (`_useInfoGate` is false). Each shard has all gates.
+    pub(crate) infogatechmgr: Option<info_gate_channel::InfoGateChannelManager>,
     /// LIFT: the result of the world part of `LobbyDaemon::init`. On false, `on_start` stops the daemon.
     pub(crate) init_ok: bool,
 }
@@ -355,9 +390,10 @@ impl Service for LobbyDaemon {
             acciv: None,
             game_world_registry: game_world::GameWorldRegistry::new(),
             game_world_reporter: game_world::GameWorldReporter::default(),
+            infogatechmgr: None,
             init_ok: true,
         };
-        this.init_ok = this.setup_game_worlds();
+        this.init_ok = this.setup_game_worlds() && this.setup_info_gate();
         this
     }
 
@@ -395,6 +431,8 @@ impl Service for LobbyDaemon {
                     );
                 } else if listener == self.config.manage_listener {
                     self.manage_session_handler_on_accept(session);
+                } else if listener == self.config.lobby_info_gate_listener && self.infogatechmgr.is_some() {
+                    self.info_gate_on_accept(session, peer);
                 } else {
                     // LIFT: this side is not ported. A session that stays open would look like a service.
                     tracing::error!(
@@ -451,6 +489,12 @@ impl Service for LobbyDaemon {
             Event::Packet { session, frame } => {
                 let result = if self.manage.contains(session) {
                     self.manage_session_handler_packet_handler(cx, session, frame)
+                } else if self
+                    .infogatechmgr
+                    .as_ref()
+                    .is_some_and(|m| m.peer(session).is_some())
+                {
+                    self.info_gate_packet_handler(cx, session, frame)
                 } else {
                     self.packet_handler(cx, session, frame)
                 };
@@ -465,6 +509,7 @@ impl Service for LobbyDaemon {
                 if !self.on_np_closed(cx, session)
                     && !self.manage_session_handler_on_close(session)
                     && !self.on_account_inventory_closed(session)
+                    && !self.info_gate_on_close(cx, session)
                 {
                     self.on_close(cx, session, reason);
                 }
@@ -691,6 +736,12 @@ impl LobbyDaemon {
             Msg::AccountInventoryNotify(notify) => {
                 self.on_account_inventory_notify(&notify.account, &notify.param)
             }
+            Msg::InfoGateUp { channel } => self.on_info_gate_up(cx, from, channel),
+            Msg::InfoGateDown { wid, session } => self.on_info_gate_down(wid, session),
+            Msg::InfoGateAuthToken { channel, req } => {
+                self.handle_lobby_info_gate_auth_token_req(cx, channel, req);
+            }
+            Msg::CloseSession { session } => cx.close(session, CloseMode::Abort),
         }
     }
 

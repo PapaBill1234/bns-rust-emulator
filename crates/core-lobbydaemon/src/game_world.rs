@@ -911,7 +911,7 @@ pub struct GameWorldRows {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use contract::testing::{Harness, Recorded, session};
     use contract::{Event, SessionId, ShardId, ShardInfo};
 
@@ -946,6 +946,21 @@ mod tests {
             entrance: true,
             crowdness: 3,
             ..GameWorldDb::default()
+        }
+    }
+
+    /// The rows of [`registry`]: clusters 1 and 2, worlds 1101 (Alpha), 1102 (Hidden, not used) and 1103
+    /// (Gamma).
+    pub(crate) fn rows() -> GameWorldRows {
+        let mut hidden = world_db(1102, 1, "Hidden");
+        hidden.r#use = false;
+        GameWorldRows {
+            clusters: Ok(vec![cluster_db(1), cluster_db(2)]),
+            worlds: Ok(vec![
+                world_db(1101, 1, "Alpha"),
+                hidden,
+                world_db(1103, 2, "Gamma"),
+            ]),
         }
     }
 

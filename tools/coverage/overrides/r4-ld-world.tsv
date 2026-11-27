@@ -12,3 +12,5 @@ LobbyTick::process	LobbyDaemon	replaced	The core timer event of each listener (s
 LobbyTickEvent::LobbyTickEvent	LobbyDaemon	replaced	No IOCP event object: the timer arm calls the listener tick at once (see LobbyTick::Add) (LobbyDaemon 0x5a900).
 LobbyTickEvent::HandleEvent	LobbyDaemon	replaced	The timer arm calls the listener tick and sets the timer again (see LobbyTick::Add) (LobbyDaemon 0x5aa20).
 LeaveGameWorldToken::GetKind	LobbyDaemon	folded	core_lobbydaemon::lobby_token::LobbyToken::kind (Kind::TOKEN_LEAVE_GAME_WORLD); the kind is a field, not a class (LobbyDaemon 0x99980).
+InfoGateChannelManager::OnConnect	LobbyDaemon	dropped	The daemon never connects out to an InfoGate. The C++ body only logs "== CRASH ==" and refuses (LobbyDaemon 0x2f0b0).
+GamedChannelManager::OnConnect	LobbyDaemon	dropped	The daemon never connects out to a GameDaemon. The C++ body only logs "== CRASH ==", sends an alert and refuses (LobbyDaemon 0x806e0).

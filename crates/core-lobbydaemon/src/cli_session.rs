@@ -357,6 +357,10 @@ pub struct CliSession {
     pub pc_cafe_charged: bool,
     /// LIFT: the counter that gives each [`StopPlayTimerEvent`] its identity. The C++ compares the pointers.
     pub stop_play_seq: u64,
+    /// PDB: `_infoGateToken`. `HandleLobbyInfoGate_AuthTokenReq` (0x57350) compares it.
+    ///
+    /// ❓ The NP login that writes it (`InitCliSessionWnpTokenJob`) is not lifted. The value stays zero.
+    pub info_gate_token: Id128,
 }
 
 impl CliSession {
@@ -389,6 +393,7 @@ impl CliSession {
             pc_cafe: None,
             pc_cafe_charged: false,
             stop_play_seq: 0,
+            info_gate_token: Id128::ZERO,
         }
     }
 
