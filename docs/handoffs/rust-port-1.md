@@ -185,7 +185,7 @@ The threshold is `ceil(total × step)`. Note: the README text line for LobbyDaem
 1. Done 2026-11-26 15:55 on `784dea8` (load 3.6 to 3.8): `BENCH.md` section 0. `lobbygate` p99 90 µs, p999 328 µs, 2 292 bytes for each session; `login` p99 575 ns, 440 bytes.
 2. Rule alignment (2.3), one core per card.
 3. A packet replay recording for each exe from the C++ lift (the `replay` arm exists; no recording file yet).
-4. R95 for the four small exes as each passes its threshold. R50 for LobbyDaemon.
+4. R95 for the four small exes as each passes its threshold. R50 for LobbyDaemon. Done: SmartCouponDaemon R95 (`7f3894b`), CacheGate R95 and PostOfficeDaemon R95 (merge `bef8bef`). Waiting: LobbyGate R95 (703), LobbyDaemon R50 (1 102 counted MATCH; EXCLUDED symbols do not count). Follow-up from PostOfficeDaemon R95: with the CacheGate link down, Rust `link_send` fails the relay request at once; the C++ `CacheGateChannel::SendRelayRequest` skips the send and lets the relay timeout end it (`post_office_daemon.rs`, ❓). A card must decide if Rust copies the C++ timing.
 5. The database host seam (one `Store` trait implementation for SQL), then the end-to-end bench with sockets.
 
 ## 4. Client 167 target (owner change, 2026-11-26)
