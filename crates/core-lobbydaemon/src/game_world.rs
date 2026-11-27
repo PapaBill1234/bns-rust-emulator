@@ -77,6 +77,12 @@ impl GameWorld {
         self.live
     }
 
+    /// LIFT: the row of the world, to change in a test.
+    #[cfg(test)]
+    pub(crate) const fn db_mut(&mut self) -> &mut GameWorldDb {
+        &mut self.db
+    }
+
     /// LIFT: the cluster id of `GameWorld::_cluster`.
     #[must_use]
     pub const fn cluster_id(&self) -> Option<i16> {
@@ -495,6 +501,32 @@ impl GameWorldRegistry {
             return None;
         };
         self.worlds.get_mut(i).and_then(Option::as_mut)
+    }
+
+    /// LIFT: adds a world of the row in its slot, with no cluster (for the tests of other modules). The slot range
+    /// grows to hold the wid. Returns false if the slot is in use.
+    #[cfg(test)]
+    pub(crate) fn insert_for_test(&mut self, db: GameWorldDb) -> bool {
+        let wid = db.wid;
+        if self.worlds.is_empty() {
+            self.min = wid;
+        }
+        let Ok(i) = usize::try_from(i32::from(wid) - i32::from(self.min)) else {
+            return false;
+        };
+        if self.worlds.len() <= i {
+            self.worlds.resize(i + 1, None);
+        }
+        match self.worlds.get_mut(i) {
+            Some(slot @ None) => {
+                *slot = Some(GameWorld {
+                    db,
+                    ..GameWorld::default()
+                });
+                true
+            }
+            _ => false,
+        }
     }
 
     /// PDB: `GameWorldRegistry::EnumerateCluster` (LobbyDaemon 0x4e900). The clusters in id order.

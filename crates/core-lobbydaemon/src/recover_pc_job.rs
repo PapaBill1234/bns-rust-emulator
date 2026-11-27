@@ -279,7 +279,7 @@ impl RecoverPcJob {
         let wid = self.gamed.map_or(0, |g| g.wid);
         if !self
             .gamed
-            .is_some_and(|g| g.send_restore_character_req(job.id, self.pcid))
+            .is_some_and(|g| g.send_restore_character_req(env.cx, job.id, self.pcid))
         {
             job_log!(
                 error,
@@ -569,10 +569,12 @@ mod tests {
     use proto::lobby_lobby_gate::LobbyLobbyGateFailReason as Reason;
 
     use super::*;
-    use crate::character_seam::testing::{db, exec, owner, seam, start};
+    use crate::character_seam::testing::{assert_gamed_sent, db, deny_world, exec, owner, seam, start};
+    use crate::character_seam::{GameWorldRegistry, GamedChannelManager};
     use crate::lobby_db_call::{DbOut, LobbyDbCall};
     use crate::lobby_job::CliSessionJobKind;
     use crate::tests::{H, Rec, at_gate, config, daemon, gate, lgate, seed, send};
+    use contract::Command as _;
 
     const PCID: u64 = 0x100;
     const UNKNOWN: u8 = 0;
@@ -660,7 +662,7 @@ mod tests {
     /// A job that sent the restore req to the game world.
     fn at_gamed(pc: CharacterState) -> (H, u64, u64) {
         let (h, clikey, jobid, rec) = begin(seam(), pc);
-        assert_eq!(rec, vec![]);
+        assert_gamed_sent(&rec, proto::lobby_game::LobbyGameRestoreCharacterReq::CMD);
         assert_eq!(waits(&h, jobid), Some(RecoverPcJob::RESTORE_GAMEWORLD_PC));
         (h, clikey, jobid)
     }
@@ -757,7 +759,7 @@ mod tests {
     #[test]
     fn init_world_not_registered_sends_world_not_available() {
         let mut s = seam();
-        s.game_world_registry.worlds.clear();
+        s.game_world_registry = GameWorldRegistry::new();
         let (h, clikey, jobid, rec) = begin(s, CharacterState::IN_TRY_DELETE);
         assert_eq!(
             rec,
@@ -782,10 +784,9 @@ mod tests {
                 LobbyError::LOBERR_GAMEWORLD_CHARACTER_MANAGEMENT_NOT_ALLOWED,
                 Reason::LOBBYLOBBYGATE_RECOVERCHARACTERFAILREASON_RECOVER_NOT_AVAILABLE,
             ),
-            (LobbyError::LOBERR_SYSTEM, Reason::LOBBYLOBBYGATE_SYSTEM_ERROR),
         ] {
             let mut s = seam();
-            s.game_world_registry.worlds[0].deny = Some(error);
+            deny_world(&mut s, error);
             let (h, clikey, jobid, rec) = begin(s, CharacterState::IN_TRY_DELETE);
             assert_eq!(rec, vec![fail(clikey, slot(), UNKNOWN, reason)], "{error:?}");
             assert_eq!(waits(&h, jobid), None);
@@ -795,7 +796,7 @@ mod tests {
     #[test]
     fn init_no_gamed_channel_sends_world_not_available() {
         let mut s = seam();
-        s.gamedchmgr.channels.clear();
+        s.gamedchmgr = GamedChannelManager::new();
         let (h, clikey, jobid, rec) = begin(s, CharacterState::IN_TRY_DELETE);
         assert_eq!(
             rec,
@@ -811,23 +812,7 @@ mod tests {
 
     // restoreGameWorldPcReq
 
-    #[test]
-    fn restore_req_send_fail_sends_world_not_available() {
-        let mut s = seam();
-        s.gamedchmgr.channels[0].send_ok = false;
-        let (mut h, clikey, jobid, rec) = begin(s, CharacterState::IN_TRY_DELETE);
-        assert_eq!(
-            rec,
-            vec![fail(
-                clikey,
-                slot(),
-                UNKNOWN,
-                Reason::LOBBYLOBBYGATE_RECOVERCHARACTERFAILREASON_WORLD_NOT_AVAILABLE
-            )]
-        );
-        assert_eq!(waits(&h, jobid), None);
-        assert_eq!(pc_state(&mut h, clikey), Some(CharacterState::IN_TRY_DELETE));
-    }
+    // The restore req has a fixed size, so its send does not fail. The "send req fail" branch is not reachable.
 
     // restoreGameWorldPcOk and __restoreStuckPc
 

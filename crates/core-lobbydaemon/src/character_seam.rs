@@ -1,6 +1,6 @@
-//! LIFT: the stand-ins that the character jobs and services use for the parts of the daemon that are not ported
-//! (game world registry, gamed channel, service item lists, config keys that the host does not read). No C++
-//! file.
+//! LIFT: the parts of the daemon that the character jobs and services read: copies of the game world registry and
+//! the gamed channel directory, the service item lists, and stand-ins for the config keys that the host does not
+//! read. No C++ file.
 //!
 //! A job gets a copy of [`CharacterSeam`] in its constructor. The production value ([`CharacterSeam::DEFAULT`])
 //! does what the C++ does when the part is missing: no world, no gamed channel, no service item lists. The gate
@@ -15,7 +15,7 @@ use bloodlib::string_util::Id128;
 
 use crate::Env;
 use crate::character::{Character, ClientState};
-use crate::cli_session::{CliSession, LobbyError};
+use crate::cli_session::CliSession;
 use crate::lobby_db_call::{DbReply, LobbyDbCall};
 use crate::lobby_job::LobbyJob;
 use crate::lobby_locale::LobbyLocaleSet;
@@ -143,168 +143,10 @@ impl CharacterConfig {
     }
 }
 
-/// LIFT: stand-in for `GameWorld`. The card ld-world ports the class. Only the result of
-/// `GameWorld::PermitCharacterManagement` is here.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct GameWorld {
-    /// PDB: `GameWorld::_db.wid`.
-    pub wid: i16,
-    /// The result of `GameWorld::PermitCharacterManagement`. `Some` = the world denies, with `TLobbyError`.
-    pub deny: Option<LobbyError>,
-}
-
-impl GameWorld {
-    /// LIFT: stand-in for `GameWorld::PermitCharacterManagement` (LobbyDaemon 0x4d120). The card ld-world ports
-    /// it. The stand-in does not read the session or the creation flag.
-    ///
-    /// # Errors
-    ///
-    /// The `TLobbyError` value of the C++.
-    pub const fn permit_character_management(
-        &self,
-        _cs: &CliSession,
-        _creation: bool,
-    ) -> Result<(), LobbyError> {
-        match self.deny {
-            Some(error) => Err(error),
-            None => Ok(()),
-        }
-    }
-}
-
-/// LIFT: stand-in for `GameWorldRegistry` (`LobbyDaemon::_gameWorldRegistry`). The card ld-world ports it. The
-/// production value is empty, so `get` finds no world.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct GameWorldRegistry {
-    /// The worlds.
-    pub worlds: Vec<GameWorld>,
-}
-
-impl GameWorldRegistry {
-    /// LIFT: stand-in for `GameWorldRegistry::Get`.
-    #[must_use]
-    pub fn get(&self, wid: i16) -> Option<&GameWorld> {
-        self.worlds.iter().find(|w| w.wid == wid)
-    }
-}
-
-/// LIFT: stand-in for `GamedChannel`. The card ld-world ports the gamed link. A send writes a debug log and
-/// gives `send_ok`. No transaction timer runs, so no expire task comes.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct GamedChannel {
-    /// PDB: `GamedChannel::_rawChannel->GetId()`. The wid of the world.
-    pub wid: i16,
-    /// The result of each send (the C++ `TSend`).
-    pub send_ok: bool,
-}
-
-impl GamedChannel {
-    /// LIFT: stand-in for `GamedChannel::SendCreateCharacterReq` (LobbyDaemon 0x80e20).
-    #[expect(clippy::too_many_arguments, reason = "the C++ signature")]
-    pub fn send_create_character_req(
-        &self,
-        jobid: u64,
-        pcid: u64,
-        game_account_id: &Id128,
-        external_info_data: &[u8],
-        ipaddress: u32,
-        character_name: &[u16],
-        character_creation_data: &[u8],
-        jumping_character: bool,
-        top_character_level: i16,
-    ) -> bool {
-        tracing::debug!(
-            wid = self.wid,
-            tid = jobid,
-            pcid,
-            game_account_id = %game_account_id,
-            external_info_size = external_info_data.len(),
-            ipaddress,
-            character_name = %String::from_utf16_lossy(character_name),
-            creation_data_size = character_creation_data.len(),
-            jumping_character,
-            top_character_level,
-            "[gamed], send create character req; gamed link not ported"
-        );
-        self.send_ok
-    }
-
-    /// LIFT: stand-in for `GamedChannel::SendDeleteCharacterReq` (LobbyDaemon 0x81040).
-    pub fn send_delete_character_req(
-        &self,
-        jobid: u64,
-        pcid: u64,
-        external_info_data: &[u8],
-        ipaddress: u32,
-    ) -> bool {
-        tracing::debug!(
-            wid = self.wid,
-            tid = jobid,
-            pcid,
-            external_info_size = external_info_data.len(),
-            ipaddress,
-            "[gamed], send delete character req; gamed link not ported"
-        );
-        self.send_ok
-    }
-
-    /// LIFT: stand-in for `GamedChannel::SendRestoreCharacterReq` (LobbyDaemon 0x811c0).
-    pub fn send_restore_character_req(&self, jobid: u64, pcid: u64) -> bool {
-        tracing::debug!(
-            wid = self.wid,
-            tid = jobid,
-            pcid,
-            "[gamed], send restore character req; gamed link not ported"
-        );
-        self.send_ok
-    }
-
-    /// LIFT: stand-in for `GamedChannel::SendExtendJumpingCharacterCreationQuotaWithAccountInventoryItemOk`
-    /// (LobbyDaemon 0x82f70).
-    pub fn send_extend_jumping_character_creation_quota_with_account_inventory_item_ok(
-        &self,
-        game_tid: u64,
-        remain_quota: i32,
-    ) {
-        tracing::debug!(
-            wid = self.wid,
-            game_tid,
-            remain_quota,
-            "[gamed], send extend jumping character creation quota ok; gamed link not ported"
-        );
-    }
-
-    /// LIFT: stand-in for `GamedChannel::SendExtendJumpingCharacterCreationQuotaWithAccountInventoryItemFail`
-    /// (LobbyDaemon 0x83060).
-    pub fn send_extend_jumping_character_creation_quota_with_account_inventory_item_fail(
-        &self,
-        game_tid: u64,
-        reason: i16,
-    ) {
-        tracing::debug!(
-            wid = self.wid,
-            game_tid,
-            reason,
-            "[gamed], send extend jumping character creation quota fail; gamed link not ported"
-        );
-    }
-}
-
-/// LIFT: stand-in for `GamedChannelManager` (`LobbyDaemon::_gamedchmgr`). The card ld-world ports it. The
-/// production value is empty, so `acquire` finds no channel.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct GamedChannelManager {
-    /// The channels.
-    pub channels: Vec<GamedChannel>,
-}
-
-impl GamedChannelManager {
-    /// LIFT: stand-in for `GamedChannelManager::Acquire`.
-    #[must_use]
-    pub fn acquire(&self, wid: i16) -> Option<GamedChannel> {
-        self.channels.iter().find(|c| c.wid == wid).copied()
-    }
-}
+/// PDB: `GameWorld` and `GameWorldRegistry`. The port is in [`crate::game_world`].
+pub use crate::game_world::{GameWorld, GameWorldRegistry};
+/// PDB: `GamedChannel` and `GamedChannelManager`. The port is in [`crate::gamed_channel`].
+pub use crate::gamed_channel::{GamedChannel, GamedChannelManager};
 
 /// PDB: `LobbyService`, the type of the entries in `CliSession::_serviceEntries`. The port is in
 /// [`crate::lobby_service`].
@@ -373,8 +215,11 @@ pub struct CharacterSeam {
     /// PDB: `LobbyDaemon::_tencentUIC`.
     pub tencent_uic: TencentUic,
     /// PDB: `LobbyDaemon::_gameWorldRegistry`.
+    ///
+    /// LIFT: the create, delete, recover and cancel-wait jobs have no gate handler yet (card ld-char), so only
+    /// the tests fill it. A handler copies `LobbyDaemon::game_world_registry` here.
     pub game_world_registry: GameWorldRegistry,
-    /// PDB: `LobbyDaemon::_gamedchmgr`.
+    /// PDB: `LobbyDaemon::_gamedchmgr`. As `game_world_registry`: a handler copies `LobbyDaemon::gamedchmgr`.
     pub gamedchmgr: GamedChannelManager,
     /// PDB: `LobbyDaemon::_serviceItems`. `None` = null. Only `ExtendJumpingCharacterCreationQuotaJob` reads it.
     pub service_items: Option<ServiceItems>,
@@ -391,8 +236,8 @@ impl CharacterSeam {
         },
         banned_word_filter: None,
         tencent_uic: TencentUic { name_ok: false },
-        game_world_registry: GameWorldRegistry { worlds: Vec::new() },
-        gamedchmgr: GamedChannelManager { channels: Vec::new() },
+        game_world_registry: GameWorldRegistry::new(),
+        gamedchmgr: GamedChannelManager::new(),
         service_items: None,
     };
 }
@@ -498,6 +343,8 @@ pub fn call_lobby_db(
 pub(crate) mod testing {
     use super::*;
     use crate::account_inventory_channel::AccountInventoryLink;
+    use crate::cli_session::LobbyError;
+    use crate::lobby_db_call::GameWorldDb;
     use crate::lobby_job::{CliSessionJob, CliSessionJobKind, JobCx, TaskParam};
     use crate::lobby_locale::{LanguageType, LobbyLocale};
     use crate::np_service_channel::{NpLink, NpLobbyJobTransaction};
@@ -517,16 +364,59 @@ pub(crate) mod testing {
             .push(LobbyLocale::create_locale(LanguageType::LANGUAGE_KOREAN));
         seam.localeset.languages[usize::try_from(LanguageType::LANGUAGE_KOREAN.0).unwrap_or(0)] = true;
         seam.banned_word_filter = Some(BannedWordFilter::default());
-        seam.game_world_registry.worlds.push(GameWorld {
-            wid: 1101,
-            deny: None,
-        });
-        seam.gamedchmgr.channels.push(GamedChannel {
-            wid: 1101,
-            send_ok: true,
-        });
+        assert!(seam.game_world_registry.insert_for_test(world_db(1101)));
+        assert!(seam.gamedchmgr.initialize(1, i16::MAX));
+        assert!(seam.gamedchmgr.add(gamed_channel()));
         seam.service_items = seam.config.service_items();
         seam
+    }
+
+    /// The row of a world that permits each operation.
+    pub(crate) fn world_db(wid: i16) -> GameWorldDb {
+        GameWorldDb {
+            wid,
+            cluster_id: 1,
+            r#use: true,
+            entrance: true,
+            ..GameWorldDb::default()
+        }
+    }
+
+    /// The session of the gamed of world 1101 in [`seam`].
+    pub(crate) fn gamed_session() -> SessionId {
+        session(60)
+    }
+
+    /// Checks that `rec` is one send of `cmd` to the gamed of world 1101.
+    pub(crate) fn assert_gamed_sent(rec: &[Rec], cmd: u16) {
+        assert!(
+            matches!(rec, [Recorded::Send { session: s, cmd: c, .. }] if *s == gamed_session() && *c == cmd),
+            "{rec:?}"
+        );
+    }
+
+    /// The gamed channel of world 1101 in [`seam`].
+    pub(crate) fn gamed_channel() -> GamedChannel {
+        GamedChannel {
+            session: gamed_session(),
+            wid: 1101,
+        }
+    }
+
+    /// Makes world 1101 of the seam deny with `error`: `LOBERR_GAMEWORLD_NOT_USABLE`,
+    /// `LOBERR_GAMEWORLD_CHARACTER_MANAGEMENT_NOT_ALLOWED` or `LOBERR_GAMEWORLD_NEW_ACCOUNT_CHARACTER_CREATION_NOT_ALLOWED`
+    /// (the last one only for a creation by an owner with no character in the world).
+    pub(crate) fn deny_world(seam: &mut CharacterSeam, error: LobbyError) {
+        let Some(db) = seam.game_world_registry.get_mut(1101).map(GameWorld::db_mut) else {
+            return;
+        };
+        match error {
+            LobbyError::LOBERR_GAMEWORLD_NOT_USABLE => db.r#use = false,
+            LobbyError::LOBERR_GAMEWORLD_CHARACTER_MANAGEMENT_NOT_ALLOWED => {
+                db.character_creation_limited = true
+            }
+            _ => db.character_creation_limited_on_new_account = true,
+        }
     }
 
     /// The session of the account inventory channel in [`link_daemon`].
@@ -783,17 +673,10 @@ mod tests {
 
     #[test]
     fn registries_find_by_wid() {
-        let mut seam = CharacterSeam::DEFAULT;
-        assert!(seam.game_world_registry.get(1101).is_none());
+        let seam = CharacterSeam::DEFAULT;
+        assert!(seam.game_world_registry.iter().next().is_none());
         assert!(seam.gamedchmgr.acquire(1101).is_none());
-        seam.game_world_registry.worlds.push(GameWorld {
-            wid: 1101,
-            deny: None,
-        });
-        seam.gamedchmgr.channels.push(GamedChannel {
-            wid: 1101,
-            send_ok: true,
-        });
+        let seam = testing::seam();
         assert!(seam.game_world_registry.get(1101).is_some());
         assert_eq!(seam.gamedchmgr.acquire(1101).map(|c| c.wid), Some(1101));
     }

@@ -709,15 +709,19 @@ impl CreateCharacterJob {
             pcid = self.pcid
         );
         let top_character_level = owner.characters.iter().map(|c| c.db.level).fold(0, i16::max);
-        if let Some(gamed) = self.gamed {
+        let name: Vec<u8> = self.character_name.iter().flat_map(|u| u.to_le_bytes()).collect();
+        if let Some(gamed) = self.gamed
+            && let Some(character_name) = WStr::from_bytes(&name)
+        {
             // PARITY: the C++ does not read the result of the send.
-            gamed.send_create_character_req(
+            let _ = gamed.send_create_character_req(
+                env.cx,
                 job.id,
                 self.pcid,
-                &owner.acb.id,
+                owner.acb.id,
                 &owner.external_account_key,
-                owner.ipv4,
-                &self.character_name,
+                owner.ipv4.cast_signed(),
+                character_name,
                 &self.character_make_data,
                 self.jumping_character,
                 top_character_level,
@@ -1151,14 +1155,17 @@ mod tests {
 
     use super::*;
     use crate::character::tests::character;
-    use crate::character_seam::testing::{db, exec, np_daemon, np_request, owner, seam, start};
-    use crate::character_seam::{BannedWordFilter, GameWorld};
+    use crate::character_seam::testing::{
+        assert_gamed_sent, db, deny_world, exec, np_daemon, np_request, owner, seam, start,
+    };
+    use crate::character_seam::{BannedWordFilter, GameWorldRegistry, GamedChannelManager};
     use crate::cli_session::ContentBan;
     use crate::lobby_db_call::DbOut;
     use crate::lobby_job::CliSessionJobKind;
     use crate::np_service_channel::{self as np, NpMessage, NpRequestBody};
     use crate::tests::{H, Rec, at_gate, config, daemon, gate, lgate, seed, send};
     use crate::tests_np::{receive, response};
+    use contract::Command as _;
 
     const WID: i16 = 1101;
     const PCID: u64 = 0x300;
@@ -1345,7 +1352,7 @@ mod tests {
             CreateCharacterJob::TASK_TRY_CREATION_DONE,
             TaskParam::Db(Ok(DbOut::Id(PCID))),
         );
-        assert_eq!(rec, vec![]);
+        assert_gamed_sent(&rec, proto::lobby_game::LobbyGameCreateCharacterReq::CMD);
         assert_eq!(waits(&h, jobid), Some(CreateCharacterJob::CREATE_CHARACTER));
         let pc = find_character(owner(&mut h, clikey), PCID)
             .map(|c| (c.db.state, c.db.slotid, c.db.belonging_world));
@@ -1557,7 +1564,7 @@ mod tests {
     #[test]
     fn init_unknown_world_sends_no_such_world() {
         let mut s = seam();
-        s.game_world_registry.worlds.clear();
+        s.game_world_registry = GameWorldRegistry::new();
         let (_, clikey, _, rec) = begin(s, req());
         assert_eq!(
             rec,
@@ -1583,23 +1590,34 @@ mod tests {
                 LobbyError::LOBERR_GAMEWORLD_NEW_ACCOUNT_CHARACTER_CREATION_NOT_ALLOWED,
                 Reason::LOBBYLOBBYGATE_CREATECHARACTERFAILREASON_CREATION_LIMITED_ON_NEW_ACCOUNT,
             ),
-            (LobbyError(1), Reason::LOBBYLOBBYGATE_SYSTEM_ERROR),
         ] {
             assert_eq!(permit_fail_reason(error), reason);
             let mut s = seam();
-            s.game_world_registry.worlds = vec![GameWorld {
-                wid: WID,
-                deny: Some(error),
-            }];
-            let (_, clikey, _, rec) = begin(s, req());
+            deny_world(&mut s, error);
+            let mut h = np_daemon(true);
+            let clikey = seed(&mut h, CliState::S2_0, at_gate());
+            // The new-account limit applies only to an owner with no character in the world.
+            owner(&mut h, clikey).characters.clear();
+            let (_, rec) = start(
+                &mut h,
+                clikey,
+                kind(s),
+                CreateCharacterJob::TASK_INIT,
+                TaskParam::CreateCharacterReq(Box::new(req())),
+            );
             assert_eq!(rec, vec![fail(clikey, reason)], "error {}", error.0);
         }
+        // `GameWorld::PermitCharacterManagement` gives no other error.
+        assert_eq!(
+            permit_fail_reason(LobbyError(1)),
+            Reason::LOBBYLOBBYGATE_SYSTEM_ERROR
+        );
     }
 
     #[test]
     fn init_no_gamed_sends_world_not_available() {
         let mut s = seam();
-        s.gamedchmgr.channels.clear();
+        s.gamedchmgr = GamedChannelManager::new();
         let (_, clikey, _, rec) = begin(s, req());
         assert_eq!(
             rec,

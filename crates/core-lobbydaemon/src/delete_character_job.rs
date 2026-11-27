@@ -935,7 +935,13 @@ impl DeleteCharacterJob {
             return self.try_delete_fail(job, owner, env, err, pcid, state);
         }
         if !self.gamed.is_some_and(|g| {
-            g.send_delete_character_req(job.id, pcid, &owner.external_account_key, owner.ipv4)
+            g.send_delete_character_req(
+                env.cx,
+                job.id,
+                pcid,
+                &owner.external_account_key,
+                owner.ipv4.cast_signed(),
+            )
         }) {
             job_log!(
                 error,
@@ -1454,14 +1460,17 @@ mod tests {
     use crate::account_inventory_channel::{ACCOUNT_INVENTORY_TICK_TIMER, AccountInventoryLink};
     use crate::character::CharacterState;
     use crate::character_seam::testing::{
-        acciv_session, acciv_tran_count, db, exec, link_daemon, np_daemon, np_request, owner, seam, start,
+        acciv_session, acciv_tran_count, assert_gamed_sent, db, deny_world, exec, link_daemon, np_daemon,
+        np_request, owner, seam, start,
     };
+    use crate::character_seam::{GameWorldRegistry, GamedChannelManager};
     use crate::cli_session_table::CliSessionTable;
     use crate::lobby_db_call::{DbOut, LobbyDbCall};
     use crate::lobby_job::CliSessionJobKind;
     use crate::np_service_channel::{self as np, NpLink, NpMessage, NpRequestBody};
     use crate::tests::{H, Rec, at_gate, config, daemon, drive, feed_packet, gate, lgate, seed, send};
     use crate::tests_np::{receive, response};
+    use contract::Command as _;
 
     const PCID: u64 = 0x100;
     const UNKNOWN: u8 = 0;
@@ -1679,7 +1688,7 @@ mod tests {
             DeleteCharacterJob::TASK_TRY_DELETION_DONE,
             TaskParam::Db(Ok(DbOut::None)),
         );
-        assert_eq!(rec, vec![]);
+        assert_gamed_sent(&rec, proto::lobby_game::LobbyGameDeleteCharacterReq::CMD);
         assert_eq!(waits(&h, jobid), Some(DeleteCharacterJob::TRY_DELETION));
         assert_eq!(pc_state(&mut h, clikey), Some(CharacterState::IN_TRY_DELETE));
         (h, clikey, jobid)
@@ -1955,7 +1964,7 @@ mod tests {
     #[test]
     fn init_world_not_registered_sends_world_not_available() {
         let mut s = seam();
-        s.game_world_registry.worlds.clear();
+        s.game_world_registry = GameWorldRegistry::new();
         let (h, clikey, jobid, rec) = begin(s);
         assert_eq!(
             rec,
@@ -1979,10 +1988,9 @@ mod tests {
                 LobbyError::LOBERR_GAMEWORLD_CHARACTER_MANAGEMENT_NOT_ALLOWED,
                 Reason::LOBBYLOBBYGATE_DELETECHARACTERFAILREASON_DELETION_NOT_AVAILABLE,
             ),
-            (LobbyError::LOBERR_SYSTEM, Reason::LOBBYLOBBYGATE_SYSTEM_ERROR),
         ] {
             let mut s = seam();
-            s.game_world_registry.worlds[0].deny = Some(error);
+            deny_world(&mut s, error);
             let (h, clikey, jobid, rec) = begin(s);
             assert_eq!(rec, vec![fail(clikey, UNKNOWN, reason)], "{error:?}");
             assert_eq!(waits(&h, jobid), None);
@@ -1992,7 +2000,7 @@ mod tests {
     #[test]
     fn init_no_gamed_sends_world_not_available() {
         let mut s = seam();
-        s.gamedchmgr.channels.clear();
+        s.gamedchmgr = GamedChannelManager::new();
         let (h, clikey, jobid, rec) = begin(s);
         assert_eq!(
             rec,
@@ -2757,9 +2765,9 @@ mod tests {
 
     /// A gamed send fail: the job cancels the deletion. Returns the job that waits for the cancel.
     fn at_cancel_unsent() -> (H, u64, u64) {
-        let mut s = seam();
-        s.gamedchmgr.channels[0].send_ok = false;
-        let (mut h, clikey, jobid) = at_try(s);
+        let (mut h, clikey, jobid) = at_try(seam());
+        // An external key that is too long for the packet: the send fails.
+        owner(&mut h, clikey).external_account_key = vec![0x31; 5000];
         let rec = exec(
             &mut h,
             jobid,

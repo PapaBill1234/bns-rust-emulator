@@ -380,7 +380,7 @@ impl CancelWaitCharacterDeletionJob {
             job.transit(Self::FIN);
             return true;
         };
-        if !gamed.send_restore_character_req(job.id, pcid) {
+        if !gamed.send_restore_character_req(env.cx, job.id, pcid) {
             job_log!(
                 error,
                 job,
@@ -640,10 +640,12 @@ mod tests {
 
     use super::*;
     use crate::character::CharacterState;
-    use crate::character_seam::testing::{db, exec, owner, seam, start};
+    use crate::character_seam::testing::{assert_gamed_sent, db, deny_world, exec, owner, seam, start};
+    use crate::character_seam::{GameWorldRegistry, GamedChannelManager};
     use crate::lobby_db_call::{DbOut, LobbyDbCall};
     use crate::lobby_job::CliSessionJobKind;
     use crate::tests::{H, Rec, at_gate, config, daemon, gate, lgate, seed, send};
+    use contract::Command as _;
 
     const PCID: u64 = 0x100;
     fn slot() -> Id128 {
@@ -749,7 +751,7 @@ mod tests {
             CancelWaitCharacterDeletionJob::TASK_TRY_RESTORE_DONE,
             TaskParam::Db(Ok(DbOut::None)),
         );
-        assert_eq!(rec, vec![]);
+        assert_gamed_sent(&rec, proto::lobby_game::LobbyGameRestoreCharacterReq::CMD);
         assert_eq!(
             waits(&h, jobid),
             Some(CancelWaitCharacterDeletionJob::RESTORE_GAMEWORLD)
@@ -866,7 +868,7 @@ mod tests {
     #[test]
     fn init_world_not_registered_sends_world_not_available() {
         let mut s = seam();
-        s.game_world_registry.worlds.clear();
+        s.game_world_registry = GameWorldRegistry::new();
         let (mut h, clikey, jobid, rec) = begin(s, CharacterState::IN_WAIT_DELETE);
         assert_eq!(
             rec,
@@ -892,10 +894,9 @@ mod tests {
                 LobbyError::LOBERR_GAMEWORLD_CHARACTER_MANAGEMENT_NOT_ALLOWED,
                 Reason::LOBBYLOBBYGATE_CANCELWAITCHARACTERDELETIONFAILREASON_CANCEL_NOT_AVAILABLE,
             ),
-            (LobbyError::LOBERR_SYSTEM, Reason::LOBBYLOBBYGATE_SYSTEM_ERROR),
         ] {
             let mut s = seam();
-            s.game_world_registry.worlds[0].deny = Some(error);
+            deny_world(&mut s, error);
             let (h, clikey, jobid, rec) = begin(s, CharacterState::IN_WAIT_DELETE);
             assert_eq!(rec, vec![fail(clikey, slot(), 0, reason)], "{error:?}");
             assert_eq!(waits(&h, jobid), None);
@@ -990,12 +991,10 @@ mod tests {
 
     #[test]
     fn restore_character_req_no_gamed_sends_world_not_available() {
-        for edit in [
-            (|s: &mut CharacterSeam| s.gamedchmgr.channels.clear()) as fn(&mut CharacterSeam),
-            |s| s.gamedchmgr.channels[0].send_ok = false,
-        ] {
+        // The restore req has a fixed size, so its send does not fail. Only the "no gamed" branch is reachable.
+        {
             let mut s = seam();
-            edit(&mut s);
+            s.gamedchmgr = GamedChannelManager::new();
             let (mut h, clikey, jobid) = at_try_restore(s);
             let rec = exec(
                 &mut h,
