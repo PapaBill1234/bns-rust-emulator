@@ -36,7 +36,7 @@ use crate::post_context::{PostContextManager, PostInfo, PostStatus};
 use crate::post_office_config::PostOfficeConfig;
 use crate::post_office_db::{DbRetValue, Job};
 use crate::relay_context::{RelayContext, RelayReply, RelayRequest};
-use crate::unsent_post_context::UnsentPostContextManager;
+use crate::unsent_post_context::{UnsentPostContext, UnsentPostContextManager};
 
 /// PDB: `POSTOFFICE_PACKET_VERSION`.
 pub const POSTOFFICE_PACKET_VERSION: i16 = 15;
@@ -337,6 +337,8 @@ impl Service for PostOfficeDaemon {
                 }
             }
         }
+        // The C++ lists walk the worlds in wid order.
+        daemon.wids.sort_unstable();
         daemon
     }
 
@@ -684,7 +686,7 @@ impl PostOfficeDaemon {
                 error!("[postoffice], post context duplication, postId:0x{post_id:X}");
                 return;
             }
-            self.deliver_post(cx, wid, post_id);
+            self.post_delivery_event(cx, wid, post_id);
         } else {
             error!(
                 "[postoffice], cannot send deliver post relay request, recipientWid:{wid}, postId:0x{post_id:X}"
@@ -693,25 +695,45 @@ impl PostOfficeDaemon {
         }
     }
 
-    /// PDB: `UnsentPostChecker::CheckUnsentPost` (0xd330).
+    /// Takes one post of each world in each pass. A new pass starts while a pass delivers a post.
+    ///
+    /// PDB: `UnsentPostContextManager::CheckUnsentPost` (PostOfficeDaemon 0xd330).
     fn check_unsent_post(&mut self, cx: &mut PoCx<'_>) {
-        for i in 0..self.wids.len() {
-            let wid = self.wids[i];
-            if self.unsent.count(wid) == 0 || !self.check_destination_service_state(wid) {
-                continue;
-            }
-            while let Some(unsent) = self.unsent.pop(wid) {
-                if unsent.has_post_context {
-                    self.deliver_post(cx, wid, unsent.post_id);
-                } else {
-                    // The C++ calls `LoadSinglePost` here and waits.
-                    cx.job(Job::LoadSinglePost {
-                        post_id: unsent.post_id,
-                        recipient_wid: wid,
-                    });
+        loop {
+            let mut delivered = false;
+            for i in 0..self.wids.len() {
+                let wid = self.wids[i];
+                if self.unsent.count(wid) == 0 || !self.check_destination_service_state(wid) {
+                    continue;
+                }
+                if let Some(unsent) = self.unsent.pop(wid) {
+                    delivered |= self.deliver_unsent_post(cx, wid, unsent);
                 }
             }
+            if !delivered {
+                break;
+            }
         }
+    }
+
+    /// PDB: `UnsentPostContextManager::deliverUnsentPost` (PostOfficeDaemon 0xd510).
+    fn deliver_unsent_post(&mut self, cx: &mut PoCx<'_>, wid: u16, unsent: UnsentPostContext) -> bool {
+        let post_id = unsent.post_id;
+        if !unsent.has_post_context {
+            // LIFT: the C++ calls `LoadSinglePost` here and waits. The port starts a job, and
+            // `single_post_loaded` delivers the post. The C++ counts the post as delivered.
+            cx.job(Job::LoadSinglePost {
+                post_id,
+                recipient_wid: wid,
+            });
+            return true;
+        }
+        if self.posts.get_context(post_id).is_none() {
+            error!("[unsent-post], no such post context, postId:0x{post_id:X}");
+            return false;
+        }
+        self.post_delivery_event(cx, wid, post_id);
+        true
     }
 
     /// PDB: `UnsentPostChecker::deliverUnsentPost`, after `LoadSinglePost`.
@@ -737,7 +759,7 @@ impl PostOfficeDaemon {
         }
         // LIFT: the state can change while the job runs. Then the post waits in the list again.
         if self.check_destination_service_state(wid) {
-            self.deliver_post(cx, wid, post_id);
+            self.post_delivery_event(cx, wid, post_id);
         } else if !self.unsent.register_unsent_post(wid, post_id, true) {
             self.posts.remove_context(post_id);
         }

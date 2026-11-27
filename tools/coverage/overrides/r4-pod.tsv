@@ -1,0 +1,14 @@
+# symbol	exe (or *)	status	note
+# Card pod (R-4). One line for each scope symbol that has no `PDB:` line of its own.
+CheckPostCapacityRelayContext::GetRequestWid	PostOfficeDaemon	folded	0x1f800 (RetrieveCharacterInfoRelayContext ICF): the field `request_wid` of `RelayRequestData::CheckPostCapacity` and `RetrieveCharacterInfo` (crates/core-postoffice/src/relay_context.rs:178)
+DeliverPostRelayContext::GetRequestWid	PostOfficeDaemon	folded	0xfb40 (ICF with PingRelayContext::GetRequestWid): `economy_header.from_wid`; no deliver post code reads it (crates/core-postoffice/src/relay_context.rs)
+CheckPostCapacityRelayContext::initResponse	PostOfficeDaemon	folded	0x1f810: the `response` argument of `process_relay_response` (crates/core-postoffice/src/relay_context.rs:815)
+RetrieveCharacterInfoRelayContext::initResponse	PostOfficeDaemon	folded	0x1f770: the `response` argument of `process_relay_response` (crates/core-postoffice/src/relay_context.rs:815)
+PingRelayContext::initResponse	PostOfficeDaemon	folded	0x4cf0: the `response` and `ping_seq` arguments of `process_ping_response` (crates/core-postoffice/src/relay_context.rs)
+DeliverPostRelayContext::initResponse	PostOfficeDaemon	folded	0xfb50: the `response` argument of `process_deliver_post_response` (crates/core-postoffice/src/relay_context.rs)
+RelayTimeoutEvent::EventId	PostOfficeDaemon	dropped	0x1dcf0 returns 129, the IOCP event id. The port has no IOCP event queue; check_relay_timeout runs the timeout at once
+PostDeliveryEvent::EventId	PostOfficeDaemon	dropped	0x10470 returns 128, the IOCP event id. The port has no IOCP event queue; post_delivery_event runs at once
+RelayContextManager::initContextManager	PostOfficeDaemon	ported	0x1c780: `RelayContextManager::new` (crates/economy/src/relay_context.rs:103); the C++ bucket arrays are one map
+RelayTimeContextManager::initContextManager	PostOfficeDaemon	ported	0xb110: `RelayContextManager::new` (crates/economy/src/relay_context.rs:103); the time list is in the same manager
+RelayTimeContextManager::AddContext	PostOfficeDaemon	ported	0xb2a0: `RelayContextManager::add_context` with a limit (crates/economy/src/relay_context.rs:135)
+RelayTimeContextManager::RemoveContext	PostOfficeDaemon	ported	0xb550: `RelayContextManager::remove_context`, `take_waiting` and `take_expired` (crates/economy/src/relay_context.rs:173)

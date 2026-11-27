@@ -507,6 +507,64 @@ fn post_office_daemon_load_post_list_fills_unsent_list() {
     assert_eq!(relay.header.to_wid, WID_A);
 }
 
+/// The recipient wid of each deliver post request, in send order.
+fn deliver_order(recs: &[Rec]) -> Vec<u16> {
+    recs.iter()
+        .filter_map(|r| match r {
+            Recorded::Send {
+                cmd: CG_FRAGMENT_RELAY,
+                body,
+                ..
+            } => {
+                let mut r = Reader::new(body);
+                (r.i32().unwrap() > 0).then(|| OuterWorldDdataHeader::decode(&mut r).unwrap().to_wid)
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn unsent_post_context_manager_check_unsent_post_takes_one_post_of_each_world_in_each_pass() {
+    let mut t = T::new();
+    for (invoice_id, wid) in (1..).zip([WID_B, WID_A, WID_B, WID_A]) {
+        let post = PostInfo {
+            invoice_id,
+            ..sample_post(wid)
+        };
+        t.db.0.register_post(&post).unwrap();
+    }
+    t.run_jobs(vec![Recorded::Job {
+        job: Job::LoadPostList,
+    }]);
+    let cg = t.link_up();
+    t.ping_ok(cg, WID_A);
+    t.ping_ok(cg, WID_B);
+    let recs = t.timer(TIMER_UNSENT_POST_CHECKER);
+    assert_eq!(deliver_order(&recs), vec![WID_A, WID_B, WID_A, WID_B]);
+}
+
+#[test]
+fn post_delivery_event_handle_event_invalid_status_keeps_post_unsent() {
+    let mut t = T::new();
+    let post_id = t.db.0.register_post(&sample_post(WID_A)).unwrap();
+    t.run_jobs(vec![Recorded::Job {
+        job: Job::LoadPostList,
+    }]);
+    let cg = t.link_up();
+    t.ping_ok(cg, WID_A);
+    t.h.service.posts.get_context(post_id).unwrap().post_status = PostStatus::DELIVERY_FAILURE;
+    // deliverPost fails: the post context goes, and the post waits again with no context. The
+    // next pass loads it from the database and delivers it.
+    let recs = t.timer(TIMER_UNSENT_POST_CHECKER);
+    assert_eq!(deliver_order(&recs), vec![WID_A]);
+    assert_eq!(
+        t.h.service.posts.get_context(post_id).unwrap().post_status,
+        PostStatus::DELIVERING
+    );
+    assert_eq!(t.h.service.unsent.count(WID_A), 0);
+}
+
 // ---- agent port ----
 
 #[test]
