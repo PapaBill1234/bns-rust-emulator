@@ -44,6 +44,8 @@ pub enum TaskParam {
     None,
     /// PDB: a `short*`. `KickJob::worldKickFail` reads it.
     Short(i16),
+    /// LIFT: the result of a `LobbyDB` call. The C++ calls the database in the task and has no parameter.
+    Db(crate::lobby_db_call::DbOutcome),
 }
 
 /// PDB: `LobbyJob`. The part that all jobs have.
