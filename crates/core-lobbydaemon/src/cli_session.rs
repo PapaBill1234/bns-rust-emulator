@@ -231,6 +231,8 @@ pub struct GameAccount {
     pub bot_score: i32,
     /// PDB: `GameAccount::_accountExp`.
     pub account_exp: ExpInfo,
+    /// PDB: `GameAccount::_roles`.
+    pub roles: crate::cli_session_ext::Role,
 }
 
 /// PDB: `JumpingCharacterCreationQuota::DB`.
@@ -268,6 +270,8 @@ pub struct CliSession {
     /// LIFT: `finalize` sets it. The owner of the table then removes the session. PDB: `_table->Delete(_clikey)`
     /// in `CliSession::finalize`.
     pub deleted: bool,
+    /// PDB: `_auth`.
+    pub auth: crate::cli_session_ext::Authority,
 }
 
 impl CliSession {
@@ -286,6 +290,7 @@ impl CliSession {
             presence: None,
             srvloc: None,
             deleted: false,
+            auth: crate::cli_session_ext::Authority::default(),
         }
     }
 

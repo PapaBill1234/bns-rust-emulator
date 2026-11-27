@@ -33,7 +33,13 @@ use host_headless::{Error, StackLauncher};
 type Core = core_lobbydaemon::LobbyDaemon;
 
 /// Makes the core config from the `[daemon]` section.
-fn make_config(d: &LobbyDaemonSection) -> Result<Config, Error> {
+fn make_config(file: &LobbyDaemonSection) -> Result<Config, Error> {
+    // PDB: `LobbyConfig::Check` (LobbyDaemon 0x98980). The C++ calls it after the load.
+    // ❓ The host does not load `ContentsRuleConfig`. `_useBotPriorityQueue` keeps its C++ default (false).
+    // LIFT: no core part reads the two lists of the check yet.
+    let mut d = file.clone();
+    d.check(false).map_err(|reason| Error::Launch(reason.into()))?;
+    let d = &d;
     // LIFT: one warning for each host seam.
     tracing::warn!("[lobbyd], no database in this host: each db call gives the fail result");
     // LIFT: host seam. PDB: `LobbyDaemon::SetTimeZoneBias` reads `GetTimeZoneInformation`.

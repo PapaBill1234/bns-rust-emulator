@@ -28,6 +28,7 @@ pub mod lobby_token;
 pub mod logout_job;
 pub mod manage_channel;
 pub mod membership_mileage;
+pub mod mileage;
 pub mod np_lobby_message_handler;
 pub mod np_service_channel;
 pub mod start_cli_session_wlobby_token_job;
