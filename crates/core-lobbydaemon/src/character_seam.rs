@@ -47,6 +47,24 @@ pub struct CharacterConfig {
     pub use_jumping_character_creation_quota_in_world: bool,
     /// PDB: `LobbyConfig::_tencentUICEnable` (`tencent-uic-enable`).
     pub tencent_uic_enable: bool,
+    /// PDB: `LobbyConfig::_enableSecondPassword` (`enable-second-password`).
+    pub enable_second_password: bool,
+    /// PDB: `LobbyConfig::_secondPasswordType` (`second-password-type`).
+    pub second_password_type: i32,
+    /// PDB: `LobbyConfig::_useAccountInventory` (`use-account-inventory`).
+    pub use_account_inventory: bool,
+    /// PDB: `LobbyConfig::_checkCharacterGoodsForCharacterDeletion`
+    /// (`check-character-goods-for-character-deletion`).
+    pub check_character_goods_for_character_deletion: bool,
+    /// PDB: `LobbyConfig::_waitCharacterDeletion` (`wait-character-deletion`).
+    pub wait_character_deletion: bool,
+    /// PDB: `LobbyConfig::_shortTermWaitCharacterDeletionTime` (`short-term-character-deletion-time`). Seconds.
+    pub short_term_wait_character_deletion_time: i32,
+    /// PDB: `LobbyConfig::_longTermWaitCharacterDeletionTime` (`long-term-character-deletion-time`). Seconds.
+    pub long_term_wait_character_deletion_time: i32,
+    /// PDB: `LobbyConfig::_longTermWaitCharacterDeletionCriteriaLevel`
+    /// (`long-term-character-deletion-criteria-level`).
+    pub long_term_wait_character_deletion_criteria_level: i32,
 }
 
 impl CharacterConfig {
@@ -67,6 +85,17 @@ impl CharacterConfig {
         use_jumping_character_creation_quota: false,
         use_jumping_character_creation_quota_in_world: false,
         tencent_uic_enable: false,
+        // ❓ A required key with no default in `LobbyConfigDef.cpp`. The value is a guess.
+        enable_second_password: false,
+        second_password_type: 3,
+        // ❓ A required key with no default in `LobbyConfigDef.cpp`. The value is a guess.
+        use_account_inventory: false,
+        check_character_goods_for_character_deletion: false,
+        // ❓ A required key with no default in `LobbyConfigDef.cpp`. The value is a guess.
+        wait_character_deletion: true,
+        short_term_wait_character_deletion_time: 600,
+        long_term_wait_character_deletion_time: 86400,
+        long_term_wait_character_deletion_criteria_level: 10,
     };
 
     /// LIFT: the test `_useJumpingCharacterCreationQuota && !_useJumpingCharacterCreationQuotaInWorld`. The C++
@@ -74,6 +103,13 @@ impl CharacterConfig {
     #[must_use]
     pub const fn uses_lobby_quota(&self) -> bool {
         self.use_jumping_character_creation_quota && !self.use_jumping_character_creation_quota_in_world
+    }
+
+    /// LIFT: the test `_useAccountInventory && _checkCharacterGoodsForCharacterDeletion`. The C++ repeats it
+    /// inline in `DeleteCharacterJob`.
+    #[must_use]
+    pub const fn checks_character_goods(&self) -> bool {
+        self.use_account_inventory && self.check_character_goods_for_character_deletion
     }
 }
 
@@ -163,6 +199,25 @@ impl GamedChannel {
         self.send_ok
     }
 
+    /// LIFT: stand-in for `GamedChannel::SendDeleteCharacterReq` (LobbyDaemon 0x81040).
+    pub fn send_delete_character_req(
+        &self,
+        jobid: u64,
+        pcid: u64,
+        external_info_data: &[u8],
+        ipaddress: u32,
+    ) -> bool {
+        tracing::debug!(
+            wid = self.wid,
+            tid = jobid,
+            pcid,
+            external_info_size = external_info_data.len(),
+            ipaddress,
+            "[gamed], send delete character req; gamed link not ported"
+        );
+        self.send_ok
+    }
+
     /// LIFT: stand-in for `GamedChannel::SendRestoreCharacterReq` (LobbyDaemon 0x811c0).
     pub fn send_restore_character_req(&self, jobid: u64, pcid: u64) -> bool {
         tracing::debug!(
@@ -211,6 +266,108 @@ impl NpGameServiceChannel {
             "[np], send request slot get slot; np link not ported"
         );
         self.connected
+    }
+
+    /// LIFT: stand-in for `NPGameServiceChannel::SendMsg` with a `StsMsgLib::_StsMsgRequestSecondPasswordGetStatus`.
+    /// The answer comes as [`StsMsgResponseSecondPasswordGetStatus`].
+    pub fn send_second_password_get_status(&self, jobid: u64, userid: &Id128, r#type: i32) -> bool {
+        tracing::debug!(
+            tid = jobid,
+            user_id = %userid,
+            r#type,
+            connected = self.connected,
+            "[np], send second password get status; np link not ported"
+        );
+        self.connected
+    }
+
+    /// LIFT: stand-in for `NPGameServiceChannel::SendMsg` with a
+    /// `StsMsgLib::_StsMsgRequestSecondPasswordIsVerified`. The answer comes as
+    /// [`StsMsgResponseSecondPasswordIsVerified`].
+    pub fn send_second_password_is_verified(
+        &self,
+        jobid: u64,
+        userid: &Id128,
+        r#type: i32,
+        action_index: u32,
+    ) -> bool {
+        tracing::debug!(
+            tid = jobid,
+            user_id = %userid,
+            r#type,
+            action_index,
+            connected = self.connected,
+            "[np], send second password is verified; np link not ported"
+        );
+        self.connected
+    }
+}
+
+/// PDB: `StsMsgLib::_StsMsgResponseSecondPasswordGetStatus`. The fields that
+/// `DeleteCharacterJob::checkSecondPasswordStatusResponse` reads.
+///
+/// LIFT: the card ld-session ports the NP message. This is the task parameter until then.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StsMsgResponseSecondPasswordGetStatus {
+    /// PDB: `msgInfo.errInfo.nStatusCode`.
+    pub status_code: u32,
+    /// PDB: `msgInfo.errInfo.pwszReason`. `None` = null.
+    pub reason: Option<String>,
+    /// PDB: `msgInfo.errInfo.nErrorCode`.
+    pub error_code: i32,
+    /// PDB: `eBlockStatus`. 1 = `EBLOCKSTATUS_BLOCKED`.
+    pub block_status: i32,
+    /// PDB: `tBlockedUntil`.
+    pub blocked_until: i64,
+    /// PDB: `nActionMask`.
+    pub action_mask: u64,
+}
+
+/// PDB: `StsMsgLib::_StsMsgResponseSecondPasswordIsVerified`. It has no own members.
+///
+/// LIFT: the card ld-session ports the NP message. This is the task parameter until then.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StsMsgResponseSecondPasswordIsVerified {
+    /// PDB: `msgInfo.errInfo.nStatusCode`.
+    pub status_code: u32,
+    /// PDB: `msgInfo.errInfo.pwszReason`. `None` = null.
+    pub reason: Option<String>,
+    /// PDB: `msgInfo.errInfo.nErrorCode`.
+    pub error_code: i32,
+}
+
+/// LIFT: stand-in for `AccountInventoryChannel` (`LobbyDaemon::_accountInventoryChannel`). The card ld-session
+/// ports the account inventory link. A send writes a debug log and gives `send_ok`. No transaction timer runs, so
+/// no expire task comes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AccountInventoryChannel {
+    /// The result of `AccountInventoryChannel::IsConnected`.
+    pub connected: bool,
+    /// The result of each send (the C++ `TSend`).
+    pub send_ok: bool,
+}
+
+impl AccountInventoryChannel {
+    /// LIFT: stand-in for `AccountInventoryChannel::IsConnected`.
+    #[must_use]
+    pub const fn is_connected(&self) -> bool {
+        self.connected
+    }
+
+    /// LIFT: stand-in for `AccountInventoryChannel::SendRetrieveCharacterGoodsCountReq` (LobbyDaemon 0x7d30).
+    pub fn send_retrieve_character_goods_count_req(
+        &self,
+        jobid: u64,
+        account: &Id128,
+        character_id: u64,
+    ) -> bool {
+        tracing::debug!(
+            tid = jobid,
+            account = %account,
+            character_id,
+            "[acciv], send retrieve character goods count req; account inventory link not ported"
+        );
+        self.send_ok
     }
 }
 
@@ -310,6 +467,11 @@ pub struct CharacterSeam {
     pub gamedchmgr: GamedChannelManager,
     /// PDB: `LobbyDaemon::_npServchmgr->_gameServChannel`.
     pub np_game_serv_channel: NpGameServiceChannel,
+    /// LIFT: true if `LobbyDaemon::_npServchmgr->_gameServChannel` is not null. The C++ makes the channel when
+    /// the NP manager starts. Some jobs check the pointer before they send.
+    pub np_game_serv_channel_exists: bool,
+    /// PDB: `LobbyDaemon::_accountInventoryChannel`. `None` = null.
+    pub account_inventory_channel: Option<AccountInventoryChannel>,
 }
 
 impl CharacterSeam {
@@ -325,6 +487,8 @@ impl CharacterSeam {
         game_world_registry: GameWorldRegistry { worlds: Vec::new() },
         gamedchmgr: GamedChannelManager { channels: Vec::new() },
         np_game_serv_channel: NpGameServiceChannel { connected: false },
+        np_game_serv_channel_exists: true,
+        account_inventory_channel: None,
     };
 }
 
@@ -372,6 +536,29 @@ pub fn get_lobby_service_by_type(
         .find(|e| e.service_id == service_id)
         .filter(|e| e.service_type == r#type)
         .copied()
+}
+
+/// LIFT: the body of `CliSession::queryLobbyService` (LobbyDaemon 0x376b0). The card ld-session ports the
+/// function with its address. It gives the first service entry for which `LobbyService::IsServiceTarget(pc)` is
+/// true.
+///
+/// LIFT: the stand-in [`LobbyServiceEntry`] has no `IsServiceTarget`. The base `LobbyService::IsServiceTarget`
+/// (0xefb20) gives false, so the stand-in gives `None`.
+/// ❓ The C++ lift has only stubs for the overrides (`RenameCharacterService` 0x6e170, `ChangeCharacterRaceService`
+/// 0x6c760). Only IDA can give their bodies.
+#[must_use]
+pub fn query_lobby_service(owner: &CliSession, pc: &Character) -> Option<LobbyServiceEntry> {
+    owner
+        .service_entries
+        .iter()
+        .find(|e| is_service_target(e, pc))
+        .copied()
+}
+
+/// LIFT: stand-in for `LobbyService::IsServiceTarget(Character*)` (LobbyDaemon 0xefb20, folded). See
+/// [`query_lobby_service`].
+const fn is_service_target(_entry: &LobbyServiceEntry, _pc: &Character) -> bool {
+    false
 }
 
 /// LIFT: the `stateCode` of `LobbyGateChannel::SendCancelWaitCharacterDeletionFail` (LobbyDaemon 0xbd330) and
@@ -432,6 +619,10 @@ pub(crate) mod testing {
             send_ok: true,
         });
         seam.np_game_serv_channel.connected = true;
+        seam.account_inventory_channel = Some(AccountInventoryChannel {
+            connected: true,
+            send_ok: true,
+        });
         seam
     }
 
