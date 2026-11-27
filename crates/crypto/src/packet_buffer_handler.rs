@@ -245,6 +245,25 @@ impl PacketCrypt for TextStreamPacketCrypt {
 mod tests {
     use super::*;
 
+    /// The C++ lift `Packet::Compose` + `Packet::Add` frame `A` of `proto/testdata/cpp_lift_packet.txt`
+    /// (bns-lift 69967df, run under wine). The size header counts itself.
+    #[test]
+    fn trusted_to_buffer_equals_cpp_frame() {
+        const CPP: &str = "3f003412fe7ffdfffeff01800700fbffffffffffff7f8877665544332211000102030405060708090a0b0c0d0e0f030041006200e900030001020300000908";
+        let wire: Vec<u8> = (0..CPP.len())
+            .step_by(2)
+            .map(|i| u8::from_str_radix(&CPP[i..i + 2], 16).unwrap())
+            .collect();
+        let mut crypt = TrustedPacketCrypt;
+        let mut out = Vec::new();
+        crypt.encrypt(&wire[2..], &mut out).unwrap();
+        assert_eq!(out, wire);
+        assert_eq!(crypt.frame_len(&wire), Ok(Some(wire.len())));
+        let mut back = wire.clone();
+        let mut scratch = Vec::new();
+        assert_eq!(crypt.decrypt(&mut back, &mut scratch).unwrap(), &wire[2..]);
+    }
+
     #[test]
     fn raw_to_packet_one_byte_is_one_packet() {
         let mut crypt = RawPacketCrypt;

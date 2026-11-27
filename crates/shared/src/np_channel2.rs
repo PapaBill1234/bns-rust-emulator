@@ -181,6 +181,10 @@ pub struct NpTransactionRegistry<T> {
 }
 
 impl<T> Default for NpTransactionRegistry<T> {
+    /// PDB: `NPTransactionRegistry::NPTransactionRegistry` (SmartCouponDaemon 0x4500): seed 0, no item.
+    ///
+    // LIFT: the C++ keeps `_cmdDispatcher`. Here `NpChannel::poll_message` gives the registry to
+    // `IStsMsg::parse` as the command dispatcher.
     fn default() -> Self {
         Self {
             seed: 0,
@@ -462,7 +466,7 @@ impl<S: IStsMsg, T: Clone> NpChannel<S, T> {
 
     /// The core calls this for `Event::Timer` with the ping token.
     ///
-    /// PDB: `NPPing::OnTimer` (SmartCouponDaemon 0x4490). When the ping runs,
+    /// PDB: `NPPing::HandleEvent` (SmartCouponDaemon 0x4490). When the ping runs,
     /// it sends `COMMAND_PING` and sets the timer again.
     pub fn on_ping_timer<M, J>(&mut self, out: &mut Outbox<M, J>, now: Millis) {
         if !self.ping_run {
@@ -1148,6 +1152,14 @@ mod tests {
         ch.release_all(|c| expired.push(c));
         assert_eq!(expired, [10, 30]);
         assert!(ch.tran_registry().is_empty());
+    }
+
+    #[test]
+    fn np_transaction_registry_new_is_empty_and_starts_at_one() {
+        let mut reg = NpTransactionRegistry::<u8>::default();
+        assert!(reg.is_empty());
+        assert_eq!(reg.find(0), None);
+        assert_eq!(reg.register(ECommand::PING, None), Some(1));
     }
 
     #[test]

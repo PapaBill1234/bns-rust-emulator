@@ -1,0 +1,107 @@
+# symbol	exe (or *)	status	note
+# Card r4-shared (Rust R-4 sync, library symbols that 2 or more exes use).
+BigInteger::BigInteger	*	folded	crypto::big_integer::BigInteger::ZERO (LobbyGate 0x46580: sign 1, bits 1, digits zero)
+BigInteger::Add	*	folded	crypto::big_integer::Modulus::shift_in / add_limbs (0x4b3d0): only ExpMod and Divide call it
+BigInteger::Sub	*	folded	crypto::big_integer::Modulus::shift_in / sub_masked (0x4b500): only ExpMod and Divide call it
+BigInteger::Mul	*	folded	crypto::big_integer::Modulus::mont_mul (0x4b640): only ExpMod calls it
+BigInteger::Sqr	*	folded	crypto::big_integer::Modulus::mont_mul (0x4c650): only ExpMod calls it
+BigInteger::add	*	folded	crypto::big_integer::Modulus::shift_in (0x4c7b0): magnitude add of Add
+BigInteger::sub	*	folded	crypto::big_integer::Modulus::shift_in / sub_masked (0x4c900): magnitude sub of Sub
+BigInteger::mul	*	folded	crypto::big_integer::Modulus::mont_mul (0x4fb10): digit product of Mul
+BigInteger::sqr	*	folded	crypto::big_integer::Modulus::mont_mul (0x4f750): digit square of Sqr
+BigInteger::montgomeryReduce	*	folded	crypto::big_integer::Modulus::mont_mul (0x4f550, CIOS reduction)
+BigInteger::montgomeryNormalize	*	folded	crypto::big_integer::Modulus::new rr and crypto::big_integer::Modulus::pow2_parity_factor (0x4f3e0)
+BigInteger::leftShiftDigit	*	folded	crypto::big_integer::Modulus::pow2_parity_factor (0x4ca80): the keep-digit-0 BUG is the PARITY path
+BigInteger::LeftShift	*	folded	crypto::big_integer::Modulus::double_mod (0x4c270)
+BigInteger::RightShift	*	folded	crypto::big_integer::Modulus::reduce_le_bytes (0x4c3e0): digit_mask BUG has no effect, the bits shift out
+BigInteger::Pow2	*	folded	crypto::big_integer::Modulus::new and crypto::big_integer::Modulus::pow2_parity_factor (0x4c5d0)
+BigInteger::setBit	*	folded	crypto::big_integer::Modulus::pow2_parity_factor (0x48c70)
+BigInteger::absCompare	*	folded	crypto::big_integer::lt and le_cmp (0x48eb0)
+BigInteger::Divide	*	folded	crypto::big_integer::Modulus::reduce_le_bytes (0x4b7e0; Divide(uint) LobbyGate 0x59ab0 uses w = 1 only): ExpMod uses only the remainder
+BigInteger::InvMod	*	dropped	only ExpMod with a negative exponent calls it (0x48f10); the result t is not used (BUG 0x570F4) and no caller has a negative sign
+BigInteger::invMod	*	dropped	only InvMod calls it (0x49db0); see BigInteger::InvMod
+CryptoKey::Initialize	*	replaced	crypto::prng::Prng::from_entropy (host Entropy, no rand/time seed) + crypto::aes128 CPU test (0x526e0; init count is global state that Rust does not need)
+Crypto::Destroy	*	replaced	Rust Drop of each crypto type (Aes128, Blowfish, RsaPublic, RsaPrivate) (0x35be0): type switch + dtor + free
+Packet::Add	*	replaced	proto::field::Rest (Field::put); test proto::cpp_lift_vectors::plain_packet_all_fields gives the C++ bytes (vector A)
+Packet::AddSize	*	folded	contract::wire::Writer length; the Rust frame length is the buffer length (vector A, proto::cpp_lift_vectors::plain_packet_all_fields)
+Packet::Compose	*	replaced	proto Fields/Field::put into contract::wire::Writer; test proto::cpp_lift_vectors::plain_packet_all_fields and plain_packet_repeat give the C++ bytes (vectors A, A2)
+Packet::Decompose	*	replaced	contract::wire::Decode + Reader (wstr_max, blob_max); test proto::cpp_lift_vectors::decompose_limits gives the C++ results (vector B)
+Packet::GetFreeBody	*	folded	contract::wire::Writer appends at the end of the buffer; no pointer to the free body
+PacketBuffer::CheckCompose	*	replaced	proto::fragment::FragmentPacket field (FieldSink::field: free_size test, new frame) and Writer free-size check; test proto::cpp_lift_vectors::fragment_packet_frames (vector C)
+PacketBuffer::Decompose	*	replaced	contract::wire::Reader (len_prefix, wstr_max, blob_max: negative length, small dest and cut buffer fail); test proto::cpp_lift_vectors::decompose_limits (vector B)
+PacketBuffer::deallocate_me	*	replaced	Rust Vec owns the frame bytes; no PacketBufferAllocator (0x23EA0 SmartCouponDaemon)
+PacketBuffer::encrypt	*	replaced	contract::PacketCrypt::encrypt for each frame in net send path; crypto TrustedPacketCrypt test trusted_to_buffer_equals_cpp_frame gives the C++ frame (0x23D90 SmartCouponDaemon)
+PacketConcatenateBuffer::Clear	*	folded	proto::fragment::FragmentPacketConcatenater::clear (buffer.clear) (0x1BAE0)
+PacketConcatenateBuffer::Decompose	*	replaced	contract::wire::Reader on the Completed payload of FragmentPacketConcatenater::add; test proto::cpp_lift_vectors::fragment_concatenater_join (0x1BC10)
+PacketConcatenateBuffer::copy	*	replaced	Rust Clone or a copy of the Completed payload slice; no gbuffer ownership (0x1BE20)
+PacketDecomposer::Reset	*	replaced	a new contract::wire::Reader for each packet (index 0, offset 0)
+PacketFormatIterator::CurrentFormat	*	replaced	no runtime format string: the Rust field type selects the wire form (proto::field::Field); test proto::cpp_lift_vectors walk() checks the C++ format
+PacketFormatIterator::Forward	*	replaced	no runtime format string: one Field call is one format character (proto::field)
+PacketFormatIterator::GetIndex	*	replaced	no runtime format string (proto::field); vector A2.index checks the C++ end index
+PacketFormatIterator::Rewind	*	replaced	no runtime format string (proto::field)
+PacketFormatIterator::SetFormat	*	replaced	no runtime format string: Fields::FORMAT is a const for the walk() test only (proto::field)
+PacketFormatIterator::skipRepeatFormat	*	replaced	no runtime format string: proto::field::Repeat and FragmentPacket::pop_repeat_count close a C block
+RepeatPacketComposer::Allocated	*	replaced	proto::fragment::FragmentPacket keeps count offsets in one buffer; a new frame does not move them; test proto::cpp_lift_vectors::fragment_packet_frames (vector C)
+RepeatPacketComposer::CurrentFormat	*	replaced	no runtime format string (proto::field::Repeat, FragmentPacket::start_repeat)
+RepeatPacketComposer::Forward	*	replaced	no runtime format string (proto::field::Repeat)
+RepeatPacketComposer::Reset	*	replaced	proto::fragment::FragmentPacket::reset (depth 0)
+RepeatPacketComposer::Rewind	*	replaced	no runtime format string: proto::field::Repeat loops over items; test proto::cpp_lift_vectors::plain_packet_repeat (vector A2)
+RepeatPacketComposer::skipRepeatFormat	*	replaced	no runtime format string: FragmentPacket::pop_repeat_count (vector C)
+RepeatPacketDecomposer::PopRepeatCount	*	replaced	proto::field::Repeat::get and proto::fragment::repeat_count give the count; the caller loops (test proto::cpp_lift_vectors::plain_packet_repeat)
+RepeatPacketDecomposer::Reset	*	replaced	a new contract::wire::Reader for each packet
+RawPacketBufferHandler::AllocSize	*	replaced	net::config::CryptFactory makes a crypto RawPacketCrypt for each session; no prototype object
+RawPacketBufferHandler::Clone	*	replaced	net::config::CryptFactory makes a crypto RawPacketCrypt for each session
+RawPacketBufferHandler::Destroy	*	replaced	Rust Drop of Box<dyn PacketCrypt>
+TrustedPacketBufferHandler::Clone	*	replaced	net::config::CryptFactory makes a crypto TrustedPacketCrypt for each session
+TrustedPacketBufferHandler::Destroy	*	replaced	Rust Drop of Box<dyn PacketCrypt>
+FragmentPacketConcatenater::AllocSize	*	replaced	proto::fragment::FragmentPacketConcatenater is a plain value in each session; no prototype object
+FragmentPacketConcatenater::Clone	*	replaced	proto::fragment::FragmentPacketConcatenater::new for each session
+FragmentPacketConcatenater::Copy	*	replaced	Rust copy of the Completed payload slice (FragmentPacketConcatenater::add); no gbuffer hand-over (0x2770)
+FragmentPacketConcatenater::Destroy	*	replaced	Rust Drop of FragmentPacketConcatenater
+FragmentPacketSplitter::AddBuffer	*	folded	proto::fragment::FragmentPacket::allocate (cmd, marker -1 slot) + finalize (markers); test proto::cpp_lift_vectors::fragment_packet_frames gives the C++ frames (vector C). Command 0: C++ logs and returns false; Rust does not test it (0x2280)
+FragmentPacketSplitter::Clear	*	folded	proto::fragment::FragmentPacket::reset (frames.clear) (0x2410)
+StsMsgLib::_StsMsgRequest::GetCommand	*	folded	shared::np_channel2::StsRequest::command (a pub field) (SmartCouponDaemon 0x4440)
+StsMsgLib::_StsMsgRequest::GetTransactionId	*	folded	shared::np_channel2::StsRequest::txn_id (a pub field) (SmartCouponDaemon 0x4450)
+StsMsgLib::_StsMsgRequest::GetMessageType	*	folded	shared::np_channel2::StsRequest::message_type (a pub field) (SmartCouponDaemon 0x4460)
+NPPing::TimerClass	*	replaced	contract TimerToken: the core gives NpChannel::new its ping token; the runtime timer has no class (SmartCouponDaemon 0x4470)
+NPPing::TimerId	*	replaced	contract TimerToken of NpChannel (ping_token) (SmartCouponDaemon 0x4480)
+Channel::SetSession	*	replaced	shared::shared_channel::SharedChannel::on_connect / accept keep the SessionId; no reference count (BloodLib 0x10560)
+Channel::removeSession	*	replaced	shared::shared_channel::SharedChannel::on_close / close forget the SessionId; the runtime closes the socket; no DelayedRelease callback (BloodLib 0x10770)
+ReconnectTimer::HandleEvent	*	replaced	runtime::shard link reconnect after LinkConfig::reconnect_delay_ms (default 3000) unless IoAction::StopReconnect; C++ calls Network::ReconnectSession (BloodLib 0xFFE0)
+ClientManager::Initialize	*	replaced	core_lobbygate::client::ClientManager and core_cachegate::client_manager are Rust maps made at core start; no hash-count array (LG 0x5b90 hashCount<1 false), no double map (CG 0x5e90)
+ObjPoolTimer::Add	*	dropped	the per-pool work of ObjPoolTimer::process is empty in LobbyDaemon and SmartCouponDaemon; no peer sees it; Rust has no ObjPool (0x19F0)
+ObjPoolTimer::HandleEvent	*	dropped	the timer only sets itself again; the per-pool loop body is empty (0x1900)
+ObjPoolTimer::Start	*	dropped	starts the empty ObjPool timer (1000 ms) and writes a debug log (0x1940)
+ObjPoolTimer::process	*	dropped	the per-pool loop body is empty; it only gives the next delay (0x1AC0)
+Db::AllocTransaction	*	replaced	Store seam: core_lobbydaemon::lobby_db::LobbyStore, core_postoffice::PostOfficeStore, core_marketdealer::MarketDb, core_smartcoupon::smart_coupon_db::SmartCouponDb; host-headless::no_db stand-ins until a SQL client; no ODBC
+Db::Clear	*	replaced	Store seam (see Db::AllocTransaction); Rust Drop of the store
+Db::Initialize	*	replaced	Store seam (see Db::AllocTransaction); the host makes the store at start
+Db::Log	*	replaced	Store seam; the store logs with tracing
+Db::ReleaseTransaction	*	replaced	Store seam; no transaction pool
+Db::clearList	*	replaced	Store seam; no transaction pool
+Db::errorLog	*	replaced	Store seam; StoreError / DbError values with tracing
+Db::initEnv	*	replaced	Store seam; no ODBC environment handle
+DbTransaction::BindCol	*	replaced	Store seam: each store call returns typed Rust rows; no ODBC column bind
+DbTransaction::BindParam	*	replaced	Store seam: each store call takes typed Rust arguments; no ODBC parameter bind
+DbTransaction::Execute	*	replaced	Store seam: one store call is one C++ procedure call
+DbTransaction::Fetch	*	replaced	Store seam: the store call returns all rows
+DbTransaction::Prepare	*	replaced	Store seam; no ODBC statement
+DbTransaction::close	*	replaced	Store seam; Rust Drop
+DbTransaction::connect	*	replaced	Store seam; the host makes the connection
+DbTransaction::connectionErrorLog	*	replaced	Store seam; StoreError / DbError with tracing
+DbTransaction::initStatement	*	replaced	Store seam; no ODBC statement
+DbTransaction::initialize	*	replaced	Store seam; no ODBC handles
+DbTransaction::statmentErrorLog	*	replaced	Store seam; StoreError / DbError with tracing
+BloodDaemonMain	*	replaced	host-headless::launch::Args (clap) + run: --help, --version, --text, --window, --install, --uninstall, --conf; conf dir default is the current dir, not the exe dir (C++ 0xa690 swprintf_s format BUG not copied)
+Daemon::Daemon	*	replaced	host-headless::launch::LaunchPlan and the runtime handle; no Daemon::Instance global (STYLE R4) (0xaa90)
+Daemon::start	*	replaced	host-headless::launch::launch: the C++ start, stop and stopping log lines; initialize, initNetwork and onStart are the core Service::new and the runtime listeners and links (0xb140)
+Daemon::startDaemon	*	replaced	host-headless::win_service::run_as_service (stub: runs as a console process; no StartServiceCtrlDispatcherW yet) (0xba80)
+Daemon::setCurrentDirectory	*	replaced	the service mode is a stub (win_service); a console run reads --conf / --config; the service code must set the current dir to the exe dir as 0xbcc0 does
+Daemon::setAddress	*	dropped	the public and internal address only go to the start log line (LobbyGate, CacheGate, POD) and the SCD fallback copy; no peer reads them; SCD np_local_ip comes from the host bind address (0xbda0)
+Daemon::LoadVersion	*	replaced	host-headless::launch::VERSION (CARGO_PKG_VERSION) in the start log and --version; C++ reads VERSIONINFO as %d.%d.%d.%d; only PipeConsole state-ok2 sends it and Rust has no pipe console (0xbb30)
+Daemon::Reload	*	replaced	core Service message with Origin::Host (CacheGate Msg::Reload, SmartCouponDaemon reload); the host has no console route that sends it yet; no STATE_RUNNING test (0xaf30)
+Daemon::Cooldown	*	replaced	core Service message with Origin::Host (LobbyGate Msg::Cooldown, SmartCouponDaemon cooldown); the host has no console route yet; no STATE_COOLDOWNING state (0xb050)
+Daemon::cooldown	*	folded	the default of a core that has no cooldown: it does nothing and is done (C++ returns true; LobbyGate 0x12650)
+Daemon::noTimerMain	*	replaced	runtime::shard event loop (mio) + tracing writer; no DelayedRelease, no 10-minute log flush (the writer flushes) (0xc220)
+Daemon::timerMain	*	replaced	runtime::shard event loop + runtime::timer wheel: Event::Timer goes to the core; no IOCP post, no DelayedRelease (0xc370)
+DaemonConfig::AllocConfig	*	replaced	Rust struct values (serde, bloodlib::daemon_config); no Memory::_Manager[1] alloc (0xc9f0)

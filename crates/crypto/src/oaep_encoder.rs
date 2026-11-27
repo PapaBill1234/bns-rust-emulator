@@ -103,7 +103,7 @@ impl OaepEncoder {
             *m ^= s;
         }
         *first = 0;
-        // PDB: os2i (0x5A910).
+        // PDB: `os2i` (LobbyGate 0x5A910). Word reversal plus byte swap = byte reversal (k % 4 == 0).
         out.reverse();
         buffer = core::hint::black_box([0; MAX_BLOCK]);
         seed = core::hint::black_box([0; H]);
@@ -123,7 +123,7 @@ impl OaepEncoder {
         if data.len() != self.block_size || out.len() < self.max_size {
             return Err(CryptoError::InvalidSize);
         }
-        // PDB: i2os (0x5AA00).
+        // PDB: `i2os` (LobbyGate 0x5AA00). Word reversal plus byte swap = byte reversal (k % 4 == 0).
         data.reverse();
         let db_size = self.db_size();
         let Some((first, rest)) = data.split_first() else {
