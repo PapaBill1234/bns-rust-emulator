@@ -157,10 +157,10 @@ Counted MATCH (excluded symbols not counted), bns-lift `Docs/Parity/progress.tsv
 
 | Exe | MATCH | Total | % | Rust step done | Next Rust step |
 | --- | ---: | ---: | ---: | --- | --- |
-| CacheGate | 463 | 491 | 94.3 | R90 | R95 at 467 MATCH |
+| CacheGate | 475 | 491 | 96.7 | R95 (bns-lift `75daace`, `rust-cachegate-R95.md`) | R100 at 491 MATCH |
 | LobbyGate | 688 | 739 | 93.1 | R90 | R95 at 703 MATCH |
 | SmartCouponDaemon | 636 | 669 | 95.1 | R95 (bns-lift `8af60dd`, `rust-smartcoupon-R95.md`) | R100 at 669 MATCH |
-| PostOfficeDaemon | 712 | 759 | 93.8 | R90 | R95 at 722 MATCH |
+| PostOfficeDaemon | 730 | 759 | 96.2 | R95 (bns-lift `75daace`, `rust-postoffice-R95.md`) | R100 at 759 MATCH |
 | LobbyDaemon | 1 024 | 2 204 | 46.5 | R40 | R50 at 1 102 MATCH |
 | MarketDealerDaemon | — | — | — | port of the lift code | No parity row. Its Rust steps start when the lift adds it to the parity table. |
 

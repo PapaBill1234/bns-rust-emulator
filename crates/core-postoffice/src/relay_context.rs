@@ -765,7 +765,10 @@ impl PostOfficeDaemon {
     }
 
     /// PDB: `RelayContext::ProcessRelayResponse` (0x1c090) and the
-    /// `processRelayResponse` of each subclass.
+    /// `processRelayResponse` of each subclass. The client packet of each subclass is its
+    /// `ComposeResponsePacket(Packet&)`: `RetrieveCharacterInfoRelayContext::ComposeResponsePacket`
+    /// (PostOfficeDaemon 0x1e230) and `CheckPostCapacityRelayContext::ComposeResponsePacket`
+    /// (0x9570). See the arms below.
     fn process_relay_response(
         &mut self,
         cx: &mut PoCx<'_>,
@@ -785,6 +788,10 @@ impl PostOfficeDaemon {
                 };
                 self.process_ping_response(cx, to_wid, response, ping_seq);
             }
+            // PDB: `RetrieveCharacterInfoRelayContext::ComposeResponsePacket` (0x1e230). SUCCESS gives
+            // cmd 5 "hqq". FAILURE, RELAY_ERROR and RELAY_TIMEOUT give cmd 6 with `convertFailReason`.
+            // LIFT: the C++ default case (an other result state: CRASH log, no packet) has no Rust
+            // equivalent. `relay_reply` and `check_relay_timeout` make only the 4 states.
             RelayRequestData::RetrieveCharacterInfo { session, game_tid } => match body {
                 RelayReplyBody::RetrieveCharacterInfoOk { result_pc_id, .. } if success => {
                     self.send_to(
@@ -808,6 +815,9 @@ impl PostOfficeDaemon {
                     );
                 }
             },
+            // PDB: `CheckPostCapacityRelayContext::ComposeResponsePacket` (0x9570). SUCCESS gives
+            // cmd 8 "hq". FAILURE, RELAY_ERROR and RELAY_TIMEOUT give cmd 9 with `convertFailReason`.
+            // LIFT: the C++ default case has no Rust equivalent (see above).
             RelayRequestData::CheckPostCapacity { session, game_tid } => {
                 if success {
                     self.send_to(

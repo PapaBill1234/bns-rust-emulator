@@ -50,7 +50,7 @@ impl PostOfficeDaemon {
         }
     }
 
-    /// PDB: `HandlePostOffice_HelloReq`.
+    /// PDB: `HandlePostOfficeHelloReq` (PostOfficeDaemon 0x1a6f0).
     fn handle_post_office_hello_req(
         &mut self,
         cx: &mut PoCx<'_>,
