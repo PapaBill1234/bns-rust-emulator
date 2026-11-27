@@ -61,6 +61,7 @@ pub mod np_lobby_charge_handler;
 pub mod np_lobby_message_handler;
 pub mod np_register_service;
 pub mod np_service_channel;
+pub mod post_office_channel;
 pub mod recover_pc_job;
 pub mod rule_set;
 pub mod second_password_get_status_job;
@@ -133,8 +134,11 @@ pub struct Config {
     pub manage_listener: ListenerId,
     /// The link to the account inventory daemon. Not ported: the core closes the session.
     pub account_inventory_link: LinkId,
-    /// The link to the post office daemon. Not ported: the core closes the session.
+    /// The link to the post office daemon. Only shard 0 uses it.
     pub post_office_link: LinkId,
+    /// PDB: `LobbyConfig::_enableAuctionEscrowService`. True = shard 0 connects to the post office daemon. The NP
+    /// part reads the copy in `NpConfig`.
+    pub enable_auction_escrow_service: bool,
     /// The link to the NP game service. Only shard 0 uses it.
     pub np_game_service_link: LinkId,
     /// PDB: `LobbyConfig::_reservedMinLobbyGateWidRange`.
@@ -250,6 +254,16 @@ pub enum Msg {
     AccountInventorySend(Box<account_inventory_channel::AccountInventorySend>),
     /// LIFT: an account inventory transaction of this shard is out of time.
     AccountInventoryExpire(transaction_channel::LobbyJobTransaction),
+    /// LIFT: a post office response of shard 0 for a job of this shard. See
+    /// `LobbyDaemon::post_office_execute`.
+    PostOfficeExecute {
+        /// The job id.
+        tid: u64,
+        /// The task.
+        task: i32,
+        /// The param.
+        ack: post_office_channel::PostOfficeAck,
+    },
     /// LIFT: an account inventory response for a job of this shard.
     AccountInventoryExecute {
         /// The job id.
@@ -396,6 +410,8 @@ pub struct LobbyDaemon {
     /// PDB: `LobbyDaemon::_gameTimeScheduler`. ❓ Always `None`: the C++ makes it when
     /// `LobbyConfig::_enableGameTimeSchedule` is set, but that flag is not in the core config.
     pub(crate) game_time_scheduler: Option<game_time_schedule::GameTimeScheduler>,
+    /// PDB: `LobbyDaemon::_postOfficeChannel`. Only shard 0 has it, when `enable_auction_escrow_service` is set.
+    pub(crate) postoffice: Option<post_office_channel::PostOfficeChannel>,
     /// LIFT: the result of the world part of `LobbyDaemon::init`. On false, `on_start` stops the daemon.
     pub(crate) init_ok: bool,
 }
@@ -433,6 +449,7 @@ impl Service for LobbyDaemon {
             current_random_store_init_schedule:
                 lobby_game_packet_handler::RandomStoreInitializationSchedule::default(),
             game_time_scheduler: None,
+            postoffice: None,
             init_ok: true,
         };
         this.init_ok = this.setup_game_worlds() && this.setup_gamed() && this.setup_info_gate();
@@ -455,7 +472,10 @@ impl Service for LobbyDaemon {
                 let _ = self.game_time_scheduler_handle_event(cx);
             }
             Event::Timer { token } => {
-                if !self.on_np_timer(cx, token) && !self.on_account_inventory_timer(cx, token) {
+                if !self.on_np_timer(cx, token)
+                    && !self.on_account_inventory_timer(cx, token)
+                    && !self.on_post_office_timer(cx, token)
+                {
                     tracing::debug!(token = token.0, "unknown timer");
                 }
             }
@@ -505,6 +525,13 @@ impl Service for LobbyDaemon {
                     cx.close(session, CloseMode::Abort);
                 }
             }
+            Event::Connected { session, link, .. }
+                if link == self.config.post_office_link && self.postoffice.is_some() =>
+            {
+                if !self.post_office_session_handler_on_connect(cx, link, session) {
+                    cx.close(session, CloseMode::Abort);
+                }
+            }
             Event::Connected { session, link, .. } => {
                 // LIFT: the link is not ported. See `Config`.
                 tracing::error!(
@@ -519,6 +546,11 @@ impl Service for LobbyDaemon {
             {
                 self.on_account_inventory_connect_failed(link);
             }
+            Event::ConnectFailed { link }
+                if link == self.config.post_office_link && self.postoffice.is_some() =>
+            {
+                self.on_post_office_connect_failed(link);
+            }
             Event::ConnectFailed { link } => {
                 tracing::debug!(link = link.0, "link connect fail; link not ported")
             }
@@ -528,6 +560,13 @@ impl Service for LobbyDaemon {
             }
             Event::Packet { session, frame } if self.is_account_inventory_session(session) => {
                 if !self.account_inventory_session_handler_packet_handler(cx, session, frame) {
+                    // PARITY: see the arm below.
+                    tracing::error!(session_id = session.raw(), "[session], packet handler failed");
+                    cx.close(session, CloseMode::Abort);
+                }
+            }
+            Event::Packet { session, frame } if self.is_post_office_session(session) => {
+                if !self.post_office_session_handler_packet_handler(cx, session, frame) {
                     // PARITY: see the arm below.
                     tracing::error!(session_id = session.raw(), "[session], packet handler failed");
                     cx.close(session, CloseMode::Abort);
@@ -558,6 +597,7 @@ impl Service for LobbyDaemon {
                 if !self.on_np_closed(cx, session)
                     && !self.manage_session_handler_on_close(session)
                     && !self.on_account_inventory_closed(session)
+                    && !self.post_office_session_handler_on_close(session)
                     && !self.info_gate_on_close(cx, session)
                     && !self.gamed_on_close(cx, session)
                 {
@@ -780,6 +820,7 @@ impl LobbyDaemon {
             Msg::AccountInventoryExpire(mut t) => {
                 t.expire(self, cx);
             }
+            Msg::PostOfficeExecute { tid, task, ack } => self.on_post_office_execute(cx, tid, task, ack),
             Msg::AccountInventoryExecute { tid, task, ack } => {
                 self.on_account_inventory_execute(cx, tid, task, &ack);
             }
@@ -865,5 +906,7 @@ mod tests_manage;
 mod tests_misc;
 #[cfg(test)]
 mod tests_np;
+#[cfg(test)]
+mod tests_post_office;
 #[cfg(test)]
 mod tests_session;

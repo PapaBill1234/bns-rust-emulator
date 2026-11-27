@@ -150,7 +150,7 @@ fn call(
 }
 
 /// A daemon on shard 0 of 2.
-fn two_shards(config: &Config) -> H {
+pub(crate) fn two_shards(config: &Config) -> H {
     let mut h = Harness::with_shard(
         config,
         ShardInfo {
@@ -163,7 +163,7 @@ fn two_shards(config: &Config) -> H {
 }
 
 /// A kick job that waits on a session. A task that the job does not know ends it.
-fn waiting_job(h: &mut H) -> u64 {
+pub(crate) fn waiting_job(h: &mut H) -> u64 {
     // Each session needs its own account on shard 0.
     let account = NEXT_ACCOUNT.with(|n| {
         let shard = h.shard;

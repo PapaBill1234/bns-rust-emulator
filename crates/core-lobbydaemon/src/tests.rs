@@ -43,6 +43,7 @@ pub(crate) fn config() -> Config {
         manage_listener: ListenerId(4),
         account_inventory_link: LinkId(1),
         post_office_link: LinkId(2),
+        enable_auction_escrow_service: false,
         np_game_service_link: LinkId(3),
         reserved_min_lobby_gate_wid_range: 10,
         reserved_max_lobby_gate_wid_range: 19,

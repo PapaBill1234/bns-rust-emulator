@@ -114,6 +114,15 @@ pub enum TaskParam<'a> {
         /// PDB: `takedGoodsCount`.
         taked_goods_count: i32,
     },
+    /// PDB: the `unsigned long long*` receipt id of `HandlePostOfficeRegisterPostOk` (task 171).
+    RegisterPostOk(u64),
+    /// PDB: `PostOfficeRegisterPostFailParam*` of `HandlePostOfficeRegisterPostFail` (task 172).
+    RegisterPostFail {
+        /// PDB: `receiptId`.
+        receipt_id: u64,
+        /// PDB: `reason`.
+        reason: i16,
+    },
 }
 
 /// PDB: `LobbyJob`. The part that all jobs have.

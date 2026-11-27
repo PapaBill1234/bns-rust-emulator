@@ -52,6 +52,7 @@ fn make_config(file: &LobbyDaemonSection) -> Result<Config, Error> {
         manage_listener: MANAGE_LISTENER,
         account_inventory_link: ACCOUNT_INVENTORY_LINK,
         post_office_link: POST_OFFICE_LINK,
+        enable_auction_escrow_service: d.enable_auction_escrow_service,
         np_game_service_link: NP_GAME_SERVICE_LINK,
         use_info_gate: d.use_info_gate,
         reserved_min_info_gate_wid_range: short(

@@ -62,7 +62,10 @@ impl LobbyDaemon {
             return false;
         }
         //
-        // ❓ The post-office step (`_enableAuctionEscrowService`, port 7) belongs to the card ld-world.
+        // The post-office step (`_enableAuctionEscrowService`, port 7).
+        if !self.on_start_post_office(cx) {
+            return false;
+        }
         //
         // PARITY: `Network::OpenPort` 5 (gamed), 4 (lobby gate), 6 (info gate, if `_useInfoGate`) and 1 (manage)
         // are the host listeners. A fail there stops the host before the core starts.
