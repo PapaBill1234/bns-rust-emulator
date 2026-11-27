@@ -66,6 +66,9 @@ pub trait Exe: 'static {
     const DESCRIPTIONS: &'static str;
     /// The C++ config file name (the first argument of `DaemonConfig::Load`). For the docs only.
     const CPP_CONFIG_FILE: &'static str;
+    /// PDB: `Daemon::PrintDependency`. The lines that `--version` prints after the version
+    /// (`BloodDaemonMain`). The default is no line.
+    const PRINT_DEPENDENCY: &'static str = "";
     /// The `[daemon]` section type.
     type Daemon: DeserializeOwned + Serialize + Default + Send + Sync + 'static;
     /// The core of the exe.
@@ -249,10 +252,11 @@ pub struct CacheGate;
 
 impl Exe for CacheGate {
     const BIN: &'static str = "cachegate";
-    const SHORT_NAME: &'static str = "cacheGate";
-    const NAME: &'static str = "CacheGate";
-    const DESCRIPTIONS: &'static str = "Blade&Soul OuterWorld CacheGate";
+    const SHORT_NAME: &'static str = core_cachegate::CacheGate::SHORT_NAME;
+    const NAME: &'static str = core_cachegate::CacheGate::NAME;
+    const DESCRIPTIONS: &'static str = core_cachegate::CacheGate::DESCRIPTIONS;
     const CPP_CONFIG_FILE: &'static str = "cachegate.config.xml";
+    const PRINT_DEPENDENCY: &'static str = core_cachegate::CacheGate::PRINT_DEPENDENCY;
     type Daemon = CacheGateSection;
     type Core = core_cachegate::CacheGate;
 

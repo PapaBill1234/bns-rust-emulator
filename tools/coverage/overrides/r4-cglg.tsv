@@ -1,0 +1,14 @@
+# symbol	exe (or *)	status	note
+# Card r4-cglg: CacheGate, SmartCouponDaemon and LobbyGate (symbols of one exe only).
+# ---- CacheGate
+CacheDList::Initialize	CacheGate	folded	core_cachegate::cache_d::CacheDList::default (the map is a BTreeMap field; no allocation can fail). Doc of CacheGate::new.
+CacheGate::FailedEventObjectHandler	CacheGate	replaced	runtime: a message is a typed Msg in a bounded queue. No EventObject can fail to post, so no handler logs it (CacheGate 0x4b40).
+CacheGate::initLog	CacheGate	replaced	host_headless::launch::load_config (cachegate.toml) + host_headless::log::init (log path, dump type has no Rust form) (CacheGate 0x43f0).
+CacheGate::onStart	CacheGate	folded	returns true (CacheGate 0xcd80). Event::Start goes to core_cachegate::cache_gate::CacheGate::init_network.
+CacheGate::setArgument	CacheGate	replaced	host_headless::launch::Args. The C++ returns true and reads no argument (CacheGate 0x40b0).
+ClientSideDaemonChannel::getSession	CacheGate	replaced	net link session on its home shard: core_cachegate::cache_d::CacheD::session. One session for each link; the C++ keeps one for each I/O worker and falls back to slot 0.
+ClientSideDaemonChannel::releaseSession	CacheGate	replaced	ownership: SessionId is Copy; no reference count (CacheGate 0x10b90).
+Packet::Concatenate	CacheGate	replaced	proto::fragment::SendFragmentPacketConcatenater::add (frame list in one Vec).
+SendFragmentPacketConcatenater::AllocSize	CacheGate	replaced	proto::fragment::SendFragmentPacketConcatenater (Rust allocator; no placement buffer).
+SendFragmentPacketConcatenater::Clone	CacheGate	replaced	proto::fragment::SendFragmentPacketConcatenater (one value in core_cachegate SessionState; no clone into a session buffer).
+SendFragmentPacketConcatenater::Destroy	CacheGate	replaced	proto::fragment::SendFragmentPacketConcatenater: Drop (RAII).

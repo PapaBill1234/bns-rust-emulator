@@ -27,7 +27,7 @@ use host_headless::{Error, Exe, ExeConfig, FileStore, StackLauncher, crypt};
 
 type Core = core_cachegate::CacheGate;
 
-/// PDB: `CacheGate::init` (0x4510): the config values and the cached list.
+/// PDB: `CacheGate::initialize` (CacheGate 0x4510): the config values and the cached list.
 fn make_config(file: &ExeConfig<CacheGateSection>) -> Result<Config, Error> {
     let d = &file.daemon;
     let mut store = FileStore::new(&d.config_path);
