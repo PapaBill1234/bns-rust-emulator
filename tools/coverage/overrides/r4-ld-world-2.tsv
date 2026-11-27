@@ -4,3 +4,5 @@ EnterGameWorldJob::_vtbl	LobbyDaemon	replaced	core_lobbydaemon::lobby_job::CliSe
 GiveupWaitGameWorldJob::_vtbl	LobbyDaemon	replaced	core_lobbydaemon::lobby_job::CliSessionJobKind (enum dispatch; no vtable pointer) (0x52d50)
 LeaveGameWorldJob::_vtbl	LobbyDaemon	replaced	core_lobbydaemon::lobby_job::CliSessionJobKind (enum dispatch; no vtable pointer) (0x87810)
 LogoutInGameWorldJob::_vtbl	LobbyDaemon	replaced	core_lobbydaemon::lobby_job::CliSessionJobKind (enum dispatch; no vtable pointer) (0x5aae0)
+TryEnterGameWorldJob::_vtbl	LobbyDaemon	replaced	core_lobbydaemon::lobby_job::CliSessionJobKind (enum dispatch; no vtable pointer) (0x7b8a0)
+TryEnterGameWorldJob::deallocate_me	LobbyDaemon	replaced	ownership: LobbyJobManager owns the job by value (CliSessionJobKind); Drop. No object pool (0x7b850)

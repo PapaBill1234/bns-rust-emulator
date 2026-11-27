@@ -86,6 +86,7 @@ pub mod stop_charge_job;
 pub mod take_goods_job;
 pub mod time_based_play_season_schedule;
 pub mod transaction_channel;
+pub mod try_enter_game_world_job;
 pub mod wait_queue;
 
 use contract::service::{CloseReason, Origin};
@@ -505,6 +506,8 @@ pub struct LobbyDaemon {
     pub(crate) init_ok: bool,
     /// LIFT: the config and the parts that the gamed data handlers read. See `lobby_game_data_handler`.
     pub(crate) gamed_seam: lobby_game_data_handler::GamedSeam,
+    /// LIFT: the config keys that `TryEnterGameWorldJob` reads. See `try_enter_game_world_job`.
+    pub(crate) try_enter_seam: try_enter_game_world_job::TryEnterGameWorldSeam,
 }
 
 impl Service for LobbyDaemon {
@@ -543,6 +546,7 @@ impl Service for LobbyDaemon {
             postoffice: None,
             init_ok: true,
             gamed_seam: lobby_game_data_handler::GamedSeam::DEFAULT,
+            try_enter_seam: try_enter_game_world_job::TryEnterGameWorldSeam::DEFAULT,
         };
         this.init_ok = this.setup_game_worlds() && this.setup_gamed() && this.setup_info_gate();
         this
@@ -1018,6 +1022,8 @@ mod tests_world;
 mod tests_world_account;
 #[cfg(test)]
 mod tests_world_data;
+#[cfg(test)]
+mod tests_world_enter;
 #[cfg(test)]
 mod tests_world_handler;
 #[cfg(test)]

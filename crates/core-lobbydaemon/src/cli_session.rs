@@ -363,6 +363,10 @@ pub struct CliSession {
     ///
     /// ❓ The NP login that writes it (`InitCliSessionWnpTokenJob`) is not lifted. The value stays zero.
     pub info_gate_token: Id128,
+    /// PDB: `_isMobile`. `TryEnterGameWorldJob::init` (0x7bcf0) reads it.
+    ///
+    /// ❓ The ctor (0x33490) sets false. No lifted code sets it to true.
+    pub is_mobile: bool,
 }
 
 impl CliSession {
@@ -396,6 +400,7 @@ impl CliSession {
             pc_cafe_charged: false,
             stop_play_seq: 0,
             info_gate_token: Id128::ZERO,
+            is_mobile: false,
         }
     }
 

@@ -34,6 +34,7 @@ use crate::start_charge_job::StartChargeJob;
 use crate::start_cli_session_wlobby_token_job::StartCliSessionWlobbyTokenJob;
 use crate::start_cli_session_wnp_token_job::StartCliSessionWnpTokenJob;
 use crate::stop_charge_job::StopChargeJob;
+use crate::try_enter_game_world_job::TryEnterGameWorldJob;
 use crate::{Config, Env, Job, Msg};
 
 use proto::lobby_lobby_gate::LobbyLobbyGateLobbyServiceItem;
@@ -261,6 +262,8 @@ pub enum CliSessionJobKind {
     LeaveGameWorld(LeaveGameWorldJob),
     /// PDB: `EnterGameWorldJob`.
     EnterGameWorld(EnterGameWorldJob),
+    /// PDB: `TryEnterGameWorldJob`.
+    TryEnterGameWorld(Box<TryEnterGameWorldJob>),
 }
 
 impl CliSessionJobKind {
@@ -293,6 +296,7 @@ impl CliSessionJobKind {
             Self::EndWaitGameWorld(_) => &EndWaitGameWorldJob::DEF,
             Self::LeaveGameWorld(_) => &LeaveGameWorldJob::DEF,
             Self::EnterGameWorld(_) => &EnterGameWorldJob::DEF,
+            Self::TryEnterGameWorld(_) => &TryEnterGameWorldJob::DEF,
         }
     }
 }
@@ -366,6 +370,7 @@ impl CliSessionJob {
             CliSessionJobKind::EndWaitGameWorld(j) => j.work(base, owner, env, task),
             CliSessionJobKind::LeaveGameWorld(j) => j.work(base, owner, env, task),
             CliSessionJobKind::EnterGameWorld(j) => j.work(base, owner, env, task),
+            CliSessionJobKind::TryEnterGameWorld(j) => j.work(base, owner, env, task, param),
         }
     }
 
