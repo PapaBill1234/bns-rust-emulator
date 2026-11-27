@@ -1,2 +1,3 @@
 # symbol	exe (or *)	status	note
 # Card ld-char (Rust R-4). See tools/coverage/overrides/lead.tsv for the statuses.
+CancelWaitCharacterDeletionJob::_vtbl	LobbyDaemon	folded	core_lobbydaemon::cancel_wait_character_deletion_job::CancelWaitCharacterDeletionJob

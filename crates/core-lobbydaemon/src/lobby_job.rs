@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 
 use contract::{Cx, ShardId};
 
+use crate::cancel_wait_character_deletion_job::CancelWaitCharacterDeletionJob;
 use crate::cli_session::CliSession;
 use crate::cli_session_table::CliSessionTable;
 use crate::create_character_job::CreateCharacterJob;
@@ -53,6 +54,10 @@ pub enum TaskParam {
     CreateCharacterOk(Box<crate::create_character_job::CreateCharacterOkParam>),
     /// PDB: `StsMsgLib::_StsMsgResponseSlotGetSlot`.
     ResponseSlotGetSlot(Box<crate::character_seam::StsMsgResponseSlotGetSlot>),
+    /// PDB: `CancelWaitCharacterDeletionReqParam`.
+    CancelWaitCharacterDeletionReq(
+        Box<crate::cancel_wait_character_deletion_job::CancelWaitCharacterDeletionReqParam>,
+    ),
 }
 
 /// PDB: `LobbyJob`. The part that all jobs have.
@@ -134,6 +139,8 @@ pub enum CliSessionJobKind {
     Kick(KickJob),
     /// PDB: `CreateCharacterJob`.
     CreateCharacter(Box<CreateCharacterJob>),
+    /// PDB: `CancelWaitCharacterDeletionJob`.
+    CancelWaitCharacterDeletion(Box<CancelWaitCharacterDeletionJob>),
 }
 
 impl CliSessionJobKind {
@@ -144,6 +151,7 @@ impl CliSessionJobKind {
             Self::Logout(_) => &LogoutJob::DEF,
             Self::Kick(_) => &KickJob::DEF,
             Self::CreateCharacter(_) => &CreateCharacterJob::DEF,
+            Self::CancelWaitCharacterDeletion(_) => &CancelWaitCharacterDeletionJob::DEF,
         }
     }
 }
@@ -190,6 +198,7 @@ impl CliSessionJob {
             CliSessionJobKind::Logout(j) => j.work(base, owner, env, task),
             CliSessionJobKind::Kick(j) => j.work(base, owner, env, task, param),
             CliSessionJobKind::CreateCharacter(j) => j.work(base, owner, env, task, param),
+            CliSessionJobKind::CancelWaitCharacterDeletion(j) => j.work(base, owner, env, task, param),
         }
     }
 

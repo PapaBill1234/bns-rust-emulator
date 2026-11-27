@@ -8,7 +8,7 @@
 use bloodlib::string_util::Id128;
 
 use crate::Env;
-use crate::character::Character;
+use crate::character::{Character, ClientState};
 use crate::cli_session::{CliSession, LobbyError};
 use crate::lobby_db_call::{DbReply, LobbyDbCall};
 use crate::lobby_job::LobbyJob;
@@ -374,6 +374,19 @@ pub fn get_lobby_service_by_type(
         .copied()
 }
 
+/// LIFT: the `stateCode` of `LobbyGateChannel::SendCancelWaitCharacterDeletionFail` (LobbyDaemon 0xbd330) and
+/// `LobbyGateChannel::SendRecoverCharacterFail` (LobbyDaemon 0xbe2d0). The card ld-session ports the two send
+/// functions.
+#[must_use]
+pub const fn client_state_code(state: ClientState) -> u8 {
+    match state {
+        ClientState::CLIENTSTATE_IN_USUAL => 1,
+        ClientState::CLIENTSTATE_IN_WAIT_DELETION => 2,
+        ClientState::CLIENTSTATE_IN_STUCK => 3,
+        _ => 0,
+    }
+}
+
 /// LIFT: sends a `LobbyDB` call of a job to the job pool. The result comes back to the job as task `task` with
 /// `TaskParam::Db`. The C++ calls the database in the step and waits.
 pub fn call_lobby_db(
@@ -530,6 +543,15 @@ mod tests {
         assert!(get_lobby_service_by_type(&s, 7, 1).is_none());
         assert!(get_lobby_service_by_type(&s, 7, 2).is_some());
         assert!(get_lobby_service_by_type(&s, 8, 2).is_none());
+    }
+
+    #[test]
+    fn client_state_code_maps_each_state() {
+        assert_eq!(client_state_code(ClientState::CLIENTSTATE_UNKNOWN), 0);
+        assert_eq!(client_state_code(ClientState::CLIENTSTATE_IN_USUAL), 1);
+        assert_eq!(client_state_code(ClientState::CLIENTSTATE_IN_WAIT_DELETION), 2);
+        assert_eq!(client_state_code(ClientState::CLIENTSTATE_IN_STUCK), 3);
+        assert_eq!(client_state_code(ClientState(7)), 0);
     }
 
     #[test]
