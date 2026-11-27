@@ -16,8 +16,8 @@ Read this section, then section 5. Owner rule: lead context below 50k; after eac
 
 | Item | Value |
 | --- | --- |
-| Main | `1ee1537` (pushed). Coverage: `docs/coverage/summary.md` |
-| Merged | cglg (`42e286a`, 120/120) |
+| Main | see `git log -1`; coverage: `docs/coverage/summary.md` |
+| Merged | cglg (`42e286a`, 120/120), shared (`2d39d2b`, 123/123, 1 179 tests) |
 | Brief + scopes | `private-project/bns-wt/r4-scope/BRIEF.md`, `<card>.tsv` |
 | Merge | `/tmp/merge-crate.sh int/r4-<card> "<msg>"` (full gates), then `python3 tools/coverage/coverage.py --write`, commit docs, push, `git worktree remove ../bns-wt/r4-<card>`, `rm -rf /data/cargo-target/bns-rust-emulator/wt-r4-<card>` |
 | Review per card | author Claude; no non-text files; read the `dropped` lines of `tools/coverage/overrides/r4-<card>.tsv`; new IDA files vs `/tmp/r4/ida-before.txt` (9 files) |
@@ -26,7 +26,6 @@ Running agents (background, started about 10:15; a notification comes on finish;
 
 | Card | Agent id | Output |
 | --- | --- | --- |
-| shared | `a5438ef197ef56b54` | `/tmp/claude-1000/-home-ubuntu-Documents-Codex-private-project-bns-lift/42e96ef4-be46-4263-adda-9be9fd075b78/tasks/a5438ef197ef56b54.output` |
 | pod | `a904a5879781324f9` | `/tmp/claude-1000/-home-ubuntu-Documents-Codex-private-project-bns-lift/42e96ef4-be46-4263-adda-9be9fd075b78/tasks/a904a5879781324f9.output` |
 | ld-session | `aab630e9b85c64227` | `/tmp/claude-1000/-home-ubuntu-Documents-Codex-private-project-bns-lift/42e96ef4-be46-4263-adda-9be9fd075b78/tasks/aab630e9b85c64227.output` |
 | ld-char | `a5cf782f13e25feed` | `/tmp/claude-1000/-home-ubuntu-Documents-Codex-private-project-bns-lift/42e96ef4-be46-4263-adda-9be9fd075b78/tasks/a5cf782f13e25feed.output` |
@@ -281,7 +280,7 @@ Scope files and the common brief: `bns-wt/r4-scope/` (outside the repo). Worktre
 
 | Card | Wave | Scope | Symbols | State |
 | --- | --- | --- | ---: | --- |
-| shared | 1 | Library symbols that 2 or more exes use (BigInteger, Packet*, Daemon, Db*, configs) | 123 | running |
+| shared | 1 | Library symbols that 2 or more exes use (BigInteger, Packet*, Daemon, Db*, configs) | 123 | merged 2d39d2b: 18 ported, 71 replaced, 27 folded, 7 dropped (handoff `rust-r4-shared.md`; C++ packet vectors in `proto/testdata`). Follow-ups: core-lobbygate must use `shared::contents_rule_config_definition`; host console route for Reload/Cooldown; config dir = exe dir; SQL client |
 | cglg | 1 | CacheGate, SmartCouponDaemon, LobbyGate | 120 | merged 42e286a: 43 ported, 47 replaced, 18 folded, 12 dropped, 0 left (handoff `rust-r4-cglg.md`). Follow-up: `zstdPacketCompress` drop rests on the old broadcast ❓ (client wire); check it |
 | pod | 1 | PostOfficeDaemon (+ `link_send` timing follow-up) | 148 | running |
 | ld-session | 1 | LobbyDaemon login, CliSession, NP, account inventory, charge | 366 | running |

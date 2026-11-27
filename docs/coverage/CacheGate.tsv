@@ -1,16 +1,16 @@
-# anchor bns-lift 69967df	cpp	rust	where
+# anchor bns-lift ed50e0a	cpp	rust	where
 Aes128::BlockSize	MATCH	ported	crates/crypto/src/aes128.rs:18
 Aes128::Cleanup	MATCH	replaced	crypto trait boilerplate
-Aes128::Decrypt	MATCH	ported	crates/crypto/src/aes128.rs:261
-Aes128::EncSize	MATCH	ported	crates/crypto/src/aes128.rs:208
-Aes128::Encrypt	MATCH	ported	crates/crypto/src/aes128.rs:278
+Aes128::Decrypt	MATCH	ported	crates/crypto/src/aes128.rs:263
+Aes128::EncSize	MATCH	ported	crates/crypto/src/aes128.rs:210
+Aes128::Encrypt	MATCH	ported	crates/crypto/src/aes128.rs:280
 Aes128::GetType	MATCH	replaced	crypto trait boilerplate
 Aes128::Setup	MATCH	ported	crates/crypto/src/aes128.rs:161
-Aes128NI_Decrypt	MATCH	ported	crates/crypto/src/aes128.rs:413
-Aes128NI_Encrypt	MATCH	ported	crates/crypto/src/aes128.rs:393
-Aes128NI_Setup	MATCH	todo	
-Aes128Table_Decrypt	MATCH	ported	crates/crypto/src/aes128.rs:339
-Aes128Table_Encrypt	MATCH	ported	crates/crypto/src/aes128.rs:306
+Aes128NI_Decrypt	MATCH	ported	crates/crypto/src/aes128.rs:415
+Aes128NI_Encrypt	MATCH	ported	crates/crypto/src/aes128.rs:395
+Aes128NI_Setup	MATCH	ported	crates/crypto/src/aes128.rs:163
+Aes128Table_Decrypt	MATCH	ported	crates/crypto/src/aes128.rs:341
+Aes128Table_Encrypt	MATCH	ported	crates/crypto/src/aes128.rs:308
 Aes128Table_Setup	MATCH	ported	crates/crypto/src/aes128.rs:161
 AlertSender::AlertSender	MATCH	replaced	tracing
 AlertSender::Name	MATCH	replaced	tracing
@@ -22,7 +22,7 @@ AlertSender::sendRemain	MATCH	replaced	tracing
 AlertSender::writev2	MATCH	replaced	tracing
 BaseRefCntObj::deallocate_me	MATCH	replaced	ownership (Box/Arc), runtime
 BaseRefCntObj::~BaseRefCntObj	MATCH	replaced	Drop (RAII)
-BloodDaemonMain	MATCH	ported	crates/host-headless/src/launch.rs:312
+BloodDaemonMain	MATCH	replaced	host-headless::launch::Args (clap) + run: --help, --version, --text, --window, --install, --uninstall, --conf; conf dir default is the current dir, not the exe dir (C++ 0xa690 swprintf_s format BUG not copied)
 Blowfish::BlockSize	MATCH	ported	crates/crypto/src/blowfish.rs:14
 Blowfish::Cleanup	MATCH	replaced	crypto trait boilerplate
 Blowfish::Decrypt	MATCH	ported	crates/crypto/src/blowfish.rs:138
@@ -31,13 +31,13 @@ Blowfish::Encrypt	MATCH	ported	crates/crypto/src/blowfish.rs:148
 Blowfish::GetType	MATCH	replaced	crypto trait boilerplate
 Blowfish::Setup	MATCH	ported	crates/crypto/src/blowfish.rs:55
 BnsCommonConfig::CheckMinMaxBoundary	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:195
-BnsCommonConfig::CompareMatch	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:234
-BnsCommonConfig::Copy	MATCH	todo	
-BnsCommonConfig::Dump	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:241
-BnsCommonConfig::LoadBnsCommonConfig	MATCH	todo	
-BnsCommonConfig::ReloadBnsCommonConfig	MATCH	todo	
-BnsCommonConfig::UpdateAllVariable	MATCH	todo	
-BnsCommonConfig::UpdateReloadedVariable	MATCH	todo	
+BnsCommonConfig::CompareMatch	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:235
+BnsCommonConfig::Copy	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:290
+BnsCommonConfig::Dump	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:242
+BnsCommonConfig::LoadBnsCommonConfig	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:264
+BnsCommonConfig::ReloadBnsCommonConfig	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:289
+BnsCommonConfig::UpdateAllVariable	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:266
+BnsCommonConfig::UpdateReloadedVariable	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:290
 BnsCommonConfigLoad::Load	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:125
 BnsCommonConfigReload::Load	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:152
 CacheD::GetId	MATCH	ported	crates/core-cachegate/src/cache_d.rs:85
@@ -83,12 +83,12 @@ Channel::Close	MATCH	ported	crates/core-smartcoupon/src/daemon_channel.rs:380
 Channel::GetSession	MATCH	ported	crates/shared/src/shared_channel.rs:25
 Channel::MakeSession	MATCH	ported	crates/contract/src/action.rs:67
 Channel::RemoveSession	MATCH	ported	crates/core-smartcoupon/src/daemon_channel.rs:315
-Channel::SetSession	MATCH	todo	
-Channel::removeSession	MATCH	todo	
+Channel::SetSession	MATCH	replaced	shared::shared_channel::SharedChannel::on_connect / accept keep the SessionId; no reference count (BloodLib 0x10560)
+Channel::removeSession	MATCH	replaced	shared::shared_channel::SharedChannel::on_close / close forget the SessionId; the runtime closes the socket; no DelayedRelease callback (BloodLib 0x10770)
 Channel::~Channel	MATCH	replaced	Drop (RAII)
 ClientManager::AddSession	MATCH	ported	crates/core-cachegate/src/client_manager.rs:27
 ClientManager::GetSession	MATCH	ported	crates/core-cachegate/src/client_manager.rs:22
-ClientManager::Initialize	MATCH	todo	
+ClientManager::Initialize	MATCH	replaced	core_lobbygate::client::ClientManager and core_cachegate::client_manager are Rust maps made at core start; no hash-count array (LG 0x5b90 hashCount<1 false), no double map (CG 0x5e90)
 ClientManager::ReleaseAllSession	MATCH	ported	crates/core-cachegate/src/client_manager.rs:59
 ClientManager::ReleaseSession	MATCH	ported	crates/core-cachegate/src/client_manager.rs:44
 ClientManager::~ClientManager	MATCH	replaced	Drop (RAII)
@@ -114,28 +114,28 @@ CrashHandler::SetLogPath	MATCH	replaced	Rust panic handler
 CrashHandler::SetMailInfo	MATCH	replaced	Rust panic handler
 CrashHandler::handleCrash	MATCH	replaced	Rust panic handler
 CriticalSection::~CriticalSection	MATCH	replaced	Drop (RAII)
-Crypto::Destroy	MATCH	todo	
+Crypto::Destroy	MATCH	replaced	Rust Drop of each crypto type (Aes128, Blowfish, RsaPublic, RsaPrivate) (0x35be0): type switch + dtor + free
 Crypto::Initialize	MATCH	ported	crates/crypto/src/aes128.rs:146
 Ctr::Decrypt	MATCH	ported	crates/crypto/src/ctr.rs:52
 Ctr::Encrypt	MATCH	ported	crates/crypto/src/ctr.rs:52
 Ctr::Setup	MATCH	ported	crates/crypto/src/ctr.rs:33
-Daemon::Cooldown	MATCH	todo	
-Daemon::Daemon	MATCH	todo	
-Daemon::LoadVersion	MATCH	todo	
-Daemon::Reload	MATCH	todo	
+Daemon::Cooldown	MATCH	replaced	core Service message with Origin::Host (LobbyGate Msg::Cooldown, SmartCouponDaemon cooldown); the host has no console route yet; no STATE_COOLDOWNING state (0xb050)
+Daemon::Daemon	MATCH	replaced	host-headless::launch::LaunchPlan and the runtime handle; no Daemon::Instance global (STYLE R4) (0xaa90)
+Daemon::LoadVersion	MATCH	replaced	host-headless::launch::VERSION (CARGO_PKG_VERSION) in the start log and --version; C++ reads VERSIONINFO as %d.%d.%d.%d; only PipeConsole state-ok2 sends it and Rust has no pipe console (0xbb30)
+Daemon::Reload	MATCH	replaced	core Service message with Origin::Host (CacheGate Msg::Reload, SmartCouponDaemon reload); the host has no console route that sends it yet; no STATE_RUNNING test (0xaf30)
 Daemon::Start	MATCH	ported	crates/host-headless/src/launch.rs:3
-Daemon::noTimerMain	MATCH	todo	
-Daemon::setAddress	MATCH	todo	
-Daemon::setCurrentDirectory	MATCH	todo	
-Daemon::start	MATCH	todo	
-Daemon::startDaemon	MATCH	todo	
-Daemon::timerMain	MATCH	todo	
+Daemon::noTimerMain	MATCH	replaced	runtime::shard event loop (mio) + tracing writer; no DelayedRelease, no 10-minute log flush (the writer flushes) (0xc220)
+Daemon::setAddress	MATCH	dropped	the public and internal address only go to the start log line (LobbyGate, CacheGate, POD) and the SCD fallback copy; no peer reads them; SCD np_local_ip comes from the host bind address (0xbda0)
+Daemon::setCurrentDirectory	MATCH	replaced	the service mode is a stub (win_service); a console run reads --conf / --config; the service code must set the current dir to the exe dir as 0xbcc0 does
+Daemon::start	MATCH	replaced	host-headless::launch::launch: the C++ start, stop and stopping log lines; initialize, initNetwork and onStart are the core Service::new and the runtime listeners and links (0xb140)
+Daemon::startDaemon	MATCH	replaced	host-headless::win_service::run_as_service (stub: runs as a console process; no StartServiceCtrlDispatcherW yet) (0xba80)
+Daemon::timerMain	MATCH	replaced	runtime::shard event loop + runtime::timer wheel: Event::Timer goes to the core; no IOCP post, no DelayedRelease (0xc370)
 Daemon::~Daemon	MATCH	replaced	Drop (RAII)
 DaemonChannel::OnAccept	MATCH	ported	crates/core-cachegate/src/cache_gate.rs:342
 DaemonChannel::OnClose	MATCH	ported	crates/core-cachegate/src/cache_gate.rs:361
 DaemonChannel::OnConnect	MATCH	ported	crates/core-cachegate/src/cache_d_channel.rs:11
 DaemonChannel::~DaemonChannel	MATCH	replaced	Drop (RAII)
-DaemonConfig::AllocConfig	MATCH	todo	
+DaemonConfig::AllocConfig	MATCH	replaced	Rust struct values (serde, bloodlib::daemon_config); no Memory::_Manager[1] alloc (0xc9f0)
 DaemonConfig::Dump	DIFF	ported	crates/host-headless/src/config/mod.rs:221
 DaemonConfig::Load	MATCH	ported	crates/host-headless/src/config/mod.rs:58
 DelayedRelease::Add	MATCH	replaced	ownership (Box/Arc), runtime
@@ -214,29 +214,29 @@ Network::ReconnectSession	MATCH	replaced	crates net + runtime (shard loop, timer
 Network::initInstance	MATCH	replaced	crates net + runtime (shard loop, timers)
 Network::initWorkerThread	MATCH	replaced	crates net + runtime (shard loop, timers)
 Network::initializeSocketInterface	MATCH	replaced	crates net + runtime (shard loop, timers)
-Packet::Add	MATCH	todo	
+Packet::Add	MATCH	replaced	proto::field::Rest (Field::put); test proto::cpp_lift_vectors::plain_packet_all_fields gives the C++ bytes (vector A)
 Packet::Allocate	MATCH	ported	crates/proto/src/fragment.rs:137
 Packet::Clear	MATCH	ported	crates/proto/src/fragment.rs:107
 Packet::Concatenate [?Concatenate@Packet@@QEAAXPEBDFPEBVPacketConcatenateHandler@@@Z]	MATCH	replaced	proto::fragment::SendFragmentPacketConcatenater::add (frame list in one Vec).
 Packet::Concatenate [?Concatenate@Packet@@QEAAXPEBV1@PEBVPacketConcatenateHandler@@@Z]	MATCH	replaced	proto::fragment::SendFragmentPacketConcatenater::add (frame list in one Vec).
-Packet::Decompose	MATCH	todo	
+Packet::Decompose	MATCH	replaced	contract::wire::Decode + Reader (wstr_max, blob_max); test proto::cpp_lift_vectors::decompose_limits gives the C++ results (vector B)
 Packet::~Packet	MATCH	replaced	Drop (RAII)
 PacketBuffer::Compose	MATCH	ported	crates/contract/src/wire.rs:74
-PacketBuffer::Decompose	MATCH	todo	
-PacketBuffer::deallocate_me	MATCH	todo	
-PacketBuffer::encrypt	MATCH	todo	
+PacketBuffer::Decompose	MATCH	replaced	contract::wire::Reader (len_prefix, wstr_max, blob_max: negative length, small dest and cut buffer fail); test proto::cpp_lift_vectors::decompose_limits (vector B)
+PacketBuffer::deallocate_me	MATCH	replaced	Rust Vec owns the frame bytes; no PacketBufferAllocator (0x23EA0 SmartCouponDaemon)
+PacketBuffer::encrypt	MATCH	replaced	contract::PacketCrypt::encrypt for each frame in net send path; crypto TrustedPacketCrypt test trusted_to_buffer_equals_cpp_frame gives the C++ frame (0x23D90 SmartCouponDaemon)
 PacketBufferAllocator::Initialize	MATCH	replaced	Vec / Rust allocator
 PacketBufferAllocator::allocate	MATCH	replaced	Vec / Rust allocator
 PacketBufferAllocator::initAllocator	MATCH	replaced	Vec / Rust allocator
 PacketBufferPool::allocate	MATCH	replaced	Vec / Rust allocator
 PacketBufferPool::deallocate	MATCH	replaced	Vec / Rust allocator
-PacketDecomposer::Reset	MATCH	todo	
-PacketFormatIterator::CurrentFormat	MATCH	todo	
-PacketFormatIterator::Forward	MATCH	todo	
-PacketFormatIterator::GetIndex	MATCH	todo	
-PacketFormatIterator::Rewind	MATCH	todo	
-PacketFormatIterator::SetFormat	MATCH	todo	
-PacketFormatIterator::skipRepeatFormat	MATCH	todo	
+PacketDecomposer::Reset	MATCH	replaced	a new contract::wire::Reader for each packet (index 0, offset 0)
+PacketFormatIterator::CurrentFormat	MATCH	replaced	no runtime format string: the Rust field type selects the wire form (proto::field::Field); test proto::cpp_lift_vectors walk() checks the C++ format
+PacketFormatIterator::Forward	MATCH	replaced	no runtime format string: one Field call is one format character (proto::field)
+PacketFormatIterator::GetIndex	MATCH	replaced	no runtime format string (proto::field); vector A2.index checks the C++ end index
+PacketFormatIterator::Rewind	MATCH	replaced	no runtime format string (proto::field)
+PacketFormatIterator::SetFormat	MATCH	replaced	no runtime format string: Fields::FORMAT is a const for the walk() test only (proto::field)
+PacketFormatIterator::skipRepeatFormat	MATCH	replaced	no runtime format string: proto::field::Repeat and FragmentPacket::pop_repeat_count close a C block
 PagePoolMemoryManager::Alloc	MATCH	replaced	Vec / Rust allocator
 PagePoolMemoryManager::Initialize	MATCH	replaced	Vec / Rust allocator
 PagePoolMemoryManager::~PagePoolMemoryManager	MATCH	replaced	Drop (RAII)
@@ -282,7 +282,7 @@ PortListener::asyncAccept	MATCH	replaced	crates net + runtime (shard loop, timer
 Prng::Initialize	MATCH	ported	crates/crypto/src/prng.rs:41
 Prng::addEntropy	MATCH	ported	crates/crypto/src/prng.rs:54
 Prng::setSeed	MATCH	ported	crates/crypto/src/prng.rs:41
-ReconnectTimer::HandleEvent	MATCH	todo	
+ReconnectTimer::HandleEvent	MATCH	replaced	runtime::shard link reconnect after LinkConfig::reconnect_delay_ms (default 3000) unless IoAction::StopReconnect; C++ calls Network::ReconnectSession (BloodLib 0xFFE0)
 RefCntHistory::add	MATCH	replaced	ownership (Box/Arc), runtime
 RefCntHistory::dump	MATCH	replaced	ownership (Box/Arc), runtime
 RefCntObject::DumpRefCntHistory	MATCH	replaced	ownership (Box/Arc), runtime
@@ -293,7 +293,7 @@ RefCntObject::removeReferenceCount	MATCH	replaced	ownership (Box/Arc), runtime
 RefCntObject::~RefCntObject	MATCH	replaced	Drop (RAII)
 ReleaseEvent::EventId	MATCH	replaced	ownership (Box/Arc), runtime
 ReleaseEvent::HandleEvent	MATCH	replaced	ownership (Box/Arc), runtime
-RepeatPacketDecomposer::Reset	MATCH	todo	
+RepeatPacketDecomposer::Reset	MATCH	replaced	a new contract::wire::Reader for each packet
 Ripemd160::Digest	MATCH	ported	crates/crypto/src/ripemd160.rs:56
 SendFragmentPacketConcatenater::AllocSize	MATCH	replaced	proto::fragment::SendFragmentPacketConcatenater (Rust allocator; no placement buffer).
 SendFragmentPacketConcatenater::Clear	MATCH	ported	crates/proto/src/fragment.rs:437
@@ -381,8 +381,8 @@ TimerQueue::clearLongTermQueueSlot	MATCH	replaced	crates net + runtime (shard lo
 TimerQueue::clearShortTermQueueSlot	MATCH	replaced	crates net + runtime (shard loop, timers)
 TimerQueue::removeShortTermQueue	MATCH	replaced	crates net + runtime (shard loop, timers)
 TimerQueue::~TimerQueue	MATCH	replaced	Drop (RAII)
-TrustedPacketBufferHandler::Clone	MATCH	todo	
-TrustedPacketBufferHandler::Destroy	MATCH	todo	
+TrustedPacketBufferHandler::Clone	MATCH	replaced	net::config::CryptFactory makes a crypto TrustedPacketCrypt for each session
+TrustedPacketBufferHandler::Destroy	MATCH	replaced	Rust Drop of Box<dyn PacketCrypt>
 TrustedPacketBufferHandler::ToBuffer	MATCH	ported	crates/crypto/src/packet_buffer_handler.rs:59
 TrustedPacketBufferHandler::ToPacket	MATCH	ported	crates/crypto/src/packet_buffer_handler.rs:34
 WinMsgHandler::Name	MATCH	replaced	crates net + runtime (shard loop, timers)
@@ -465,10 +465,10 @@ _ValidateImageBase	MATCH	replaced	Rust std / CRT
 _matherr	MATCH	replaced	Rust std / CRT
 _onexit	MATCH	replaced	Rust std / CRT
 _onexit$fin$0	MATCH	replaced	unwind funclet: Drop (RAII)
-aes128TableDecrypt	MATCH	ported	crates/crypto/src/aes128.rs:339
-aes128TableEncrypt	MATCH	ported	crates/crypto/src/aes128.rs:306
-aes128TableSetupDecKey	MATCH	todo	
-aes128TableSetupEncKey	DIFF	todo	
+aes128TableDecrypt	MATCH	ported	crates/crypto/src/aes128.rs:341
+aes128TableEncrypt	MATCH	ported	crates/crypto/src/aes128.rs:308
+aes128TableSetupDecKey	MATCH	ported	crates/crypto/src/aes128.rs:163
+aes128TableSetupEncKey	DIFF	ported	crates/crypto/src/aes128.rs:163
 atexit	MATCH	replaced	Rust std / CRT
 decrypt	MATCH	ported	crates/crypto/src/blowfish.rs:100
 encrypt	MATCH	ported	crates/crypto/src/blowfish.rs:90

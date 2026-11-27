@@ -1,17 +1,17 @@
-# anchor bns-lift 69967df	cpp	rust	where
+# anchor bns-lift ed50e0a	cpp	rust	where
 Aes128::BlockSize	MATCH	ported	crates/crypto/src/aes128.rs:18
 Aes128::Cleanup	MATCH	replaced	crypto trait boilerplate
-Aes128::Decrypt	MATCH	ported	crates/crypto/src/aes128.rs:261
-Aes128::EncSize	MATCH	ported	crates/crypto/src/aes128.rs:208
-Aes128::Encrypt	MATCH	ported	crates/crypto/src/aes128.rs:278
+Aes128::Decrypt	MATCH	ported	crates/crypto/src/aes128.rs:263
+Aes128::EncSize	MATCH	ported	crates/crypto/src/aes128.rs:210
+Aes128::Encrypt	MATCH	ported	crates/crypto/src/aes128.rs:280
 Aes128::GetType	MATCH	replaced	crypto trait boilerplate
 Aes128::Setup	MATCH	ported	crates/crypto/src/aes128.rs:161
 Aes128::~Aes128	MATCH	replaced	Drop (RAII)
-Aes128NI_Decrypt	MATCH	ported	crates/crypto/src/aes128.rs:413
-Aes128NI_Encrypt	MATCH	ported	crates/crypto/src/aes128.rs:393
-Aes128NI_Setup	MATCH	todo	
-Aes128Table_Decrypt	MATCH	ported	crates/crypto/src/aes128.rs:339
-Aes128Table_Encrypt	MATCH	ported	crates/crypto/src/aes128.rs:306
+Aes128NI_Decrypt	MATCH	ported	crates/crypto/src/aes128.rs:415
+Aes128NI_Encrypt	MATCH	ported	crates/crypto/src/aes128.rs:395
+Aes128NI_Setup	MATCH	ported	crates/crypto/src/aes128.rs:163
+Aes128Table_Decrypt	MATCH	ported	crates/crypto/src/aes128.rs:341
+Aes128Table_Encrypt	MATCH	ported	crates/crypto/src/aes128.rs:308
 Aes128Table_Setup	MATCH	ported	crates/crypto/src/aes128.rs:161
 AlertSender::AlertSender	MATCH	replaced	tracing
 AlertSender::Name	MATCH	replaced	tracing
@@ -24,37 +24,37 @@ AlertSender::sendRemain	MATCH	replaced	tracing
 AlertSender::writev2	MATCH	replaced	tracing
 BaseRefCntObj::deallocate_me	MATCH	replaced	ownership (Box/Arc), runtime
 BaseRefCntObj::~BaseRefCntObj	MATCH	replaced	Drop (RAII)
-BigInteger::Add	MATCH	todo	
-BigInteger::BigInteger	MATCH	todo	
-BigInteger::Divide [?Divide@BigInteger@@SAXPEBV1@0PEAV1@1@Z]	DIFF	todo	
-BigInteger::Divide [?Divide@BigInteger@@SAXPEBV1@IPEAV1@PEAI@Z]	MATCH	todo	
-BigInteger::ExpMod	MATCH	ported	crates/crypto/src/big_integer.rs:147
-BigInteger::InvMod	DIFF	todo	
+BigInteger::Add	MATCH	folded	crypto::big_integer::Modulus::shift_in / add_limbs (0x4b3d0): only ExpMod and Divide call it
+BigInteger::BigInteger	MATCH	folded	crypto::big_integer::BigInteger::ZERO (LobbyGate 0x46580: sign 1, bits 1, digits zero)
+BigInteger::Divide [?Divide@BigInteger@@SAXPEBV1@0PEAV1@1@Z]	DIFF	folded	crypto::big_integer::Modulus::reduce_le_bytes (0x4b7e0; Divide(uint) LobbyGate 0x59ab0 uses w = 1 only): ExpMod uses only the remainder
+BigInteger::Divide [?Divide@BigInteger@@SAXPEBV1@IPEAV1@PEAI@Z]	MATCH	folded	crypto::big_integer::Modulus::reduce_le_bytes (0x4b7e0; Divide(uint) LobbyGate 0x59ab0 uses w = 1 only): ExpMod uses only the remainder
+BigInteger::ExpMod	MATCH	ported	crates/crypto/src/big_integer.rs:151
+BigInteger::InvMod	DIFF	dropped	only ExpMod with a negative exponent calls it (0x48f10); the result t is not used (BUG 0x570F4) and no caller has a negative sign
 BigInteger::IsPrime	MATCH	dropped	only Prng::GeneratePrime calls it. The server never starts a DH exchange: the client starts it (crypto::crypto_key module doc). No prime test in the port (LobbyGate, NumberTheory.cpp).
-BigInteger::LeftShift	MATCH	todo	
-BigInteger::Mul	MATCH	todo	
-BigInteger::Pow2	MATCH	todo	
-BigInteger::RightShift	MATCH	todo	
-BigInteger::Set [?Set@BigInteger@@QEAAXPEBV1@H@Z]	MATCH	ported	crates/crypto/src/big_integer.rs:90
-BigInteger::Set [?Set@BigInteger@@QEAAX_J@Z]	MATCH	ported	crates/crypto/src/big_integer.rs:90
-BigInteger::Set [?Set@BigInteger@@QEAA_NHPEBEH@Z]	MATCH	ported	crates/crypto/src/big_integer.rs:90
-BigInteger::Sqr	MATCH	todo	
-BigInteger::Sub	MATCH	todo	
-BigInteger::absCompare	MATCH	todo	
-BigInteger::add	MATCH	todo	
-BigInteger::expMod	MATCH	todo	
-BigInteger::invMod	DIFF	todo	
+BigInteger::LeftShift	MATCH	folded	crypto::big_integer::Modulus::double_mod (0x4c270)
+BigInteger::Mul	MATCH	folded	crypto::big_integer::Modulus::mont_mul (0x4b640): only ExpMod calls it
+BigInteger::Pow2	MATCH	folded	crypto::big_integer::Modulus::new and crypto::big_integer::Modulus::pow2_parity_factor (0x4c5d0)
+BigInteger::RightShift	MATCH	folded	crypto::big_integer::Modulus::reduce_le_bytes (0x4c3e0): digit_mask BUG has no effect, the bits shift out
+BigInteger::Set [?Set@BigInteger@@QEAAXPEBV1@H@Z]	MATCH	ported	crates/crypto/src/big_integer.rs:94
+BigInteger::Set [?Set@BigInteger@@QEAAX_J@Z]	MATCH	ported	crates/crypto/src/big_integer.rs:94
+BigInteger::Set [?Set@BigInteger@@QEAA_NHPEBEH@Z]	MATCH	ported	crates/crypto/src/big_integer.rs:94
+BigInteger::Sqr	MATCH	folded	crypto::big_integer::Modulus::mont_mul (0x4c650): only ExpMod calls it
+BigInteger::Sub	MATCH	folded	crypto::big_integer::Modulus::shift_in / sub_masked (0x4b500): only ExpMod and Divide call it
+BigInteger::absCompare	MATCH	folded	crypto::big_integer::lt and le_cmp (0x48eb0)
+BigInteger::add	MATCH	folded	crypto::big_integer::Modulus::shift_in (0x4c7b0): magnitude add of Add
+BigInteger::expMod	MATCH	ported	crates/crypto/src/big_integer.rs:337
+BigInteger::invMod	DIFF	dropped	only InvMod calls it (0x49db0); see BigInteger::InvMod
 BigInteger::isPrimeMR	DIFF	dropped	only BigInteger::IsPrime calls it. See BigInteger::IsPrime.
-BigInteger::leftShiftDigit	MATCH	todo	
-BigInteger::montgomeryNormalize	MATCH	todo	
-BigInteger::montgomeryReduce	MATCH	todo	
-BigInteger::mul [?mul@BigInteger@@AEAAXI@Z]	MATCH	todo	
-BigInteger::mul [?mul@BigInteger@@CAXPEBV1@0PEAV1@@Z]	MATCH	todo	
-BigInteger::setBit	MATCH	todo	
-BigInteger::sqr	MATCH	todo	
-BigInteger::sub	MATCH	todo	
+BigInteger::leftShiftDigit	MATCH	folded	crypto::big_integer::Modulus::pow2_parity_factor (0x4ca80): the keep-digit-0 BUG is the PARITY path
+BigInteger::montgomeryNormalize	MATCH	folded	crypto::big_integer::Modulus::new rr and crypto::big_integer::Modulus::pow2_parity_factor (0x4f3e0)
+BigInteger::montgomeryReduce	MATCH	folded	crypto::big_integer::Modulus::mont_mul (0x4f550, CIOS reduction)
+BigInteger::mul [?mul@BigInteger@@AEAAXI@Z]	MATCH	folded	crypto::big_integer::Modulus::mont_mul (0x4fb10): digit product of Mul
+BigInteger::mul [?mul@BigInteger@@CAXPEBV1@0PEAV1@@Z]	MATCH	folded	crypto::big_integer::Modulus::mont_mul (0x4fb10): digit product of Mul
+BigInteger::setBit	MATCH	folded	crypto::big_integer::Modulus::pow2_parity_factor (0x48c70)
+BigInteger::sqr	MATCH	folded	crypto::big_integer::Modulus::mont_mul (0x4f750): digit square of Sqr
+BigInteger::sub	MATCH	folded	crypto::big_integer::Modulus::shift_in / sub_masked (0x4c900): magnitude sub of Sub
 BigInteger::~BigInteger	MATCH	replaced	Drop (RAII)
-BloodDaemonMain	MATCH	ported	crates/host-headless/src/launch.rs:312
+BloodDaemonMain	MATCH	replaced	host-headless::launch::Args (clap) + run: --help, --version, --text, --window, --install, --uninstall, --conf; conf dir default is the current dir, not the exe dir (C++ 0xa690 swprintf_s format BUG not copied)
 Blowfish::BlockSize	MATCH	ported	crates/crypto/src/blowfish.rs:14
 Blowfish::Cleanup	MATCH	replaced	crypto trait boilerplate
 Blowfish::Decrypt	MATCH	ported	crates/crypto/src/blowfish.rs:138
@@ -63,13 +63,13 @@ Blowfish::Encrypt	MATCH	ported	crates/crypto/src/blowfish.rs:148
 Blowfish::GetType	MATCH	replaced	crypto trait boilerplate
 Blowfish::Setup	MATCH	ported	crates/crypto/src/blowfish.rs:55
 BnsCommonConfig::CheckMinMaxBoundary	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:195
-BnsCommonConfig::CompareMatch	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:234
-BnsCommonConfig::Copy	MATCH	todo	
-BnsCommonConfig::Dump	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:241
-BnsCommonConfig::LoadBnsCommonConfig	MATCH	todo	
-BnsCommonConfig::ReloadBnsCommonConfig	MATCH	todo	
-BnsCommonConfig::UpdateAllVariable	MATCH	todo	
-BnsCommonConfig::UpdateReloadedVariable	MATCH	todo	
+BnsCommonConfig::CompareMatch	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:235
+BnsCommonConfig::Copy	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:290
+BnsCommonConfig::Dump	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:242
+BnsCommonConfig::LoadBnsCommonConfig	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:264
+BnsCommonConfig::ReloadBnsCommonConfig	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:289
+BnsCommonConfig::UpdateAllVariable	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:266
+BnsCommonConfig::UpdateReloadedVariable	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:290
 BnsCommonConfigLoad::Load	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:125
 BnsCommonConfigReload::Load	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:152
 BroadcastCrypt::Initialize	DIFF	ported	crates/crypto/src/broadcast_packet_crypt.rs:74
@@ -80,8 +80,8 @@ Channel::MakeSession	MATCH	ported	crates/contract/src/action.rs:67
 Channel::RemoveSession	MATCH	ported	crates/core-smartcoupon/src/daemon_channel.rs:315
 Channel::Send [?Send@Channel@@QEAA_NPEBDZZ]	MATCH	ported	crates/core-postoffice/src/post_office_daemon.rs:587
 Channel::Send [?Send@Channel@@QEAA_NPEBVPacket@@@Z]	MATCH	ported	crates/core-postoffice/src/post_office_daemon.rs:587
-Channel::SetSession	MATCH	todo	
-Channel::removeSession	MATCH	todo	
+Channel::SetSession	MATCH	replaced	shared::shared_channel::SharedChannel::on_connect / accept keep the SessionId; no reference count (BloodLib 0x10560)
+Channel::removeSession	MATCH	replaced	shared::shared_channel::SharedChannel::on_close / close forget the SessionId; the runtime closes the socket; no DelayedRelease callback (BloodLib 0x10770)
 Channel::~Channel	MATCH	replaced	Drop (RAII)
 Client::GetId	MATCH	ported	crates/core-lobbygate/src/client.rs:26
 Client::SendGetCharacterInfoListOk	DIFF	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:581
@@ -94,7 +94,7 @@ ClientManager::AddClient	MATCH	ported	crates/core-lobbygate/src/client.rs:181
 ClientManager::BroadcastAnnounceNotify	MATCH	ported	crates/core-lobbygate/src/lib.rs:187
 ClientManager::DisconnectAll	MATCH	ported	crates/core-lobbygate/src/client.rs:456
 ClientManager::Finalize	DIFF	replaced	ownership: core_lobbygate::client::ClientManager Drop. The runtime closes each session at stop (LobbyGate 0x5cf0).
-ClientManager::Initialize	MATCH	todo	
+ClientManager::Initialize	MATCH	replaced	core_lobbygate::client::ClientManager and core_cachegate::client_manager are Rust maps made at core start; no hash-count array (LG 0x5b90 hashCount<1 false), no double map (CG 0x5e90)
 ClientManager::RemoveClient	MATCH	ported	crates/core-lobbygate/src/client.rs:190
 ClientManager::broadcast	MATCH	ported	crates/core-lobbygate/src/client.rs:468
 ClientPacketBufferHandler::Clone	MATCH	replaced	host_headless::crypt::handshake gives a new crypt for each session (crypt factory). No placement buffer (LobbyGate 0x21920).
@@ -119,13 +119,13 @@ Console::Console	MATCH	replaced	host-headless (service, config, signals); host-g
 Console::GetType	MATCH	replaced	host-headless (service, config, signals); host-gui later
 Console::SetTitle	MATCH	replaced	host-headless (service, config, signals); host-gui later
 Console::~Console	MATCH	replaced	Drop (RAII)
-ContentsRuleConfig::CheckMinMaxBoundary	DIFF	todo	
+ContentsRuleConfig::CheckMinMaxBoundary	DIFF	ported	crates/shared/src/contents_rule_config_definition.rs:318
 ContentsRuleConfig::ConvPacketElement	MATCH	ported	crates/proto/src/client/r2019.rs:400
 ContentsRuleConfig::DestroyContentsRuleConfig	MATCH	replaced	ownership: Drop of the ContentsRuleConfig field of each shard (core_lobbygate::contents_rule_config_definition). No global (LobbyGate 0x84d0).
-ContentsRuleConfig::Dump	DIFF	todo	
-ContentsRuleConfig::LoadContentsRuleConfig	MATCH	todo	
+ContentsRuleConfig::Dump	DIFF	ported	crates/shared/src/contents_rule_config_definition.rs:403
+ContentsRuleConfig::LoadContentsRuleConfig	MATCH	ported	crates/shared/src/contents_rule_config_definition.rs:293
 ContentsRuleConfig::MakeListPacket	MATCH	ported	crates/proto/src/client.rs:187
-ContentsRuleConfig::UpdateAllVariable	MATCH	todo	
+ContentsRuleConfig::UpdateAllVariable	MATCH	ported	crates/shared/src/contents_rule_config_definition.rs:351
 ContentsRuleConfigLoad::Load	MATCH	ported	crates/core-lobbygate/src/store.rs:14
 CrashHandler::CrashHandler	MATCH	replaced	Rust panic handler
 CrashHandler::Handle	MATCH	replaced	Rust panic handler
@@ -137,29 +137,29 @@ CrashHandler::handleCrash	MATCH	replaced	Rust panic handler
 CriticalSection::CriticalSection	MATCH	replaced	crates net + runtime (shard loop, timers)
 CriticalSection::~CriticalSection	MATCH	replaced	Drop (RAII)
 Crypto::Create	DIFF	replaced	typed Rust values (crypto::aes128, crypto::blowfish, crypto::rsa). No placement buffer and no type switch (LobbyGate 0x55200).
-Crypto::Destroy	MATCH	todo	
+Crypto::Destroy	MATCH	replaced	Rust Drop of each crypto type (Aes128, Blowfish, RsaPublic, RsaPrivate) (0x35be0): type switch + dtor + free
 Crypto::Initialize	MATCH	ported	crates/crypto/src/aes128.rs:146
 Crypto::InstanceSize	DIFF	replaced	size_of of each typed crypto value. No placement buffer, so no caller needs the size (LobbyGate 0x55150).
-CryptoKey::Initialize	MATCH	todo	
+CryptoKey::Initialize	MATCH	replaced	crypto::prng::Prng::from_entropy (host Entropy, no rand/time seed) + crypto::aes128 CPU test (0x526e0; init count is global state that Rust does not need)
 CryptoKey::generateBigNumber	MATCH	ported	crates/crypto/src/crypto_key.rs:21
 CryptoKey::generatePrimeNumber	MATCH	dropped	the start side of the DH exchange. No code in the lift calls it: the client starts the exchange (crypto::crypto_key module doc) (LobbyGate 0x52820).
 Ctr::Decrypt	MATCH	ported	crates/crypto/src/ctr.rs:52
 Ctr::Encrypt	MATCH	ported	crates/crypto/src/ctr.rs:52
 Ctr::Setup	MATCH	ported	crates/crypto/src/ctr.rs:33
-Daemon::Cooldown	MATCH	todo	
-Daemon::Daemon	MATCH	todo	
-Daemon::LoadVersion	MATCH	todo	
-Daemon::Reload	MATCH	todo	
+Daemon::Cooldown	MATCH	replaced	core Service message with Origin::Host (LobbyGate Msg::Cooldown, SmartCouponDaemon cooldown); the host has no console route yet; no STATE_COOLDOWNING state (0xb050)
+Daemon::Daemon	MATCH	replaced	host-headless::launch::LaunchPlan and the runtime handle; no Daemon::Instance global (STYLE R4) (0xaa90)
+Daemon::LoadVersion	MATCH	replaced	host-headless::launch::VERSION (CARGO_PKG_VERSION) in the start log and --version; C++ reads VERSIONINFO as %d.%d.%d.%d; only PipeConsole state-ok2 sends it and Rust has no pipe console (0xbb30)
+Daemon::Reload	MATCH	replaced	core Service message with Origin::Host (CacheGate Msg::Reload, SmartCouponDaemon reload); the host has no console route that sends it yet; no STATE_RUNNING test (0xaf30)
 Daemon::Start	MATCH	ported	crates/host-headless/src/launch.rs:3
-Daemon::cooldown	MATCH	todo	
-Daemon::noTimerMain	MATCH	todo	
-Daemon::setAddress	MATCH	todo	
-Daemon::setCurrentDirectory	MATCH	todo	
-Daemon::start	MATCH	todo	
-Daemon::startDaemon	MATCH	todo	
-Daemon::timerMain	MATCH	todo	
+Daemon::cooldown	MATCH	folded	the default of a core that has no cooldown: it does nothing and is done (C++ returns true; LobbyGate 0x12650)
+Daemon::noTimerMain	MATCH	replaced	runtime::shard event loop (mio) + tracing writer; no DelayedRelease, no 10-minute log flush (the writer flushes) (0xc220)
+Daemon::setAddress	MATCH	dropped	the public and internal address only go to the start log line (LobbyGate, CacheGate, POD) and the SCD fallback copy; no peer reads them; SCD np_local_ip comes from the host bind address (0xbda0)
+Daemon::setCurrentDirectory	MATCH	replaced	the service mode is a stub (win_service); a console run reads --conf / --config; the service code must set the current dir to the exe dir as 0xbcc0 does
+Daemon::start	MATCH	replaced	host-headless::launch::launch: the C++ start, stop and stopping log lines; initialize, initNetwork and onStart are the core Service::new and the runtime listeners and links (0xb140)
+Daemon::startDaemon	MATCH	replaced	host-headless::win_service::run_as_service (stub: runs as a console process; no StartServiceCtrlDispatcherW yet) (0xba80)
+Daemon::timerMain	MATCH	replaced	runtime::shard event loop + runtime::timer wheel: Event::Timer goes to the core; no IOCP post, no DelayedRelease (0xc370)
 Daemon::~Daemon	MATCH	replaced	Drop (RAII)
-DaemonConfig::AllocConfig	MATCH	todo	
+DaemonConfig::AllocConfig	MATCH	replaced	Rust struct values (serde, bloodlib::daemon_config); no Memory::_Manager[1] alloc (0xc9f0)
 DaemonConfig::Load	MATCH	ported	crates/host-headless/src/config/mod.rs:58
 DelayedRelease::Add	MATCH	replaced	ownership (Box/Arc), runtime
 DelayedRelease::Cleanup	MATCH	replaced	ownership (Box/Arc), runtime
@@ -196,15 +196,15 @@ FragmentPacket::IncRepeatCount	MATCH	ported	crates/proto/src/fragment.rs:183
 FragmentPacket::StartRepeat	DIFF	ported	crates/proto/src/fragment.rs:163
 FragmentPacket::~FragmentPacket	MATCH	replaced	Drop (RAII)
 FragmentPacketConcatenater::Add	DIFF	ported	crates/economy/src/thread_free_packet_pump.rs:16
-FragmentPacketConcatenater::AllocSize	MATCH	todo	
+FragmentPacketConcatenater::AllocSize	MATCH	replaced	proto::fragment::FragmentPacketConcatenater is a plain value in each session; no prototype object
 FragmentPacketConcatenater::Clear	MATCH	ported	crates/proto/src/fragment.rs:321
-FragmentPacketConcatenater::Clone	MATCH	todo	
-FragmentPacketConcatenater::Copy	MATCH	todo	
-FragmentPacketConcatenater::Destroy	MATCH	todo	
+FragmentPacketConcatenater::Clone	MATCH	replaced	proto::fragment::FragmentPacketConcatenater::new for each session
+FragmentPacketConcatenater::Copy	MATCH	replaced	Rust copy of the Completed payload slice (FragmentPacketConcatenater::add); no gbuffer hand-over (0x2770)
+FragmentPacketConcatenater::Destroy	MATCH	replaced	Rust Drop of FragmentPacketConcatenater
 FragmentPacketConcatenater::check	MATCH	ported	crates/proto/src/fragment.rs:373
 FragmentPacketConcatenater::~FragmentPacketConcatenater	MATCH	replaced	Drop (RAII)
-FragmentPacketSplitter::AddBuffer	MATCH	todo	
-FragmentPacketSplitter::Clear	MATCH	todo	
+FragmentPacketSplitter::AddBuffer	MATCH	folded	proto::fragment::FragmentPacket::allocate (cmd, marker -1 slot) + finalize (markers); test proto::cpp_lift_vectors::fragment_packet_frames gives the C++ frames (vector C). Command 0: C++ logs and returns false; Rust does not test it (0x2280)
+FragmentPacketSplitter::Clear	MATCH	folded	proto::fragment::FragmentPacket::reset (frames.clear) (0x2410)
 FragmentPacketSplitter::Finalize	MATCH	ported	crates/proto/src/fragment.rs:207
 GateKeyManager::Finalize	MATCH	replaced	ownership: core_lobbygate::client::GateKeyManager Drop. The C++ debug log "[GateKeyManager], finalized," is not kept (LobbyGate 0x3b10).
 GateKeyManager::GetGKEntry	MATCH	ported	crates/core-lobbygate/src/client.rs:161
@@ -365,41 +365,41 @@ OaepEncoder::Encode	MATCH	ported	crates/crypto/src/oaep_encoder.rs:69
 OaepEncoder::Setup	MATCH	ported	crates/crypto/src/oaep_encoder.rs:41
 OaepEncoder::decode	MATCH	ported	crates/crypto/src/oaep_encoder.rs:116
 OaepEncoder::encode	MATCH	ported	crates/crypto/src/oaep_encoder.rs:69
-Packet::Add	MATCH	todo	
-Packet::AddSize	MATCH	todo	
+Packet::Add	MATCH	replaced	proto::field::Rest (Field::put); test proto::cpp_lift_vectors::plain_packet_all_fields gives the C++ bytes (vector A)
+Packet::AddSize	MATCH	folded	contract::wire::Writer length; the Rust frame length is the buffer length (vector A, proto::cpp_lift_vectors::plain_packet_all_fields)
 Packet::Allocate [?Allocate@Packet@@QEAAPEBDPEAVPacketComposer@@@Z]	MATCH	ported	crates/proto/src/fragment.rs:137
 Packet::Allocate [?Allocate@Packet@@QEAAPEBDXZ]	MATCH	ported	crates/proto/src/fragment.rs:137
 Packet::Clear	MATCH	ported	crates/proto/src/fragment.rs:107
-Packet::Compose	MATCH	todo	
+Packet::Compose	MATCH	replaced	proto Fields/Field::put into contract::wire::Writer; test proto::cpp_lift_vectors::plain_packet_all_fields and plain_packet_repeat give the C++ bytes (vectors A, A2)
 Packet::ComposeV	MATCH	ported	crates/proto/src/fragment.rs:31
 Packet::Copy	MATCH	replaced	the frame list is an Arc<[u8]>; a send copies the bytes (proto::fragment::send_frames). No packet buffer chain (LobbyGate 0x16F60).
-Packet::Decompose	MATCH	todo	
+Packet::Decompose	MATCH	replaced	contract::wire::Decode + Reader (wstr_max, blob_max); test proto::cpp_lift_vectors::decompose_limits gives the C++ results (vector B)
 Packet::Encrypt	MATCH	replaced	the host encrypts each frame with the session crypt (see the ❓ at core_lobbygate ClientManager::broadcast). No broadcast cipher text (LobbyGate 0x17170).
 Packet::Finalize	MATCH	replaced	proto::fragment writes the fragment markers when it encodes; the host encrypts each frame with the session crypt (see the ❓ at ClientManager::broadcast) (LobbyGate 0x17240).
-Packet::GetFreeBody	MATCH	todo	
+Packet::GetFreeBody	MATCH	folded	contract::wire::Writer appends at the end of the buffer; no pointer to the free body
 Packet::~Packet	MATCH	replaced	Drop (RAII)
-PacketBuffer::CheckCompose	MATCH	todo	
+PacketBuffer::CheckCompose	MATCH	replaced	proto::fragment::FragmentPacket field (FieldSink::field: free_size test, new frame) and Writer free-size check; test proto::cpp_lift_vectors::fragment_packet_frames (vector C)
 PacketBuffer::Compose	MATCH	ported	crates/contract/src/wire.rs:74
-PacketBuffer::Decompose	MATCH	todo	
-PacketBuffer::deallocate_me	MATCH	todo	
-PacketBuffer::encrypt	MATCH	todo	
+PacketBuffer::Decompose	MATCH	replaced	contract::wire::Reader (len_prefix, wstr_max, blob_max: negative length, small dest and cut buffer fail); test proto::cpp_lift_vectors::decompose_limits (vector B)
+PacketBuffer::deallocate_me	MATCH	replaced	Rust Vec owns the frame bytes; no PacketBufferAllocator (0x23EA0 SmartCouponDaemon)
+PacketBuffer::encrypt	MATCH	replaced	contract::PacketCrypt::encrypt for each frame in net send path; crypto TrustedPacketCrypt test trusted_to_buffer_equals_cpp_frame gives the C++ frame (0x23D90 SmartCouponDaemon)
 PacketBufferAllocator::Initialize	MATCH	replaced	Vec / Rust allocator
 PacketBufferAllocator::allocate	MATCH	replaced	Vec / Rust allocator
 PacketBufferAllocator::initAllocator	MATCH	replaced	Vec / Rust allocator
 PacketBufferPool::allocate	MATCH	replaced	Vec / Rust allocator
 PacketBufferPool::deallocate	MATCH	replaced	Vec / Rust allocator
 PacketConcatenateBuffer::Add	MATCH	ported	crates/proto/src/fragment.rs:391
-PacketConcatenateBuffer::Clear	MATCH	todo	
-PacketConcatenateBuffer::Decompose [?Decompose@PacketConcatenateBuffer@@QEAAGPEAUVarData@1@@Z]	DIFF	todo	
-PacketConcatenateBuffer::Decompose [?Decompose@PacketConcatenateBuffer@@QEAA_NHZZ]	MATCH	todo	
-PacketConcatenateBuffer::copy	MATCH	todo	
+PacketConcatenateBuffer::Clear	MATCH	folded	proto::fragment::FragmentPacketConcatenater::clear (buffer.clear) (0x1BAE0)
+PacketConcatenateBuffer::Decompose [?Decompose@PacketConcatenateBuffer@@QEAAGPEAUVarData@1@@Z]	DIFF	replaced	contract::wire::Reader on the Completed payload of FragmentPacketConcatenater::add; test proto::cpp_lift_vectors::fragment_concatenater_join (0x1BC10)
+PacketConcatenateBuffer::Decompose [?Decompose@PacketConcatenateBuffer@@QEAA_NHZZ]	MATCH	replaced	contract::wire::Reader on the Completed payload of FragmentPacketConcatenater::add; test proto::cpp_lift_vectors::fragment_concatenater_join (0x1BC10)
+PacketConcatenateBuffer::copy	MATCH	replaced	Rust Clone or a copy of the Completed payload slice; no gbuffer ownership (0x1BE20)
 PacketConcatenateBuffer::~PacketConcatenateBuffer	MATCH	replaced	Drop (RAII)
-PacketFormatIterator::CurrentFormat	MATCH	todo	
-PacketFormatIterator::Forward	MATCH	todo	
-PacketFormatIterator::GetIndex	MATCH	todo	
-PacketFormatIterator::Rewind	MATCH	todo	
-PacketFormatIterator::SetFormat	MATCH	todo	
-PacketFormatIterator::skipRepeatFormat	MATCH	todo	
+PacketFormatIterator::CurrentFormat	MATCH	replaced	no runtime format string: the Rust field type selects the wire form (proto::field::Field); test proto::cpp_lift_vectors walk() checks the C++ format
+PacketFormatIterator::Forward	MATCH	replaced	no runtime format string: one Field call is one format character (proto::field)
+PacketFormatIterator::GetIndex	MATCH	replaced	no runtime format string (proto::field); vector A2.index checks the C++ end index
+PacketFormatIterator::Rewind	MATCH	replaced	no runtime format string (proto::field)
+PacketFormatIterator::SetFormat	MATCH	replaced	no runtime format string: Fields::FORMAT is a const for the walk() test only (proto::field)
+PacketFormatIterator::skipRepeatFormat	MATCH	replaced	no runtime format string: proto::field::Repeat and FragmentPacket::pop_repeat_count close a C block
 PagePoolMemoryManager::Alloc	MATCH	replaced	Vec / Rust allocator
 PagePoolMemoryManager::Initialize	MATCH	replaced	Vec / Rust allocator
 PagePoolMemoryManager::~PagePoolMemoryManager	MATCH	replaced	Drop (RAII)
@@ -451,7 +451,7 @@ Prng::GeneratePrime	MATCH	dropped	only CryptoKey::generatePrimeNumber calls it. 
 Prng::Initialize	MATCH	ported	crates/crypto/src/prng.rs:41
 Prng::addEntropy	MATCH	ported	crates/crypto/src/prng.rs:54
 Prng::setSeed	MATCH	ported	crates/crypto/src/prng.rs:41
-ReconnectTimer::HandleEvent	MATCH	todo	
+ReconnectTimer::HandleEvent	MATCH	replaced	runtime::shard link reconnect after LinkConfig::reconnect_delay_ms (default 3000) unless IoAction::StopReconnect; C++ calls Network::ReconnectSession (BloodLib 0xFFE0)
 RefCntHistory::add	MATCH	replaced	ownership (Box/Arc), runtime
 RefCntHistory::dump	MATCH	replaced	ownership (Box/Arc), runtime
 RefCntObject::DumpRefCntHistory	MATCH	replaced	ownership (Box/Arc), runtime
@@ -462,21 +462,21 @@ RefCntObject::removeReferenceCount	MATCH	replaced	ownership (Box/Arc), runtime
 RefCntObject::~RefCntObject	MATCH	replaced	Drop (RAII)
 ReleaseEvent::EventId	MATCH	replaced	ownership (Box/Arc), runtime
 ReleaseEvent::HandleEvent	MATCH	replaced	ownership (Box/Arc), runtime
-RepeatPacketComposer::Allocated	MATCH	todo	
-RepeatPacketComposer::CurrentFormat	MATCH	todo	
-RepeatPacketComposer::Forward	MATCH	todo	
+RepeatPacketComposer::Allocated	MATCH	replaced	proto::fragment::FragmentPacket keeps count offsets in one buffer; a new frame does not move them; test proto::cpp_lift_vectors::fragment_packet_frames (vector C)
+RepeatPacketComposer::CurrentFormat	MATCH	replaced	no runtime format string (proto::field::Repeat, FragmentPacket::start_repeat)
+RepeatPacketComposer::Forward	MATCH	replaced	no runtime format string (proto::field::Repeat)
 RepeatPacketComposer::PopRepeatCount	MATCH	ported	crates/proto/src/fragment.rs:201
 RepeatPacketComposer::PushRepeatCount	MATCH	ported	crates/proto/src/field.rs:168
-RepeatPacketComposer::Reset	MATCH	todo	
-RepeatPacketComposer::Rewind	MATCH	todo	
-RepeatPacketComposer::skipRepeatFormat	MATCH	todo	
-RepeatPacketDecomposer::PopRepeatCount	MATCH	todo	
+RepeatPacketComposer::Reset	MATCH	replaced	proto::fragment::FragmentPacket::reset (depth 0)
+RepeatPacketComposer::Rewind	MATCH	replaced	no runtime format string: proto::field::Repeat loops over items; test proto::cpp_lift_vectors::plain_packet_repeat (vector A2)
+RepeatPacketComposer::skipRepeatFormat	MATCH	replaced	no runtime format string: FragmentPacket::pop_repeat_count (vector C)
+RepeatPacketDecomposer::PopRepeatCount	MATCH	replaced	proto::field::Repeat::get and proto::fragment::repeat_count give the count; the caller loops (test proto::cpp_lift_vectors::plain_packet_repeat)
 RepeatPacketDecomposer::PushRepeatCount	MATCH	ported	crates/proto/src/fragment.rs:282
-RepeatPacketDecomposer::Reset	MATCH	todo	
+RepeatPacketDecomposer::Reset	MATCH	replaced	a new contract::wire::Reader for each packet
 Ripemd128::Digest	MATCH	ported	crates/crypto/src/ripemd128.rs:47
 Ripemd160::Digest	MATCH	ported	crates/crypto/src/ripemd160.rs:56
 Ripemd160::~Ripemd160	MATCH	replaced	Drop (RAII)
-Rsa::Rsa	MATCH	todo	
+Rsa::Rsa	MATCH	ported	crates/crypto/src/rsa.rs:23
 Rsa::decrypt	DIFF	ported	crates/crypto/src/rsa.rs:108
 Rsa::encrypt	MATCH	ported	crates/crypto/src/rsa.rs:75
 RsaPrivate::Decrypt	MATCH	ported	crates/crypto/src/rsa.rs:235
@@ -585,8 +585,8 @@ TimerQueue::clearLongTermQueueSlot	MATCH	replaced	crates net + runtime (shard lo
 TimerQueue::clearShortTermQueueSlot	MATCH	replaced	crates net + runtime (shard loop, timers)
 TimerQueue::removeShortTermQueue	MATCH	replaced	crates net + runtime (shard loop, timers)
 TimerQueue::~TimerQueue	MATCH	replaced	Drop (RAII)
-TrustedPacketBufferHandler::Clone	MATCH	todo	
-TrustedPacketBufferHandler::Destroy	MATCH	todo	
+TrustedPacketBufferHandler::Clone	MATCH	replaced	net::config::CryptFactory makes a crypto TrustedPacketCrypt for each session
+TrustedPacketBufferHandler::Destroy	MATCH	replaced	Rust Drop of Box<dyn PacketCrypt>
 TrustedPacketBufferHandler::ToBuffer	MATCH	ported	crates/crypto/src/packet_buffer_handler.rs:59
 TrustedPacketBufferHandler::ToPacket	MATCH	ported	crates/crypto/src/packet_buffer_handler.rs:34
 WinMsgHandler::Name	MATCH	replaced	crates net + runtime (shard loop, timers)
@@ -709,20 +709,20 @@ _ValidateImageBase	MATCH	replaced	Rust std / CRT
 _matherr	MATCH	replaced	Rust std / CRT
 _onexit	MATCH	replaced	Rust std / CRT
 _onexit$fin$0	MATCH	replaced	unwind funclet: Drop (RAII)
-aes128TableDecrypt	MATCH	ported	crates/crypto/src/aes128.rs:339
-aes128TableEncrypt	MATCH	ported	crates/crypto/src/aes128.rs:306
-aes128TableSetupDecKey	MATCH	todo	
-aes128TableSetupEncKey	DIFF	todo	
+aes128TableDecrypt	MATCH	ported	crates/crypto/src/aes128.rs:341
+aes128TableEncrypt	MATCH	ported	crates/crypto/src/aes128.rs:308
+aes128TableSetupDecKey	MATCH	ported	crates/crypto/src/aes128.rs:163
+aes128TableSetupEncKey	DIFF	ported	crates/crypto/src/aes128.rs:163
 atexit	MATCH	replaced	Rust std / CRT
 decrypt	MATCH	ported	crates/crypto/src/blowfish.rs:100
 encrypt	MATCH	ported	crates/crypto/src/blowfish.rs:90
 hash	MATCH	replaced	Rust std / CRT
-i2os	MATCH	todo	
+i2os	MATCH	ported	crates/crypto/src/oaep_encoder.rs:126
 makeConsole	MATCH	replaced	host-headless
 makeDirectory	MATCH	replaced	Rust std / CRT
 operator delete [??3@YAXPEAX0@Z]	MATCH	replaced	Rust allocator
 operator delete[]	MATCH	replaced	Rust allocator
-os2i	MATCH	todo	
+os2i	MATCH	ported	crates/crypto/src/oaep_encoder.rs:106
 pre_c_init	MATCH	replaced	Rust std / CRT
 pre_cpp_init	MATCH	replaced	Rust std / CRT
 printUsage	MATCH	replaced	host-headless
