@@ -77,8 +77,8 @@ impl TryEnterGameWorldSeam {
         apply_charge: false,
         // `LobbyConfigDef.cpp`: DEFAULT_TRUE.
         permit_enter_world_in_change_character_appearance: true,
-        // ❓ The daemon does not load `ContentsRuleConfig` (see `on_start_after_np`). The port uses false.
-        enable_play_warrior: false,
+        // `ContentsRuleConfigDefinition.cpp` rva 0x129d2b: DEFAULT_ENABLE_PLAY_WARRIOR = true.
+        enable_play_warrior: true,
     };
 
     /// The production value: the config keys of `config`.
@@ -90,7 +90,7 @@ impl TryEnterGameWorldSeam {
             apply_charge: config.apply_charge,
             permit_enter_world_in_change_character_appearance: config
                 .permit_enter_world_in_change_character_appearance,
-            enable_play_warrior: Self::DEFAULT.enable_play_warrior,
+            enable_play_warrior: config.contents_rule.enable_play_warrior,
         }
     }
 }

@@ -164,6 +164,25 @@ fn lobbydaemon_bin_answers_hello_req() {
     file.daemon.reserved_max_info_gate_wid_range = 5100;
     // The C++ refuses a file without the required keys that have no default.
     file.daemon.set_required_keys(false);
+    // PDB: `LobbyDaemon::initialize` loads `ContentsRule.lobbyd.config.xml` from `config-path`. Each row is
+    // required.
+    let rule = shared::contents_rule_config_definition::LOBBY_DAEMON;
+    let rows = [
+        ("dummy-data", "123"),
+        ("use-bot-priority-queue", "no"),
+        ("min-bot-score-to-apply-bot-priority-queue", "2147483647"),
+        ("use-time-based-play-schedule", "no"),
+        ("enable-play-warrior", "yes"),
+        ("enable-account-contents", "no"),
+        ("enable-guild-join-renewal", "no"),
+    ];
+    let mut text = format!("<config module='{}'>", rule.module_name);
+    for (name, value) in rows {
+        text.push_str(&format!("<option name='{name}' value='{value}'/>"));
+    }
+    text.push_str("</config>");
+    std::fs::write(dir.join(rule.file_name), text).unwrap();
+    file.daemon.config_path = dir.clone();
     let _bin = start(env!("CARGO_BIN_EXE_lobbydaemon"), &dir, file);
 
     let mut gate = None;

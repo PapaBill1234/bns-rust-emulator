@@ -114,7 +114,7 @@ impl GamedSeam {
         // LIFT: the daemon config does not hold `BnsCommonConfig` yet. Required keys; the zero id is a stand-in.
         np_app_id: Id128::ZERO,
         np_client_app_id: Id128::ZERO,
-        // ❓ The daemon does not load `ContentsRuleConfig` (see `on_start_after_np`). The port uses false.
+        // `ContentsRuleConfigDefinition.cpp`: the C++ defaults (rva 0x129d2a and 0x12b02a).
         use_time_based_play_schedule: false,
         enable_account_contents: false,
     };
@@ -126,6 +126,8 @@ impl GamedSeam {
             guild_name: config.guild_name.clone(),
             enable_friend_message_notification: config.enable_friend_message_notification,
             friend_message_recipient_app_ids: config.friend_message_recipient_app_ids.clone(),
+            use_time_based_play_schedule: config.contents_rule.use_time_based_play_schedule,
+            enable_account_contents: config.contents_rule.enable_account_contents,
             ..Self::DEFAULT
         }
     }

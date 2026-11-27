@@ -412,7 +412,11 @@ fn init_no_character_sends_no_such_character() {
 
 #[test]
 fn init_warrior_needs_enable_play_warrior() {
-    let (mut h, clikey, jobid, rec) = begin(seam(), |o| pc(o).db.job = 11);
+    let off = TryEnterGameWorldSeam {
+        enable_play_warrior: false,
+        ..seam()
+    };
+    let (mut h, clikey, jobid, rec) = begin(off, |o| pc(o).db.job = 11);
     assert_end(
         &mut h,
         clikey,
@@ -421,11 +425,8 @@ fn init_warrior_needs_enable_play_warrior() {
         Reason::LOBBYLOBBYGATE_GETENTERWORLDTOKENFAILREASON_NOT_PLAYABLE_JOB,
         CliState::S2_0,
     );
-    let s = TryEnterGameWorldSeam {
-        enable_play_warrior: true,
-        ..seam()
-    };
-    let (h, _, jobid, rec) = begin(s, |o| pc(o).db.job = 11);
+    // The C++ default of `enable-play-warrior` is true.
+    let (h, _, jobid, rec) = begin(seam(), |o| pc(o).db.job = 11);
     slot_request(&h, &rec, jobid);
 }
 

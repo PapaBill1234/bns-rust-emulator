@@ -207,6 +207,8 @@ pub struct Config {
     /// PDB: `LobbyConfig::_friendMessageRecipientAppIdList` (`friend-message-recipient-app-id-list`). The host
     /// parses the text in `LobbyConfig::Check`.
     pub friend_message_recipient_app_ids: Vec<Id128>,
+    /// The rows of `ContentsRule.lobbyd.config.xml`. See [`lobby_config::ContentsRuleValues`].
+    pub contents_rule: lobby_config::ContentsRuleValues,
 }
 
 /// A message between shards, or from the host.

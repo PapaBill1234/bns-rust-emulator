@@ -17,9 +17,12 @@
 #![forbid(unsafe_code)]
 
 use std::borrow::Cow;
+use std::io;
+use std::path::Path;
 use std::process::ExitCode;
 
 use core_lobbydaemon::character_seam::CharacterConfig;
+use core_lobbydaemon::lobby_config::ContentsRuleValues;
 use core_lobbydaemon::lobby_db::LobbyDbRunner;
 use core_lobbydaemon::lobby_game_data_handler::GuildNameConfig;
 use core_lobbydaemon::{
@@ -32,6 +35,7 @@ use host_headless::crypt::{raw, trusted};
 use host_headless::exe::LobbyDaemon;
 use host_headless::no_db::NoLobbyDb;
 use host_headless::{Error, StackLauncher};
+use shared::contents_rule_config_definition::{ContentsRuleConfig, LOBBY_DAEMON};
 
 type Core = core_lobbydaemon::LobbyDaemon;
 
@@ -133,21 +137,70 @@ fn guild_name_config(d: &LobbyDaemonSection, r: &RequiredKeys) -> GuildNameConfi
     g
 }
 
-/// Makes the core config from the `[daemon]` section.
+/// Loads `ContentsRule.lobbyd.config.xml` from the `config-path` directory.
 ///
-/// The function starts from `Config::default()` and sets each key that the core reads.
+/// PDB: `ContentsRuleConfig::LoadContentsRuleConfig` (LobbyDaemon 0x297d0), called from
+/// `LobbyDaemon::initialize` (0x9b300) after `BnsCommonConfig::LoadBnsCommonConfig`. The file is
+/// `PathCombineW(Daemon::confDir, CONTENTS_RULE_CONFIG_FILENAME)`: an empty `config-path` gives the current
+/// directory. A fail stops the start.
+///
+/// PARITY: the C++ waits 3 s (`Sleep(3000)`) before it returns false. The host does not wait.
+fn load_contents_rule_config(
+    config_path: &Path,
+    read: impl FnOnce(&Path) -> io::Result<String>,
+) -> Result<ContentsRuleConfig, Error> {
+    let failed = || {
+        tracing::error!("[lobbydaemon], initialize, failed to initialize contents rule config");
+        Error::Launch("failed to initialize contents rule config".into())
+    };
+    let path = config_path.join(LOBBY_DAEMON.file_name);
+    let text = read(&path).map_err(|e| {
+        // PDB: `DaemonConfig::Load` (0xc600) logs the read fail, then `LoadContentsRuleConfig` logs its step.
+        tracing::error!(
+            "[config], cannot load config, file: {}, error: {e}",
+            path.display()
+        );
+        tracing::error!("[ContentsRuleConfig::LoadContentsRuleConfig], config file load failed");
+        failed()
+    })?;
+    ContentsRuleConfig::load_contents_rule_config(LOBBY_DAEMON, &text).map_err(|e| {
+        tracing::error!(
+            "[config], cannot load config, file: {}, error: {e}",
+            path.display()
+        );
+        failed()
+    })
+}
+
+/// Makes the core config from the `[daemon]` section and the contents rule file.
+///
+/// The function starts from `Config::default()` and sets each key that the core reads. `read` reads a file
+/// (`std::fs::read_to_string` in production).
 #[expect(
     clippy::field_reassign_with_default,
     reason = "a struct literal needs each field: a new core field must not need a host change"
 )]
-fn make_config(file: &LobbyDaemonSection) -> Result<Config, Error> {
+fn make_config(
+    file: &LobbyDaemonSection,
+    read: impl FnOnce(&Path) -> io::Result<String>,
+) -> Result<Config, Error> {
     // PDB: `DaemonConfig::Load` of `LobbyConfig::_Def`. A missing required key fails the load.
     let r = RequiredKeys::read(file)?;
-    // PDB: `LobbyConfig::Check` (LobbyDaemon 0x98980). The C++ calls it after the load.
-    // ❓ The host does not load `ContentsRuleConfig`. `_useBotPriorityQueue` keeps its C++ default (false).
+    // LIFT: `BnsCommonConfig::LoadBnsCommonConfig` comes first in `LobbyDaemon::initialize`. The host does not
+    // load `bns.common.config.xml` for the LobbyDaemon yet.
+    let contents_rule = load_contents_rule_config(&file.config_path, read)?;
+    // PDB: `ContentsRuleConfig::Dump` (0x29c30) with `ConfigReloadCount` 0.
+    // PARITY: the C++ dumps the contents rule after `LobbyConfig::Dump` and `BnsCommonConfig::Dump`. The host
+    // has no `LobbyConfig::Dump`, so the contents rule dump comes first.
+    contents_rule.dump(0);
+    let contents_rule = ContentsRuleValues::from_contents_rule_config(&contents_rule);
+    // PDB: `LobbyConfig::Check` (LobbyDaemon 0x98980). The C++ calls it after the load. It reads
+    // `ContentsRuleConfig::GetUseBotPriorityQueue`.
     // LIFT: no core part reads the initial user name prefix list yet.
     let mut d = file.clone();
-    let lists = d.check(false).map_err(|reason| Error::Launch(reason.into()))?;
+    let lists = d
+        .check(contents_rule.use_bot_priority_queue)
+        .map_err(|reason| Error::Launch(reason.into()))?;
     let d = &d;
     // LIFT: one warning for each host seam.
     tracing::warn!("[lobbyd], no database in this host: each db call gives the fail result");
@@ -205,6 +258,7 @@ fn make_config(file: &LobbyDaemonSection) -> Result<Config, Error> {
     c.permit_enter_world_in_change_character_appearance = d.permit_enter_world_in_change_character_appearance;
     c.enable_friend_message_notification = r.enable_friend_message_notification;
     c.friend_message_recipient_app_ids = lists.friend_message_recipient_app_id_list;
+    c.contents_rule = contents_rule;
     Ok(c)
 }
 
@@ -219,7 +273,10 @@ fn main() -> ExitCode {
         // PDB: port 2 has a `RawPacketBufferHandler` (`LobbyDaemon::initNetwork`). The core does
         // not connect this link and closes each session on it.
         .link_crypt(NP_GAME_SERVICE_LINK, raw());
-    host_headless::run::<LobbyDaemon, _>(|file| make_config(&file.daemon), |_, _| Ok(launcher))
+    host_headless::run::<LobbyDaemon, _>(
+        |file| make_config(&file.daemon, |path| std::fs::read_to_string(path)),
+        |_, _| Ok(launcher),
+    )
 }
 
 #[cfg(test)]
@@ -239,6 +296,79 @@ mod tests {
         };
         d.set_required_keys(false);
         d
+    }
+
+    /// A `ContentsRule.lobbyd.config.xml` text with each row. The rows that `set` does not name get the C++ default.
+    fn rule_text(set: &[(&str, &str)]) -> String {
+        let rows = [
+            ("dummy-data", "123"),
+            ("use-bot-priority-queue", "no"),
+            ("min-bot-score-to-apply-bot-priority-queue", "2147483647"),
+            ("use-time-based-play-schedule", "no"),
+            ("enable-play-warrior", "yes"),
+            ("enable-account-contents", "no"),
+            ("enable-guild-join-renewal", "no"),
+        ];
+        let mut text = format!("<config module='{}'>", LOBBY_DAEMON.module_name);
+        for (name, value) in rows {
+            let value = set.iter().find(|(n, _)| *n == name).map_or(value, |(_, v)| *v);
+            text.push_str(&format!("<option name='{name}' value='{value}'/>"));
+        }
+        text.push_str("</config>");
+        text
+    }
+
+    /// Reads the contents rule file with the C++ defaults.
+    fn rules(path: &Path) -> io::Result<String> {
+        assert_eq!(path, Path::new(LOBBY_DAEMON.file_name));
+        Ok(rule_text(&[]))
+    }
+
+    #[test]
+    fn contents_rule_rows_reach_the_core_config() {
+        let text = rule_text(&[
+            ("use-time-based-play-schedule", "yes"),
+            ("enable-play-warrior", "no"),
+            ("enable-account-contents", "yes"),
+        ]);
+        let mut d = section();
+        d.config_path = "conf".into();
+        let c = make_config(&d, |path| {
+            assert_eq!(path, Path::new("conf").join(LOBBY_DAEMON.file_name));
+            Ok(text)
+        })
+        .unwrap_or_else(|e| unreachable!("{e}"));
+        assert!(c.contents_rule.use_time_based_play_schedule);
+        assert!(!c.contents_rule.enable_play_warrior);
+        assert!(c.contents_rule.enable_account_contents);
+        assert!(!c.contents_rule.use_bot_priority_queue);
+    }
+
+    #[test]
+    fn a_bad_contents_rule_file_fails_the_start() {
+        let missing = |_: &Path| Err(io::Error::from(io::ErrorKind::NotFound));
+        assert!(matches!(make_config(&section(), missing), Err(Error::Launch(_))));
+        let no_row = |_: &Path| Ok(format!("<config module='{}'></config>", LOBBY_DAEMON.module_name));
+        assert!(matches!(make_config(&section(), no_row), Err(Error::Launch(_))));
+        let out_of_range = |_: &Path| Ok(rule_text(&[("dummy-data", "5000")]));
+        assert!(matches!(
+            make_config(&section(), out_of_range),
+            Err(Error::Launch(_))
+        ));
+    }
+
+    #[test]
+    fn the_bot_priority_queue_row_reaches_the_config_check() {
+        // `LobbyConfig::Check` refuses the bot priority queue together with the grade priority queue.
+        let mut d = section();
+        d.use_grade = true;
+        d.use_grade_priority_queue = true;
+        d.grade_priority_queue_game_grade_key = 7;
+        assert!(make_config(&d, rules).is_ok());
+        let bot = |_: &Path| Ok(rule_text(&[("use-bot-priority-queue", "yes")]));
+        assert!(matches!(make_config(&d, bot), Err(Error::Launch(_))));
+        let c = make_config(&section(), bot).unwrap_or_else(|e| unreachable!("{e}"));
+        assert!(c.contents_rule.use_bot_priority_queue);
     }
 
     type Clear = fn(&mut LobbyDaemonSection);
@@ -266,11 +396,11 @@ mod tests {
             ("use-account-inventory", |d| d.use_account_inventory = None),
             ("apply-charge", |d| d.apply_charge = None),
         ];
-        assert!(make_config(&section()).is_ok());
+        assert!(make_config(&section(), rules).is_ok());
         for (want, clear) in keys {
             let mut d = section();
             clear(&mut d);
-            let got = make_config(&d);
+            let got = make_config(&d, rules);
             assert!(
                 matches!(got, Err(Error::ConfigMissing { key }) if key == want),
                 "{want}"
@@ -280,7 +410,7 @@ mod tests {
 
     #[test]
     fn default_keys_give_the_cpp_defaults() {
-        let c = make_config(&section()).unwrap_or_else(|e| unreachable!("{e}"));
+        let c = make_config(&section(), rules).unwrap_or_else(|e| unreachable!("{e}"));
         let mut character = CharacterConfig::DEFAULT;
         character.wait_character_deletion = false;
         assert_eq!(c.character, character);
@@ -320,7 +450,7 @@ mod tests {
         d.guild_name_reuse_limit_duration = 100;
         d.permit_enter_world_in_change_character_appearance = false;
         d.friend_message_recipient_app_id_list_string = "B0D42105-0CB6-BC9F-3CB2-BE28A0662340".to_owned();
-        let c = make_config(&d).unwrap_or_else(|e| unreachable!("{e}"));
+        let c = make_config(&d, rules).unwrap_or_else(|e| unreachable!("{e}"));
         let want = CharacterConfig {
             enable_content_ban: true,
             content_ban_id_for_jumping_character: 9,
