@@ -52,6 +52,10 @@ pub(crate) fn config() -> Config {
         game_grade_key_for_get_level: 0,
         lobby_token_life_time: 60_000,
         np: None,
+        use_account_inventory: false,
+        lobby_job_transaction_life_time: 30_000,
+        world_id: 0,
+        timer_interval: 500,
     }
 }
 
@@ -882,6 +886,7 @@ fn start_cli_session_wlobby_token_job_get_grade_level_expire_finalizes_session()
                 index,
                 gates: &d.lgatechmgr,
                 np: crate::np_service_channel::NpLink::None,
+                acciv: crate::account_inventory_channel::AccountInventoryLink::None,
             };
             let owner = sessions.get_mut(&clikey).unwrap_or_else(|| unreachable!());
             let result = job.execute(owner, &mut env, task, TaskParam::None);
@@ -1248,6 +1253,7 @@ fn kick_job_world_kick_results() {
                 index,
                 gates: &d.lgatechmgr,
                 np: crate::np_service_channel::NpLink::None,
+                acciv: crate::account_inventory_channel::AccountInventoryLink::None,
             };
             let owner = sessions.get_mut(&clikey).unwrap_or_else(|| unreachable!());
             // PARITY: the result task does not go on. Task 0 then finalizes the session.

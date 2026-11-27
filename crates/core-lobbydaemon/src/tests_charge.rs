@@ -171,6 +171,7 @@ fn with_session<R>(
     h.with_cx(|d, cx| {
         let s = d.clisessions.sessions.get_mut(&clikey).unwrap();
         let mut env = Env {
+            acciv: crate::account_inventory_channel::AccountInventoryLink::None,
             cx,
             config: &d.config,
             index: &mut d.clisessions.index,

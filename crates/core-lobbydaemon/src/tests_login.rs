@@ -95,6 +95,7 @@ fn start_at(
     }
     h.with_cx(|d, cx| {
         let mut jc = JobCx {
+            acciv: crate::account_inventory_channel::AccountInventoryLink::None,
             cx,
             config: &d.config,
             table: &mut d.clisessions,

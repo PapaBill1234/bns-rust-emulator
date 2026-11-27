@@ -79,6 +79,11 @@ fn make_config(file: &LobbyDaemonSection) -> Result<Config, Error> {
             .map_err(|_| bad("lobby-token-life-time", d.lobby_token_life_time))?,
         // LIFT: the host has no STS codec yet (StsMsgSrv64.dll). The NP channel stays off.
         np: None,
+        use_account_inventory: d.use_account_inventory,
+        lobby_job_transaction_life_time: d.lobby_job_transaction_life_time,
+        world_id: short("lobby-world-id", d.world_id)?,
+        timer_interval: u64::try_from(d.timer_interval)
+            .map_err(|_| bad("timer-interval", d.timer_interval))?,
     })
 }
 

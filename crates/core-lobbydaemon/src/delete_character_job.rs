@@ -1610,6 +1610,7 @@ mod tests {
         let ((result, state), rec) = drive(h, |d, cx| {
             let CliSessionTable { sessions, index } = &mut d.clisessions;
             let mut env = Env {
+                acciv: crate::account_inventory_channel::AccountInventoryLink::None,
                 cx,
                 config: &d.config,
                 index,

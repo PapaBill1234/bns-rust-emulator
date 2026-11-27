@@ -1136,6 +1136,11 @@ impl LobbyDaemon {
                 self.config.np.is_some(),
                 self.shard.id,
             ),
+            acciv: crate::account_inventory_channel::AccountInventoryLink::new(
+                &mut self.acciv,
+                self.config.use_account_inventory,
+                self.shard.id,
+            ),
         };
         self.job_mgr.start(
             CliSessionJob::new(cli_key, kind),
@@ -1367,6 +1372,7 @@ mod tests {
         let ((result, state), rec) = drive(h, |d, cx| {
             let CliSessionTable { sessions, index } = &mut d.clisessions;
             let mut env = Env {
+                acciv: crate::account_inventory_channel::AccountInventoryLink::None,
                 cx,
                 config: &d.config,
                 index,

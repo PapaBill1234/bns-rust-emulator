@@ -8,15 +8,16 @@
 //! | [`LobbyDaemon::on_start`] | `ObjPoolTimer::Start`, `_tick->Start`, game-time scheduler, `startNPChannel` |
 //! | [`LobbyDaemon::on_start_after_np`] | time based play schedule, account inventory, post office, the ports, world reporter, character deletion scheduler, mileage batch retry, stats, perf monitor, `"[lobby], ready"` |
 
-use contract::{Cx, ShardId};
+use contract::{Action, Cx, ShardId};
 
 use crate::{Job, LobbyDaemon, Msg};
 
 impl LobbyDaemon {
     /// PDB: `LobbyDaemon::onStart` (LobbyDaemon 0x9dca0). The first part, up to `startNPChannel`.
     ///
-    /// Returns false when a step fails. The fail step pushes `Action::Shutdown` (the C++ caller stops the
-    /// daemon when `onStart` gives false). Returns true when the start goes on: then
+    /// Returns false when a step fails. Then `Action::Shutdown` is in the actions (the C++ caller stops the
+    /// daemon when `onStart` gives false): `on_start_np` pushes it, or this function pushes it when
+    /// [`Self::on_start_after_np`] fails. Returns true when the start goes on: then
     /// [`Self::on_start_after_np`] runs now, or after the first NP connect.
     ///
     /// LIFT: only shard 0 runs the start steps. The other shards have no channel to start.
@@ -34,22 +35,26 @@ impl LobbyDaemon {
             // `on_np_initial_connect` calls `on_start_after_np`.
             return true;
         }
-        self.on_start_after_np(cx)
+        if !self.on_start_after_np(cx) {
+            cx.out.push(Action::Shutdown);
+            return false;
+        }
+        true
     }
 
     /// LIFT: the second part of `LobbyDaemon::onStart` (LobbyDaemon 0x9dca0), after `startNPChannel`. The core
     /// calls it when the first NP connect is done, or at once when the NP channel is off.
     ///
     /// Returns false when a step fails, true at `"[lobby], ready"`.
-    pub(crate) fn on_start_after_np(&mut self, _cx: &mut Cx<'_, Msg, Job>) -> bool {
+    pub(crate) fn on_start_after_np(&mut self, cx: &mut Cx<'_, Msg, Job>) -> bool {
         // ❓ `ContentsRuleConfig::GetUseTimeBasedPlaySchedule` is not loaded (false), and
         // `LobbyDaemon::setupNpScheduleInfo` is `LIFT_STUB` (0x9f130). The C++ step is
         // `"[lobby], request time based play season schedule to np fail"`.
         //
-        // ❓ The account inventory step (`_useAccountInventory`: `InitializeTransactionChannel` with
-        // `_lobbyJobTransactionLifeTime`) is not in the core yet.
-        // PARITY: the host opens the account inventory link (port 3) and connects it. The C++ waits 5 s for the
-        // first connect; the core does not wait.
+        // The account inventory step (`_useAccountInventory`).
+        if !self.on_start_account_inventory(cx) {
+            return false;
+        }
         //
         // ❓ The post-office step (`_enableAuctionEscrowService`, port 7) belongs to the card ld-world.
         //
