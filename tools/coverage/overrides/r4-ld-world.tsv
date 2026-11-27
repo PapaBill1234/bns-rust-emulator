@@ -1,0 +1,14 @@
+# symbol	exe (or *)	status	note
+# Card R-4 ld-world. Format: overrides/lead.tsv.
+LobbyStats::Initialize	LobbyDaemon	dropped	Makes the local stats directory. The stats file has no effect on a client or a peer; LobbyStats::update is a lift stub (0x5a210) (LobbyDaemon 0x5a0b0).
+LobbyStats::HandleEvent	LobbyDaemon	dropped	The timer of the local stats file (see LobbyStats::Initialize) (LobbyDaemon 0x5a1d0).
+SystemPerfMonitor::Initialize	LobbyDaemon	dropped	Makes a Windows performance counter set. No effect on a client or a peer (LobbyDaemon 0x59d60).
+PerfCounterProvider::loadLibrary	LobbyDaemon	dropped	Loads advapi32.dll for the Windows performance counters. No effect on a client or a peer (LobbyDaemon 0xe7ae0).
+PerfCounterProvider::setCounterSetInfo	LobbyDaemon	dropped	Registers the Windows performance counter sets. No effect on a client or a peer (LobbyDaemon 0xe7cd0).
+LobbyTick::Add	LobbyDaemon	replaced	Each listener has its own core timer (Cx::set_timer_in, Config::timer_interval), e.g. core_lobbydaemon::account_inventory_channel::ACCOUNT_INVENTORY_TICK_TIMER (LobbyDaemon 0x5a6e0).
+LobbyTick::Remove	LobbyDaemon	replaced	A listener stops its own core timer (see LobbyTick::Add) (LobbyDaemon 0x5a770).
+LobbyTick::HandleEvent	LobbyDaemon	replaced	The core timer event of each listener (see LobbyTick::Add) (LobbyDaemon 0x5a7f0).
+LobbyTick::process	LobbyDaemon	replaced	The core timer event of each listener (see LobbyTick::Add); no IOCP post (LobbyDaemon 0x5a830).
+LobbyTickEvent::LobbyTickEvent	LobbyDaemon	replaced	No IOCP event object: the timer arm calls the listener tick at once (see LobbyTick::Add) (LobbyDaemon 0x5a900).
+LobbyTickEvent::HandleEvent	LobbyDaemon	replaced	The timer arm calls the listener tick and sets the timer again (see LobbyTick::Add) (LobbyDaemon 0x5aa20).
+LeaveGameWorldToken::GetKind	LobbyDaemon	folded	core_lobbydaemon::lobby_token::LobbyToken::kind (Kind::TOKEN_LEAVE_GAME_WORLD); the kind is a field, not a class (LobbyDaemon 0x99980).

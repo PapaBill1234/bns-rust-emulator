@@ -47,8 +47,8 @@ pub struct GameWorld {
     pub playing_user_count: i32,
     /// PDB: `_quickPassPlayingUserCount`.
     pub quick_pass_playing_user_count: i32,
-    /// PDB: `_live`. `HandleLobbyGame_HelloReq`, `HandleLobbyGame_ServiceOpenNotify` and
-    /// `GamedChannelManager::OnClose` write it.
+    /// PDB: `_live`.
+    /// The hello and service-open handlers of the gamed and the gamed close write it.
     pub live: bool,
 }
 

@@ -109,8 +109,8 @@ impl Presence {
         }
     }
 
-    /// PDB: `AnonymousLobbyGatePresence::OnSet` (0x3a530), `LobbyGatePresence::OnSet` (0x3a7d0),
-    /// `GameWorldPresence::OnSet` (0x3ae90).
+    /// PDB: `AnonymousLobbyGatePresence::OnSet` (0x3a530), `LobbyGatePresence::OnSet` (0x3a7d0).
+    /// PDB: `GameWorldPresence::OnSet` (LobbyDaemon 0x3ae90).
     fn on_set(&mut self, index: &mut CliSessionIndex, clikey: u64, state: CliState) -> bool {
         match self {
             Self::AnonymousLobbyGate { lgate, gatekey } => {
@@ -141,12 +141,28 @@ impl Presence {
                 *node = true;
                 true
             }
-            Self::GameWorld { wid, pcid, .. } => *wid != 0 && index.insert_index_pcid(*wid, *pcid, clikey),
+            Self::GameWorld { wid, pcid, .. } => {
+                if *wid == 0 {
+                    tracing::error!(
+                        cli_key = clikey, cli_state = %state,
+                        "== CRASH == [cs], on set game-world presence fail; invalid game-world wid"
+                    );
+                    return false;
+                }
+                if !index.insert_index_pcid(*wid, *pcid, clikey) {
+                    tracing::error!(
+                        cli_key = clikey, cli_state = %state,
+                        "[cs], on set game-world presence exception; insert pc-id index fail"
+                    );
+                    return false;
+                }
+                true
+            }
         }
     }
 
-    /// PDB: `AnonymousLobbyGatePresence::OnUnset`, `LobbyGatePresence::OnUnset` (0x3aa30),
-    /// `GameWorldPresence::OnUnset`.
+    /// PDB: `AnonymousLobbyGatePresence::OnUnset`, `LobbyGatePresence::OnUnset` (0x3aa30).
+    /// PDB: `GameWorldPresence::OnUnset` (LobbyDaemon 0x3aff0).
     fn on_unset(&mut self, index: &mut CliSessionIndex, clikey: u64, state: CliState) {
         match self {
             Self::AnonymousLobbyGate { lgate, gatekey } => index.delete_index_gatekey(lgate.wid, *gatekey),
@@ -168,7 +184,16 @@ impl Presence {
                 index.delete_index_gate(*gatewid, clikey);
                 *node = false;
             }
-            Self::GameWorld { wid, pcid, .. } => index.delete_index_pcid(*wid, *pcid),
+            Self::GameWorld { wid, pcid, .. } => {
+                if *wid == 0 {
+                    tracing::error!(
+                        cli_key = clikey, cli_state = %state,
+                        "== CRASH == [cs], on unset game-world presence fail; invalid game-world wid"
+                    );
+                    return;
+                }
+                index.delete_index_pcid(*wid, *pcid);
+            }
         }
     }
 
@@ -195,8 +220,8 @@ impl Presence {
         }
     }
 
-    /// PDB: `AnonymousLobbyGatePresence::Kick` (0x3a670), `LobbyGatePresence::Kick` (0x3ac20),
-    /// `GameWorldPresence::Kick`.
+    /// PDB: `AnonymousLobbyGatePresence::Kick` (0x3a670), `LobbyGatePresence::Kick` (0x3ac20).
+    /// PDB: `GameWorldPresence::Kick` (LobbyDaemon 0x3b120).
     fn kick(&self, env: &mut Env<'_, '_>, clikey: u64, state: CliState, reason: i32) {
         match self {
             Self::AnonymousLobbyGate { .. } => tracing::error!(

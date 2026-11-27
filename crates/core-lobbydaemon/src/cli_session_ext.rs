@@ -5,8 +5,8 @@
 use crate::cli_session::{CliSession, Presence};
 
 impl Presence {
-    /// PDB: `AnonymousLobbyGatePresence::IsEqual` (LobbyDaemon 0x3a4a0), `LobbyGatePresence::IsEqual` (0x3a760)
-    /// and `GameWorldPresence::IsEqual`. `None` is the C++ null pointer.
+    /// PDB: `AnonymousLobbyGatePresence::IsEqual` (LobbyDaemon 0x3a4a0), `LobbyGatePresence::IsEqual` (0x3a760).
+    /// PDB: `GameWorldPresence::IsEqual` (LobbyDaemon 0x3adf0). `None` is the C++ null pointer.
     ///
     /// - An anonymous gate presence compares the gate and the gate key.
     /// - A gate presence compares only the gate wid.
