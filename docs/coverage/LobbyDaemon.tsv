@@ -961,7 +961,7 @@ NPTransactionRegistry::Find	MATCH	ported	crates/shared/src/np_channel2.rs:197
 NPTransactionRegistry::NPTransactionRegistry	DIFF	ported	crates/shared/src/np_channel2.rs:184
 NPTransactionRegistry::Register	MATCH	ported	crates/shared/src/np_channel2.rs:205
 NPTransactionRegistry::ReleaseAll	MATCH	ported	crates/shared/src/np_channel2.rs:235
-Network::GetAddressStringW	MATCH	ported	crates/bloodlib/src/daemon_config.rs:219
+Network::GetAddressStringW	MATCH	ported	crates/core-postoffice/src/world_config_manager.rs:343
 Network::Initialize	DIFF	replaced	crates net + runtime (shard loop, timers)
 Network::Network	MATCH	replaced	crates net + runtime (shard loop, timers)
 Network::OpenPort [?OpenPort@Network@@SA_NI@Z]	MATCH	ported	crates/core-lobbygate/src/lib.rs:86

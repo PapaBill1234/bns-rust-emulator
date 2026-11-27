@@ -6,7 +6,7 @@ Anchor: bns-lift `ed50e0a`. Made by `tools/coverage/coverage.py --write`. Do not
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | CacheGate | 491 | 119 | 369 | 3 | 0 | 0 |
 | SmartCouponDaemon | 668 | 215 | 415 | 38 | 0 | 0 |
-| PostOfficeDaemon | 758 | 165 | 417 | 27 | 142 | 7 |
+| PostOfficeDaemon | 758 | 284 | 429 | 44 | 1 | 0 |
 | LobbyGate | 738 | 217 | 471 | 50 | 0 | 0 |
 | LobbyDaemon | 1324 | 182 | 431 | 13 | 490 | 208 |
 

@@ -78,8 +78,8 @@ BroadcastCrypt::~BroadcastCrypt	MATCH	replaced	Drop (RAII)
 Channel::GetSession	MATCH	ported	crates/shared/src/shared_channel.rs:25
 Channel::MakeSession	MATCH	ported	crates/contract/src/action.rs:67
 Channel::RemoveSession	MATCH	ported	crates/core-smartcoupon/src/daemon_channel.rs:315
-Channel::Send [?Send@Channel@@QEAA_NPEBDZZ]	MATCH	ported	crates/core-postoffice/src/post_office_daemon.rs:587
-Channel::Send [?Send@Channel@@QEAA_NPEBVPacket@@@Z]	MATCH	ported	crates/core-postoffice/src/post_office_daemon.rs:587
+Channel::Send [?Send@Channel@@QEAA_NPEBDZZ]	MATCH	ported	crates/core-postoffice/src/post_office_daemon.rs:745
+Channel::Send [?Send@Channel@@QEAA_NPEBVPacket@@@Z]	MATCH	ported	crates/core-postoffice/src/post_office_daemon.rs:745
 Channel::SetSession	MATCH	replaced	shared::shared_channel::SharedChannel::on_connect / accept keep the SessionId; no reference count (BloodLib 0x10560)
 Channel::removeSession	MATCH	replaced	shared::shared_channel::SharedChannel::on_close / close forget the SessionId; the runtime closes the socket; no DelayedRelease callback (BloodLib 0x10770)
 Channel::~Channel	MATCH	replaced	Drop (RAII)
@@ -351,7 +351,7 @@ Memory::CreateManager	MATCH	replaced	Vec / Rust allocator
 Network::Clear	MATCH	replaced	crates net + runtime (shard loop, timers)
 Network::ClosePort	MATCH	ported	crates/contract/src/action.rs:108
 Network::CloseSession	MATCH	ported	crates/net/src/network.rs:507
-Network::GetAddressStringW	MATCH	ported	crates/bloodlib/src/daemon_config.rs:219
+Network::GetAddressStringW	MATCH	ported	crates/core-postoffice/src/world_config_manager.rs:343
 Network::Initialize	MATCH	replaced	crates net + runtime (shard loop, timers)
 Network::Network	MATCH	replaced	crates net + runtime (shard loop, timers)
 Network::OpenPort	DIFF	ported	crates/core-lobbygate/src/lib.rs:86

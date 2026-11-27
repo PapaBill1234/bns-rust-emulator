@@ -307,7 +307,7 @@ NPTransactionRegistry::Release	MATCH	ported	crates/shared/src/np_channel2.rs:228
 NPTransactionRegistry::ReleaseAll	MATCH	ported	crates/shared/src/np_channel2.rs:235
 Network::Clear	MATCH	replaced	crates net + runtime (shard loop, timers)
 Network::ClosePort	MATCH	ported	crates/contract/src/action.rs:108
-Network::GetAddressStringW	MATCH	ported	crates/bloodlib/src/daemon_config.rs:219
+Network::GetAddressStringW	MATCH	ported	crates/core-postoffice/src/world_config_manager.rs:343
 Network::Initialize	MATCH	replaced	crates net + runtime (shard loop, timers)
 Network::Network	MATCH	replaced	crates net + runtime (shard loop, timers)
 Network::OpenPort [?OpenPort@Network@@SA_NI@Z]	MATCH	ported	crates/core-lobbygate/src/lib.rs:86

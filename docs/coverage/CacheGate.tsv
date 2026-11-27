@@ -77,7 +77,7 @@ CacheGate::reload	MATCH	ported	crates/core-cachegate/src/cache_gate.rs:121
 CacheGate::setArgument	MATCH	replaced	host_headless::launch::Args. The C++ returns true and reads no argument (CacheGate 0x40b0).
 CacheGate::shutdown	MATCH	ported	crates/core-cachegate/src/cache_gate.rs:383
 CacheGate::~CacheGate	MATCH	replaced	Drop (RAII)
-CacheGateSessionHandler::OnClose	MATCH	ported	crates/core-postoffice/src/cache_gate_packet_handler.rs:47
+CacheGateSessionHandler::OnClose	MATCH	ported	crates/core-postoffice/src/cache_gate_packet_handler.rs:49
 CacheGateSessionHandler::OnConnect	MATCH	ported	crates/core-postoffice/src/cache_gate_packet_handler.rs:18
 Channel::Close	MATCH	ported	crates/core-smartcoupon/src/daemon_channel.rs:380
 Channel::GetSession	MATCH	ported	crates/shared/src/shared_channel.rs:25
@@ -154,7 +154,7 @@ HandleCacheGateHello	DIFF	ported	crates/host-headless/tests/economy_bins.rs:160
 HandleCacheGateHelloFail	DIFF	ported	crates/core-cachegate/src/cache_gate_session_handler.rs:230
 HandleCacheGateHelloOk	MATCH	ported	crates/core-cachegate/src/cache_gate_session_handler.rs:192
 HandleCacheGateRelay	DIFF	ported	crates/core-postoffice/src/relay_context.rs:243
-HandleCacheGateRelayFail	MATCH	ported	crates/core-postoffice/src/relay_context.rs:366
+HandleCacheGateRelayFail	MATCH	ported	crates/core-postoffice/src/relay_context.rs:380
 HeapMemoryManager::Alloc	MATCH	replaced	Vec / Rust allocator
 HeapMemoryManager::AllocZero	MATCH	replaced	Vec / Rust allocator
 HeapMemoryManager::Free	MATCH	replaced	Vec / Rust allocator
@@ -206,7 +206,7 @@ LogMedia::Write	MATCH	replaced	tracing
 Memory::CreateManager	MATCH	replaced	Vec / Rust allocator
 Network::Clear	MATCH	replaced	crates net + runtime (shard loop, timers)
 Network::ClosePort	MATCH	ported	crates/contract/src/action.rs:108
-Network::GetAddressStringW	MATCH	ported	crates/bloodlib/src/daemon_config.rs:219
+Network::GetAddressStringW	MATCH	ported	crates/core-postoffice/src/world_config_manager.rs:343
 Network::Initialize	MATCH	replaced	crates net + runtime (shard loop, timers)
 Network::Network	MATCH	replaced	crates net + runtime (shard loop, timers)
 Network::OpenPort	DIFF	ported	crates/core-lobbygate/src/lib.rs:86
