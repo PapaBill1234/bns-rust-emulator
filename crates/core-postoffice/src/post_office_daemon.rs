@@ -777,15 +777,19 @@ impl PostOfficeDaemon {
         true
     }
 
-    /// The tail of the register handlers: deliver now or keep the post as unsent.
-    ///
-    /// PDB: `HandlePostOfficeService_RegisterPostReq` (0x20720) after the database call.
+    /// Delivers the post now or keeps it as unsent. The tail of
+    /// `HandlePostOfficeServiceRegisterPostReq` (PostOfficeDaemon 0x20720) and
+    /// `HandlePostOfficeRegisterPostReq` (0x1aaa0) after the database call.
     fn deliver_new_post(&mut self, cx: &mut PoCx<'_>, mut post: Box<PostInfo>) {
         let (wid, post_id) = (post.recipient_wid, post.post_id);
         post.post_status = PostStatus::REGISTERED;
         if self.check_destination_service_state(wid) {
             if !self.posts.add_context(post) {
-                error!("[postoffice], post context duplication, postId:0x{post_id:X}");
+                // PARITY: the C++ logs and still sends the new context. The port keeps the old
+                // context and sends nothing. The database gives a new post id, so this cannot occur.
+                error!(
+                    "== CRASH == [postoffice], exception occurred; failed to add post context, postId:0x{post_id:X}"
+                );
                 return;
             }
             self.post_delivery_event(cx, wid, post_id);
@@ -793,7 +797,11 @@ impl PostOfficeDaemon {
             error!(
                 "[postoffice], cannot send deliver post relay request, recipientWid:{wid}, postId:0x{post_id:X}"
             );
-            self.unsent.register_unsent_post(wid, post_id, false);
+            if !self.unsent.register_unsent_post(wid, post_id, false) {
+                error!(
+                    "[postoffice], exception occurred; failed to register unsent post, recipientWid:{wid}, postId:0x{post_id:X}"
+                );
+            }
         }
     }
 

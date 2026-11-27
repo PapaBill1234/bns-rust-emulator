@@ -16,7 +16,7 @@ use crate::post_office_daemon::{
 };
 
 impl PostOfficeDaemon {
-    /// PDB: `AgentSessionHandler::PacketHandler`.
+    /// PDB: `AgentSessionHandler::PacketHandler` (PostOfficeDaemon 0x3a00).
     pub(crate) fn agent_packet_handler(
         &mut self,
         cx: &mut PoCx<'_>,

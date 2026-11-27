@@ -628,8 +628,8 @@ impl PostOfficeDaemon {
 
     /// Starts the relay of a world request, on `owner_of(target_wid)`.
     ///
-    /// PDB: the tails of `HandlePostOfficeService_RetrieveCharacterInfoReq`
-    /// (0x1fdd0) and `HandlePostOfficeService_CheckPostCapacityReq` (0x20250).
+    /// The tails of `HandlePostOfficeServiceRetrieveCharacterInfoReq` (PostOfficeDaemon 0x1fdd0)
+    /// and `HandlePostOfficeServiceCheckPostCapacityReq` (0x20250).
     pub(crate) fn relay_request(&mut self, cx: &mut PoCx<'_>, request: RelayRequest) {
         let RelayRequest {
             session,
@@ -688,6 +688,19 @@ impl PostOfficeDaemon {
         let Err(reason) = ok else {
             return;
         };
+        let name = match request.kind {
+            RelayRequestKind::RetrieveCharacterInfo { .. } => "retrieve character info",
+            RelayRequestKind::CheckPostCapacity { .. } => "check post capacity",
+        };
+        if reason == Reason::POSTOFFICESERVICE_SERVICE_NOT_AVAILABLE {
+            error!("[world-packet], cannot send {name} relay request");
+        } else {
+            error!("[world-packet], failed to send {name} relay request, gameTid:0x{game_tid:X}");
+        }
+        info!(
+            "[world-packet], sent {name} failure ack, requestWid:{}, gameTid:0x{game_tid:X}, failReason:{}",
+            request.request_wid, reason.0
+        );
         match request.kind {
             RelayRequestKind::RetrieveCharacterInfo { .. } => self.send_to(
                 cx,

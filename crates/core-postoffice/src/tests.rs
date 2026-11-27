@@ -945,6 +945,22 @@ fn handle_post_office_service_hello_req_duplicated_connection() {
 }
 
 #[test]
+fn handle_post_office_service_hello_req_second_hello_on_same_session_kicks_it() {
+    let mut t = T::new();
+    let s = t.world(WID_A);
+    // The C++ finds the old channel of the wid and closes it. The old channel is this session.
+    let recs = t.packet(s, 1, &enc(&T::world_hello(WID_A)));
+    assert_eq!(
+        sent(&recs, s),
+        Some(PostOfficeServiceHelloFail {
+            fail_reason: PostOfficeServiceFailReason(9)
+        })
+    );
+    assert!(closed(&recs, s));
+    assert!(!t.h.service.world_channels.contains_key(&WID_A));
+}
+
+#[test]
 fn world_session_handler_on_close_removes_channel() {
     let mut t = T::new();
     let s = t.world(WID_A);

@@ -268,8 +268,8 @@ pub enum RegisterPostError {
 ///
 /// `source` selects the packet: `PostOffice_RegisterPostReqCmd` or `PostOfficeService_RegisterPostReqCmd`.
 ///
-/// PDB: body of `HandlePostOfficeService_RegisterPostReq` (0x20720) and
-/// `HandlePostOffice_RegisterPostReq`.
+/// The decode part of `HandlePostOfficeServiceRegisterPostReq` (PostOfficeDaemon 0x20720) and
+/// `HandlePostOfficeRegisterPostReq` (0x1aaa0).
 pub fn decompose_register_post(
     source: PostSource,
     payload: &[u8],
@@ -289,10 +289,12 @@ fn decompose_post(source: PostSource, r: &mut Reader<'_>) -> Result<Box<PostInfo
         }
     };
     let mut post = Box::new(post.map_err(|_| RegisterPostError::Decompose)?);
-    let count = repeat_count(r).map_err(|_| RegisterPostError::Decompose)?;
+    // The C++ checks the post data before it reads the item count.
     if post.post_type <= 0 || !post.check_validity_post_data() {
         return Err(RegisterPostError::PostData);
     }
+    // ❓ The C++ does not check the result of `PushRepeatCount`. The port refuses a short packet.
+    let count = repeat_count(r).map_err(|_| RegisterPostError::Decompose)?;
     if usize::from(count) > MAX_ATTACHED_ITEMS {
         return Err(RegisterPostError::ItemCount);
     }
