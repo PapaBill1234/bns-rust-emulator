@@ -33,6 +33,8 @@ impl PostOfficeDaemon {
                 fpc: FragmentPacketConcatenater::new(),
             },
         );
+        // PDB: `CacheGateChannelManager::SetCacheGateChannel` (PostOfficeDaemon 0x77e0). The link has
+        // one session, and `cache_gate_on_close` clears it, so "already set" can not occur.
         self.cachegate_session = Some(session);
         log_send(cx.send(
             session,
@@ -104,6 +106,8 @@ impl PostOfficeDaemon {
             Cmd::CACHE_GATE_RELAY_CMD => parse_cache_gate_relay(service_wid, body),
             Cmd::CACHE_GATE_RELAY_FAIL_CMD => parse_cache_gate_relay_error(service_wid, false, body),
             Cmd::CACHE_GATE_RELAY_INVALID_CMD => parse_cache_gate_relay_error(service_wid, true, body),
+            // PDB: `HandleCacheGateTheOtherSideListReq` (PostOfficeDaemon 0x9040).
+            // PDB: `HandleCacheGateTheOtherSideListAck` (PostOfficeDaemon 0x90e0).
             Cmd::CACHE_GATE_THE_OTHER_SIDE_LIST_REQ_CMD | Cmd::CACHE_GATE_THE_OTHER_SIDE_LIST_ACK_CMD => {
                 error!("[cachegate], not support packet, command:{command}");
                 None

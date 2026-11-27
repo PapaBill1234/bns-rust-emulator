@@ -20,6 +20,7 @@
 //! | 3 | wid | `PingGenerator` | 1000 ms, then `ping_interval` |
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use contract::wire::MAX_BODY;
 use contract::{
@@ -28,7 +29,7 @@ use contract::{
 };
 use economy::RelayContextManager;
 use proto::fragment::{FragmentPacket, FragmentPacketConcatenater};
-use tracing::{error, info};
+use tracing::{debug, error, info};
 
 use crate::cached_watchdog::CachedWatchdogManager;
 use crate::error::HandlerError;
@@ -36,8 +37,43 @@ use crate::post_context::{PostContextManager, PostInfo, PostStatus};
 use crate::post_office_config::PostOfficeConfig;
 use crate::post_office_db::{DbRetValue, Job};
 use crate::relay_context::{RelayContext, RelayReply, RelayRequest};
-use crate::unsent_post_context::UnsentPostContextManager;
+use crate::unsent_post_context::{UnsentPostContext, UnsentPostContextManager};
+use crate::world_config_manager::{WorldConfig, WorldConfigManager};
 
+/// PDB: `PostOfficeDaemon::ShortName` (PostOfficeDaemon 0x12bb0). The module name of the config file too.
+pub const SHORT_NAME: &str = "postofficed";
+/// PDB: `PostOfficeDaemon::Name` (PostOfficeDaemon 0x12bc0).
+pub const NAME: &str = "PostOfficeDaemon";
+/// PDB: `PostOfficeDaemon::ServiceName` (PostOfficeDaemon 0x12bd0).
+pub const SERVICE_NAME: &str = "BnS postofficed";
+/// PDB: `PostOfficeDaemon::Descriptions` (PostOfficeDaemon 0x12be0).
+pub const DESCRIPTIONS: &str = "Blade&Soul PostOffice Daemon";
+/// The name of the option file. PDB: the string in `PostOfficeDaemon::initLog` (0x130c0).
+pub const CONFIG_FILE: &str = "postofficed.config.xml";
+/// PDB: `PostOfficeDaemon::GetTimerInterval` (PostOfficeDaemon 0x12bf0). Host value, in ms.
+pub const TIMER_INTERVAL: u32 = 1000;
+/// PDB: `PostOfficeDaemon::GetTimerMaxTime` (PostOfficeDaemon 0x12c00). Host value.
+pub const TIMER_MAX_TIME: u32 = 20;
+
+/// The text that `--version` prints after the version lines.
+///
+/// PDB: `PostOfficeDaemon::PrintDependency` (PostOfficeDaemon 0x12f50). One `wprintf` for each line.
+// LIFT: the host `--version` (launch.rs) prints the clap version only. It does not print this text.
+#[must_use]
+pub fn print_dependency() -> String {
+    format!(
+        "packet postoffice {POSTOFFICE_PACKET_VERSION}.0\n\
+         packet postoffice-service {POSTOFFICE_SERVICE_PACKET_VERSION}.0\n\
+         packet cachegate {CACHEGATE_PACKET_VERSION}.0\n\
+         packet cache-economy {CACHE_ECONOMY_PACKET_VERSION}.0\n\
+         packet economy-common {ECONOMY_COMMON_PACKET_VERSION}.0\n\
+         lib xmlreader 15.0\n\
+         config bns-common-config 2\n"
+    )
+}
+
+/// PDB: `CACHE_ECONOMY_PACKET_VERSION`. The text of `PrintDependency` gives it.
+pub const CACHE_ECONOMY_PACKET_VERSION: i16 = 15;
 /// PDB: `POSTOFFICE_PACKET_VERSION`.
 pub const POSTOFFICE_PACKET_VERSION: i16 = 15;
 /// PDB: `POSTOFFICE_SERVICE_PACKET_VERSION`.
@@ -172,6 +208,17 @@ pub enum Msg {
     RelayRequest(RelayRequest),
     /// A parsed CacheGate packet. From the link home shard to the shard of the relay id.
     RelayReply(RelayReply),
+    /// The response packet of a relay. To `owner_of(request_wid)`. PDB: `WorldChannel::SendRelayResponse`.
+    RelayResponse {
+        /// PDB: `_requestWid`.
+        request_wid: u16,
+        /// PDB: `_relayTid`.
+        relay_tid: u64,
+        /// The world command.
+        cmd: u16,
+        /// The packet body.
+        body: Vec<u8>,
+    },
     /// A new post is in the database. To `owner_of(recipient_wid)`.
     DeliverNewPost {
         /// The post with its id.
@@ -244,6 +291,13 @@ pub enum Msg {
         /// Ok or the `dbRetValue`.
         result: Result<(), DbRetValue>,
     },
+    /// Reload the world list. To each shard. PDB: `PostOfficeDaemon::reload`.
+    // LIFT: the core does no file I/O. The sender reads the file (`loadWorldConfigFile`) and gives
+    // the list, or `None` when the read failed.
+    Reload {
+        /// The new world list.
+        worlds: Option<Arc<Vec<WorldConfig>>>,
+    },
 }
 
 /// What a session is. PDB: the `SessionHandler` classes.
@@ -281,12 +335,16 @@ pub struct PostOfficeDaemon {
     pub(crate) world_channels: HashMap<u16, SessionId>,
     /// PDB: `_unsentPostContextManager`.
     pub(crate) unsent: UnsentPostContextManager,
+    /// PDB: `_worldConfigManager`. Each shard holds the full list.
+    pub(crate) world_configs: WorldConfigManager,
     /// PDB: `_postContextManager`.
     pub(crate) posts: PostContextManager,
     /// PDB: `_relayContextManager` and `_relayTimeContextManager`.
     pub(crate) relays: RelayContextManager<RelayContext>,
-    /// The worlds of the world config that this shard owns.
+    /// The worlds of the world config that this shard owns, in wid order.
     pub(crate) wids: Vec<u16>,
+    /// The result of `initWorldConfigDependencyManager`. False: `on_start` stops the daemon.
+    pub(crate) init_ok: bool,
     /// Scratch buffer for the UTF-16LE texts of the deliver packet.
     pub(crate) scratch: Vec<u8>,
     /// The deliver packet. PDB: the `FragmentPacket` of `CacheGateChannel::SendFragmentRelayRequest`.
@@ -310,22 +368,23 @@ impl Service for PostOfficeDaemon {
             watchdogs: CachedWatchdogManager::default(),
             world_channels: HashMap::new(),
             unsent: UnsentPostContextManager::default(),
+            world_configs: WorldConfigManager::default(),
             posts: PostContextManager::default(),
             // The relay id holds the shard id in 8 bits.
             relays: RelayContextManager::new(u8::try_from(shard.id.0).unwrap_or(u8::MAX)),
             wids: Vec::new(),
+            init_ok: false,
             scratch: Vec::new(),
             fragment: FragmentPacket::default(),
             text: String::new(),
         };
-        for world in &config.worlds {
-            if shard.owner_of(u64::from(world.wid)) == shard.id {
-                daemon.unsent.add_list(world.wid);
-                if daemon.watchdogs.add(world.wid) {
-                    daemon.wids.push(world.wid);
-                }
-            }
-        }
+        let owned: Vec<u16> = config
+            .worlds
+            .iter()
+            .map(|world| world.wid)
+            .filter(|&wid| shard.owner_of(u64::from(wid)) == shard.id)
+            .collect();
+        daemon.init_ok = daemon.init_world_config_dependency_manager(&owned);
         daemon
     }
 
@@ -347,10 +406,35 @@ impl Service for PostOfficeDaemon {
 }
 
 impl PostOfficeDaemon {
-    /// PDB: `PostOfficeDaemon::onStart`.
+    /// PDB: `PostOfficeDaemon::initWorldConfigDependencyManager` (PostOfficeDaemon 0x13d30), the
+    /// manager part. The host reads and checks the world config file before (`make_config`).
+    fn init_world_config_dependency_manager(&mut self, owned: &[u16]) -> bool {
+        if !self.world_configs.update_world_list(&self.cfg.worlds) {
+            error!("[postoffice], failed to update world config manager");
+            return false;
+        }
+        let mut added = Vec::new();
+        if !self.watchdogs.init_watchdog_manager(owned, &mut added) {
+            error!("[postoffice], failed to initialize cached watchdog manager");
+            return false;
+        }
+        if !self.unsent.init_context_manager(owned) {
+            error!("[postoffice], failed to initialize unsent post context manager");
+            return false;
+        }
+        added.sort_unstable();
+        self.wids = added;
+        true
+    }
+
+    /// PDB: `PostOfficeDaemon::onStart` (PostOfficeDaemon 0x13ca0).
     fn on_start(&mut self, cx: &mut PoCx<'_>) {
         if !self.cfg.check_validity() {
             error!("[postoffice], invalid configuration");
+            cx.out.push(Action::Shutdown);
+            return;
+        }
+        if !self.init_ok {
             cx.out.push(Action::Shutdown);
             return;
         }
@@ -360,35 +444,85 @@ impl PostOfficeDaemon {
         // PARITY: the C++ loads the unsent posts before it opens the ports.
         // The port loads them with a job on shard 0; the host opens the ports.
         if cx.shard.id == ShardId(0) {
+            // PDB: `PostOfficeDaemon::loadAllUnsentPostFromDB` (PostOfficeDaemon 0x14460), the call.
             cx.job(Job::LoadPostList);
         }
+        // PDB: `PostOfficeDaemon::startTimer` (PostOfficeDaemon 0x14660). The relay timeout checker
+        // runs only with a positive interval. `AddTimer` cannot fail in the port.
         if self.cfg.relay_timeout_interval > 0 {
             cx.set_timer_in(TIMER_RELAY_TIMEOUT_CHECKER, 1000);
         }
         cx.set_timer_in(TIMER_UNSENT_POST_CHECKER, 1000);
+        // PDB: the `addTimer(true)` of `CachedWatchdogManager::addCachedWatchdog` (0x46b0).
         for &wid in &self.wids {
-            cx.set_timer_in(ping_timer(wid), 1000);
+            self.add_timer(cx, wid, true);
         }
         info!("[postoffice], service ready");
     }
 
     /// PDB: `PostOfficeDaemon::shutdown`. The host closes the ports.
     fn shutdown(&mut self) {
+        info!("[postoffice], service shutdown");
         self.watchdogs.set_all_service_state(false);
         self.cachegate_available = false;
     }
 
+    /// PDB: `PostOfficeDaemon::reload` (PostOfficeDaemon 0x14b80). Each step stops the reload
+    /// when it fails. A world that is no more in the list keeps its state (as in the C++).
+    fn reload(&mut self, cx: &mut PoCx<'_>, worlds: Option<&[WorldConfig]>) {
+        debug!("[postoffice], Reload start");
+        let Some(worlds) = worlds else {
+            error!("[postoffice], failed to load world config file");
+            return;
+        };
+        let owned: Vec<u16> = worlds
+            .iter()
+            .map(|world| world.wid)
+            .filter(|&wid| cx.shard.owner_of(u64::from(wid)) == cx.shard.id)
+            .collect();
+        if !self.unsent.update_world_list(&owned) {
+            error!("[postoffice], failed to update world list of unsent post context manager");
+            return;
+        }
+        let mut added = Vec::new();
+        let ok = self.watchdogs.update_world_list(&owned, &mut added);
+        // The C++ adds the timer of each new watchdog at once (`addCachedWatchdog`).
+        for &wid in &added {
+            self.add_timer(cx, wid, true);
+        }
+        self.wids.extend(added);
+        self.wids.sort_unstable();
+        if !ok {
+            error!("[postoffice], failed to update world list of cached watchdog manager");
+            return;
+        }
+        if !self.world_configs.update_world_list(worlds) {
+            error!("[postoffice], failed to update world list of world config manager");
+            return;
+        }
+        info!("[postoffice], bns common config reloading...");
+        // LIFT: `BnsCommonConfig::ReloadBnsCommonConfig` belongs to the crate `shared`. The
+        // PostOffice core reads no value of it.
+        debug!("[postoffice], Reload success");
+    }
+
     fn on_accept(&mut self, cx: &mut PoCx<'_>, session: SessionId, listener: ListenerId) {
         let kind = match listener {
+            // PDB: `AgentSessionHandler::OnAccept` (PostOfficeDaemon 0x3760).
             AGENT_LISTENER => {
-                info!("[agent-channel], accepted agent session");
+                info!("[agent-channel], accepted agent session, sessionId:{session}");
                 SessionKind::Agent { authorized: false }
             }
+            // PDB: `WorldSessionHandler::OnAccept` (PostOfficeDaemon 0x1f060).
             WORLD_LISTENER => {
-                info!("[world-channel], accepted world session");
+                info!("[world-channel], accepted world session, sessionId:{session}");
                 SessionKind::World { wid: None }
             }
-            MANAGEMENT_LISTENER => SessionKind::Management,
+            // PDB: `ManagementSessionHandler::OnAccept` (PostOfficeDaemon 0x10be0).
+            MANAGEMENT_LISTENER => {
+                info!("[management-session], accepted management session, sessionId:{session}");
+                SessionKind::Management
+            }
             _ => {
                 // LIFT: the C++ has one handler object for each port. An unknown listener is a host error.
                 error!("[postoffice], unknown listener, listener:{}", listener.0);
@@ -415,6 +549,7 @@ impl PostOfficeDaemon {
             SessionKind::Agent { authorized } => {
                 self.agent_packet_handler(cx, session, authorized, cmd, body)
             }
+            // PDB: `WorldChannel::GetWid` (PostOfficeDaemon 0x1e490) reads the wid of the session channel.
             SessionKind::World { wid } => self.world_packet_handler(cx, session, wid, cmd, body),
             SessionKind::Management => self.management_packet_handler(cx, session, cmd, body),
             SessionKind::CacheGate => self.cache_gate_packet_handler(cx, session, cmd, body),
@@ -435,19 +570,28 @@ impl PostOfficeDaemon {
         match state.kind {
             SessionKind::Agent { .. } => self.agent_on_close(),
             SessionKind::World { wid } => self.world_on_close(cx, session, wid),
-            SessionKind::Management => {}
+            // PDB: `ManagementSessionHandler::OnClose` (PostOfficeDaemon 0x10ca0).
+            SessionKind::Management => {
+                info!("[management-session], closed management session, sessionId:{session}");
+            }
             SessionKind::CacheGate => self.cache_gate_on_close(cx, session),
         }
     }
 
     fn on_timer(&mut self, cx: &mut PoCx<'_>, token: TimerToken) {
         match token.0 >> TIMER_KIND_SHIFT {
+            // PDB: `RelayTimeoutChecker::HandleEvent` (PostOfficeDaemon 0x1d700).
             1 => {
+                debug!("[relay-timeout-checker], <BEGIN TIMER HANDLER>");
                 self.check_relay_timeout(cx);
+                debug!("[relay-timeout-checker], <END TIMER HANDLER>");
                 cx.set_timer_in(TIMER_RELAY_TIMEOUT_CHECKER, 1000);
             }
+            // PDB: `UnsentPostChecker::HandleEvent` (PostOfficeDaemon 0xd770).
             2 => {
+                debug!("[unsent-post-checker], <BEGIN TIMER HANDLER>");
                 self.check_unsent_post(cx);
+                debug!("[unsent-post-checker], <END TIMER HANDLER>");
                 let period = PostOfficeConfig::seconds_to_ms(self.cfg.delivery_retry_interval);
                 cx.set_timer_in(TIMER_UNSENT_POST_CHECKER, period);
             }
@@ -467,9 +611,7 @@ impl PostOfficeDaemon {
             Msg::CloseSession { session } => self.close_session(cx, session),
             Msg::LinkSend { cmd, body } => {
                 if !self.link_send(cx, cmd, |w| w.put(&body).map(|_| ())) {
-                    error!(
-                        "[cachegate-channel], cachegate is not connecting; cannot send packet, command:{cmd}"
-                    );
+                    error!("[cachegate-channel], failed to send packet, command:{cmd}");
                 }
             }
             Msg::CacheGateState { available } => self.set_cache_gate_state(available),
@@ -484,14 +626,27 @@ impl PostOfficeDaemon {
             Msg::RemoveWorldChannel { wid, session } => self.remove_world_channel(wid, session),
             Msg::RelayRequest(request) => self.relay_request(cx, request),
             Msg::RelayReply(reply) => self.relay_reply(cx, reply),
+            Msg::Reload { worlds } => self.reload(cx, worlds.as_deref().map(Vec::as_slice)),
+            Msg::RelayResponse {
+                request_wid,
+                relay_tid,
+                cmd,
+                body,
+            } => self.relay_response(cx, request_wid, relay_tid, cmd, body),
             Msg::DeliverNewPost { post } => self.deliver_new_post(cx, post),
             Msg::AddLoadedPost { post } => {
                 self.add_loaded_post(post);
             }
             Msg::ManagementCheck(request) => self.management_check(cx, request),
+            // PDB: `PostOfficeDaemon::loadAllUnsentPostFromDB` (0x14460), the result. A failure
+            // stops the start (`onStart` returns false).
+            // LIFT: the C++ logs the "database loading time". The job gives no time, so the port does not log it.
             Msg::PostListLoaded { result } => match result {
                 Ok(posts) => self.route_loaded_posts(cx, posts),
-                Err(v) => error!("[postoffice], failed to load unsent post list, dbRetValue:{v}"),
+                Err(v) => {
+                    error!("[postoffice], failed to load unsent post list, dbRetValue:{v}");
+                    cx.out.push(Action::Shutdown);
+                }
             },
             Msg::SinglePostLoaded {
                 post_id,
@@ -581,18 +736,19 @@ impl PostOfficeDaemon {
         }
     }
 
-    /// Sends a frame on the CacheGate link. Returns `false` when this shard
-    /// is the home shard and the link is down.
+    /// Sends a frame on the CacheGate link. Returns `false` only when the frame does not encode.
+    ///
+    /// When the link is down, the frame is not sent and the result is `true`. The caller keeps
+    /// its relay context in the `WAITING` state, and the relay timeout ends the request. This is
+    /// the C++ result: `GetSession` gives null, the C++ skips the send and returns true.
     ///
     /// PDB: `Channel::Send(Packet const*, Session const*)` (PostOfficeDaemon 0x2c160), called by
     /// `CacheGateChannel::SendFragmentRelayRequest` (0x71e0), and the same send inline in
     /// `CacheGateChannel::SendRelayRequest` (0x7000). The session reference count has no Rust
     /// equivalent.
     ///
-    // PARITY: on a different shard the result is always `true`. If the link
-    // is down then, the relay timeout ends the request.
-    // ❓ On the home shard with the link down, this returns `false`. The C++ callers skip the send
-    // when `GetSession` gives null and return true; then the relay timeout ends the request.
+    // PARITY: on a different shard the frame goes to the home shard first. If the link is down
+    // there, the home shard skips the send in the same way.
     pub(crate) fn link_send(
         &self,
         cx: &mut PoCx<'_>,
@@ -602,7 +758,7 @@ impl PostOfficeDaemon {
         if cx.shard.id == self.cfg.link_home_shard {
             return match self.cachegate_session {
                 Some(session) => log_send(cx.out.send_with(session, cmd, f)),
-                None => false,
+                None => true,
             };
         }
         let mut body = Vec::new();
@@ -619,12 +775,19 @@ impl PostOfficeDaemon {
     /// PDB: `PostOfficeDaemon::checkDestinationServiceState`. Call it on `owner_of(wid)`.
     pub(crate) fn check_destination_service_state(&self, wid: u16) -> bool {
         if wid == 0 {
+            error!("== CRASH == [postoffice], invalid parameter, destinationWid:0");
             return false;
         }
         if !self.watchdogs.is_available(wid) {
             error!("[postoffice], cached service state is unavailable, destinationWid:{wid}");
             return false;
         }
+        self.check_cache_gate_service_state()
+    }
+
+    /// PDB: `PostOfficeDaemon::checkCacheGateServiceState` (PostOfficeDaemon 0x14930). The C++
+    /// returns the channel with a reference. The port has one channel, so it returns its state.
+    pub(crate) fn check_cache_gate_service_state(&self) -> bool {
         if !self.cachegate_available {
             error!("[postoffice], cachegate service state is unavailable");
             return false;
@@ -657,45 +820,73 @@ impl PostOfficeDaemon {
         true
     }
 
-    /// The tail of the register handlers: deliver now or keep the post as unsent.
-    ///
-    /// PDB: `HandlePostOfficeService_RegisterPostReq` (0x20720) after the database call.
+    /// Delivers the post now or keeps it as unsent. The tail of
+    /// `HandlePostOfficeServiceRegisterPostReq` (PostOfficeDaemon 0x20720) and
+    /// `HandlePostOfficeRegisterPostReq` (0x1aaa0) after the database call.
     fn deliver_new_post(&mut self, cx: &mut PoCx<'_>, mut post: Box<PostInfo>) {
         let (wid, post_id) = (post.recipient_wid, post.post_id);
         post.post_status = PostStatus::REGISTERED;
         if self.check_destination_service_state(wid) {
             if !self.posts.add_context(post) {
-                error!("[postoffice], post context duplication, postId:0x{post_id:X}");
+                // PARITY: the C++ logs and still sends the new context. The port keeps the old
+                // context and sends nothing. The database gives a new post id, so this cannot occur.
+                error!(
+                    "== CRASH == [postoffice], exception occurred; failed to add post context, postId:0x{post_id:X}"
+                );
                 return;
             }
-            self.deliver_post(cx, wid, post_id);
+            self.post_delivery_event(cx, wid, post_id);
         } else {
             error!(
                 "[postoffice], cannot send deliver post relay request, recipientWid:{wid}, postId:0x{post_id:X}"
             );
-            self.unsent.register_unsent_post(wid, post_id, false);
+            if !self.unsent.register_unsent_post(wid, post_id, false) {
+                error!(
+                    "[postoffice], exception occurred; failed to register unsent post, recipientWid:{wid}, postId:0x{post_id:X}"
+                );
+            }
         }
     }
 
-    /// PDB: `UnsentPostChecker::CheckUnsentPost` (0xd330).
+    /// Takes one post of each world in each pass. A new pass starts while a pass delivers a post.
+    ///
+    /// PDB: `UnsentPostContextManager::CheckUnsentPost` (PostOfficeDaemon 0xd330).
     fn check_unsent_post(&mut self, cx: &mut PoCx<'_>) {
-        for i in 0..self.wids.len() {
-            let wid = self.wids[i];
-            if self.unsent.count(wid) == 0 || !self.check_destination_service_state(wid) {
-                continue;
-            }
-            while let Some(unsent) = self.unsent.pop(wid) {
-                if unsent.has_post_context {
-                    self.deliver_post(cx, wid, unsent.post_id);
-                } else {
-                    // The C++ calls `LoadSinglePost` here and waits.
-                    cx.job(Job::LoadSinglePost {
-                        post_id: unsent.post_id,
-                        recipient_wid: wid,
-                    });
+        loop {
+            let mut delivered = false;
+            for i in 0..self.wids.len() {
+                let wid = self.wids[i];
+                if self.unsent.count(wid) == 0 || !self.check_destination_service_state(wid) {
+                    continue;
+                }
+                if let Some(unsent) = self.unsent.pop(wid) {
+                    delivered |= self.deliver_unsent_post(cx, wid, unsent);
                 }
             }
+            if !delivered {
+                break;
+            }
         }
+    }
+
+    /// PDB: `UnsentPostContextManager::deliverUnsentPost` (PostOfficeDaemon 0xd510).
+    fn deliver_unsent_post(&mut self, cx: &mut PoCx<'_>, wid: u16, unsent: UnsentPostContext) -> bool {
+        let post_id = unsent.post_id;
+        if !unsent.has_post_context {
+            // LIFT: the C++ calls `LoadSinglePost` here and waits. The port starts a job, and
+            // `single_post_loaded` delivers the post. The C++ counts the post as delivered.
+            cx.job(Job::LoadSinglePost {
+                post_id,
+                recipient_wid: wid,
+            });
+            return true;
+        }
+        if self.posts.get_context(post_id).is_none() {
+            error!("[unsent-post], no such post context, postId:0x{post_id:X}");
+            return false;
+        }
+        self.post_delivery_event(cx, wid, post_id);
+        true
     }
 
     /// PDB: `UnsentPostChecker::deliverUnsentPost`, after `LoadSinglePost`.
@@ -721,7 +912,7 @@ impl PostOfficeDaemon {
         }
         // LIFT: the state can change while the job runs. Then the post waits in the list again.
         if self.check_destination_service_state(wid) {
-            self.deliver_post(cx, wid, post_id);
+            self.post_delivery_event(cx, wid, post_id);
         } else if !self.unsent.register_unsent_post(wid, post_id, true) {
             self.posts.remove_context(post_id);
         }

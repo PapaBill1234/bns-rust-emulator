@@ -17,6 +17,7 @@ pub mod post_office_daemon;
 pub mod post_office_db;
 pub mod relay_context;
 mod unsent_post_context;
+mod world_channel;
 pub mod world_config_manager;
 mod world_packet_handler;
 

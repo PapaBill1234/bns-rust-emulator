@@ -27,11 +27,11 @@ use proto::post_office_service::{
     PostOfficeServiceRetrieveCharacterInfoOk,
 };
 use proto::{FieldSink, Fields};
-use tracing::{error, info};
+use tracing::{debug, error, info};
 
 use crate::post_context::{AttachedItemInfo, MAX_NAME_UNITS, PostInfo, PostStatus};
 use crate::post_office_config::PostOfficeConfig;
-use crate::post_office_daemon::{PoCx, PostOfficeDaemon, ping_timer};
+use crate::post_office_daemon::{PoCx, PostOfficeDaemon};
 use crate::post_office_db::Job;
 
 /// The first command of the CacheEconomy table. PDB: `CACHEECONOMY_CMD_MIN` is the entry before it.
@@ -175,9 +175,9 @@ pub(crate) enum RelayRequestData {
     /// PDB: `PingRelayContext`.
     Ping,
     /// PDB: `RetrieveCharacterInfoRelayContext`.
-    RetrieveCharacterInfo { session: SessionId, game_tid: u64 },
+    RetrieveCharacterInfo { request_wid: u16, game_tid: u64 },
     /// PDB: `CheckPostCapacityRelayContext`.
-    CheckPostCapacity { session: SessionId, game_tid: u64 },
+    CheckPostCapacity { request_wid: u16, game_tid: u64 },
     /// PDB: `DeliverPostRelayContext`.
     DeliverPost { post_id: i64 },
 }
@@ -240,15 +240,21 @@ fn invalid_parameter<T>() -> Option<T> {
 /// Reads the body of `CacheGate_RelayCmd` or the joined payload of
 /// `CacheGate_FragmentRelayCmd`: `"hhqhqh"` and one CacheEconomy packet.
 ///
-/// PDB: `HandleCacheGateRelay` (0x8070), `HandleCacheGateFragmentRelay`
-/// (0x82c0) and the handlers of `CacheEconomyPacketHandler.cpp`.
+/// PDB: `HandleCacheGateRelay` (PostOfficeDaemon 0x8070), `HandleCacheGateFragmentRelay` (0x82c0).
+/// The table `CacheEconomyPacketClientSideHandlerList` (0x976c0) picks the handler. A null entry
+/// gives "invalid cache economy packet command".
 pub(crate) fn parse_cache_gate_relay(service_wid: u16, body: &[u8]) -> Option<RelayReply> {
+    use CacheEconomyPacketCommand as C;
     use RelayReplyBody as B;
     let mut r = Reader::new(body);
     let (Ok(relay), Ok(economy_cmd)) = (OuterWorldDdataHeader::decode(&mut r), r.u16()) else {
         error!("[cachegate], failed to decompose packet");
         return None;
     };
+    debug!(
+        "[cachegate], decomposed packet, fromWid:{}, toWid:{}, relayTid:0x{:X}, hint:{}, reserved:{}, economyCmd:{economy_cmd}",
+        relay.from_wid, relay.to_wid, relay.tid, relay.hint, relay.reserved
+    );
     if service_wid != relay.to_wid {
         error!(
             "[cachegate], invalid destination, serviceWid:{service_wid}, fromWid:{}, toWid:{}, relayTid:0x{:X}",
@@ -257,105 +263,113 @@ pub(crate) fn parse_cache_gate_relay(service_wid: u16, body: &[u8]) -> Option<Re
         return None;
     }
     // BUG(fixed): 0x8070, 0x82c0: the C++ uses `economyCmd - 1024` as a table index with no range check. Fix: refuse a command out of the table. Client sees: same.
-    if !(CACHEECONOMY_FIRST..CacheEconomyPacketCommand::CACHEECONOMY_CMD_MAX.0).contains(&economy_cmd) {
+    if !(CACHEECONOMY_FIRST..C::CACHEECONOMY_CMD_MAX.0).contains(&economy_cmd) {
         error!("[cachegate], invalid cache economy packet command, command:{economy_cmd}");
         return None;
     }
     let r = &mut r;
-    let (header, body) = match economy_cmd {
-        CacheEconomyPingOk::CMD => {
+    let (header, body) = match C(economy_cmd) {
+        // PDB: `HandleCacheEconomyPingOk` (0x5120), "hhhqq".
+        C::CACHE_ECONOMY_PING_OK_CMD => {
             let p: CacheEconomyPingOk = decode(r)?;
-            (
-                economy_header(p.from_wid, p.to_wid, p.relay_tid),
-                B::PingOk {
-                    ping_seq: p.ping_seq.cast_unsigned(),
-                },
-            )
+            let body = B::PingOk {
+                ping_seq: p.ping_seq.cast_unsigned(),
+            };
+            (economy_header(p.from_wid, p.to_wid, p.relay_tid), body)
         }
-        CacheEconomyPingFail::CMD => {
+        // PDB: `HandleCacheEconomyPingFail` (0x5490), "hhhqqE".
+        C::CACHE_ECONOMY_PING_FAIL_CMD => {
             let p: CacheEconomyPingFail = decode(r)?;
-            (
-                economy_header(p.from_wid, p.to_wid, p.relay_tid),
-                B::PingFail {
-                    ping_seq: p.ping_seq.cast_unsigned(),
-                    fail_reason: p.fail_reason.0,
-                },
-            )
+            let body = B::PingFail {
+                ping_seq: p.ping_seq.cast_unsigned(),
+                fail_reason: p.fail_reason.0,
+            };
+            (economy_header(p.from_wid, p.to_wid, p.relay_tid), body)
         }
-        CacheEconomyRetrieveCharacterInfoOk::CMD => {
+        // PDB: `HandleCacheEconomyRetrieveCharacterInfoOk` (0x57f0), "hhhqqq".
+        C::CACHE_ECONOMY_RETRIEVE_CHARACTER_INFO_OK_CMD => {
             let p: CacheEconomyRetrieveCharacterInfoOk = decode(r)?;
-            if p.game_tid == 0 || p.result_pc_id == 0 {
-                return invalid_parameter();
-            }
-            (
-                economy_header(p.from_wid, p.to_wid, p.relay_tid),
-                B::RetrieveCharacterInfoOk {
-                    game_tid: p.game_tid.cast_unsigned(),
-                    result_pc_id: p.result_pc_id,
-                },
-            )
+            let body = B::RetrieveCharacterInfoOk {
+                game_tid: p.game_tid.cast_unsigned(),
+                result_pc_id: p.result_pc_id,
+            };
+            (economy_header(p.from_wid, p.to_wid, p.relay_tid), body)
         }
-        CacheEconomyRetrieveCharacterInfoFail::CMD => {
+        // PDB: `HandleCacheEconomyRetrieveCharacterInfoFail` (0x5b80), "hhhqqE".
+        C::CACHE_ECONOMY_RETRIEVE_CHARACTER_INFO_FAIL_CMD => {
             let p: CacheEconomyRetrieveCharacterInfoFail = decode(r)?;
-            if p.game_tid == 0 {
-                return invalid_parameter();
-            }
-            (
-                economy_header(p.from_wid, p.to_wid, p.relay_tid),
-                B::RetrieveCharacterInfoFail {
-                    game_tid: p.game_tid.cast_unsigned(),
-                    fail_reason: p.fail_reason.0,
-                },
-            )
+            let body = B::RetrieveCharacterInfoFail {
+                game_tid: p.game_tid.cast_unsigned(),
+                fail_reason: p.fail_reason.0,
+            };
+            (economy_header(p.from_wid, p.to_wid, p.relay_tid), body)
         }
-        CacheEconomyCheckPostCapacityOk::CMD => {
+        // PDB: `HandleCacheEconomyCheckPostCapacityOk` (0x5ee0), "hhhqq".
+        C::CACHE_ECONOMY_CHECK_POST_CAPACITY_OK_CMD => {
             let p: CacheEconomyCheckPostCapacityOk = decode(r)?;
-            if p.game_tid == 0 {
-                return invalid_parameter();
-            }
-            (
-                economy_header(p.from_wid, p.to_wid, p.relay_tid),
-                B::CheckPostCapacityOk {
-                    game_tid: p.game_tid.cast_unsigned(),
-                },
-            )
+            let body = B::CheckPostCapacityOk {
+                game_tid: p.game_tid.cast_unsigned(),
+            };
+            (economy_header(p.from_wid, p.to_wid, p.relay_tid), body)
         }
-        CacheEconomyCheckPostCapacityFail::CMD => {
+        // PDB: `HandleCacheEconomyCheckPostCapacityFail` (0x6260), "hhhqqE".
+        C::CACHE_ECONOMY_CHECK_POST_CAPACITY_FAIL_CMD => {
             let p: CacheEconomyCheckPostCapacityFail = decode(r)?;
-            if p.game_tid == 0 {
-                return invalid_parameter();
-            }
-            (
-                economy_header(p.from_wid, p.to_wid, p.relay_tid),
-                B::CheckPostCapacityFail {
-                    game_tid: p.game_tid.cast_unsigned(),
-                    fail_reason: p.fail_reason.0,
-                },
-            )
+            let body = B::CheckPostCapacityFail {
+                game_tid: p.game_tid.cast_unsigned(),
+                fail_reason: p.fail_reason.0,
+            };
+            (economy_header(p.from_wid, p.to_wid, p.relay_tid), body)
         }
-        CacheEconomyDeliverPostOk::CMD => {
+        // PDB: `HandleCacheEconomyDeliverPostOk` (0x65c0), "hhhq".
+        C::CACHE_ECONOMY_DELIVER_POST_OK_CMD => {
             let p: CacheEconomyDeliverPostOk = decode(r)?;
             (
                 economy_header(p.from_wid, p.to_wid, p.relay_tid),
                 B::DeliverPostOk,
             )
         }
-        CacheEconomyDeliverPostFail::CMD => {
+        // PDB: `HandleCacheEconomyDeliverPostFail` (0x6920), "hhhqE".
+        C::CACHE_ECONOMY_DELIVER_POST_FAIL_CMD => {
             let p: CacheEconomyDeliverPostFail = decode(r)?;
-            (
-                economy_header(p.from_wid, p.to_wid, p.relay_tid),
-                B::DeliverPostFail {
-                    fail_reason: p.fail_reason.0,
-                },
-            )
+            let body = B::DeliverPostFail {
+                fail_reason: p.fail_reason.0,
+            };
+            (economy_header(p.from_wid, p.to_wid, p.relay_tid), body)
         }
-        // HelloOk, HelloFail, Fail, RemovePawnOk, RemovePawnFail and the request commands.
-        _ => {
+        // PDB: `HandleCacheEconomyHelloOk` (0x6c90), `HandleCacheEconomyHelloFail` (0x6d30),
+        // PDB: `HandleCacheEconomyFail` (0x6dd0), `HandleCacheEconomyRemovePawnOk` (0x6e70),
+        // PDB: `HandleCacheEconomyRemovePawnFail` (0x6f10). Each logs and does nothing.
+        C::CACHE_ECONOMY_HELLO_OK_CMD
+        | C::CACHE_ECONOMY_HELLO_FAIL_CMD
+        | C::CACHE_ECONOMY_FAIL_CMD
+        | C::CACHE_ECONOMY_REMOVE_PAWN_OK_CMD
+        | C::CACHE_ECONOMY_REMOVE_PAWN_FAIL_CMD => {
             error!("[cache-economy], not support packet command, command:{economy_cmd}");
             return None;
         }
+        // The null entries of the table: the request commands and the free slots.
+        _ => {
+            error!("[cachegate], invalid cache economy packet command, command:{economy_cmd}");
+            return None;
+        }
     };
-    if header.relay_tid == 0 {
+    debug!(
+        "[cache-economy], decomposed packet, fromWid:{}, toWid:{}, relayTid:0x{:X}, {body:?}",
+        header.from_wid, header.to_wid, header.relay_tid
+    );
+    let invalid = header.relay_tid == 0
+        || match body {
+            B::RetrieveCharacterInfoOk {
+                game_tid,
+                result_pc_id,
+            } => game_tid == 0 || result_pc_id == 0,
+            B::RetrieveCharacterInfoFail { game_tid, .. }
+            | B::CheckPostCapacityOk { game_tid }
+            | B::CheckPostCapacityFail { game_tid, .. } => game_tid == 0,
+            _ => false,
+        };
+    if invalid {
         return invalid_parameter();
     }
     Some(RelayReply { header, body })
@@ -458,8 +472,13 @@ pub(crate) const fn convert_check_post_capacity_fail_reason(response: RelayRespo
 /// Composes `CacheGate_FragmentRelayCmd` with `CacheEconomy_DeliverPostReqCmd`:
 /// `"hihhqhq"` + `"hhhqqQcqqoQhqosshqsssCQQqihqs;"`.
 ///
-/// PDB: `CacheGateChannel::SendFragmentRelayRequest` (0x71e0) with `composeRelayHeader` (0x6dd0),
-/// `DeliverPostRelayContext::ComposeRequestPacket` (0x10350) and `PostContext::ComposeDeliveryPacket`.
+/// The caller is `CacheGateChannel::SendFragmentRelayRequest` (PostOfficeDaemon 0x71e0).
+///
+/// PDB: `CacheGateChannel::composeRelayHeader` (PostOfficeDaemon 0x7670, the `FragmentPacket` form).
+/// PDB: `CacheGateChannel::combineFragmentRelayFormat` (0x7410). It joins the two formats above.
+/// The port composes the two parts one after the other. The joined format has no overflow case.
+/// PDB: `DeliverPostRelayContext::ComposeRequestPacket` (0x10350).
+/// PDB: `PostContext::ComposeDeliveryPacket` (0x116e0).
 fn compose_delivery_packet(
     packet: &mut FragmentPacket,
     texts: &mut Vec<u8>,
@@ -547,14 +566,23 @@ impl PostOfficeDaemon {
         }
     }
 
+    /// The time limit of a new relay context. `None` when `relay-timeout-interval` is 0.
+    ///
+    // PARITY: the C++ limit is `_time64(nullptr) + interval` in seconds (0x1bb30), and the 1 s
+    // checker ends a request when `limit < now`: 0 to 2 s after the interval. The port counts in
+    // ms: 0 to 1 s after the interval. The peer sees the same timeout result.
     fn relay_limit(&self, cx: &PoCx<'_>) -> Option<contract::Millis> {
         let interval = PostOfficeConfig::seconds_to_ms(self.cfg.relay_timeout_interval);
         (interval > 0).then(|| cx.now + interval)
     }
 
-    /// Adds the context and sends one `CacheGate_RelayCmd`.
+    /// Adds the context and sends one `CacheGate_RelayCmd`. The C++ `processRelayRequest` of
+    /// each subclass is the same code with an other name in the logs.
     ///
     /// PDB: `RelayContext::ProcessRelayRequest` (0x1bb30), `CacheGateChannel::SendRelayRequest` (0x7000).
+    /// PDB: `PingRelayContext::processRelayRequest` (PostOfficeDaemon 0xaad0).
+    /// PDB: `RetrieveCharacterInfoRelayContext::processRelayRequest` (0x1de30).
+    /// PDB: `CheckPostCapacityRelayContext::processRelayRequest` (0x9180).
     fn process_relay_request<P: Command + Encode>(
         &mut self,
         cx: &mut PoCx<'_>,
@@ -562,6 +590,7 @@ impl PostOfficeDaemon {
         packet: &P,
     ) -> bool {
         let header = context.economy_header;
+        let name = context.request.name();
         if let Err(e) = self
             .relays
             .add_context(header.relay_tid, context, self.relay_limit(cx))
@@ -569,6 +598,10 @@ impl PostOfficeDaemon {
             error!("[relay-context], {e}");
             return false;
         }
+        // PDB: `CacheGateChannel::composeRelayHeader` (0x75a0, the `Packet` form) writes this header.
+        // PDB: `PingRelayContext::MakeRelayHeader` (0xaf30), hint 1031.
+        // PDB: `RetrieveCharacterInfoRelayContext::MakeRelayHeader` (0x1e110), hint 1037.
+        // PDB: `CheckPostCapacityRelayContext::MakeRelayHeader` (0x9450), hint 1040.
         let relay = OuterWorldDdataHeader {
             from_wid: self.cfg.service_wid,
             to_wid: header.to_wid,
@@ -581,18 +614,22 @@ impl PostOfficeDaemon {
             w.u16(P::CMD)?;
             packet.encode(w)
         });
+        let relay_tid = header.relay_tid;
         if !sent {
-            self.relays.remove_context(header.relay_tid);
+            error!("[relay-context], failed to send {name} relay request, relayTid:0x{relay_tid:X}");
+            error!("[relay-context], failed to send relay request packet, relayTid:0x{relay_tid:X}");
+            self.relays.remove_context(relay_tid);
             return false;
         }
-        self.relays.set_waiting(header.relay_tid);
+        info!("[relay-context], sent {name} relay request, relayTid:0x{relay_tid:X}");
+        self.relays.set_waiting(relay_tid);
         true
     }
 
     /// Starts the relay of a world request, on `owner_of(target_wid)`.
     ///
-    /// PDB: the tails of `HandlePostOfficeService_RetrieveCharacterInfoReq`
-    /// (0x1fdd0) and `HandlePostOfficeService_CheckPostCapacityReq` (0x20250).
+    /// The tails of `HandlePostOfficeServiceRetrieveCharacterInfoReq` (PostOfficeDaemon 0x1fdd0)
+    /// and `HandlePostOfficeServiceCheckPostCapacityReq` (0x20250).
     pub(crate) fn relay_request(&mut self, cx: &mut PoCx<'_>, request: RelayRequest) {
         let RelayRequest {
             session,
@@ -607,10 +644,15 @@ impl PostOfficeDaemon {
                     target_character_name,
                 } => self.process_relay_request(
                     cx,
+                    // PDB: `RetrieveCharacterInfoRelayContext::RetrieveCharacterInfoRelayContext` (0x1f650).
                     RelayContext {
                         economy_header,
-                        request: RelayRequestData::RetrieveCharacterInfo { session, game_tid },
+                        request: RelayRequestData::RetrieveCharacterInfo {
+                            request_wid: request.request_wid,
+                            game_tid,
+                        },
                     },
+                    // PDB: `RetrieveCharacterInfoRelayContext::ComposeRequestPacket` (0x1e150), "hhhqqs".
                     &CacheEconomyRetrieveCharacterInfoReq {
                         from_wid: economy_header.from_wid.cast_signed(),
                         to_wid: economy_header.to_wid.cast_signed(),
@@ -623,8 +665,12 @@ impl PostOfficeDaemon {
                     cx,
                     RelayContext {
                         economy_header,
-                        request: RelayRequestData::CheckPostCapacity { session, game_tid },
+                        request: RelayRequestData::CheckPostCapacity {
+                            request_wid: request.request_wid,
+                            game_tid,
+                        },
                     },
+                    // PDB: `CheckPostCapacityRelayContext::ComposeRequestPacket` (0x9490), "hhhqqq".
                     &CacheEconomyCheckPostCapacityReq {
                         from_wid: economy_header.from_wid.cast_signed(),
                         to_wid: economy_header.to_wid.cast_signed(),
@@ -642,6 +688,19 @@ impl PostOfficeDaemon {
         let Err(reason) = ok else {
             return;
         };
+        let name = match request.kind {
+            RelayRequestKind::RetrieveCharacterInfo { .. } => "retrieve character info",
+            RelayRequestKind::CheckPostCapacity { .. } => "check post capacity",
+        };
+        if reason == Reason::POSTOFFICESERVICE_SERVICE_NOT_AVAILABLE {
+            error!("[world-packet], cannot send {name} relay request");
+        } else {
+            error!("[world-packet], failed to send {name} relay request, gameTid:0x{game_tid:X}");
+        }
+        info!(
+            "[world-packet], sent {name} failure ack, requestWid:{}, gameTid:0x{game_tid:X}, failReason:{}",
+            request.request_wid, reason.0
+        );
         match request.kind {
             RelayRequestKind::RetrieveCharacterInfo { .. } => self.send_to(
                 cx,
@@ -738,16 +797,25 @@ impl PostOfficeDaemon {
         }
     }
 
-    /// PDB: `RelayTimeoutChecker::OnTimer`, `RelayContext::ProcessRelayTimeout` (0x1c480).
+    /// Ends each relay request after its limit. The C++ checker posts one `RelayTimeoutEvent` to
+    /// the IOCP queue for each request. The port handles the request at once on the same shard.
+    ///
+    /// PDB: `RelayTimeoutChecker::checkRelayTimeout` (PostOfficeDaemon 0x1d830).
+    /// PDB: `RelayTimeoutChecker::occurTimeoutEvent` (0x1db40), `RelayTimeoutEvent::HandleEvent` (0x1dd60).
+    /// PDB: `RelayContext::ProcessRelayTimeout` (0x1c480).
     pub(crate) fn check_relay_timeout(&mut self, cx: &mut PoCx<'_>) {
-        while let Some((_, context)) = self.relays.take_expired(cx.now) {
+        while let Some((relay_tid, context)) = self.relays.take_expired(cx.now) {
             let fail_reason = match context.request {
+                // PDB: `RetrieveCharacterInfoRelayContext::processRelayTimeout` (0x1e0b0).
                 RelayRequestData::RetrieveCharacterInfo { .. } => {
                     Reason::POSTOFFICESERVICE_RETRIEVECHARACTERINFOFAILREASON_TIMEOUT.0
                 }
+                // PDB: `CheckPostCapacityRelayContext::processRelayTimeout` (0x9400).
                 RelayRequestData::CheckPostCapacity { .. } => {
                     Reason::POSTOFFICESERVICE_CHECKPOSTCAPACITYFAILREASON_TIMEOUT.0
                 }
+                // PDB: `PingRelayContext::processRelayTimeout` (0xaed0).
+                // PDB: `DeliverPostRelayContext::processRelayTimeout` (0x102c0).
                 RelayRequestData::Ping | RelayRequestData::DeliverPost { .. } => 0,
             };
             let response = RelayResponse {
@@ -761,6 +829,8 @@ impl PostOfficeDaemon {
                 response,
                 RelayReplyBody::RelayFail { relay_fail_reason: 0 },
             );
+            // LIFT: the C++ logs this text at the error level (RelayContext.cpp line 145).
+            error!("[relay-context], succeeded to process relay timeout, relayTid:0x{relay_tid:X}");
         }
     }
 
@@ -777,6 +847,7 @@ impl PostOfficeDaemon {
         body: RelayReplyBody,
     ) {
         let to_wid = context.economy_header.to_wid;
+        let relay_tid = context.economy_header.relay_tid;
         let success = response.result_state == ResultState::SUCCESS;
         match context.request {
             RelayRequestData::Ping => {
@@ -786,17 +857,22 @@ impl PostOfficeDaemon {
                     }
                     _ => 0,
                 };
-                self.process_ping_response(cx, to_wid, response, ping_seq);
+                self.process_ping_response(cx, &context, response, ping_seq);
             }
+            // PDB: `RetrieveCharacterInfoRelayContext::processRelayResponse` (0x1df30).
             // PDB: `RetrieveCharacterInfoRelayContext::ComposeResponsePacket` (0x1e230). SUCCESS gives
             // cmd 5 "hqq". FAILURE, RELAY_ERROR and RELAY_TIMEOUT give cmd 6 with `convertFailReason`.
             // LIFT: the C++ default case (an other result state: CRASH log, no packet) has no Rust
             // equivalent. `relay_reply` and `check_relay_timeout` make only the 4 states.
-            RelayRequestData::RetrieveCharacterInfo { session, game_tid } => match body {
+            RelayRequestData::RetrieveCharacterInfo {
+                request_wid,
+                game_tid,
+            } => match body {
                 RelayReplyBody::RetrieveCharacterInfoOk { result_pc_id, .. } if success => {
-                    self.send_to(
+                    self.send_relay_response(
                         cx,
-                        session,
+                        request_wid,
+                        relay_tid,
                         &PostOfficeServiceRetrieveCharacterInfoOk {
                             game_tid: game_tid.cast_signed(),
                             result_pc_id,
@@ -805,9 +881,10 @@ impl PostOfficeDaemon {
                 }
                 _ => {
                     let fail_reason = convert_retrieve_character_info_fail_reason(response);
-                    self.send_to(
+                    self.send_relay_response(
                         cx,
-                        session,
+                        request_wid,
+                        relay_tid,
                         &PostOfficeServiceRetrieveCharacterInfoFail {
                             game_tid: game_tid.cast_signed(),
                             fail_reason,
@@ -815,23 +892,29 @@ impl PostOfficeDaemon {
                     );
                 }
             },
+            // PDB: `CheckPostCapacityRelayContext::processRelayResponse` (0x9280).
             // PDB: `CheckPostCapacityRelayContext::ComposeResponsePacket` (0x9570). SUCCESS gives
             // cmd 8 "hq". FAILURE, RELAY_ERROR and RELAY_TIMEOUT give cmd 9 with `convertFailReason`.
             // LIFT: the C++ default case has no Rust equivalent (see above).
-            RelayRequestData::CheckPostCapacity { session, game_tid } => {
+            RelayRequestData::CheckPostCapacity {
+                request_wid,
+                game_tid,
+            } => {
                 if success {
-                    self.send_to(
+                    self.send_relay_response(
                         cx,
-                        session,
+                        request_wid,
+                        relay_tid,
                         &PostOfficeServiceCheckPostCapacityOk {
                             game_tid: game_tid.cast_signed(),
                         },
                     );
                 } else {
                     let fail_reason = convert_check_post_capacity_fail_reason(response);
-                    self.send_to(
+                    self.send_relay_response(
                         cx,
-                        session,
+                        request_wid,
+                        relay_tid,
                         &PostOfficeServiceCheckPostCapacityFail {
                             game_tid: game_tid.cast_signed(),
                             fail_reason,
@@ -847,22 +930,18 @@ impl PostOfficeDaemon {
 
     // ---- ping ----
 
-    fn add_next_ping(&self, cx: &mut PoCx<'_>, wid: u16) {
-        cx.set_timer_in(
-            ping_timer(wid),
-            PostOfficeConfig::seconds_to_ms(self.cfg.ping_interval),
-        );
-    }
-
-    /// PDB: `PingGenerator::OnTimer` (0x4d70), `PingGenerator::sendPing` (0x4ed0).
+    /// PDB: `PingGenerator::HandleEvent` (PostOfficeDaemon 0x4d70), `PingGenerator::sendPing` (0x4ed0).
     pub(crate) fn ping_generator_on_timer(&mut self, cx: &mut PoCx<'_>, wid: u16) {
-        if !self.cachegate_available {
+        debug!("[ping-generator], <BEGIN TIMER HANDLER>");
+        if !self.check_cache_gate_service_state() {
             error!("[ping-generator], cannot send ping relay request, wid:{wid}");
-            self.add_next_ping(cx, wid);
+            debug!("[ping-generator], <END TIMER HANDLER>");
+            self.add_timer(cx, wid, false);
             return;
         }
         let economy_header = self.economy_header(wid);
-        let Some(watchdog) = self.watchdogs.get(wid) else {
+        let Some(watchdog) = self.watchdogs.get_cached_watchdog(wid) else {
+            // LIFT: the C++ timer object holds the sequence, so it always has one.
             return;
         };
         watchdog.ping_seq += 1;
@@ -874,6 +953,7 @@ impl PostOfficeDaemon {
         if !self.process_relay_request(
             cx,
             context,
+            // PDB: `PingRelayContext::ComposeRequestPacket` (0xaf70), "hhhqq".
             &CacheEconomyPingReq {
                 from_wid: economy_header.from_wid.cast_signed(),
                 to_wid: economy_header.to_wid.cast_signed(),
@@ -881,45 +961,111 @@ impl PostOfficeDaemon {
                 ping_seq: ping_seq.cast_signed(),
             },
         ) {
-            error!("[ping-generator], failed to process ping relay request, wid:{wid}");
-            self.add_next_ping(cx, wid);
+            let relay_tid = economy_header.relay_tid;
+            error!(
+                "[ping-generator], failed to send ping relay request, relayTid:0x{relay_tid:X}, wid:{wid}, pingSeq:{ping_seq}"
+            );
+            debug!("[ping-generator], <END TIMER HANDLER>");
+            self.add_timer(cx, wid, false);
+            return;
         }
+        debug!("[ping-generator], <END TIMER HANDLER>");
     }
 
     /// PDB: `PingRelayContext::processRelayResponse` (0xabd0).
-    fn process_ping_response(&mut self, cx: &mut PoCx<'_>, wid: u16, response: RelayResponse, ping_seq: u64) {
-        let Some(current) = self.watchdogs.get(wid).map(|w| w.ping_seq) else {
-            return;
+    fn process_ping_response(
+        &mut self,
+        cx: &mut PoCx<'_>,
+        context: &RelayContext,
+        response: RelayResponse,
+        ping_seq: u64,
+    ) {
+        let wid = context.economy_header.to_wid;
+        let relay_tid = context.economy_header.relay_tid;
+        // LIFT: `CachedWatchdogManager::GetCurrentPingSeq` is inlined here (0xabd0). It gives 0
+        // when there is no watchdog. The name comes from the log text.
+        let current = match self.watchdogs.get_cached_watchdog(wid) {
+            Some(w) => w.ping_seq,
+            None => {
+                error!("[cached-watchdog], no such cached watchdog, wid:{wid}, cachedWatchdog:0x0");
+                0
+            }
         };
         let available = match response.result_state {
             ResultState::SUCCESS | ResultState::FAILURE => {
                 if response.result_state == ResultState::FAILURE {
                     error!(
-                        "[ping-relay], ping failure, wid:{wid}, failReason:{}",
-                        response.fail_reason
+                        "[relay-context], exception occurred; received ping failure ack, relayTid:0x{relay_tid:X}, destinationWid:{wid}"
                     );
                 }
                 if ping_seq != current {
-                    // ❓ The C++ returns here and adds no next ping. The port keeps that.
+                    // BUG: 0xabd0: on a sequence mismatch the C++ returns and adds no next ping. The
+                    // watchdog of this world then sends no more pings and keeps its last state.
+                    // Phase 1 keeps it.
                     error!(
-                        "[ping-relay], exception occurred; ping sequence number mismatch, wid:{wid}, pingSeq:{ping_seq}, currentPingSeq:{current}"
+                        "[relay-context], exception occurred; ping sequence number mismatch, relayTid:0x{relay_tid:X}, destinationWid:{wid}, currentPingSeq:{current}, responsePingSeq:{ping_seq}"
                     );
                     return;
                 }
                 response.result_state == ResultState::SUCCESS
             }
-            _ => false,
+            ResultState::RELAY_ERROR | ResultState::RELAY_TIMEOUT => false,
+            ResultState(state) => {
+                error!(
+                    "== CRASH == [relay-context], invalid result state, relayTid:0x{relay_tid:X}, resultState:{state}"
+                );
+                return;
+            }
         };
         self.watchdogs.set_service_state(wid, available);
-        self.add_next_ping(cx, wid);
+        if !self.add_next_ping(cx, wid) {
+            error!("== CRASH == [relay-context], failed to add next ping, destinationWid:{wid}");
+        }
     }
 
     // ---- deliver post ----
 
-    /// Sends the post to its world with a fragment relay.
+    /// Delivers one post. `PostDeliveryEvent::OccurEvent` (0x105b0) posts the event to the IOCP queue.
+    /// The port runs the event at once on the shard that owns the post.
     ///
-    /// PDB: `PostDeliveryEvent::deliverPost`, `CacheGateChannel::SendFragmentRelayRequest` (0x71e0).
-    pub(crate) fn deliver_post(&mut self, cx: &mut PoCx<'_>, recipient_wid: u16, post_id: i64) {
+    /// PDB: `PostDeliveryEvent::HandleEvent` (PostOfficeDaemon 0x10730).
+    /// PDB: `PostDeliveryEvent::OccurEvent` (0x105b0), `PostDeliveryEvent::PostDeliveryEvent` (0x10480).
+    pub(crate) fn post_delivery_event(&mut self, cx: &mut PoCx<'_>, recipient_wid: u16, post_id: i64) {
+        // LIFT: the C++ event holds a reference to the post context. The port finds it by id.
+        if self.posts.get_context(post_id).is_none() {
+            error!("[post-delivery], no such post context, postId:0x{post_id:X}");
+            return;
+        }
+        if self.deliver_post(cx, recipient_wid, post_id) {
+            return;
+        }
+        self.posts.remove_context(post_id);
+        if !self.unsent.register_unsent_post(recipient_wid, post_id, false) {
+            error!(
+                "[post-delivery], exception occurred; failed to register unsent post, recipientWid:{recipient_wid}, postId:0x{post_id:X}"
+            );
+        }
+    }
+
+    /// Sends the post to its world with a fragment relay. Returns `false` when the caller must
+    /// keep the post as unsent.
+    ///
+    /// PDB: `PostDeliveryEvent::deliverPost` (PostOfficeDaemon 0x108c0).
+    /// PDB: `DeliverPostRelayContext::processRelayRequest` (0xfd00).
+    /// PDB: `DeliverPostRelayContext::DeliverPostRelayContext` (0xfb80).
+    /// PDB: `DeliverPostRelayContext::MakeRelayHeader` (0x10310), hint 1043.
+    /// The send is `CacheGateChannel::SendFragmentRelayRequest` (0x71e0).
+    fn deliver_post(&mut self, cx: &mut PoCx<'_>, recipient_wid: u16, post_id: i64) -> bool {
+        let Some(post) = self.posts.get_context(post_id) else {
+            return false;
+        };
+        if post.post_status != PostStatus::REGISTERED && post.post_status != PostStatus::RETRY_READY {
+            error!(
+                "[post-delivery], invalid post status, postId:0x{post_id:X}, postStatus:{}",
+                post.post_status.0
+            );
+            return false;
+        }
         let economy_header = self.economy_header(recipient_wid);
         let relay_tid = economy_header.relay_tid;
         let relay = OuterWorldDdataHeader {
@@ -930,17 +1076,8 @@ impl PostOfficeDaemon {
             reserved: 0,
         };
         let Some(post) = self.posts.get_context(post_id) else {
-            error!("[post-delivery], no such post context, postId:0x{post_id:X}");
-            return;
+            return false;
         };
-        if post.post_status != PostStatus::REGISTERED && post.post_status != PostStatus::RETRY_READY {
-            error!(
-                "[post-delivery], invalid post status, postId:0x{post_id:X}, postStatus:{}",
-                post.post_status.0
-            );
-            self.posts.remove_context(post_id);
-            return;
-        }
         // BUG(fixed): the first port cut the joined bytes at the frame size. The C++ `FragmentPacket`
         // starts a new frame at a field edge (`Packet::ComposeV`) or before an item
         // (`PostContext::ComposeDeliveryPacket`). `proto::fragment::FragmentPacket` does the C++ split.
@@ -971,17 +1108,19 @@ impl PostOfficeDaemon {
             };
         }
         self.fragment = fragment;
-        if sent {
-            self.relays.set_waiting(relay_tid);
-            if let Some(post) = self.posts.get_context(post_id) {
-                post.post_status = PostStatus::DELIVERING;
-            }
-        } else {
-            error!("[post-delivery], failed to send deliver post relay request, postId:0x{post_id:X}");
+        if !sent {
+            error!("[relay-context], failed to send deliver post relay request, relayTid:0x{relay_tid:X}");
+            error!("[relay-context], failed to send relay request packet, relayTid:0x{relay_tid:X}");
+            error!("[post-delivery], failed to send deliver post relay request, relayTid:0x{relay_tid:X}");
             self.relays.remove_context(relay_tid);
-            self.posts.remove_context(post_id);
-            self.unsent.register_unsent_post(recipient_wid, post_id, false);
+            return false;
         }
+        info!("[relay-context], sent deliver post relay request, relayTid:0x{relay_tid:X}");
+        self.relays.set_waiting(relay_tid);
+        if let Some(post) = self.posts.get_context(post_id) {
+            post.post_status = PostStatus::DELIVERING;
+        }
+        true
     }
 
     /// PDB: `DeliverPostRelayContext::processRelayResponse`.

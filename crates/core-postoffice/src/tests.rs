@@ -467,6 +467,95 @@ fn post_office_daemon_start_invalid_config() {
 }
 
 #[test]
+fn post_office_daemon_init_world_config_dependency_manager_wid_out_of_range_stops_start() {
+    // wid / 1000 >= 33: `initWatchdogManager` fails, so the daemon does not start.
+    let mut bad = cfg();
+    bad.worlds.push(WorldConfig {
+        wid: 33_000,
+        ip_address: IP,
+        internal_port: PORT,
+    });
+    let mut h = Harness::<PostOfficeDaemon>::with_shard(
+        &bad,
+        ShardInfo {
+            id: ShardId(0),
+            count: 1,
+        },
+    );
+    assert_eq!(h.feed(Event::Start), vec![Recorded::Shutdown]);
+}
+
+const WID_C: u16 = 4010;
+
+fn reload(t: &mut T, worlds: Option<Vec<WorldConfig>>) -> Vec<Rec> {
+    let recs = t.h.feed(Event::Message {
+        from: Origin::Host,
+        msg: Msg::Reload {
+            worlds: worlds.map(std::sync::Arc::new),
+        },
+    });
+    t.run_jobs(recs)
+}
+
+fn hello_reason(t: &mut T, hello: &PostOfficeServiceHelloReq) -> Option<u16> {
+    let session = t.accept(WORLD_LISTENER);
+    let recs = t.packet(session, 1, &enc(hello));
+    if sent::<PostOfficeServiceHelloOk>(&recs, session).is_some() {
+        return None;
+    }
+    sent::<PostOfficeServiceHelloFail>(&recs, session).map(|fail| fail.fail_reason.0)
+}
+
+#[test]
+fn post_office_daemon_reload_adds_new_worlds_and_updates_addresses() {
+    let mut t = T::new();
+    let hello_c = T::world_hello(WID_C);
+    let world_config_mismatch = hello_reason(&mut t, &hello_c).unwrap();
+    // A failed file read changes nothing.
+    assert!(reload(&mut t, None).is_empty());
+    assert_eq!(hello_reason(&mut t, &hello_c), Some(world_config_mismatch));
+    // A new world C, and world A on a new port.
+    let mut worlds = cfg().worlds;
+    worlds[0].internal_port = PORT + 1;
+    worlds.push(WorldConfig {
+        wid: WID_C,
+        ip_address: IP,
+        internal_port: PORT,
+    });
+    let recs = reload(&mut t, Some(worlds));
+    // The new watchdog sends its first ping after 1 s.
+    assert_eq!(
+        recs,
+        vec![Recorded::SetTimer {
+            token: ping_timer(WID_C),
+            at: contract::Millis(t.h.now.0 + 1000)
+        }]
+    );
+    assert_eq!(hello_reason(&mut t, &hello_c), None);
+    assert_eq!(
+        hello_reason(&mut t, &T::world_hello(WID_A)),
+        Some(world_config_mismatch)
+    );
+    let moved = PostOfficeServiceHelloReq {
+        port_no: (PORT + 1).cast_signed(),
+        ..T::world_hello(WID_A)
+    };
+    assert_eq!(hello_reason(&mut t, &moved), None);
+    // C has an unsent list and a watchdog now.
+    let cg = t.link_up();
+    t.ping_ok(cg, WID_C);
+    assert!(t.h.service.check_destination_service_state(WID_C));
+    // A world out of range stops the reload after the unsent lists.
+    let mut far = cfg().worlds;
+    far.push(WorldConfig {
+        wid: 40_000,
+        ip_address: IP,
+        internal_port: PORT,
+    });
+    assert!(reload(&mut t, Some(far)).is_empty());
+}
+
+#[test]
 fn post_office_daemon_on_accept_unknown_listener() {
     let mut t = T::new();
     let session = t.id();
@@ -505,6 +594,107 @@ fn post_office_daemon_load_post_list_fills_unsent_list() {
     assert_eq!(timer_at(&recs, TIMER_UNSENT_POST_CHECKER), Some(t.h.now.0 + 5000));
     let relay = t.deliver_relay(&recs, cg).unwrap();
     assert_eq!(relay.header.to_wid, WID_A);
+}
+
+#[test]
+fn post_office_daemon_load_all_unsent_post_from_db_failure_stops_start() {
+    let mut t = T::new();
+    t.db.0.fail = Some(9);
+    let recs = t.run_jobs(vec![Recorded::Job {
+        job: Job::LoadPostList,
+    }]);
+    assert_eq!(recs, vec![Recorded::Shutdown]);
+}
+
+#[test]
+fn post_office_daemon_names_and_print_dependency() {
+    use crate::post_office_daemon as d;
+    assert_eq!(
+        (d::SHORT_NAME, d::NAME, d::SERVICE_NAME, d::DESCRIPTIONS),
+        (
+            "postofficed",
+            "PostOfficeDaemon",
+            "BnS postofficed",
+            "Blade&Soul PostOffice Daemon"
+        )
+    );
+    assert_eq!((d::TIMER_INTERVAL, d::TIMER_MAX_TIME), (1000, 20));
+    assert_eq!(
+        d::print_dependency(),
+        "packet postoffice 15.0\npacket postoffice-service 16.0\npacket cachegate 4.0\n\
+         packet cache-economy 15.0\npacket economy-common 10.0\nlib xmlreader 15.0\n\
+         config bns-common-config 2\n"
+    );
+}
+
+#[test]
+fn post_info_post_info_and_post_context_post_context_give_zero_post() {
+    let post = PostInfo::default();
+    assert_eq!(
+        (post.post_id, post.invoice_id, post.post_type, post.recipient_wid),
+        (0, 0, 0, 0)
+    );
+    assert!(post.sender_name.is_empty() && post.post_title.is_empty() && post.post_message.is_empty());
+    assert_eq!(post.post_status, PostStatus(0));
+    assert!(post.items.is_empty());
+}
+
+/// The recipient wid of each deliver post request, in send order.
+fn deliver_order(recs: &[Rec]) -> Vec<u16> {
+    recs.iter()
+        .filter_map(|r| match r {
+            Recorded::Send {
+                cmd: CG_FRAGMENT_RELAY,
+                body,
+                ..
+            } => {
+                let mut r = Reader::new(body);
+                (r.i32().unwrap() > 0).then(|| OuterWorldDdataHeader::decode(&mut r).unwrap().to_wid)
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn unsent_post_context_manager_check_unsent_post_takes_one_post_of_each_world_in_each_pass() {
+    let mut t = T::new();
+    for (invoice_id, wid) in (1..).zip([WID_B, WID_A, WID_B, WID_A]) {
+        let post = PostInfo {
+            invoice_id,
+            ..sample_post(wid)
+        };
+        t.db.0.register_post(&post).unwrap();
+    }
+    t.run_jobs(vec![Recorded::Job {
+        job: Job::LoadPostList,
+    }]);
+    let cg = t.link_up();
+    t.ping_ok(cg, WID_A);
+    t.ping_ok(cg, WID_B);
+    let recs = t.timer(TIMER_UNSENT_POST_CHECKER);
+    assert_eq!(deliver_order(&recs), vec![WID_A, WID_B, WID_A, WID_B]);
+}
+
+#[test]
+fn post_delivery_event_handle_event_invalid_status_keeps_post_unsent() {
+    let mut t = T::new();
+    let post_id = t.db.0.register_post(&sample_post(WID_A)).unwrap();
+    t.run_jobs(vec![Recorded::Job {
+        job: Job::LoadPostList,
+    }]);
+    let cg = t.link_up();
+    t.ping_ok(cg, WID_A);
+    t.h.service.posts.get_context(post_id).unwrap().post_status = PostStatus::DELIVERY_FAILURE;
+    // deliverPost fails: the post context goes, and the post waits again with no context. The
+    // next pass loads it from the database and delivers it.
+    let recs = t.timer(TIMER_UNSENT_POST_CHECKER);
+    assert_eq!(deliver_order(&recs), vec![WID_A]);
+    assert_eq!(
+        t.h.service.posts.get_context(post_id).unwrap().post_status,
+        PostStatus::DELIVERING
+    );
+    assert_eq!(t.h.service.unsent.count(WID_A), 0);
 }
 
 // ---- agent port ----
@@ -795,6 +985,22 @@ fn handle_post_office_service_hello_req_duplicated_connection() {
         reason: contract::service::CloseReason::Local,
     });
     t.world(WID_A);
+}
+
+#[test]
+fn handle_post_office_service_hello_req_second_hello_on_same_session_kicks_it() {
+    let mut t = T::new();
+    let s = t.world(WID_A);
+    // The C++ finds the old channel of the wid and closes it. The old channel is this session.
+    let recs = t.packet(s, 1, &enc(&T::world_hello(WID_A)));
+    assert_eq!(
+        sent(&recs, s),
+        Some(PostOfficeServiceHelloFail {
+            fail_reason: PostOfficeServiceFailReason(9)
+        })
+    );
+    assert!(closed(&recs, s));
+    assert!(!t.h.service.world_channels.contains_key(&WID_A));
 }
 
 #[test]
@@ -1288,6 +1494,110 @@ fn deliver_post_link_down_keeps_post_unsent() {
     assert_eq!(t.h.service.unsent.count(WID_B), 1);
 }
 
+#[test]
+fn world_channel_send_relay_response_uses_the_current_world_session() {
+    let (mut t, cg) = T::ready();
+    let old = t.world(WID_A);
+    let recs = t.packet(old, 7, &capacity(7, WID_B, 5));
+    let relay = t.one_relay(&recs, cg);
+    let ok = CacheEconomyCheckPostCapacityOk {
+        from_wid: relay.economy.from_wid.cast_signed(),
+        to_wid: relay.economy.to_wid.cast_signed(),
+        relay_tid: relay.economy.relay_tid.cast_signed(),
+        game_tid: 7,
+    };
+    // The world connects again before the response. `GetWorldChannel(GetRequestWid())` gives
+    // the new session.
+    t.h.feed(Event::Closed {
+        session: old,
+        reason: contract::service::CloseReason::Remote,
+    });
+    let new = t.world(WID_A);
+    let recs = t.reply(cg, &relay, &ok);
+    assert_eq!(
+        sent(&recs, new),
+        Some(PostOfficeServiceCheckPostCapacityOk { game_tid: 7 })
+    );
+    assert_eq!(sends(&recs), 1);
+    // The world is gone: no packet (C++: "world is not connecting").
+    let recs = t.packet(new, 7, &capacity(8, WID_B, 5));
+    let relay = t.one_relay(&recs, cg);
+    t.h.feed(Event::Closed {
+        session: new,
+        reason: contract::service::CloseReason::Remote,
+    });
+    let recs = t.reply(
+        cg,
+        &relay,
+        &CacheEconomyCheckPostCapacityOk {
+            relay_tid: relay.economy.relay_tid.cast_signed(),
+            game_tid: 8,
+            ..ok
+        },
+    );
+    assert_eq!(recs, vec![]);
+    assert!(t.h.service.relays.is_empty());
+}
+
+/// The link session is gone, but the service state is still `AVAILABLE`. This is the C++ race:
+/// the link closes after `checkDestinationServiceState` and before `GetSession`.
+fn session_gone(t: &mut T) {
+    t.h.service.cachegate_session = None;
+}
+
+#[test]
+fn cache_gate_channel_send_relay_request_link_down_waits_for_timeout() {
+    let (mut t, _) = T::ready();
+    let s = t.world(WID_A);
+    session_gone(&mut t);
+    // `SendRelayRequest` (0x7000) skips the send and returns true: no packet, no fail now.
+    let recs = t.packet(s, 4, &retrieve_body(7, WID_B, "Bob"));
+    assert_eq!(recs, vec![]);
+    let recs = t.packet(s, 7, &capacity(8, WID_B, 99));
+    assert_eq!(recs, vec![]);
+    assert_eq!(t.h.service.relays.len(), 2);
+    // The relay timeout (15 s) ends both requests with the timeout result.
+    t.h.advance(15_000);
+    assert_eq!(sends(&t.timer(TIMER_RELAY_TIMEOUT_CHECKER)), 0);
+    t.h.advance(1);
+    let recs = t.timer(TIMER_RELAY_TIMEOUT_CHECKER);
+    assert_eq!(
+        sent(&recs, s),
+        Some(PostOfficeServiceRetrieveCharacterInfoFail {
+            game_tid: 7,
+            fail_reason: PostOfficeServiceFailReason(13)
+        })
+    );
+    assert_eq!(
+        sent(&recs, s),
+        Some(PostOfficeServiceCheckPostCapacityFail {
+            game_tid: 8,
+            fail_reason: PostOfficeServiceFailReason(19)
+        })
+    );
+    assert!(t.h.service.relays.is_empty());
+}
+
+#[test]
+fn cache_gate_channel_send_fragment_relay_request_link_down_waits_for_timeout() {
+    let (mut t, _) = T::ready();
+    let s = t.world(WID_A);
+    session_gone(&mut t);
+    // `SendFragmentRelayRequest` (0x71e0) skips the send and returns true: the post is in delivery.
+    let recs = t.register(s, PostOfficeServiceRegisterPostReq::CMD, &sample_post(WID_B), 9);
+    assert_eq!(
+        sent(&recs, s),
+        Some(PostOfficeServiceRegisterPostOk { tid: 9, post_id: 1 })
+    );
+    assert_eq!(sends(&recs), 1);
+    assert_eq!(t.h.service.unsent.count(WID_B), 0);
+    // The relay timeout makes the post unsent again.
+    t.h.advance(15_001);
+    assert_eq!(sends(&t.timer(TIMER_RELAY_TIMEOUT_CHECKER)), 0);
+    assert_eq!(t.h.service.unsent.count(WID_B), 1);
+    assert_eq!(t.db.0.post(1).unwrap().post_status, PostStatus::REGISTERED);
+}
+
 // ---- CacheGate link ----
 
 #[test]
@@ -1505,8 +1815,11 @@ fn management_session_handler_packet_handler_invalid_command() {
     // A text that is shorter than its unit count, and a text with no token.
     let recs = t.packet(s, 4, &[b'a', 0]);
     assert_eq!(text(&recs, s), "failed to decompose command");
-    assert!(!closed(&recs, s));
-    assert_eq!(text(&t.management(s, "  "), s), "failed to decompose command");
+    assert!(closed(&recs, s));
+    let s = t.accept(MANAGEMENT_LISTENER);
+    let recs = t.management(s, "  ");
+    assert_eq!(text(&recs, s), "failed to decompose command");
+    assert!(closed(&recs, s));
 }
 
 #[test]
@@ -1795,4 +2108,179 @@ fn ping_of_a_different_shard_uses_the_link_of_the_home_shard() {
     let recs = message(&mut h1, 0, msg);
     assert!(timer_at(&recs, ping_timer(wid)).is_some());
     assert!(h1.service.check_destination_service_state(wid));
+}
+
+// ---- cache economy table ----
+
+/// The body of `CacheGate_RelayCmd` with the economy command `cmd` and the field bytes `fields`.
+fn relay_body(to_wid: u16, cmd: u16, fields: &[u8]) -> Vec<u8> {
+    let mut body = Vec::new();
+    let mut w = Writer::new(&mut body, 1 << 20);
+    OuterWorldDdataHeader {
+        from_wid: WID_B,
+        to_wid,
+        tid: 9,
+        hint: cmd,
+        reserved: 0,
+    }
+    .fields(&mut w)
+    .unwrap();
+    w.u16(cmd).unwrap();
+    body.extend_from_slice(fields);
+    body
+}
+
+#[test]
+fn handle_cache_gate_relay_handler_list_branches() {
+    use crate::relay_context::{RelayReplyBody as B, parse_cache_gate_relay};
+    let parse =
+        |cmd: u16, fields: &[u8]| parse_cache_gate_relay(SERVICE_WID, &relay_body(SERVICE_WID, cmd, fields));
+    let ok = |p: &dyn Fn(i64) -> Vec<u8>, cmd: u16| parse(cmd, &p(5)).map(|r| r.body);
+
+    // Invalid destination and a short header.
+    assert!(
+        parse_cache_gate_relay(
+            SERVICE_WID,
+            &relay_body(WID_A, CacheEconomyDeliverPostOk::CMD, &[])
+        )
+        .is_none()
+    );
+    assert!(parse_cache_gate_relay(SERVICE_WID, &[1, 2]).is_none());
+    // Out of the table, the null entries and the "not support" handlers.
+    for cmd in [
+        1023, 1046, 1024, 1025, 1029, 1031, 1034, 1037, 1040, 1043, 1026, 1027, 1028, 1035, 1036,
+    ] {
+        assert!(parse(cmd, &[0; 32]).is_none(), "cmd {cmd}");
+    }
+    // A short body fails to decompose.
+    assert!(parse(CacheEconomyPingOk::CMD, &[0; 3]).is_none());
+
+    let ping_ok = |relay_tid| {
+        enc(&CacheEconomyPingOk {
+            from_wid: 1,
+            to_wid: 2,
+            relay_tid,
+            ping_seq: 3,
+        })
+    };
+    assert_eq!(
+        ok(&ping_ok, CacheEconomyPingOk::CMD),
+        Some(B::PingOk { ping_seq: 3 })
+    );
+    // A zero relay id is an invalid parameter.
+    assert!(parse(CacheEconomyPingOk::CMD, &ping_ok(0)).is_none());
+
+    let ping_fail = |relay_tid| {
+        enc(&CacheEconomyPingFail {
+            from_wid: 1,
+            to_wid: 2,
+            relay_tid,
+            ping_seq: 3,
+            fail_reason: CacheEconomyFailReason(4),
+        })
+    };
+    assert_eq!(
+        ok(&ping_fail, CacheEconomyPingFail::CMD),
+        Some(B::PingFail {
+            ping_seq: 3,
+            fail_reason: 4
+        })
+    );
+
+    let rci_ok = |game_tid: i64, result_pc_id: i64| {
+        enc(&CacheEconomyRetrieveCharacterInfoOk {
+            from_wid: 1,
+            to_wid: 2,
+            relay_tid: 5,
+            game_tid,
+            result_pc_id,
+        })
+    };
+    let cmd = CacheEconomyRetrieveCharacterInfoOk::CMD;
+    assert_eq!(
+        parse(cmd, &rci_ok(6, 7)).map(|r| r.body),
+        Some(B::RetrieveCharacterInfoOk {
+            game_tid: 6,
+            result_pc_id: 7
+        })
+    );
+    assert!(parse(cmd, &rci_ok(0, 7)).is_none());
+    assert!(parse(cmd, &rci_ok(6, 0)).is_none());
+
+    let rci_fail = |game_tid: i64| {
+        enc(&CacheEconomyRetrieveCharacterInfoFail {
+            from_wid: 1,
+            to_wid: 2,
+            relay_tid: 5,
+            game_tid,
+            fail_reason: CacheEconomyFailReason(4),
+        })
+    };
+    let cmd = CacheEconomyRetrieveCharacterInfoFail::CMD;
+    assert!(parse(cmd, &rci_fail(6)).is_some());
+    assert!(parse(cmd, &rci_fail(0)).is_none());
+
+    let cpc_ok = |game_tid: i64| {
+        enc(&CacheEconomyCheckPostCapacityOk {
+            from_wid: 1,
+            to_wid: 2,
+            relay_tid: 5,
+            game_tid,
+        })
+    };
+    let cmd = CacheEconomyCheckPostCapacityOk::CMD;
+    assert_eq!(
+        parse(cmd, &cpc_ok(6)).map(|r| r.body),
+        Some(B::CheckPostCapacityOk { game_tid: 6 })
+    );
+    assert!(parse(cmd, &cpc_ok(0)).is_none());
+
+    let cpc_fail = |game_tid: i64| {
+        enc(&CacheEconomyCheckPostCapacityFail {
+            from_wid: 1,
+            to_wid: 2,
+            relay_tid: 5,
+            game_tid,
+            fail_reason: CacheEconomyFailReason(4),
+        })
+    };
+    let cmd = CacheEconomyCheckPostCapacityFail::CMD;
+    assert!(parse(cmd, &cpc_fail(6)).is_some());
+    assert!(parse(cmd, &cpc_fail(0)).is_none());
+
+    let dp_ok = |relay_tid| {
+        enc(&CacheEconomyDeliverPostOk {
+            from_wid: 1,
+            to_wid: 2,
+            relay_tid,
+        })
+    };
+    assert_eq!(ok(&dp_ok, CacheEconomyDeliverPostOk::CMD), Some(B::DeliverPostOk));
+    assert!(parse(CacheEconomyDeliverPostOk::CMD, &dp_ok(0)).is_none());
+
+    let dp_fail = |relay_tid| {
+        enc(&CacheEconomyDeliverPostFail {
+            from_wid: 1,
+            to_wid: 2,
+            relay_tid,
+            fail_reason: CacheEconomyFailReason(4),
+        })
+    };
+    assert_eq!(
+        ok(&dp_fail, CacheEconomyDeliverPostFail::CMD),
+        Some(B::DeliverPostFail { fail_reason: 4 })
+    );
+    assert!(parse(CacheEconomyDeliverPostFail::CMD, &dp_fail(0)).is_none());
+}
+
+#[test]
+fn handle_cache_gate_the_other_side_list_req_and_ack_do_nothing() {
+    let (mut t, cg) = T::ready();
+    for cmd in [
+        CacheGatePacketCommand::CACHE_GATE_HELLO_CMD,
+        CacheGatePacketCommand::CACHE_GATE_THE_OTHER_SIDE_LIST_REQ_CMD,
+        CacheGatePacketCommand::CACHE_GATE_THE_OTHER_SIDE_LIST_ACK_CMD,
+    ] {
+        assert!(t.packet(cg, cmd.0, &[]).is_empty(), "cmd {}", cmd.0);
+    }
 }
