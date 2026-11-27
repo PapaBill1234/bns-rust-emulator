@@ -24,14 +24,14 @@ use crate::start_cli_session_wlobby_token_job::StartCliSessionWlobbyTokenJob;
 use crate::{Config, Job, LobbyDaemon, Msg};
 use bloodlib::string_util::Id128;
 
-type Rec = Recorded<Msg, Job>;
-type H = Harness<LobbyDaemon>;
+pub(crate) type Rec = Recorded<Msg, Job>;
+pub(crate) type H = Harness<LobbyDaemon>;
 
 const GATE_WID: i16 = 11;
 const GATE_KEY: u64 = 0x6A7E;
 const WORLD_WID: i16 = 1101;
 
-fn config() -> Config {
+pub(crate) fn config() -> Config {
     Config {
         lobby_gate_listener: ListenerId(1),
         gamed_listener: ListenerId(2),
@@ -58,7 +58,7 @@ fn body<P: Encode>(p: &P) -> Vec<u8> {
     buf
 }
 
-fn send<P: Command + Encode>(to: SessionId, p: &P) -> Rec {
+pub(crate) fn send<P: Command + Encode>(to: SessionId, p: &P) -> Rec {
     Recorded::Send {
         session: to,
         cmd: P::CMD,
@@ -127,11 +127,11 @@ fn feed_packet<P: Command + Encode>(h: &mut H, from: SessionId, p: &P) -> Vec<Re
     h.packet(from, P::CMD, &body(p))
 }
 
-fn gate() -> SessionId {
+pub(crate) fn gate() -> SessionId {
     session(1)
 }
 
-fn lgate() -> LobbyGateChannel {
+pub(crate) fn lgate() -> LobbyGateChannel {
     LobbyGateChannel {
         session: gate(),
         wid: GATE_WID,
@@ -148,7 +148,7 @@ fn hello(h: &mut H, from: SessionId, gate_wid: i16) -> Vec<Rec> {
 }
 
 /// A daemon with one gate that did its hello.
-fn daemon(config: &Config) -> H {
+pub(crate) fn daemon(config: &Config) -> H {
     let mut h = H::new(config);
     assert_eq!(hello(&mut h, gate(), GATE_WID).len(), 2);
     h
@@ -163,7 +163,7 @@ fn account(shard: ShardInfo) -> Id128 {
 }
 
 /// Adds a session that has a login, 2 characters and the given state and presence.
-fn seed(h: &mut H, state: CliState, presence: Option<Presence>) -> u64 {
+pub(crate) fn seed(h: &mut H, state: CliState, presence: Option<Presence>) -> u64 {
     let clikey = h.service.generate_clikey();
     let mut s = CliSession::new(clikey);
     s.state = state;
@@ -193,7 +193,7 @@ fn in_world() -> Option<Presence> {
     })
 }
 
-fn at_gate() -> Option<Presence> {
+pub(crate) fn at_gate() -> Option<Presence> {
     Some(Presence::LobbyGate {
         gatewid: GATE_WID,
         node: false,
@@ -221,7 +221,10 @@ fn state_of(h: &H, clikey: u64) -> Option<CliState> {
 }
 
 /// Runs code that needs a `Cx`, and returns the actions.
-fn drive<R>(h: &mut H, f: impl FnOnce(&mut LobbyDaemon, &mut Cx<'_, Msg, Job>) -> R) -> (R, Vec<Rec>) {
+pub(crate) fn drive<R>(
+    h: &mut H,
+    f: impl FnOnce(&mut LobbyDaemon, &mut Cx<'_, Msg, Job>) -> R,
+) -> (R, Vec<Rec>) {
     let mut out = Outbox::new();
     let mut cx = Cx {
         now: h.now,

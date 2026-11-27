@@ -1174,6 +1174,35 @@ record! {
     }
 }
 
+// LIFT: no PDB name. A group of fields of a fragment packet.
+record! {
+    /// The first part of [`LobbyLobbyGateGetServiceEntryListOkItem`]. Site: `LobbyDaemon/LobbyService.cpp`,
+    /// `LobbyService::Fetch` (send, 0x6c330). The C++ starts a new frame when less than 17 bytes are free.
+    pub struct LobbyLobbyGateServiceEntry: "qQq" {
+        /// C++: `_db.serviceId`.
+        pub service_id: u64 [reserve 0x11],
+        /// C++: `_db.serviceType`.
+        pub service_type: u8,
+        /// C++: `_db.itemInstanceId`.
+        pub item_instance_id: u64,
+    }
+}
+
+// LIFT: no PDB name. A group of fields of a fragment packet.
+record! {
+    /// The second part of [`LobbyLobbyGateGetServiceEntryListOkItem`]. Site: `LobbyDaemon/LobbyService.cpp`, the
+    /// `Fetch` overrides of the services (send, for example 0x6f000). The C++ starts a new frame when less than
+    /// 0x1A bytes are free.
+    pub struct LobbyLobbyGateServiceEntryTarget: "ohq" {
+        /// C++: `slotid` or `ID128_GUID_ZERO`.
+        pub target_slot_id: [u8; 16] [reserve 0x1A],
+        /// C++: the constant 0.
+        pub target_world_id: i16,
+        /// C++: the constant 0.
+        pub hint1: i64,
+    }
+}
+
 packet! {
     /// Site: `LobbyDaemon/LobbyGateChannel.cpp`, `LobbyGateChannel::SendChangeCharacterAppearanceWithAccountInventoryItemOk` (send).
     pub struct LobbyLobbyGateChangeCharacterAppearanceWithAccountInventoryItemOk<'a>: "LobbyLobbyGate_ChangeCharacterAppearanceWithAccountInventoryItemOkCmd"
@@ -3076,6 +3105,39 @@ mod tests {
                 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26,
                 0x27, 0x28, 0x29, 0x2A, 0x2B, 0x2C, 0x2D, 0x2E, 0x2F, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35,
                 0x36, 0x37, 0x38, 0x31, 0x32, 0x39, 0x3A, 0x3B, 0x3C, 0x3D, 0x3E, 0x3F, 0x40,
+            ],
+        );
+    }
+
+    #[test]
+    fn lobby_lobby_gate_service_entry_bytes() {
+        check_record(
+            &LobbyLobbyGateServiceEntry {
+                service_id: 0x1817161514131211,
+                service_type: 0x19,
+                item_instance_id: 0x2827262524232221,
+            },
+            &[
+                0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26,
+                0x27, 0x28,
+            ],
+        );
+    }
+
+    #[test]
+    fn lobby_lobby_gate_service_entry_target_bytes() {
+        check_record(
+            &LobbyLobbyGateServiceEntryTarget {
+                target_slot_id: [
+                    0x29, 0x2A, 0x2B, 0x2C, 0x2D, 0x2E, 0x2F, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37,
+                    0x38,
+                ],
+                target_world_id: 0x3231,
+                hint1: 0x403F3E3D3C3B3A39,
+            },
+            &[
+                0x29, 0x2A, 0x2B, 0x2C, 0x2D, 0x2E, 0x2F, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37,
+                0x38, 0x31, 0x32, 0x39, 0x3A, 0x3B, 0x3C, 0x3D, 0x3E, 0x3F, 0x40,
             ],
         );
     }

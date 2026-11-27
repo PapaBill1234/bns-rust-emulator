@@ -7,13 +7,18 @@ use std::collections::BTreeMap;
 
 use contract::{Cx, ShardId};
 
+use crate::cancel_wait_character_deletion_job::CancelWaitCharacterDeletionJob;
 use crate::cli_session::CliSession;
 use crate::cli_session_table::CliSessionTable;
+use crate::create_character_job::CreateCharacterJob;
+use crate::delete_character_job::DeleteCharacterJob;
+use crate::extend_jumping_character_creation_quota_job::ExtendJumpingCharacterCreationQuotaJob;
 use crate::init_cli_session_wlobby_token_job::InitCliSessionWlobbyTokenJob;
 use crate::kick_job::KickJob;
 use crate::lobby_gate_channel::LobbyGateChannelManager;
 use crate::lobby_predefine::CliState;
 use crate::logout_job::LogoutJob;
+use crate::recover_pc_job::RecoverPcJob;
 use crate::start_cli_session_wlobby_token_job::StartCliSessionWlobbyTokenJob;
 use crate::{Config, Env, Job, Msg};
 
@@ -38,12 +43,42 @@ pub enum Result {
 }
 
 /// LIFT: the `void* param` of `LobbyJob::work`. Each task knows the type of its parameter.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TaskParam {
     /// PDB: `nullptr`.
     None,
     /// PDB: a `short*`. `KickJob::worldKickFail` reads it.
     Short(i16),
+    /// LIFT: the result of a `LobbyDB` call. The C++ calls the database in the task and has no parameter.
+    Db(crate::lobby_db_call::DbOutcome),
+    /// PDB: `CreateCharacterReqParam`.
+    CreateCharacterReq(Box<crate::create_character_job::CreateCharacterReqParam>),
+    /// PDB: `CreateCharacterOkParam`.
+    CreateCharacterOk(Box<crate::create_character_job::CreateCharacterOkParam>),
+    /// PDB: `StsMsgLib::_StsMsgResponseSlotGetSlot`.
+    ResponseSlotGetSlot(Box<crate::character_seam::StsMsgResponseSlotGetSlot>),
+    /// PDB: `CancelWaitCharacterDeletionReqParam`.
+    CancelWaitCharacterDeletionReq(
+        Box<crate::cancel_wait_character_deletion_job::CancelWaitCharacterDeletionReqParam>,
+    ),
+    /// PDB: `DeleteCharacterReqParam`.
+    DeleteCharacterReq(Box<crate::delete_character_job::DeleteCharacterReqParam>),
+    /// PDB: `DeleteCharacterOkParam`.
+    DeleteCharacterOk(crate::delete_character_job::DeleteCharacterOkParam),
+    /// PDB: `GetCharacterGoodsCountOkParam`.
+    GetCharacterGoodsCountOk(crate::delete_character_job::GetCharacterGoodsCountOkParam),
+    /// PDB: `StsMsgLib::_StsMsgResponseSecondPasswordGetStatus`.
+    SecondPasswordGetStatus(Box<crate::character_seam::StsMsgResponseSecondPasswordGetStatus>),
+    /// PDB: `StsMsgLib::_StsMsgResponseSecondPasswordIsVerified`.
+    SecondPasswordIsVerified(Box<crate::character_seam::StsMsgResponseSecondPasswordIsVerified>),
+    /// PDB: `ExtendJumpingCharacterCreationQuotaWithAccountInventoryItemReqParam`.
+    ExtendJumpingCharacterCreationQuotaWithAccountInventoryItemReq(
+        Box<
+            crate::extend_jumping_character_creation_quota_job::ExtendJumpingCharacterCreationQuotaWithAccountInventoryItemReqParam,
+        >,
+    ),
+    /// PDB: `RetrieveSingleWarehouseItemOkParam`.
+    RetrieveSingleWarehouseItemOk(crate::character_seam::RetrieveSingleWarehouseItemOkParam),
 }
 
 /// PDB: `LobbyJob`. The part that all jobs have.
@@ -123,6 +158,16 @@ pub enum CliSessionJobKind {
     Logout(LogoutJob),
     /// PDB: `KickJob`.
     Kick(KickJob),
+    /// PDB: `CreateCharacterJob`.
+    CreateCharacter(Box<CreateCharacterJob>),
+    /// PDB: `CancelWaitCharacterDeletionJob`.
+    CancelWaitCharacterDeletion(Box<CancelWaitCharacterDeletionJob>),
+    /// PDB: `RecoverPcJob`.
+    RecoverPc(Box<RecoverPcJob>),
+    /// PDB: `DeleteCharacterJob`.
+    DeleteCharacter(Box<DeleteCharacterJob>),
+    /// PDB: `ExtendJumpingCharacterCreationQuotaJob`.
+    ExtendJumpingCharacterCreationQuota(Box<ExtendJumpingCharacterCreationQuotaJob>),
 }
 
 impl CliSessionJobKind {
@@ -132,6 +177,11 @@ impl CliSessionJobKind {
             Self::StartCliSessionWlobbyToken(_) => &StartCliSessionWlobbyTokenJob::DEF,
             Self::Logout(_) => &LogoutJob::DEF,
             Self::Kick(_) => &KickJob::DEF,
+            Self::CreateCharacter(_) => &CreateCharacterJob::DEF,
+            Self::CancelWaitCharacterDeletion(_) => &CancelWaitCharacterDeletionJob::DEF,
+            Self::RecoverPc(_) => &RecoverPcJob::DEF,
+            Self::DeleteCharacter(_) => &DeleteCharacterJob::DEF,
+            Self::ExtendJumpingCharacterCreationQuota(_) => &ExtendJumpingCharacterCreationQuotaJob::DEF,
         }
     }
 }
@@ -177,6 +227,13 @@ impl CliSessionJob {
             CliSessionJobKind::StartCliSessionWlobbyToken(j) => j.work(base, owner, env, task),
             CliSessionJobKind::Logout(j) => j.work(base, owner, env, task),
             CliSessionJobKind::Kick(j) => j.work(base, owner, env, task, param),
+            CliSessionJobKind::CreateCharacter(j) => j.work(base, owner, env, task, param),
+            CliSessionJobKind::CancelWaitCharacterDeletion(j) => j.work(base, owner, env, task, param),
+            CliSessionJobKind::RecoverPc(j) => j.work(base, owner, env, task, param),
+            CliSessionJobKind::DeleteCharacter(j) => j.work(base, owner, env, task, param),
+            CliSessionJobKind::ExtendJumpingCharacterCreationQuota(j) => {
+                j.work(base, owner, env, task, param)
+            }
         }
     }
 
@@ -316,7 +373,7 @@ impl LobbyJobManager {
             gates: jc.gates,
         };
         let clikey = job.owner;
-        let mut step = |owner: &mut CliSession, env: &mut Env<'_, '_>| match resume {
+        let step = |owner: &mut CliSession, env: &mut Env<'_, '_>| match resume {
             Some(state) => job.resume(owner, env, state, task),
             None => job.execute(owner, env, task, param),
         };

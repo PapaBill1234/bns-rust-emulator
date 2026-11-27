@@ -5,18 +5,33 @@
 
 #![forbid(unsafe_code)]
 
+pub mod cancel_wait_character_deletion_job;
 pub mod character;
+pub mod character_ops;
+pub mod character_seam;
 pub mod cli_session;
 pub mod cli_session_table;
+pub mod create_character_job;
+pub mod delete_character_job;
+pub mod extend_jumping_character_creation_quota_job;
+pub mod fsd_showcase_record;
+pub mod grade_service;
 pub mod init_cli_session_wlobby_token_job;
 pub mod kick_job;
 pub mod lobby_db;
+pub mod lobby_db_call;
 pub mod lobby_gate_channel;
 pub mod lobby_job;
 pub mod lobby_lobby_gate_packet_handler;
+pub mod lobby_locale;
 pub mod lobby_predefine;
+pub mod lobby_service;
 pub mod lobby_token;
 pub mod logout_job;
+pub mod membership_mileage;
+pub mod np_register_service;
+pub mod recover_pc_job;
+pub mod rule_set;
 pub mod start_cli_session_wlobby_token_job;
 
 use contract::service::{CloseReason, Origin};
@@ -127,10 +142,17 @@ pub enum Msg {
         /// PDB: `KickJob::_demander`.
         demander: Option<Demander>,
     },
+    /// The result of a [`Job::LobbyDb`]. The handler gives it to the job that waits.
+    LobbyDbDone {
+        /// The job that waits.
+        reply: lobby_db_call::DbReply,
+        /// The result of the call.
+        outcome: lobby_db_call::DbOutcome,
+    },
 }
 
 /// Blocking work for the job pool. `lobby_db` runs it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Job {
     /// PDB: `LobbyDB::UpdateLastLogout` (LobbyDaemon 0xa1580).
     UpdateLastLogout {
@@ -143,6 +165,13 @@ pub enum Job {
     UpdateLastPlayEnd {
         /// The character.
         pcid: u64,
+    },
+    /// The `LobbyDB` calls of the character and guild code. See [`lobby_db_call::LobbyDbCall`].
+    LobbyDb {
+        /// The job that waits for the result. `None` = no answer.
+        reply: Option<lobby_db_call::DbReply>,
+        /// The call.
+        call: lobby_db_call::LobbyDbCall,
     },
 }
 
@@ -437,6 +466,9 @@ impl LobbyDaemon {
                 kick_reason,
                 demander,
             } => self.kick(cx, clikey, kick_reason, demander),
+            Msg::LobbyDbDone { reply, outcome } => {
+                self.execute_job(cx, reply.jobid, reply.task, TaskParam::Db(outcome));
+            }
         }
     }
 
