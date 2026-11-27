@@ -310,8 +310,9 @@ impl GamedChannelManager {
 /// [`crate::lobby_service`].
 pub use crate::lobby_service::LobbyServiceEntry;
 
-/// LIFT: stand-in for `TencentUIC` (`LobbyDaemon::_tencentUIC`). The card ld-session ports it. The production
-/// value denies each name.
+/// LIFT: stand-in for `TencentUIC` (`LobbyDaemon::_tencentUIC`). The port drops the class: it wraps the Tencent
+/// TSS SDK (`tencent-uic-enable`, China service only), and the port has no SDK. See
+/// `tools/coverage/overrides/r4-ld-session.tsv`. The production value denies each name.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct TencentUic {
     /// The result of `TencentUIC::CheckNameFilter`.
@@ -319,23 +320,25 @@ pub struct TencentUic {
 }
 
 impl TencentUic {
-    /// LIFT: stand-in for `TencentUIC::CheckNameFilter`.
+    /// LIFT: stand-in for `TencentUIC::CheckNameFilter` (LobbyDaemon 0x7ae80, dropped).
     #[must_use]
     pub const fn check_name_filter(&self, _qqid: u32, _name: &[u16]) -> bool {
         self.name_ok
     }
 }
 
-/// LIFT: stand-in for the `BannedWordFilter` of `LobbyDaemon::_bannedWordFilter`. The card ld-session ports it.
-/// `None` = not ready (the production value).
+/// LIFT: stand-in for the `BannedWordFilter` of `LobbyDaemon::_bannedWordFilter`. `None` = not ready (the
+/// production value). The real filter is `bloodlib::banned_word_filter_lib::BannedWordFilterLib`, but
+/// `LobbyDaemon::initialize` (0x9b300), which loads it, is not ported. The library type has no `PartialEq`, and
+/// the jobs that hold this seam need it. Replace this stand-in when the daemon loads the filter.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct BannedWordFilter {
     /// The words that the filter finds.
     pub words: Vec<Vec<u16>>,
 }
 
-/// LIFT: stand-in for `LobbyDaemon::FilterBannedWord` (LobbyDaemon 0x9f240). The card ld-session ports it. It
-/// keeps the C++ branches.
+/// LIFT: stand-in for `LobbyDaemon::FilterBannedWord` (LobbyDaemon 0x9f240) on the stand-in filter. The port is
+/// [`crate::banned_word::filter_banned_word`]. This copy keeps the same branches.
 #[must_use]
 pub fn filter_banned_word(filter: Option<&BannedWordFilter>, word: &[u16]) -> i32 {
     if word.is_empty() {
