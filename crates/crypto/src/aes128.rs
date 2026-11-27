@@ -158,7 +158,9 @@ fn cpu_has_aes_ni() -> bool {
 impl Aes128 {
     /// Makes the key schedules. Uses the first 16 bytes of `key`.
     ///
-    /// PDB: `Aes128::Setup` (`Aes128Table_Setup` 0x…, `Aes128NI_Setup`).
+    /// PDB: `Aes128::Setup` (CacheGate 0x35f20). The delegate is `Aes128Table_Setup` (0x39290) or
+    /// `Aes128NI_Setup` (0x394c0). The table path calls `aes128TableSetupEncKey` (0x38370) for `ek`
+    /// and `aes128TableSetupDecKey` (0x385c0) for `dk`.
     ///
     /// // BUG(fixed): Aes128Table_Setup copies `keycnt` bytes into the 176 byte
     /// // schedule (overflow for a key above 176 bytes). Fix: read 16 bytes only.
@@ -301,7 +303,10 @@ fn store(block: &mut [u8; 16], s: [u32; 4]) {
     }
 }
 
-/// PDB: `Aes128Table_Encrypt` (one block).
+/// PDB: `aes128TableEncrypt` (CacheGate 0x38790). One block. `Aes128Table_Encrypt` (0x392e0) calls
+/// it for each block.
+// LIFT: the C++ code keeps the state in 64-bit registers and runs two rounds in each loop pass. The
+// table entries are 8 bytes and the code uses only the low 32 bits, so the result is the same.
 fn encrypt_block_table(rk: &[u32; 44], block: &mut [u8; 16]) {
     let mut s = load(block);
     for (x, k) in s.iter_mut().zip(rk) {
@@ -331,7 +336,10 @@ fn encrypt_block_table(rk: &[u32; 44], block: &mut [u8; 16]) {
     store(block, t);
 }
 
-/// PDB: `Aes128Table_Decrypt` (one block).
+/// PDB: `aes128TableDecrypt` (CacheGate 0x38d10). One block. `Aes128Table_Decrypt` (0x39400) calls
+/// it for each block.
+// LIFT: the C++ code keeps the state in 64-bit registers and runs two rounds in each loop pass. The
+// result is the same as the 32-bit form here.
 fn decrypt_block_table(rk: &[u32; 44], block: &mut [u8; 16]) {
     let mut s = load(block);
     for (x, k) in s.iter_mut().zip(rk) {

@@ -584,8 +584,15 @@ impl PostOfficeDaemon {
     /// Sends a frame on the CacheGate link. Returns `false` when this shard
     /// is the home shard and the link is down.
     ///
+    /// PDB: `Channel::Send(Packet const*, Session const*)` (PostOfficeDaemon 0x2c160), called by
+    /// `CacheGateChannel::SendFragmentRelayRequest` (0x71e0), and the same send inline in
+    /// `CacheGateChannel::SendRelayRequest` (0x7000). The session reference count has no Rust
+    /// equivalent.
+    ///
     // PARITY: on a different shard the result is always `true`. If the link
     // is down then, the relay timeout ends the request.
+    // ❓ On the home shard with the link down, this returns `false`. The C++ callers skip the send
+    // when `GetSession` gives null and return true; then the relay timeout ends the request.
     pub(crate) fn link_send(
         &self,
         cx: &mut PoCx<'_>,

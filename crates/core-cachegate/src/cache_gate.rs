@@ -570,8 +570,10 @@ impl CacheGate {
         self.client_manager.get_session(wid)
     }
 
-    /// The `PipeConsole` invalid list: the keys of the links that are down
-    /// (`PipeConsole::SetInvalidInfo`).
+    /// The `PipeConsole` invalid list: the keys of the links that are down.
+    ///
+    /// PDB: `PipeConsole::SetInvalidInfo` (CacheGate 0x15d90). The C++ adds or removes the key in
+    /// the console list. Here the `invalid` flag of each `CacheD` is the list.
     pub fn invalid_info(&self) -> impl Iterator<Item = String> + '_ {
         self.cached_list
             .iter()

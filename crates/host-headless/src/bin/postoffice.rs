@@ -69,6 +69,12 @@ fn launcher(
         .link_crypt(CACHEGATE_LINK, crypt::trusted()))
 }
 
+/// PDB: `wmain` (PostOfficeDaemon 0x12ca0). The C++ code makes the daemon on the stack, sets
+/// `PostOfficeDaemon::_instance` and calls `BloodDaemonMain`. Here the core is owned by the
+/// launcher and has no global (STYLE R4). `wmain$dtor$0` (the unwind path that destroys the
+/// daemon) is the `Drop` of the core.
+// LIFT: exit code. `wmain` always returns 0. `run` returns 1 or 2 on an error (`launch.rs`),
+// so a service manager can see a failed start. The client sees no difference.
 fn main() -> ExitCode {
     host_headless::run::<PostOffice, _>(make_config, launcher)
 }

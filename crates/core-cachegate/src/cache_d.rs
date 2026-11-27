@@ -387,7 +387,7 @@ pub fn parse_cached_list_config(text: &str) -> Result<CachedListFile, CachedList
         result: true,
     };
     for element in &children {
-        // The C++ compares 7 characters: the name and its end.
+        // The C++ compares the full name (`wcscmp`).
         if element.name != "cached" {
             file.result = false;
             break;
