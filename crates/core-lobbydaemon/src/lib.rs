@@ -10,6 +10,7 @@ pub mod character;
 pub mod cli_session;
 pub mod cli_session_ext;
 pub mod cli_session_table;
+pub mod cool_down;
 pub mod init_cli_session_wlobby_token_job;
 pub mod kick_job;
 pub mod lobby_db;
@@ -28,6 +29,7 @@ use contract::{Address, CloseMode, Cx, Event, LinkId, ListenerId, Service, Sessi
 
 use crate::cli_session::{CliSession, Presence};
 use crate::cli_session_table::{CliSessionIndex, CliSessionTable};
+use crate::cool_down::{CoolDown, CoolDownMsg, KIND_COOL_DOWN};
 use crate::kick_job::{Demander, KickJob};
 use crate::lobby_gate_channel::{LobbyGateChannel, LobbyGateChannelManager};
 use crate::lobby_job::{
@@ -134,6 +136,8 @@ pub enum Msg {
     },
     /// The manage work of another shard. See `manage_channel`.
     Manage(ManageMsg),
+    /// The cooldown work. See `cool_down`.
+    CoolDown(CoolDownMsg),
 }
 
 /// Blocking work for the job pool. `lobby_db` runs it.
@@ -193,6 +197,8 @@ pub struct LobbyDaemon {
     clikey_seed: u64,
     /// The manage sessions of this shard. PDB: `LobbyDaemon::_manageSessionHandler` and the session channels.
     pub(crate) manage: ManageSessions,
+    /// PDB: `GCoolDown`. Only the home shard uses it.
+    pub(crate) cool_down: CoolDown,
 }
 
 impl Service for LobbyDaemon {
@@ -215,11 +221,15 @@ impl Service for LobbyDaemon {
             token_desk: LobbyTokenDesk::new(config.lobby_token_life_time, shard.id),
             clikey_seed: 0,
             manage: ManageSessions::default(),
+            cool_down: CoolDown::default(),
         }
     }
 
     fn handle(&mut self, cx: &mut Cx<'_, Msg, Job>, event: Event<'_, Msg>) {
         match event {
+            Event::Timer { token } if token.0 >> 56 == KIND_COOL_DOWN >> 56 => {
+                self.cool_down_handle_event(cx)
+            }
             Event::Start | Event::Stop | Event::Timer { .. } => {}
             Event::Accepted {
                 session,
@@ -459,6 +469,7 @@ impl LobbyDaemon {
                 demander,
             } => self.kick(cx, clikey, kick_reason, demander),
             Msg::Manage(msg) => self.on_manage_message(cx, msg),
+            Msg::CoolDown(msg) => self.on_cool_down_message(cx, msg),
         }
     }
 
@@ -519,5 +530,7 @@ impl LobbyDaemon {
 pub(crate) mod tests;
 #[cfg(test)]
 mod tests_manage;
+#[cfg(test)]
+mod tests_misc;
 #[cfg(test)]
 mod tests_session;
