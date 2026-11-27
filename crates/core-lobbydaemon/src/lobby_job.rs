@@ -64,8 +64,6 @@ pub enum TaskParam<'a> {
     CreateCharacterReq(Box<crate::create_character_job::CreateCharacterReqParam>),
     /// PDB: `CreateCharacterOkParam`.
     CreateCharacterOk(Box<crate::create_character_job::CreateCharacterOkParam>),
-    /// PDB: `StsMsgLib::_StsMsgResponseSlotGetSlot`.
-    ResponseSlotGetSlot(Box<crate::character_seam::StsMsgResponseSlotGetSlot>),
     /// PDB: `CancelWaitCharacterDeletionReqParam`.
     CancelWaitCharacterDeletionReq(
         Box<crate::cancel_wait_character_deletion_job::CancelWaitCharacterDeletionReqParam>,
@@ -76,10 +74,6 @@ pub enum TaskParam<'a> {
     DeleteCharacterOk(crate::delete_character_job::DeleteCharacterOkParam),
     /// PDB: `GetCharacterGoodsCountOkParam`.
     GetCharacterGoodsCountOk(crate::delete_character_job::GetCharacterGoodsCountOkParam),
-    /// PDB: `StsMsgLib::_StsMsgResponseSecondPasswordGetStatus`.
-    SecondPasswordGetStatus(Box<crate::character_seam::StsMsgResponseSecondPasswordGetStatus>),
-    /// PDB: `StsMsgLib::_StsMsgResponseSecondPasswordIsVerified`.
-    SecondPasswordIsVerified(Box<crate::character_seam::StsMsgResponseSecondPasswordIsVerified>),
     /// PDB: a `_StsMsg*`. The NP message handlers give it (`NPLobbyMessageHandler.cpp`).
     Np(&'a NpMessage),
     /// PDB: `ExtendJumpingCharacterCreationQuotaWithAccountInventoryItemReqParam`.

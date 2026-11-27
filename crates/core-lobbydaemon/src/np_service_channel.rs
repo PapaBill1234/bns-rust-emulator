@@ -415,6 +415,19 @@ pub struct ResponseSecondPasswordGetStatus {
     pub action_mask: u64,
 }
 
+/// PDB: `_StsMsgResponseSlotGetSlot`. The fields that `CreateCharacterJob::responseGetSlot` reads.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ResponseSlotGetSlot {
+    /// PDB: `guidSlotId`.
+    pub slot_id: Id128,
+    /// PDB: `pwszSlotType`. `None` = null.
+    pub slot_type: Option<String>,
+    /// PDB: `bSystemSlot`.
+    pub system_slot: bool,
+    /// PDB: `slotData.serviceId`.
+    pub service_id: i64,
+}
+
 /// The part of a received message after `msgInfo`. Each variant is one PDB `StsMsgLib` struct.
 ///
 /// LIFT: a codec gives only the bodies that the ported code reads. A message with a body that no ported code
@@ -480,6 +493,8 @@ pub enum NpMessageBody {
     ChargeStart(Box<ResponseChargeStart>),
     /// PDB: `_StsMsgResponseSecondPasswordGetStatus`.
     SecondPasswordGetStatus(ResponseSecondPasswordGetStatus),
+    /// PDB: `_StsMsgResponseSlotGetSlot`.
+    SlotGetSlot(ResponseSlotGetSlot),
 }
 
 /// A message that the NP gateway sends. PDB: `_StsMsg` with `_StsMsgInfo`, and `_StsMsgResponse::msgInfo.errInfo`.

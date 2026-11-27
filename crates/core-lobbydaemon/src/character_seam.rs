@@ -1,9 +1,11 @@
 //! LIFT: the stand-ins that the character jobs and services use for the parts of the daemon that are not ported
-//! (game world registry, gamed channel, NP slot service, config keys that the host does not read). No C++ file.
+//! (game world registry, gamed channel, the NP channel test of one job, config keys that the host does not read).
+//! No C++ file.
 //!
 //! A job gets a copy of [`CharacterSeam`] in its constructor. The production value ([`CharacterSeam::DEFAULT`])
 //! does what the C++ does when the part is missing: no world, no gamed channel, no NP channel. A test gives
-//! other values to reach the later branches.
+//! other values to reach the later branches. The NP sends of the create and delete jobs go through the real
+//! NP link ([`crate::np_service_channel::NpLink`]).
 
 use std::borrow::Cow;
 
@@ -285,94 +287,13 @@ impl GamedChannelManager {
     }
 }
 
-/// LIFT: stand-in for `NPGameServiceChannel` (`LobbyDaemon::_npServchmgr->_gameServChannel`). The card
-/// ld-session ports the NP link. The production value has no link, so each send fails.
+/// LIFT: stand-in for `NPGameServiceChannel` (`LobbyDaemon::_npServchmgr->_gameServChannel`). Only
+/// `ExtendJumpingCharacterCreationQuotaJob::init` still reads it. The other character jobs send through the real
+/// NP link ([`crate::np_service_channel::NpLink`]).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct NpGameServiceChannel {
     /// True if the NP link is up.
     pub connected: bool,
-}
-
-impl NpGameServiceChannel {
-    /// LIFT: stand-in for `NPGameServiceChannel::SendRequestSlotGetSlot`. The answer comes as
-    /// [`StsMsgResponseSlotGetSlot`] in task 37.
-    pub fn send_request_slot_get_slot(&self, jobid: u64, game_account_id: &Id128, slotid: &Id128) -> bool {
-        tracing::debug!(
-            tid = jobid,
-            game_account_id = %game_account_id,
-            slot_id = %slotid,
-            connected = self.connected,
-            "[np], send request slot get slot; np link not ported"
-        );
-        self.connected
-    }
-
-    /// LIFT: stand-in for `NPGameServiceChannel::SendMsg` with a `StsMsgLib::_StsMsgRequestSecondPasswordGetStatus`.
-    /// The answer comes as [`StsMsgResponseSecondPasswordGetStatus`].
-    pub fn send_second_password_get_status(&self, jobid: u64, userid: &Id128, r#type: i32) -> bool {
-        tracing::debug!(
-            tid = jobid,
-            user_id = %userid,
-            r#type,
-            connected = self.connected,
-            "[np], send second password get status; np link not ported"
-        );
-        self.connected
-    }
-
-    /// LIFT: stand-in for `NPGameServiceChannel::SendMsg` with a
-    /// `StsMsgLib::_StsMsgRequestSecondPasswordIsVerified`. The answer comes as
-    /// [`StsMsgResponseSecondPasswordIsVerified`].
-    pub fn send_second_password_is_verified(
-        &self,
-        jobid: u64,
-        userid: &Id128,
-        r#type: i32,
-        action_index: u32,
-    ) -> bool {
-        tracing::debug!(
-            tid = jobid,
-            user_id = %userid,
-            r#type,
-            action_index,
-            connected = self.connected,
-            "[np], send second password is verified; np link not ported"
-        );
-        self.connected
-    }
-}
-
-/// PDB: `StsMsgLib::_StsMsgResponseSecondPasswordGetStatus`. The fields that
-/// `DeleteCharacterJob::checkSecondPasswordStatusResponse` reads.
-///
-/// LIFT: the card ld-session ports the NP message. This is the task parameter until then.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct StsMsgResponseSecondPasswordGetStatus {
-    /// PDB: `msgInfo.errInfo.nStatusCode`.
-    pub status_code: u32,
-    /// PDB: `msgInfo.errInfo.pwszReason`. `None` = null.
-    pub reason: Option<String>,
-    /// PDB: `msgInfo.errInfo.nErrorCode`.
-    pub error_code: i32,
-    /// PDB: `eBlockStatus`. 1 = `EBLOCKSTATUS_BLOCKED`.
-    pub block_status: i32,
-    /// PDB: `tBlockedUntil`.
-    pub blocked_until: i64,
-    /// PDB: `nActionMask`.
-    pub action_mask: u64,
-}
-
-/// PDB: `StsMsgLib::_StsMsgResponseSecondPasswordIsVerified`. It has no own members.
-///
-/// LIFT: the card ld-session ports the NP message. This is the task parameter until then.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct StsMsgResponseSecondPasswordIsVerified {
-    /// PDB: `msgInfo.errInfo.nStatusCode`.
-    pub status_code: u32,
-    /// PDB: `msgInfo.errInfo.pwszReason`. `None` = null.
-    pub reason: Option<String>,
-    /// PDB: `msgInfo.errInfo.nErrorCode`.
-    pub error_code: i32,
 }
 
 /// LIFT: stand-in for `AccountInventoryChannel` (`LobbyDaemon::_accountInventoryChannel`). The card ld-session
@@ -501,27 +422,6 @@ pub fn check_service_item_data_id(ids: &[u32], item_data_id: u32) -> bool {
     ids.contains(&item_data_id)
 }
 
-/// PDB: `StsMsgLib::_StsMsgResponseSlotGetSlot`. The fields that `CreateCharacterJob::responseGetSlot` reads.
-///
-/// LIFT: the card ld-session ports the NP message. This is the task parameter until then.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct StsMsgResponseSlotGetSlot {
-    /// PDB: `msgInfo.errInfo.nStatusCode`.
-    pub status_code: u32,
-    /// PDB: `msgInfo.errInfo.pwszReason`. `None` = null.
-    pub reason: Option<String>,
-    /// PDB: `msgInfo.errInfo.nErrorCode`.
-    pub error_code: i32,
-    /// PDB: `guidSlotId`.
-    pub guid_slot_id: Id128,
-    /// PDB: `pwszSlotType`. `None` = null.
-    pub slot_type: Option<String>,
-    /// PDB: `bSystemSlot`.
-    pub system_slot: bool,
-    /// PDB: `slotData.serviceId`.
-    pub service_id: i64,
-}
-
 /// PDB: `LobbyService`, the type of the entries in `CliSession::_serviceEntries`. The port is in
 /// [`crate::lobby_service`].
 pub use crate::lobby_service::LobbyServiceEntry;
@@ -589,10 +489,11 @@ pub struct CharacterSeam {
     pub game_world_registry: GameWorldRegistry,
     /// PDB: `LobbyDaemon::_gamedchmgr`.
     pub gamedchmgr: GamedChannelManager,
-    /// PDB: `LobbyDaemon::_npServchmgr->_gameServChannel`.
+    /// PDB: `LobbyDaemon::_npServchmgr->_gameServChannel`. Only `ExtendJumpingCharacterCreationQuotaJob` reads
+    /// it.
     pub np_game_serv_channel: NpGameServiceChannel,
     /// LIFT: true if `LobbyDaemon::_npServchmgr->_gameServChannel` is not null. The C++ makes the channel when
-    /// the NP manager starts. Some jobs check the pointer before they send.
+    /// the NP manager starts. Only `ExtendJumpingCharacterCreationQuotaJob` reads it.
     pub np_game_serv_channel_exists: bool,
     /// PDB: `LobbyDaemon::_accountInventoryChannel`. `None` = null.
     pub account_inventory_channel: Option<AccountInventoryChannel>,
@@ -718,7 +619,12 @@ pub(crate) mod testing {
     use super::*;
     use crate::lobby_job::{CliSessionJob, CliSessionJobKind, JobCx, TaskParam};
     use crate::lobby_locale::{LanguageType, LobbyLocale};
-    use crate::tests::{H, Rec, drive};
+    use crate::np_service_channel::{NpLink, NpLobbyJobTransaction};
+    use crate::tests::{H, Rec, config, daemon, drive};
+    use crate::tests_np::{NP_LINK, Sent, np_config, sent};
+    use contract::Event;
+    use contract::testing::{Recorded, session};
+    use shared::np_channel2::{ECommand, EMessageType};
 
     /// A seam that reaches each later branch: Korean names, an empty word filter, world 1101 that permits, a
     /// gamed channel that sends, and an NP link.
@@ -745,6 +651,46 @@ pub(crate) mod testing {
         seam
     }
 
+    /// A daemon on shard 0 with an NP link and a gate. If `connected` is false, the NP session is not up, so
+    /// each NP send fails.
+    pub(crate) fn np_daemon(connected: bool) -> H {
+        let mut h = daemon(&crate::Config {
+            np: np_config(false).np,
+            ..config()
+        });
+        if connected {
+            let rec = h.feed(Event::Connected {
+                session: session(50),
+                link: NP_LINK,
+                first: true,
+            });
+            assert!(rec.iter().all(|r| !matches!(r, Recorded::Close { .. })));
+        }
+        let _ = sent();
+        h
+    }
+
+    /// Takes the one NP request that a job sent. Returns the request and its transaction. `rec` must be the one
+    /// send to the NP session.
+    pub(crate) fn np_request(h: &H, rec: &[Rec], command: ECommand) -> (Sent, Option<NpLobbyJobTransaction>) {
+        assert!(
+            matches!(rec, [Recorded::Send { session: s, .. }] if *s == session(50)),
+            "{rec:?}"
+        );
+        let mut s = sent();
+        assert_eq!(s.len(), 1);
+        let request = s.remove(0);
+        assert_eq!((request.0, request.2), (command, EMessageType::Request));
+        let tran = h
+            .service
+            .npservchmgr
+            .game_serv_channel
+            .as_ref()
+            .and_then(|ch| ch.base.tran_registry().find(request.1))
+            .and_then(|item| item.context);
+        (request, tran)
+    }
+
     /// Starts a job with a task parameter. Returns the job id and the actions.
     pub(crate) fn start(
         h: &mut H,
@@ -759,7 +705,7 @@ pub(crate) mod testing {
                 config: &d.config,
                 table: &mut d.clisessions,
                 gates: &d.lgatechmgr,
-                np: crate::np_service_channel::NpLink::None,
+                np: NpLink::new(&mut d.npservchmgr, d.config.np.is_some(), d.shard.id),
             };
             d.job_mgr
                 .start(CliSessionJob::new(clikey, kind), &mut jc, task, param)
@@ -909,6 +855,5 @@ mod tests {
         });
         assert!(seam.game_world_registry.get(1101).is_some());
         assert_eq!(seam.gamedchmgr.acquire(1101).map(|c| c.wid), Some(1101));
-        assert!(!NpGameServiceChannel::default().send_request_slot_get_slot(1, &Id128::ZERO, &Id128::ZERO));
     }
 }

@@ -21,15 +21,15 @@ use crate::Env;
 use crate::character::{Character, ClientState};
 use crate::character_ops::ErrCode;
 use crate::character_seam::{
-    AccountInventoryChannel, CharacterSeam, GamedChannel, StsMsgResponseSecondPasswordGetStatus,
-    StsMsgResponseSecondPasswordIsVerified, call_lobby_db, client_state_code, get_character_in_slot,
-    query_lobby_service, remove_character,
+    AccountInventoryChannel, CharacterSeam, GamedChannel, call_lobby_db, client_state_code,
+    get_character_in_slot, query_lobby_service, remove_character,
 };
 use crate::cli_session::{CliSession, LobbyError};
 use crate::lobby_db_call::DbOutcome;
 use crate::lobby_gate_channel::LobbyGateChannel;
 use crate::lobby_job::{LobbyJob, LobbyJobDef, TaskParam, job_log};
 use crate::lobby_predefine::CliState;
+use crate::np_service_channel::{NpLobbyJobTransaction, NpMessageBody, ResponseSecondPasswordGetStatus};
 
 /// PDB: `DeleteCharacterReqParam`. The parameter of task 11.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -499,7 +499,7 @@ impl DeleteCharacterJob {
         owner: &CliSession,
         env: &mut Env<'_, '_>,
     ) -> bool {
-        if !self.seam.np_game_serv_channel_exists {
+        if !env.np.is_available() {
             job_log!(error, job, owner, "[job], channel not available");
             self.send_fail(
                 env,
@@ -509,10 +509,14 @@ impl DeleteCharacterJob {
             );
             return false;
         }
-        // LIFT: `GameAccount::_userid` is not ported (card ld-session). The stand-in gets `_acb._id`.
-        if !self.seam.np_game_serv_channel.send_second_password_get_status(
-            job.id,
-            &owner.acb.id,
+        let tran = Some(NpLobbyJobTransaction::set(
+            job,
+            Self::TASK_SECOND_PASSWORD_STATUS_EXPIRE,
+        ));
+        if !env.np.send_request_second_password_get_status(
+            env.cx,
+            tran,
+            owner.acb.userid,
             self.seam.config.second_password_type,
         ) {
             job_log!(error, job, owner, "[job], send fail");
@@ -547,23 +551,27 @@ impl DeleteCharacterJob {
             );
             return false;
         }
-        let TaskParam::SecondPasswordGetStatus(res) = param else {
+        let TaskParam::Np(msg) = param else {
             // BUG(fixed): 0x46760: the C++ does not check the param for null and reads a null pointer. Fix: the job
             // ends with no send. Client sees: diff (no answer; the C++ daemon stops).
             return false;
         };
-        let res: &StsMsgResponseSecondPasswordGetStatus = &res;
-        let np_reason = res.reason.as_deref().unwrap_or("null");
+        // LIFT: a message with no `_StsMsgResponseSecondPasswordGetStatus` body reads as the zero struct.
+        let res = if let NpMessageBody::SecondPasswordGetStatus(res) = msg.body {
+            res
+        } else {
+            ResponseSecondPasswordGetStatus::default()
+        };
         job_log!(
             debug,
             job,
             owner,
             "[job], get status response recv",
-            status_code = res.status_code,
-            reason = np_reason,
-            error_code = res.error_code
+            status_code = msg.status_code,
+            reason = msg.reason_text(),
+            error_code = msg.error_code
         );
-        let reason = if is_np_success(res.status_code, np_reason) {
+        let reason = if msg.is_success() {
             if res.action_mask & 1 == 0 {
                 job_log!(debug, job, owner, "[job], character lock disabled");
                 job.transit(self.after_second_password());
@@ -576,7 +584,7 @@ impl DeleteCharacterJob {
             job_log!(error, job, owner, "[job], in block", until = res.blocked_until);
             Reason::LOBBYLOBBYGATE_DELETECHARACTERFAILREASON_SECOND_PASSWORD_BLOCKED
         } else {
-            if res.error_code == NP_ERROR_SECOND_PASSWORD_NOT_USED {
+            if msg.error_code == NP_ERROR_SECOND_PASSWORD_NOT_USED {
                 job_log!(debug, job, owner, "[job], not use second-password");
                 job.transit(self.after_second_password());
                 return true;
@@ -586,9 +594,9 @@ impl DeleteCharacterJob {
                 job,
                 owner,
                 "[job], unknown error-code",
-                status_code = res.status_code,
-                reason = np_reason,
-                error_code = res.error_code
+                status_code = msg.status_code,
+                reason = msg.reason_text(),
+                error_code = msg.error_code
             );
             Reason::LOBBYLOBBYGATE_SYSTEM_ERROR
         };
@@ -616,7 +624,7 @@ impl DeleteCharacterJob {
         owner: &CliSession,
         env: &mut Env<'_, '_>,
     ) -> bool {
-        if !self.seam.np_game_serv_channel_exists {
+        if !env.np.is_available() {
             job_log!(error, job, owner, "[job], channel not available");
             self.send_fail(
                 env,
@@ -626,10 +634,14 @@ impl DeleteCharacterJob {
             );
             return false;
         }
-        // LIFT: `GameAccount::_userid` is not ported (card ld-session). The stand-in gets `_acb._id`.
-        if !self.seam.np_game_serv_channel.send_second_password_is_verified(
-            job.id,
-            &owner.acb.id,
+        let tran = Some(NpLobbyJobTransaction::set(
+            job,
+            Self::TASK_SECOND_PASSWORD_VERIFIED_EXPIRE,
+        ));
+        if !env.np.send_request_second_password_is_verified(
+            env.cx,
+            tran,
+            owner.acb.userid,
             self.seam.config.second_password_type,
             0,
         ) {
@@ -664,7 +676,7 @@ impl DeleteCharacterJob {
             );
             return false;
         }
-        let TaskParam::SecondPasswordIsVerified(res) = param else {
+        let TaskParam::Np(msg) = param else {
             job_log!(error, job, owner, "[job], invalid parameter");
             self.send_fail(
                 env,
@@ -674,23 +686,21 @@ impl DeleteCharacterJob {
             );
             return false;
         };
-        let res: &StsMsgResponseSecondPasswordIsVerified = &res;
-        let np_reason = res.reason.as_deref().unwrap_or("null");
         job_log!(
             debug,
             job,
             owner,
             "[job], recv response",
-            status_code = res.status_code,
-            reason = np_reason,
-            error_code = res.error_code
+            status_code = msg.status_code,
+            reason = msg.reason_text(),
+            error_code = msg.error_code
         );
-        if !is_np_success(res.status_code, np_reason) {
+        if !msg.is_success() {
             self.send_fail(
                 env,
                 owner,
                 ClientState::CLIENTSTATE_UNKNOWN,
-                verified_fail_reason(res.error_code),
+                verified_fail_reason(msg.error_code),
             );
             return false;
         }
@@ -1353,12 +1363,6 @@ fn find_in_slot<'a>(owner: &'a mut CliSession, slotid: &Id128) -> Option<&'a mut
     owner.characters.iter_mut().find(|c| c.db.slotid == *slotid)
 }
 
-/// LIFT: the NP success test of `checkSecondPasswordStatusResponse` (0x46760) and
-/// `checkSecondPasswordVerifiedResponse` (0x47200): status 200, or status 400 with the reason "Success" (no case).
-fn is_np_success(status_code: u32, reason: &str) -> bool {
-    status_code == 200 || (status_code == 400 && reason.eq_ignore_ascii_case("Success"))
-}
-
 /// LIFT: the reason of the "world denied" branch of `DeleteCharacterJob::init` (0x453a0).
 const fn permit_fail_reason(error: LobbyError) -> Reason {
     match error {
@@ -1434,11 +1438,13 @@ mod tests {
 
     use super::*;
     use crate::character::CharacterState;
-    use crate::character_seam::testing::{db, exec, owner, seam, start};
+    use crate::character_seam::testing::{db, exec, np_daemon, np_request, owner, seam, start};
     use crate::cli_session_table::CliSessionTable;
     use crate::lobby_db_call::{DbOut, LobbyDbCall};
     use crate::lobby_job::CliSessionJobKind;
+    use crate::np_service_channel::{self as np, NpLink, NpMessage, NpRequestBody};
     use crate::tests::{H, Rec, at_gate, config, daemon, drive, gate, lgate, seed, send};
+    use crate::tests_np::{receive, response};
 
     const PCID: u64 = 0x100;
     const UNKNOWN: u8 = 0;
@@ -1450,6 +1456,11 @@ mod tests {
 
     fn slot() -> Id128 {
         Id128::from_halves(PCID, 0x51)
+    }
+
+    /// The `_acb._userid` of the session. It is not the same as `_acb._id`.
+    fn user() -> Id128 {
+        Id128::from_halves(0x5553_4552, 0x0001)
     }
 
     fn req() -> DeleteCharacterReqParam {
@@ -1555,10 +1566,10 @@ mod tests {
         s
     }
 
-    /// A daemon and a lobby session. Starts the job with `r`.
-    fn begin_with(s: CharacterSeam, r: DeleteCharacterReqParam) -> (H, u64, u64, Vec<Rec>) {
-        let mut h = daemon(&config());
+    /// A lobby session on `h`. Starts the job with `r`.
+    fn begin_on(mut h: H, s: CharacterSeam, r: DeleteCharacterReqParam) -> (H, u64, u64, Vec<Rec>) {
         let clikey = seed(&mut h, CliState::S2_0, at_gate());
+        owner(&mut h, clikey).acb.userid = user();
         let (jobid, rec) = start(
             &mut h,
             clikey,
@@ -1567,6 +1578,11 @@ mod tests {
             TaskParam::DeleteCharacterReq(Box::new(r)),
         );
         (h, clikey, jobid, rec)
+    }
+
+    /// A daemon with a connected NP link and a lobby session. Starts the job with `r`.
+    fn begin_with(s: CharacterSeam, r: DeleteCharacterReqParam) -> (H, u64, u64, Vec<Rec>) {
+        begin_on(np_daemon(true), s, r)
     }
 
     fn begin(s: CharacterSeam) -> (H, u64, u64, Vec<Rec>) {
@@ -1598,7 +1614,7 @@ mod tests {
                 config: &d.config,
                 index,
                 gates: &d.lgatechmgr,
-                np: crate::np_service_channel::NpLink::None,
+                np: NpLink::new(&mut d.npservchmgr, d.config.np.is_some(), d.shard.id),
             };
             let owner = sessions
                 .get_mut(&clikey)
@@ -1694,40 +1710,89 @@ mod tests {
         (h, clikey, jobid)
     }
 
-    /// A job that waits for the NP second password status.
-    fn at_status(s: CharacterSeam) -> (H, u64, u64) {
+    /// A job that waits for the NP second password status. Gives the transaction id of the request.
+    fn at_status_txn(s: CharacterSeam) -> (H, u64, u64, u32) {
         let (h, clikey, jobid, rec) = begin(s);
-        assert_eq!(rec, vec![]);
+        let (request, tran) = np_request(&h, &rec, np::COMMON_SECONDPWD_GET_STATUS);
+        assert_eq!(
+            request.3,
+            Some(NpRequestBody::SecondPasswordGetStatus {
+                user_id: user(),
+                r#type: 3,
+            })
+        );
+        assert_eq!(
+            tran,
+            Some(NpLobbyJobTransaction {
+                jobid,
+                state: DeleteCharacterJob::CHECK_SECOND_PASSWORD_STATUS,
+                task: DeleteCharacterJob::TASK_SECOND_PASSWORD_STATUS_EXPIRE,
+            })
+        );
         assert_eq!(
             waits(&h, jobid),
             Some(DeleteCharacterJob::CHECK_SECOND_PASSWORD_STATUS)
         );
+        (h, clikey, jobid, request.1)
+    }
+
+    /// A job that waits for the NP second password status.
+    fn at_status(s: CharacterSeam) -> (H, u64, u64) {
+        let (h, clikey, jobid, _) = at_status_txn(s);
         (h, clikey, jobid)
     }
 
+    /// The NP answer to the status request.
     fn status(
         status_code: u32,
         reason: Option<&str>,
         error_code: i32,
         block_status: i32,
         action_mask: u64,
-    ) -> TaskParam<'static> {
-        TaskParam::SecondPasswordGetStatus(Box::new(StsMsgResponseSecondPasswordGetStatus {
+    ) -> NpMessage {
+        NpMessage {
             status_code,
             reason: reason.map(str::to_owned),
             error_code,
-            block_status,
-            blocked_until: 99,
-            action_mask,
-        }))
+            body: NpMessageBody::SecondPasswordGetStatus(ResponseSecondPasswordGetStatus {
+                block_status,
+                blocked_until: 99,
+                action_mask,
+                ..ResponseSecondPasswordGetStatus::default()
+            }),
+            ..response(np::COMMON_SECONDPWD_GET_STATUS)
+        }
     }
 
-    fn verified(status_code: u32, error_code: i32) -> TaskParam<'static> {
-        TaskParam::SecondPasswordIsVerified(Box::new(StsMsgResponseSecondPasswordIsVerified {
+    /// The NP answer to the verified request.
+    fn verified(status_code: u32, error_code: i32) -> NpMessage {
+        NpMessage {
             status_code,
-            reason: None,
             error_code,
-        }))
+            ..response(np::SRV_SECONDPWD_IS_VERIFIED)
+        }
+    }
+
+    /// Checks the verified request in `rec`. Gives its transaction id.
+    fn verified_request(h: &H, rec: &[Rec], jobid: u64) -> u32 {
+        let (request, tran) = np_request(h, rec, np::SRV_SECONDPWD_IS_VERIFIED);
+        assert_eq!(
+            request.3,
+            Some(NpRequestBody::SecondPasswordIsVerified {
+                user_id: user(),
+                r#type: 3,
+                action_index: 0,
+            })
+        );
+        assert_eq!(
+            tran,
+            Some(NpLobbyJobTransaction {
+                jobid,
+                state: DeleteCharacterJob::CHECK_SECOND_PASSWORD_VERIFIED,
+                task: DeleteCharacterJob::TASK_SECOND_PASSWORD_VERIFIED_EXPIRE,
+            })
+        );
+        request.1
     }
 
     /// A job that waits for the NP second password verified answer.
@@ -1737,9 +1802,9 @@ mod tests {
             &mut h,
             jobid,
             DeleteCharacterJob::TASK_SECOND_PASSWORD_STATUS_RESPONSE,
-            status(200, None, 0, 0, 1),
+            TaskParam::Np(&status(200, None, 0, 0, 1)),
         );
-        assert_eq!(rec, vec![]);
+        let _ = verified_request(&h, &rec, jobid);
         assert_eq!(
             waits(&h, jobid),
             Some(DeleteCharacterJob::CHECK_SECOND_PASSWORD_VERIFIED)
@@ -1952,9 +2017,7 @@ mod tests {
 
     #[test]
     fn status_no_channel_sends_service_not_available() {
-        let mut s = second_password_seam();
-        s.np_game_serv_channel_exists = false;
-        let (h, clikey, jobid, rec) = begin(s);
+        let (h, clikey, jobid, rec) = begin_on(daemon(&config()), second_password_seam(), req());
         assert_eq!(
             rec,
             vec![fail(
@@ -1968,9 +2031,8 @@ mod tests {
 
     #[test]
     fn status_send_fail_sends_service_not_available() {
-        let mut s = second_password_seam();
-        s.np_game_serv_channel.connected = false;
-        let (h, clikey, jobid, rec) = begin(s);
+        // The NP session is not up, so the send fails.
+        let (h, clikey, jobid, rec) = begin_on(np_daemon(false), second_password_seam(), req());
         assert_eq!(
             rec,
             vec![fail(
@@ -1992,7 +2054,7 @@ mod tests {
             &mut h,
             jobid,
             DeleteCharacterJob::TASK_SECOND_PASSWORD_STATUS_RESPONSE,
-            status(200, None, 0, 0, 0),
+            TaskParam::Np(&status(200, None, 0, 0, 0)),
         );
         assert_eq!(
             rec,
@@ -2020,13 +2082,22 @@ mod tests {
 
     #[test]
     fn status_response_lock_disabled_goes_on() {
-        for p in [status(200, None, 0, 1, 2), status(400, Some("sUcCeSs"), 0, 1, 0)] {
+        // A message with no status body reads as the zero struct: the action mask is 0.
+        let no_body = NpMessage {
+            body: NpMessageBody::None,
+            ..status(200, None, 0, 1, 1)
+        };
+        for p in [
+            status(200, None, 0, 1, 2),
+            status(400, Some("sUcCeSs"), 0, 1, 0),
+            no_body,
+        ] {
             let (mut h, clikey, jobid) = at_status(second_password_seam());
             let rec = exec(
                 &mut h,
                 jobid,
                 DeleteCharacterJob::TASK_SECOND_PASSWORD_STATUS_RESPONSE,
-                p,
+                TaskParam::Np(&p),
             );
             assert_eq!(rec, vec![try_call(clikey, jobid)]);
             assert_eq!(waits(&h, jobid), Some(DeleteCharacterJob::TRY_DELETION));
@@ -2045,7 +2116,7 @@ mod tests {
             &mut h,
             jobid,
             DeleteCharacterJob::TASK_SECOND_PASSWORD_STATUS_RESPONSE,
-            status(200, None, 0, EBLOCKSTATUS_BLOCKED, 1),
+            TaskParam::Np(&status(200, None, 0, EBLOCKSTATUS_BLOCKED, 1)),
         );
         assert_eq!(
             rec,
@@ -2068,7 +2139,7 @@ mod tests {
             &mut h,
             jobid,
             DeleteCharacterJob::TASK_SECOND_PASSWORD_STATUS_RESPONSE,
-            status(500, None, NP_ERROR_SECOND_PASSWORD_NOT_USED, 0, 1),
+            TaskParam::Np(&status(500, None, NP_ERROR_SECOND_PASSWORD_NOT_USED, 0, 1)),
         );
         assert_eq!(rec, vec![]);
         assert_eq!(
@@ -2086,7 +2157,7 @@ mod tests {
                 &mut h,
                 jobid,
                 DeleteCharacterJob::TASK_SECOND_PASSWORD_STATUS_RESPONSE,
-                p,
+                TaskParam::Np(&p),
             );
             assert_eq!(
                 rec,
@@ -2143,14 +2214,10 @@ mod tests {
 
     #[test]
     fn verified_no_channel_or_send_fail_sends_service_not_available() {
-        let mut no_channel = second_password_seam();
-        no_channel.np_game_serv_channel_exists = false;
-        let mut unsent = second_password_seam();
-        unsent.np_game_serv_channel.connected = false;
-        for s in [no_channel, unsent] {
-            let mut h = daemon(&config());
+        // No NP link, then an NP link with no session (the send fails).
+        for mut h in [daemon(&config()), np_daemon(false)] {
             let clikey = seed(&mut h, CliState::S2_0, at_gate());
-            let mut job = ready(s);
+            let mut job = ready(second_password_seam());
             let (result, state, rec) = run_work(
                 &mut h,
                 clikey,
@@ -2182,7 +2249,7 @@ mod tests {
             &mut h,
             jobid,
             DeleteCharacterJob::TASK_SECOND_PASSWORD_VERIFIED_RESPONSE,
-            verified(200, 0),
+            TaskParam::Np(&verified(200, 0)),
         );
         assert_eq!(
             rec,
@@ -2237,7 +2304,7 @@ mod tests {
                 &mut h,
                 jobid,
                 DeleteCharacterJob::TASK_SECOND_PASSWORD_VERIFIED_RESPONSE,
-                verified(500, code),
+                TaskParam::Np(&verified(500, code)),
             );
             assert_eq!(rec, vec![fail(clikey, UNKNOWN, reason)], "{code:#x}");
             assert_eq!(waits(&h, jobid), None);
@@ -2251,7 +2318,7 @@ mod tests {
             &mut h,
             jobid,
             DeleteCharacterJob::TASK_SECOND_PASSWORD_VERIFIED_RESPONSE,
-            verified(200, 0),
+            TaskParam::Np(&verified(200, 0)),
         );
         assert_eq!(rec, vec![try_call(clikey, jobid)]);
         assert_eq!(waits(&h, jobid), Some(DeleteCharacterJob::TRY_DELETION));
@@ -2298,6 +2365,36 @@ mod tests {
             )]
         );
         assert_eq!(waits(&h, jobid), None);
+    }
+
+    // The NP answers through the NP message handlers
+
+    #[test]
+    fn np_answers_through_handlers_go_on_to_try_deletion() {
+        let (mut h, clikey, jobid, txn) = at_status_txn(second_password_seam());
+        // Task 62: `handle_common_second_password_get_status`.
+        let rec = receive(
+            &mut h,
+            NpMessage {
+                txn_id: txn,
+                ..status(200, None, 0, 0, 1)
+            },
+        );
+        let txn = verified_request(&h, &rec, jobid);
+        assert_eq!(
+            waits(&h, jobid),
+            Some(DeleteCharacterJob::CHECK_SECOND_PASSWORD_VERIFIED)
+        );
+        // Task 64: `handle_srv_second_password_is_verified`.
+        let rec = receive(
+            &mut h,
+            NpMessage {
+                txn_id: txn,
+                ..verified(200, 0)
+            },
+        );
+        assert_eq!(rec, vec![try_call(clikey, jobid)]);
+        assert_eq!(waits(&h, jobid), Some(DeleteCharacterJob::TRY_DELETION));
     }
 
     // getCharacterGoodsReq
@@ -2973,13 +3070,5 @@ mod tests {
             assert_eq!(rec, vec![]);
             assert_eq!(waits(&h, jobid), None);
         }
-    }
-
-    #[test]
-    fn is_np_success_keeps_each_branch() {
-        assert!(is_np_success(200, "null"));
-        assert!(is_np_success(400, "SUCCESS"));
-        assert!(!is_np_success(400, "null"));
-        assert!(!is_np_success(500, "Success"));
     }
 }
