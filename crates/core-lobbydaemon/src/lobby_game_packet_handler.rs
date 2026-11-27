@@ -257,6 +257,12 @@ impl LobbyDaemon {
             return false;
         };
         tracing::debug!(cmd, channel_id = channel.wid, "[gamed], handle begin");
+        if let Some(handler) = crate::lobby_game_job_handler::job_handler(cmd) {
+            // The C++ result of an auth handler is always true.
+            let _ = handler(self, cx, channel, frame.body);
+            tracing::debug!(cmd, channel_id = channel.wid, "[gamed], handle end");
+            return true;
+        }
         // ❓ The other `HandleLobbyGame_*` handlers are not ported. The C++ result of an auth handler is always
         // true, so the port keeps the session.
         tracing::error!(
@@ -470,7 +476,7 @@ impl LobbyDaemon {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use contract::testing::{Recorded, session};
     use contract::{Event, ListenerId, ShardId};
 
@@ -479,13 +485,13 @@ mod tests {
     use crate::bl_daemon_info::{BLDaemonInfo, BLDaemonInfoTable};
     use crate::tests::{H, Rec, config, feed_packet, send};
 
-    const WID: i16 = 1101;
+    pub(crate) const WID: i16 = 1101;
 
-    fn gamed() -> SessionId {
+    pub(crate) fn gamed() -> SessionId {
         session(6)
     }
 
-    fn peer() -> SocketAddr {
+    pub(crate) fn peer() -> SocketAddr {
         "10.0.0.8:5100".parse().unwrap_or_else(|_| unreachable!())
     }
 
@@ -496,7 +502,7 @@ mod tests {
         }
     }
 
-    fn gconfig() -> Config {
+    pub(crate) fn gconfig() -> Config {
         let mut c = config();
         let mut table = BLDaemonInfoTable::default();
         for wid in [WID, 1104] {
@@ -515,7 +521,7 @@ mod tests {
         c
     }
 
-    fn accept(h: &mut H, s: SessionId, peer: SocketAddr) -> Vec<Rec> {
+    pub(crate) fn accept(h: &mut H, s: SessionId, peer: SocketAddr) -> Vec<Rec> {
         h.feed(Event::Accepted {
             session: s,
             listener: ListenerId(2),
@@ -523,7 +529,7 @@ mod tests {
         })
     }
 
-    fn hello_req(cluster: i16, wid: i16, version: i16) -> LobbyGameHelloReq {
+    pub(crate) fn hello_req(cluster: i16, wid: i16, version: i16) -> LobbyGameHelloReq {
         LobbyGameHelloReq {
             world_cluster_id: cluster,
             world_id: wid,
@@ -566,7 +572,7 @@ mod tests {
     }
 
     /// A daemon with one gamed that did its hello.
-    fn daemon() -> H {
+    pub(crate) fn daemon() -> H {
         let mut h = H::new(&gconfig());
         assert_eq!(accept(&mut h, gamed(), peer()), vec![]);
         assert_eq!(

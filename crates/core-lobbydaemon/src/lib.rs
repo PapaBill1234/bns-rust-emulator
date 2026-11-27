@@ -44,6 +44,7 @@ pub mod lobby_daemon_np;
 pub mod lobby_daemon_start;
 pub mod lobby_db;
 pub mod lobby_db_call;
+pub mod lobby_game_job_handler;
 pub mod lobby_game_packet_handler;
 pub mod lobby_gate_channel;
 pub mod lobby_gate_channel_send;
@@ -263,6 +264,16 @@ pub enum Msg {
         task: i32,
         /// The param.
         ack: post_office_channel::PostOfficeAck,
+    },
+    /// LIFT: a gamed response for a job of this shard. The shard of the gamed session sends it. See
+    /// `LobbyDaemon::gamed_execute`.
+    GamedExecute {
+        /// The job id.
+        tid: u64,
+        /// The task.
+        task: i32,
+        /// The param.
+        ack: lobby_game_job_handler::GamedAck,
     },
     /// LIFT: an account inventory response for a job of this shard.
     AccountInventoryExecute {
@@ -821,6 +832,7 @@ impl LobbyDaemon {
                 t.expire(self, cx);
             }
             Msg::PostOfficeExecute { tid, task, ack } => self.on_post_office_execute(cx, tid, task, ack),
+            Msg::GamedExecute { tid, task, ack } => self.on_gamed_execute(cx, tid, task, &ack),
             Msg::AccountInventoryExecute { tid, task, ack } => {
                 self.on_account_inventory_execute(cx, tid, task, &ack);
             }
@@ -898,6 +910,8 @@ pub(crate) mod tests;
 mod tests_account_inventory;
 #[cfg(test)]
 mod tests_charge;
+#[cfg(test)]
+mod tests_lobby_game_job;
 #[cfg(test)]
 mod tests_login;
 #[cfg(test)]

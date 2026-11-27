@@ -123,6 +123,14 @@ pub enum TaskParam<'a> {
         /// PDB: `reason`.
         reason: i16,
     },
+    /// PDB: `ChangeCharacterAppearanceOkParam*`, `ChangeCharacterSexOkParam*` or `ChangeCharacterRaceOkParam*`
+    /// (`showcaseData`, `showcaseDataSize`) of `HandleLobbyGame_Change*Ok`.
+    Showcase(&'a [u8]),
+    /// PDB: `RenameCharacterOkParam*` of `HandleLobbyGame_RenameCharacterOk` (task 126).
+    RenameCharacterOk {
+        /// PDB: `pcid`.
+        pcid: u64,
+    },
 }
 
 /// PDB: `LobbyJob`. The part that all jobs have.
