@@ -1,0 +1,17 @@
+# regex (Python, on the baseline symbol)	status	Rust replacement
+# Keep this list to infrastructure only. Game, protocol and daemon logic must be ported or put in overrides.tsv with a reason.
+(^|::)~	replaced	Drop (RAII)
+\$(dtor|fin|filt|catch)\$	replaced	unwind funclet: Drop (RAII)
+^operator (delete|new)	replaced	Rust allocator
+::operator (delete|new)	replaced	Rust allocator
+^(BaseRefCntObj|DynamicRefCntObj|RefCntObject|RefCntHistory|RefCntPoolObj|RefCntList|DelayedRelease|ReleaseEvent)::	replaced	ownership (Box/Arc), runtime
+^(HeapMemoryManager|StaticPageMemoryManager|PagePoolMemoryManager|Memory|PacketBufferAllocator|PacketBufferPool|LogBufferAllocator|LogBufferPool|ObjPool|GrowingBuffer|BoundedList)::	replaced	Vec / Rust allocator
+MemoryAllocator::	replaced	Rust allocator
+^(Network|Connection|IoWorker|Port|PortListener|Session|SessionPool|SessionSendBuffer|Thread|ThreadManager|CriticalSection|AutoCS|SystemEvent|DynamicEventObject|Timer|TimerQueue|WinMsgHandler|ThreadFreePacketPump|ThreadFreePacketPumpEvent|ThreadFreeFragmentPacketPump|IdleWatcher)::	replaced	crates net + runtime (shard loop, timers)
+^(Console|TextConsole|WindowConsole|PipeConsole|PipeCommandProcess|WinServiceConsole)::	replaced	host-headless (service, config, signals); host-gui later
+^(TextConsoleControlHandler|WinServiceControlHandler|WindowConsoleOn\w+|makeConsole|printUsage)$	replaced	host-headless
+^(Log|LogFile|LogBuffer|LogMedia|AlertSender)::	replaced	tracing
+^(CrashHandler::|DumpRegister$|DumpStack$|ExceptionCodeString$|InitSymbol$)	replaced	Rust panic handler
+^(wmainCRTStartup|pre_c_init|pre_cpp_init|_onexit|atexit|_matherr|_FindPESection|_IsNonwritableInCurrentImage|_ValidateImageBase|swprintf|_snprintf_s|hash$|makeDirectory$)	replaced	Rust std / CRT
+^(ZSTD_|FSE_|HUF_|HIST_|ZSTDMT_|POOL_)	replaced	zstd crate (third-party C code)
+^(Aes128|Blowfish|Rsa|RsaPublic|RsaPrivate|Dh|Ripemd160|Crypto|Ctr|Prng)::(GetType|Cleanup|BlockSize|Name)$	replaced	crypto trait boilerplate

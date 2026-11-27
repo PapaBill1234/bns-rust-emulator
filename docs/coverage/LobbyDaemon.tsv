@@ -1,0 +1,1453 @@
+# anchor bns-lift 69967df	cpp	rust	where
+AbandonChargeJob::GetDefinition	MATCH	todo	
+AbandonChargeJob::Initialize	MATCH	todo	
+AbandonChargeJob::_vtbl	MATCH	todo	
+AbandonChargeJob::init	EXCLUDED	todo	
+AbandonChargeJob::requestChargeAbandon	DIFF	todo	
+AbandonChargeJob::work	DIFF	todo	
+AccountInventoryChannel::Connect	DIFF	todo	
+AccountInventoryChannel::SendConsumeWarehouseItemReq	MATCH	todo	
+AccountInventoryChannel::SendFinishWarehouseItemConsumptionReq	EXCLUDED	todo	
+AccountInventoryChannel::SendGetGoodsCountReq	MATCH	todo	
+AccountInventoryChannel::SendHelloReq	MATCH	todo	
+AccountInventoryChannel::SendListGoodsReq	DIFF	todo	
+AccountInventoryChannel::SendLoginNotify	MATCH	todo	
+AccountInventoryChannel::SendLogoutNotify	MATCH	todo	
+AccountInventoryChannel::SendRetrieveCharacterGoodsCountReq	MATCH	todo	
+AccountInventoryChannel::SendRetrieveLobbyServiceItemListReq	MATCH	todo	
+AccountInventoryChannel::SendRetrieveSingleWarehouseItemReq	MATCH	todo	
+AccountInventoryChannel::SendTakeGoodsReq	MATCH	todo	
+AccountInventoryChannel::SendTryWarehouseItemConsumptionReq	MATCH	todo	
+AccountInventorySessionHandler::OnAccept	MATCH	todo	
+AccountInventorySessionHandler::PacketHandler	DIFF	todo	
+AddSlotService::IsServiceTarget	DIFF	todo	
+AddSlotService::Setup	MATCH	todo	
+Aes128::BlockSize	MATCH	ported	crates/crypto/src/aes128.rs:18
+Aes128::Cleanup	MATCH	replaced	crypto trait boilerplate
+Aes128::Decrypt	MATCH	ported	crates/crypto/src/aes128.rs:261
+Aes128::EncSize	MATCH	ported	crates/crypto/src/aes128.rs:208
+Aes128::Encrypt	MATCH	ported	crates/crypto/src/aes128.rs:278
+Aes128::GetType	MATCH	replaced	crypto trait boilerplate
+Aes128::Setup	MATCH	ported	crates/crypto/src/aes128.rs:161
+Aes128NI_Decrypt	EXCLUDED	ported	crates/crypto/src/aes128.rs:413
+Aes128NI_Encrypt	EXCLUDED	ported	crates/crypto/src/aes128.rs:393
+Aes128NI_Setup	EXCLUDED	todo	
+Aes128Table_Decrypt	MATCH	ported	crates/crypto/src/aes128.rs:339
+Aes128Table_Encrypt	EXCLUDED	ported	crates/crypto/src/aes128.rs:306
+Aes128Table_Setup	MATCH	ported	crates/crypto/src/aes128.rs:161
+AlertSender::AlertSender	MATCH	replaced	tracing
+AlertSender::Name	MATCH	replaced	tracing
+AlertSender::Write	MATCH	replaced	tracing
+AlertSender::createSocket	MATCH	replaced	tracing
+AlertSender::fini	DIFF	replaced	tracing
+AlertSender::run	MATCH	replaced	tracing
+AlertSender::sendRemain	MATCH	replaced	tracing
+AlertSender::writev2	MATCH	replaced	tracing
+AnonymousLobbyGatePresence::Close	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:156
+AnonymousLobbyGatePresence::GetKind	MATCH	todo	
+AnonymousLobbyGatePresence::IsEqual	MATCH	todo	
+AnonymousLobbyGatePresence::Kick	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:179
+AnonymousLobbyGatePresence::OnSet	EXCLUDED	ported	crates/core-lobbydaemon/src/cli_session.rs:93
+AnonymousLobbyGatePresence::OnUnset	EXCLUDED	ported	crates/core-lobbydaemon/src/cli_session.rs:129
+AuctionEscrow::GetDeliveryPostMessage	DIFF	todo	
+AuctionEscrow::GetRollbackEscrowPostMessage	DIFF	todo	
+AutoDbTran::~AutoDbTran	MATCH	replaced	Drop (RAII)
+BLDaemonInfoTable::BLDaemonInfoTable	MATCH	todo	
+BLDaemonInfoTable::Clear	EXCLUDED	todo	
+BLDaemonInfoTable::Find	MATCH	todo	
+BLDaemonInfoTable::Load	MATCH	todo	
+BLDaemonInfoTable::Update	MATCH	todo	
+BLDaemonInfoTable::add	MATCH	todo	
+BLDaemonInfoTable::load	DIFF	todo	
+BLDaemonInfoTable::~BLDaemonInfoTable	MATCH	replaced	Drop (RAII)
+BannedWordFilterLib::FilterName	MATCH	ported	crates/bloodlib/src/banned_word_filter_lib.rs:39
+BannedWordFilterLoader::CreateFileBuffer	MATCH	todo	
+BannedWordFilterLoader::InitBannedWordFilterLoader	MATCH	ported	crates/bloodlib/src/banned_word_filter_loader.rs:140
+BannedWordFilterLoader::LoadNameFilter	EXCLUDED	ported	crates/bloodlib/src/banned_word_filter_loader.rs:172
+BannedWordFilterMemoryAllocator::Alloc	MATCH	replaced	Rust allocator
+BannedWordFilterMemoryAllocator::Free	MATCH	replaced	Rust allocator
+BannedWordFilterMemoryAllocator::Realloc	MATCH	replaced	Rust allocator
+BaseRefCntObj::deallocate_me	MATCH	replaced	ownership (Box/Arc), runtime
+BaseRefCntObj::~BaseRefCntObj	MATCH	replaced	Drop (RAII)
+BloodDaemonMain	MATCH	todo	
+Blowfish::BlockSize	MATCH	ported	crates/crypto/src/blowfish.rs:14
+Blowfish::Cleanup	MATCH	replaced	crypto trait boilerplate
+Blowfish::Decrypt	MATCH	ported	crates/crypto/src/blowfish.rs:138
+Blowfish::EncSize	MATCH	ported	crates/crypto/src/blowfish.rs:113
+Blowfish::Encrypt	EXCLUDED	ported	crates/crypto/src/blowfish.rs:148
+Blowfish::GetType	MATCH	replaced	crypto trait boilerplate
+Blowfish::Setup	MATCH	ported	crates/crypto/src/blowfish.rs:55
+BnsCommonConfig::CheckMinMaxBoundary	DIFF	ported	crates/shared/src/bns_common_config_definition.rs:195
+BnsCommonConfig::Dump	DIFF	ported	crates/shared/src/bns_common_config_definition.rs:241
+BnsCommonConfig::LoadBnsCommonConfig	DIFF	todo	
+BnsCommonConfig::UpdateAllVariable	MATCH	todo	
+BnsCommonConfigLoad::Load	EXCLUDED	ported	crates/shared/src/bns_common_config_definition.rs:125
+BoundedList::Init	DIFF	replaced	Vec / Rust allocator
+BoundedList::Remove	MATCH	replaced	Vec / Rust allocator
+CancelWaitCharacterDeletionJob::GetDefinition	MATCH	todo	
+CancelWaitCharacterDeletionJob::_vtbl	MATCH	todo	
+CancelWaitCharacterDeletionJob::init	DIFF	todo	
+CancelWaitCharacterDeletionJob::restore	DIFF	todo	
+CancelWaitCharacterDeletionJob::restoreCharacterExpire	DIFF	todo	
+CancelWaitCharacterDeletionJob::restoreCharacterFail	DIFF	todo	
+CancelWaitCharacterDeletionJob::restoreCharacterOk	DIFF	todo	
+CancelWaitCharacterDeletionJob::restoreCharacterReq	DIFF	todo	
+CancelWaitCharacterDeletionJob::work	MATCH	todo	
+CancelWaitCharacterDeletionJob::~CancelWaitCharacterDeletionJob	MATCH	replaced	Drop (RAII)
+ChangeCharacterRaceService::ConsumeItemFinished	DIFF	todo	
+ChangeCharacterRaceService::ConsumeItemTried	DIFF	todo	
+ChangeCharacterRaceService::Fetch	MATCH	todo	
+ChangeCharacterRaceService::Finish	DIFF	todo	
+ChangeCharacterRaceService::Setup	MATCH	todo	
+ChangeCharacterRaceService::Start	DIFF	todo	
+ChangeCharacterRaceService::TaskDone	DIFF	todo	
+ChangeCharacterSexService::ConsumeItemFinished	DIFF	todo	
+ChangeCharacterSexService::ConsumeItemTried	DIFF	todo	
+ChangeCharacterSexService::Fetch	MATCH	todo	
+ChangeCharacterSexService::Finish	DIFF	todo	
+ChangeCharacterSexService::Setup	MATCH	todo	
+ChangeCharacterSexService::Start	DIFF	todo	
+ChangeCharacterSexService::TaskDone	DIFF	todo	
+Channel::GetSession	MATCH	ported	crates/shared/src/shared_channel.rs:25
+Channel::MakeSession	DIFF	ported	crates/contract/src/action.rs:67
+Channel::RemoveSession	MATCH	ported	crates/core-smartcoupon/src/daemon_channel.rs:315
+Channel::SetSession	MATCH	todo	
+Channel::removeSession	MATCH	todo	
+Channel::~Channel	MATCH	replaced	Drop (RAII)
+Character::CancelCreation	DIFF	todo	
+Character::CancelDeletion	DIFF	todo	
+Character::EndGameWorldPlay	DIFF	ported	crates/core-lobbydaemon/src/character.rs:116
+Character::FetchCharacterInfo [?FetchCharacterInfo@Character@@QEBA_NPEAVFragmentPacket@@@Z]	EXCLUDED	ported	crates/core-lobbydaemon/src/character.rs:132
+Character::FetchCharacterInfo [?FetchCharacterInfo@Character@@QEBA_NPEAVPacket@@PEAVPacketComposer@@@Z]	DIFF	ported	crates/core-lobbydaemon/src/character.rs:132
+Character::FinishCreation	DIFF	todo	
+Character::FinishDeletion	DIFF	todo	
+Character::FinishRestore	DIFF	todo	
+Character::GetClientState	DIFF	ported	crates/core-lobbydaemon/src/character.rs:103
+Character::IsPlayable	MATCH	todo	
+Character::SetLevel	MATCH	todo	
+Character::SetShowcase	MATCH	todo	
+Character::SetSlotId	MATCH	todo	
+Character::TryCreation	DIFF	todo	
+Character::TryDeletion	DIFF	todo	
+Character::TryRestore	DIFF	todo	
+CharacterCosmesisService::Setup	MATCH	todo	
+CliSession::ApplyNewChargeItem	EXCLUDED	todo	
+CliSession::BindCharacterSlot	DIFF	todo	
+CliSession::CliSession [??0CliSession@@AEAA@XZ]	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:272
+CliSession::FetchCharacterInfo	DIFF	ported	crates/core-lobbydaemon/src/cli_session.rs:445
+CliSession::FetchCharacterInfoList	DIFF	ported	crates/core-lobbydaemon/src/cli_session.rs:423
+CliSession::FetchServiceEntryList	EXCLUDED	ported	crates/core-lobbydaemon/src/cli_session.rs:462
+CliSession::NotifyChangedGrade	DIFF	todo	
+CliSession::NotifyChangedGradeLevel	MATCH	todo	
+CliSession::NotifyChargeRemainTime	EXCLUDED	todo	
+CliSession::OnChargeStopRequested	MATCH	todo	
+CliSession::ReserveStopPlay	DIFF	todo	
+CliSession::TimeoutStopPlay	MATCH	todo	
+CliSession::UpdateBotScore	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:476
+CliSession::UpdateCharacterData	DIFF	todo	
+CliSession::UpdateCharacterLevel	EXCLUDED	todo	
+CliSession::addLobbyService	MATCH	todo	
+CliSession::addRenameUserService	MATCH	todo	
+CliSession::cleanupCharge	MATCH	todo	
+CliSession::closePresence	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:341
+CliSession::completeRequestChargeStop	DIFF	todo	
+CliSession::fetchContentBans	MATCH	todo	
+CliSession::finalize	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:290
+CliSession::getCharacter	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:400
+CliSession::getLobbyServiceByType	MATCH	todo	
+CliSession::getPlayingCharacter	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:409
+CliSession::kickPresence	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:358
+CliSession::leave	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:375
+CliSession::logout	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:300
+CliSession::onPcCafeChargeStart	MATCH	todo	
+CliSession::onPcCafeChargeStop	MATCH	todo	
+CliSession::queryLobbyService	MATCH	todo	
+CliSession::removeCharacter	MATCH	todo	
+CliSession::removeLobbyService	MATCH	todo	
+CliSession::setChargeKey	MATCH	todo	
+CliSession::setContentBans	DIFF	todo	
+CliSession::setPcCafe	MATCH	todo	
+CliSession::setPcCafeCode	MATCH	todo	
+CliSession::setPresence	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:321
+CliSession::setRMSInquiryResult	MATCH	todo	
+CliSession::setRole	MATCH	todo	
+CliSessionEnterWorldMessage::Dispatch	MATCH	todo	
+CliSessionEnterWorldMessage::~CliSessionEnterWorldMessage	MATCH	replaced	Drop (RAII)
+CliSessionGradeChangedMessage::Dispatch	DIFF	todo	
+CliSessionJob::CliSessionJob	MATCH	ported	crates/core-lobbydaemon/src/lobby_job.rs:151
+CliSessionJob::dispatch_work	MATCH	todo	
+CliSessionJob::~CliSessionJob	MATCH	replaced	Drop (RAII)
+CliSessionLeaveWorldMessage::Dispatch	MATCH	todo	
+CliSessionTable::Delete	MATCH	ported	crates/core-lobbydaemon/src/cli_session_table.rs:202
+CliSessionTable::Delete_index_account	EXCLUDED	ported	crates/core-lobbydaemon/src/cli_session_table.rs:99
+CliSessionTable::Delete_index_gate	MATCH	ported	crates/core-lobbydaemon/src/cli_session_table.rs:51
+CliSessionTable::Delete_index_gatekey	EXCLUDED	ported	crates/core-lobbydaemon/src/cli_session_table.rs:77
+CliSessionTable::Delete_index_pcid	MATCH	ported	crates/core-lobbydaemon/src/cli_session_table.rs:124
+CliSessionTable::Insert_index_gate	MATCH	ported	crates/core-lobbydaemon/src/cli_session_table.rs:46
+CliSessionTable::Insert_index_gatekey	EXCLUDED	ported	crates/core-lobbydaemon/src/cli_session_table.rs:63
+CliSessionTable::Insert_index_pcid	MATCH	ported	crates/core-lobbydaemon/src/cli_session_table.rs:110
+CliSessionTable::Select	MATCH	ported	crates/core-lobbydaemon/src/cli_session_table.rs:207
+CliSessionTable::SelectAll	MATCH	todo	
+CliSessionTable::Select_index_account	EXCLUDED	ported	crates/core-lobbydaemon/src/cli_session_table.rs:104
+CliSessionTable::Select_index_gate	MATCH	todo	
+CliSessionTable::Select_index_pcid	MATCH	ported	crates/core-lobbydaemon/src/cli_session_table.rs:129
+ConcatenatePacket	MATCH	todo	
+Connection::Accept	EXCLUDED	replaced	crates net + runtime (shard loop, timers)
+Connection::AsyncConnect	MATCH	replaced	crates net + runtime (shard loop, timers)
+Connection::AsyncRecv	MATCH	replaced	crates net + runtime (shard loop, timers)
+Connection::AsyncSend	MATCH	replaced	crates net + runtime (shard loop, timers)
+Connection::CompleteAsyncConnect	MATCH	replaced	crates net + runtime (shard loop, timers)
+Connection::makeConnectSocket	MATCH	replaced	crates net + runtime (shard loop, timers)
+Console::SetTitle	MATCH	replaced	host-headless (service, config, signals); host-gui later
+Console::~Console	MATCH	replaced	Drop (RAII)
+ConstFilterName	DIFF	ported	crates/bloodlib/src/const_filter_name.rs:102
+ContentsRuleConfig::CheckMinMaxBoundary	DIFF	todo	
+ContentsRuleConfig::Dump	DIFF	todo	
+ContentsRuleConfig::LoadContentsRuleConfig	DIFF	todo	
+ContentsRuleConfig::UpdateAllVariable	EXCLUDED	todo	
+ContentsRuleConfigLoad::Load	EXCLUDED	ported	crates/core-lobbygate/src/store.rs:14
+CoolDown::HandleEvent	MATCH	todo	
+CoolDown::Start	MATCH	todo	
+CoolDown::TimerClass	MATCH	todo	
+CrashHandler::CrashHandler	MATCH	replaced	Rust panic handler
+CrashHandler::Handle	MATCH	replaced	Rust panic handler
+CrashHandler::Initialize	DIFF	replaced	Rust panic handler
+CrashHandler::MakeCrash	MATCH	replaced	Rust panic handler
+CrashHandler::SetLogPath	DIFF	replaced	Rust panic handler
+CrashHandler::SetMailInfo	MATCH	replaced	Rust panic handler
+CrashHandler::handleCrash	MATCH	replaced	Rust panic handler
+CreateCharacterJob::GetDefinition	MATCH	todo	
+CreateCharacterJob::createCharacterExpire	DIFF	todo	
+CreateCharacterJob::createCharacterFail	DIFF	todo	
+CreateCharacterJob::createCharacterOk	DIFF	todo	
+CreateCharacterJob::expireGetSlot	MATCH	todo	
+CreateCharacterJob::init	DIFF	todo	
+CreateCharacterJob::reqGetSlot	DIFF	todo	
+CreateCharacterJob::responseGetSlot	DIFF	todo	
+CreateCharacterJob::tryCreateCharacter	DIFF	todo	
+CreateCharacterJob::work	MATCH	todo	
+CreateCharacterJob::~CreateCharacterJob	MATCH	replaced	Drop (RAII)
+CriticalSection::~CriticalSection	MATCH	replaced	Drop (RAII)
+Crypto::Destroy	MATCH	todo	
+Crypto::Initialize	EXCLUDED	ported	crates/crypto/src/aes128.rs:146
+Ctr::Decrypt	MATCH	ported	crates/crypto/src/ctr.rs:52
+Ctr::Encrypt	EXCLUDED	ported	crates/crypto/src/ctr.rs:52
+Ctr::Setup	EXCLUDED	ported	crates/crypto/src/ctr.rs:33
+Daemon::Cooldown	MATCH	todo	
+Daemon::Daemon	MATCH	todo	
+Daemon::LoadVersion	MATCH	todo	
+Daemon::Reload	MATCH	todo	
+Daemon::Start	MATCH	ported	crates/host-headless/src/launch.rs:3
+Daemon::cooldown	MATCH	todo	
+Daemon::noTimerMain	MATCH	todo	
+Daemon::setAddress	MATCH	todo	
+Daemon::setCurrentDirectory	MATCH	todo	
+Daemon::start	MATCH	todo	
+Daemon::startDaemon	MATCH	todo	
+Daemon::timerMain	MATCH	todo	
+Daemon::~Daemon	MATCH	replaced	Drop (RAII)
+DaemonConfig::AllocConfig	MATCH	todo	
+DaemonConfig::Dump	DIFF	ported	crates/host-headless/src/config/mod.rs:221
+DaemonConfig::Load	EXCLUDED	ported	crates/host-headless/src/config/mod.rs:58
+Db::AllocTransaction	MATCH	todo	
+Db::ConvertTime	MATCH	todo	
+Db::Initialize	EXCLUDED	todo	
+Db::Log	MATCH	todo	
+Db::ReleaseTransaction	MATCH	todo	
+Db::errorLog	MATCH	todo	
+Db::initEnv	MATCH	todo	
+DbTransaction::BindCol	DIFF	todo	
+DbTransaction::BindParam	MATCH	todo	
+DbTransaction::Execute	MATCH	todo	
+DbTransaction::Fetch	MATCH	todo	
+DbTransaction::Prepare	MATCH	todo	
+DbTransaction::close	MATCH	todo	
+DbTransaction::connect	MATCH	todo	
+DbTransaction::connectionErrorLog	MATCH	todo	
+DbTransaction::initStatement	MATCH	todo	
+DbTransaction::initialize	MATCH	todo	
+DbTransaction::statmentErrorLog	MATCH	todo	
+DecomposeShowcaseFsd	DIFF	todo	
+DelayedRelease::Add	MATCH	replaced	ownership (Box/Arc), runtime
+DelayedRelease::Cleanup	MATCH	replaced	ownership (Box/Arc), runtime
+DelayedRelease::Release	MATCH	replaced	ownership (Box/Arc), runtime
+DelayedRelease::releaseNode	MATCH	replaced	ownership (Box/Arc), runtime
+DeleteCharacterJob::GetDefinition	MATCH	todo	
+DeleteCharacterJob::_vtbl	MATCH	todo	
+DeleteCharacterJob::checkSecondPasswordStatus	DIFF	todo	
+DeleteCharacterJob::checkSecondPasswordStatusExpire	EXCLUDED	todo	
+DeleteCharacterJob::checkSecondPasswordStatusResponse	DIFF	todo	
+DeleteCharacterJob::checkSecondPasswordVerified	DIFF	todo	
+DeleteCharacterJob::checkSecondPasswordVerifiedExpire	EXCLUDED	todo	
+DeleteCharacterJob::checkSecondPasswordVerifiedResponse	EXCLUDED	todo	
+DeleteCharacterJob::deleteExpire	DIFF	todo	
+DeleteCharacterJob::deleteFail	DIFF	todo	
+DeleteCharacterJob::deleteOk	DIFF	todo	
+DeleteCharacterJob::deleteReq	DIFF	todo	
+DeleteCharacterJob::directDelete	DIFF	todo	
+DeleteCharacterJob::getCharacterGoodsCountExpire	DIFF	todo	
+DeleteCharacterJob::getCharacterGoodsCountFail	DIFF	todo	
+DeleteCharacterJob::getCharacterGoodsCountOk	MATCH	todo	
+DeleteCharacterJob::getCharacterGoodsReq	DIFF	todo	
+DeleteCharacterJob::init	DIFF	todo	
+DeleteCharacterJob::scheduleDelete	DIFF	todo	
+DeleteCharacterJob::work	EXCLUDED	todo	
+DeleteCharacterJob::~DeleteCharacterJob	MATCH	replaced	Drop (RAII)
+DispatchNPLobbyMessageHandler	DIFF	todo	
+DumpRegister	MATCH	replaced	Rust panic handler
+DumpStack	MATCH	replaced	Rust panic handler
+DynamicEventObject::deallocate_me	MATCH	replaced	crates net + runtime (shard loop, timers)
+DynamicEventObject::~DynamicEventObject	MATCH	replaced	Drop (RAII)
+DynamicRefCntObj::~DynamicRefCntObj	MATCH	replaced	Drop (RAII)
+EndWaitGameWorldJob::GetDefinition	MATCH	todo	
+EndWaitGameWorldJob::_vtbl	MATCH	todo	
+EndWaitGameWorldJob::endWait	DIFF	todo	
+EndWaitGameWorldJob::init	EXCLUDED	todo	
+EndWaitGameWorldJob::work	MATCH	todo	
+EnterGameWorldJob::GetDefinition	MATCH	todo	
+EnterGameWorldJob::_vtbl	MATCH	todo	
+EnterGameWorldJob::init	EXCLUDED	todo	
+EnterGameWorldJob::work	DIFF	todo	
+ExceptionCodeString	MATCH	replaced	Rust panic handler
+ExtendJumpingCharacterCreationQuotaJob::ExtendJumpingCharacterCreationQuotaJob	MATCH	todo	
+ExtendJumpingCharacterCreationQuotaJob::GetDefinition	MATCH	todo	
+ExtendJumpingCharacterCreationQuotaJob::checkAccountInventoryItem	MATCH	todo	
+ExtendJumpingCharacterCreationQuotaJob::checkAccountInventoryItemFail	EXCLUDED	todo	
+ExtendJumpingCharacterCreationQuotaJob::checkAccountInventoryItemOk	DIFF	todo	
+ExtendJumpingCharacterCreationQuotaJob::checkAccountInventoryItemTimeout	MATCH	todo	
+ExtendJumpingCharacterCreationQuotaJob::extendJumpingCharacterCreationQuota	DIFF	todo	
+ExtendJumpingCharacterCreationQuotaJob::finConsumeAccountInventoryItem	DIFF	todo	
+ExtendJumpingCharacterCreationQuotaJob::finConsumeAccountInventoryItemFail	EXCLUDED	todo	
+ExtendJumpingCharacterCreationQuotaJob::finConsumeAccountInventoryItemOk	DIFF	todo	
+ExtendJumpingCharacterCreationQuotaJob::finConsumeAccountInventoryItemTimeout	MATCH	todo	
+ExtendJumpingCharacterCreationQuotaJob::finServiceEntry	DIFF	todo	
+ExtendJumpingCharacterCreationQuotaJob::init	DIFF	todo	
+ExtendJumpingCharacterCreationQuotaJob::registerServiceEntry	DIFF	todo	
+ExtendJumpingCharacterCreationQuotaJob::sendFailReason	EXCLUDED	todo	
+ExtendJumpingCharacterCreationQuotaJob::tryConsumeAccountInventoryItem	DIFF	todo	
+ExtendJumpingCharacterCreationQuotaJob::tryConsumeAccountInventoryItemFail	EXCLUDED	todo	
+ExtendJumpingCharacterCreationQuotaJob::tryConsumeAccountInventoryItemOk	DIFF	todo	
+ExtendJumpingCharacterCreationQuotaJob::tryConsumeAccountInventoryItemTimeout	MATCH	todo	
+ExtendJumpingCharacterCreationQuotaJob::work	MATCH	todo	
+ExtendJumpingCharacterCreationQuotaJob::~ExtendJumpingCharacterCreationQuotaJob	MATCH	replaced	Drop (RAII)
+ExtendJumpingCharacterCreationQuotaService::ConsumeItemFinished	DIFF	todo	
+ExtendJumpingCharacterCreationQuotaService::ConsumeItemTried	DIFF	todo	
+ExtendJumpingCharacterCreationQuotaService::Fetch	EXCLUDED	todo	
+ExtendJumpingCharacterCreationQuotaService::Finish	DIFF	todo	
+ExtendJumpingCharacterCreationQuotaService::Setup	MATCH	todo	
+ExtendJumpingCharacterCreationQuotaService::Start	DIFF	todo	
+ExtendJumpingCharacterCreationQuotaService::TaskDone	DIFF	todo	
+FSE_count_simple	MATCH	replaced	zstd crate (third-party C code)
+FragmentPacket::Compose	MATCH	ported	crates/proto/src/fragment.rs:158
+FragmentPacket::FragmentPacket	MATCH	ported	crates/proto/src/fragment.rs:98
+FragmentPacket::FreeSize	MATCH	ported	crates/proto/src/fragment.rs:31
+FragmentPacket::IncRepeatCount	MATCH	ported	crates/proto/src/fragment.rs:183
+FragmentPacket::~FragmentPacket	MATCH	replaced	Drop (RAII)
+FragmentPacketConcatenater::Add	DIFF	ported	crates/economy/src/thread_free_packet_pump.rs:16
+FragmentPacketConcatenater::AllocSize	MATCH	todo	
+FragmentPacketConcatenater::Clear	MATCH	ported	crates/proto/src/fragment.rs:321
+FragmentPacketConcatenater::Clone	DIFF	todo	
+FragmentPacketConcatenater::Copy	DIFF	todo	
+FragmentPacketConcatenater::Destroy	MATCH	todo	
+FragmentPacketConcatenater::check	MATCH	ported	crates/proto/src/fragment.rs:373
+FragmentPacketConcatenater::~FragmentPacketConcatenater	MATCH	replaced	Drop (RAII)
+FragmentPacketSplitter::AddBuffer	DIFF	todo	
+FragmentPacketSplitter::Clear	MATCH	todo	
+FragmentPacketSplitter::Finalize	DIFF	ported	crates/proto/src/fragment.rs:207
+FsdDecomposer::Decompose	MATCH	ported	crates/bloodlib/src/fsd_decomposer.rs:130
+FsdDecomposer::GetByte	MATCH	ported	crates/bloodlib/src/fsd_decomposer.rs:204
+FsdDecomposer::GetDword	MATCH	ported	crates/bloodlib/src/fsd_decomposer.rs:216
+FsdDecomposer::GetQword	MATCH	ported	crates/bloodlib/src/fsd_decomposer.rs:222
+FsdDecomposer::GetString	DIFF	ported	crates/bloodlib/src/fsd_decomposer.rs:252
+FsdDecomposer::GetWord	MATCH	ported	crates/bloodlib/src/fsd_decomposer.rs:210
+GameAccount::GameAccount	DIFF	todo	
+GameAccount::~GameAccount	MATCH	replaced	Drop (RAII)
+GameServiceLocation::ReserveStopPlay	MATCH	todo	
+GameServiceLocation::TimeoutStopPlay	MATCH	todo	
+GameTimeQueue::Block	DIFF	todo	
+GameTimeQueue::GameTimeQueue	MATCH	todo	
+GameTimeQueue::Release	MATCH	todo	
+GameTimeQueue::~GameTimeQueue	MATCH	replaced	Drop (RAII)
+GameTimeScheduler::GameTimeScheduler	MATCH	todo	
+GameTimeScheduler::HandleEvent	MATCH	todo	
+GameTimeScheduler::Start	EXCLUDED	todo	
+GameTimeScheduler::Unschedule	EXCLUDED	todo	
+GameTimeScheduler::~GameTimeScheduler	MATCH	replaced	Drop (RAII)
+GameWorld::EnterUser	DIFF	todo	
+GameWorld::FetchWorldInfo	DIFF	todo	
+GameWorld::FetchWorldInfoForInfoGate	DIFF	todo	
+GameWorld::GameWorld	MATCH	todo	
+GameWorld::GetWid	MATCH	todo	
+GameWorld::PermitCharacterManagement	MATCH	todo	
+GameWorld::Setup	DIFF	todo	
+GameWorld::Update	DIFF	todo	
+GameWorldCluster::GameWorldCluster	MATCH	todo	
+GameWorldCluster::Setup	DIFF	todo	
+GameWorldCluster::UpdateCounters	MATCH	todo	
+GameWorldCluster::addGameWorld	MATCH	todo	
+GameWorldCluster::giveupWait	DIFF	todo	
+GameWorldCluster::~GameWorldCluster	MATCH	replaced	Drop (RAII)
+GameWorldPresence::IsEqual	MATCH	todo	
+GameWorldPresence::Kick	MATCH	todo	
+GameWorldPresence::OnSet	MATCH	todo	
+GameWorldPresence::OnUnset	MATCH	todo	
+GameWorldRegistry::EnumerateCluster	MATCH	todo	
+GameWorldRegistry::FetchWorldInfoList	MATCH	todo	
+GameWorldRegistry::FetchWorldInfoListForInfoGate	MATCH	todo	
+GameWorldRegistry::GameWorldRegistry	MATCH	todo	
+GameWorldRegistry::Get	MATCH	todo	
+GameWorldRegistry::Setup	MATCH	todo	
+GameWorldRegistry::addGameWorldCluster	MATCH	todo	
+GameWorldRegistry::getGameWorldCluster	MATCH	todo	
+GameWorldRegistry::~GameWorldRegistry	MATCH	replaced	Drop (RAII)
+GameWorldReport::GetPacket	MATCH	todo	
+GameWorldReport::Write	DIFF	todo	
+GameWorldReport::~GameWorldReport	MATCH	replaced	Drop (RAII)
+GameWorldReporter::HandleEvent	MATCH	todo	
+GameWorldReporter::Initialize	DIFF	todo	
+GameWorldReporter::WriteReport	MATCH	todo	
+GameWorldReporter::~GameWorldReporter	MATCH	replaced	Drop (RAII)
+GameWorldReporterListener	MATCH	todo	
+GamedChannel::SendAccountInventoryNotify	DIFF	todo	
+GamedChannel::SendActivateGradeFail	MATCH	todo	
+GamedChannel::SendActivateGradeOk	MATCH	todo	
+GamedChannel::SendApplyNewChargeItemNotify	MATCH	todo	
+GamedChannel::SendAuctionBidFail	MATCH	todo	
+GamedChannel::SendAuctionBidOk	MATCH	todo	
+GamedChannel::SendAuctionEscrowReq	MATCH	todo	
+GamedChannel::SendChangeCharacterAppearanceReq	MATCH	todo	
+GamedChannel::SendChangeCharacterRaceReq	MATCH	todo	
+GamedChannel::SendChangeCharacterSexReq	MATCH	todo	
+GamedChannel::SendChangedGradeLevelNotify	MATCH	todo	
+GamedChannel::SendChangedGradeNotify	MATCH	todo	
+GamedChannel::SendCloseSessionNotify	MATCH	todo	
+GamedChannel::SendCreateCharacterReq	MATCH	todo	
+GamedChannel::SendDeleteCharacterCompleteNotify	MATCH	todo	
+GamedChannel::SendDeleteCharacterReq	MATCH	todo	
+GamedChannel::SendDepositGameMileageFail	MATCH	todo	
+GamedChannel::SendDepositGameMileageOk	MATCH	todo	
+GamedChannel::SendEnterWorldFail	MATCH	todo	
+GamedChannel::SendExtendJumpingCharacterCreationQuotaWithAccountInventoryItemFail	MATCH	todo	
+GamedChannel::SendExtendJumpingCharacterCreationQuotaWithAccountInventoryItemOk	MATCH	todo	
+GamedChannel::SendGetGradeListFail	MATCH	todo	
+GamedChannel::SendKickReq	MATCH	todo	
+GamedChannel::SendLeaveWorldFail	MATCH	todo	
+GamedChannel::SendLeaveWorldOk	MATCH	todo	
+GamedChannel::SendRenameCharacterReq	MATCH	todo	
+GamedChannel::SendRestoreCharacterReq	MATCH	todo	
+GamedChannel::SendSecondPasswordGetStatusFail	MATCH	todo	
+GamedChannel::SendSecondPasswordGetStatusOk	MATCH	todo	
+GamedChannel::SendSecondPasswordIsVerifiedFail	MATCH	todo	
+GamedChannel::SendSecondPasswordIsVerifiedOk	MATCH	todo	
+GamedChannel::SendStartChargeFail	MATCH	todo	
+GamedChannel::SendStartChargeOk	MATCH	todo	
+GamedChannel::SendStopChargeFail	MATCH	todo	
+GamedChannel::SendStopChargeOk	MATCH	todo	
+GamedChannel::SendStopPlayNotify	MATCH	todo	
+GamedChannel::SendTakeAccountTimeBasedPlayRewardFail	MATCH	todo	
+GamedChannel::SendTryRegisterGuildFail	MATCH	todo	
+GamedChannel::SendTryRegisterGuildOk	MATCH	todo	
+GamedChannel::SendTryRenameGuildFail	MATCH	todo	
+GamedChannel::SendTryRenameGuildOk	MATCH	todo	
+GamedChannel::SendUpdateAccountContentQuotaFail	MATCH	todo	
+GamedChannel::SendUpdateAccountContentQuotaOk	MATCH	todo	
+GamedChannel::SendUpdateAccountDataFail	MATCH	todo	
+GamedChannel::SendUpdateAccountDataOk	MATCH	todo	
+GamedChannel::SendUpdateAccountExpFail	MATCH	todo	
+GamedChannel::SendUpdateAccountExpOk	MATCH	todo	
+GamedChannel::SendUpdateAccountRecycleTimeFail	MATCH	todo	
+GamedChannel::SendUpdateAccountRecycleTimeOk	MATCH	todo	
+GamedChannel::SendUpdateCharacterDataFail	MATCH	todo	
+GamedChannel::SendUpdateCharacterDataOk	MATCH	todo	
+GamedChannel::SendUpdateChargeRemainTimeNotify	MATCH	todo	
+GamedChannel::SendUpdateJumpingCharacterStateFail	MATCH	todo	
+GamedChannel::SendUpdateJumpingCharacterStateOk	MATCH	todo	
+GamedChannel::SendUpgradeJumpingCharacterStateWithCreationQuotaFail	MATCH	todo	
+GamedChannel::SendUpgradeJumpingCharacterStateWithCreationQuotaOk	MATCH	todo	
+GamedChannelManager::Acquire	MATCH	todo	
+GamedChannelManager::Add	MATCH	todo	
+GamedChannelManager::OnAccept	MATCH	todo	
+GamedChannelManager::OnClose	DIFF	todo	
+GamedChannelManager::OnConnect	MATCH	todo	
+GamedChannelManager::PacketHandler	DIFF	todo	
+GamedChannelManager::Remove	MATCH	todo	
+GamedChannelManager::~GamedChannelManager	MATCH	replaced	Drop (RAII)
+GenerateClikey	MATCH	ported	crates/core-lobbydaemon/src/lib.rs:185
+GenerateJobid	MATCH	ported	crates/core-smartcoupon/src/coupon_job.rs:74
+GenerateLobbyTokenkey	MATCH	ported	crates/core-lobbydaemon/src/lobby_token.rs:38
+GetChargeInfoJob::GetDefinition	MATCH	todo	
+GetChargeInfoJob::_vtbl	MATCH	todo	
+GetChargeInfoJob::expireChargeGetInfo	MATCH	todo	
+GetChargeInfoJob::init	DIFF	todo	
+GetChargeInfoJob::requestChargeGetInfo	DIFF	todo	
+GetChargeInfoJob::work	DIFF	todo	
+GetGameWorldKickReason	EXCLUDED	ported	crates/core-lobbydaemon/src/lobby_predefine.rs:78
+GetGoodsCountJob::GetDefinition	MATCH	todo	
+GetGoodsCountJob::_vtbl	MATCH	todo	
+GetGoodsCountJob::getGoodsCountFail	DIFF	todo	
+GetGoodsCountJob::getGoodsCountOk	MATCH	todo	
+GetGoodsCountJob::getGoodsCountReq	MATCH	todo	
+GetGoodsCountJob::getGoodsCountTimeout	MATCH	todo	
+GetGoodsCountJob::init	DIFF	todo	
+GetGoodsCountJob::work	MATCH	todo	
+GetGoodsCountJob::~GetGoodsCountJob	MATCH	replaced	Drop (RAII)
+GetId128FromGuidString	EXCLUDED	todo	
+GetLobbyGateKickReason	DIFF	ported	crates/core-lobbydaemon/src/lobby_predefine.rs:59
+GetLobbyServiceItemJob::GetDefinition	MATCH	todo	
+GetLobbyServiceItemJob::_vtbl	MATCH	todo	
+GetLobbyServiceItemJob::getLobbyServiceItemFail	DIFF	todo	
+GetLobbyServiceItemJob::getLobbyServiceItemOk	DIFF	todo	
+GetLobbyServiceItemJob::getLobbyServiceItemReq	MATCH	todo	
+GetLobbyServiceItemJob::getLobbyServiceItemTimeout	MATCH	todo	
+GetLobbyServiceItemJob::init	DIFF	todo	
+GetLobbyServiceItemJob::work	MATCH	todo	
+GetLobbyServiceItemJob::~GetLobbyServiceItemJob	MATCH	replaced	Drop (RAII)
+GiveupWaitGameWorldJob::GetDefinition	MATCH	todo	
+GiveupWaitGameWorldJob::_vtbl	MATCH	todo	
+GiveupWaitGameWorldJob::giveupWait	MATCH	todo	
+GiveupWaitGameWorldJob::init	EXCLUDED	todo	
+GiveupWaitGameWorldJob::work	MATCH	todo	
+Grade::FetchGame	DIFF	todo	
+GradeService::ApplyChangedGradeLevel	MATCH	todo	
+GradeService::FetchGameGradeList	DIFF	todo	
+GradeService::FetchGradeLevel	DIFF	todo	
+GradeService::GradeService [??0GradeService@@QEAA@XZ]	DIFF	todo	
+GradeService::SetGradeLevel	MATCH	todo	
+GradeService::SetGradeList	DIFF	todo	
+GradeService::clearGradeList	DIFF	todo	
+GrowingBuffer::grow	MATCH	replaced	Vec / Rust allocator
+HandleAccountInventoryLobby_CancelWarehouseItemConsumptionFail	MATCH	todo	
+HandleAccountInventoryLobby_CancelWarehouseItemConsumptionOk	MATCH	todo	
+HandleAccountInventoryLobby_ConsumeWarehouseItemFail	MATCH	todo	
+HandleAccountInventoryLobby_ConsumeWarehouseItemOk	EXCLUDED	todo	
+HandleAccountInventoryLobby_FinishWarehouseItemConsumptionFail	MATCH	todo	
+HandleAccountInventoryLobby_FinishWarehouseItemConsumptionOk	EXCLUDED	todo	
+HandleAccountInventoryLobby_GetGoodsCountFail	DIFF	todo	
+HandleAccountInventoryLobby_GetGoodsCountOk	DIFF	todo	
+HandleAccountInventoryLobby_GoodsInventoryChangedNotify	DIFF	todo	
+HandleAccountInventoryLobby_HelloFail	DIFF	todo	
+HandleAccountInventoryLobby_HelloOk	MATCH	todo	
+HandleAccountInventoryLobby_ListGoodsFail	EXCLUDED	todo	
+HandleAccountInventoryLobby_ListGoodsOk	DIFF	todo	
+HandleAccountInventoryLobby_RetrieveCharacterGoodsCountFail	EXCLUDED	todo	
+HandleAccountInventoryLobby_RetrieveCharacterGoodsCountOk	EXCLUDED	todo	
+HandleAccountInventoryLobby_RetrieveLobbyServiceItemListFail	EXCLUDED	todo	
+HandleAccountInventoryLobby_RetrieveLobbyServiceItemListOk	EXCLUDED	todo	
+HandleAccountInventoryLobby_RetrieveSingleWarehouseItemFail	EXCLUDED	todo	
+HandleAccountInventoryLobby_RetrieveSingleWarehouseItemOk	MATCH	todo	
+HandleAccountInventoryLobby_TakeGoodsFail	EXCLUDED	todo	
+HandleAccountInventoryLobby_TakeGoodsOk	EXCLUDED	todo	
+HandleAccountInventoryLobby_TryWarehouseItemConsumptionFail	MATCH	todo	
+HandleAccountInventoryLobby_TryWarehouseItemConsumptionOk	EXCLUDED	todo	
+HandleLobbyGame_AbandonChargeNotify	DIFF	todo	
+HandleLobbyGame_CancelRegisterGuildNotify	MATCH	todo	
+HandleLobbyGame_CancelRenameGuildNotify	MATCH	todo	
+HandleLobbyGame_ChangeCharacterAppearanceFail	MATCH	todo	
+HandleLobbyGame_ChangeCharacterAppearanceOk	MATCH	todo	
+HandleLobbyGame_ChangeCharacterRaceFail	MATCH	todo	
+HandleLobbyGame_ChangeCharacterRaceOk	MATCH	todo	
+HandleLobbyGame_ChangeCharacterSexFail	MATCH	todo	
+HandleLobbyGame_ChangeCharacterSexOk	MATCH	todo	
+HandleLobbyGame_CreateCharacterFail	MATCH	todo	
+HandleLobbyGame_CreateCharacterOk	MATCH	todo	
+HandleLobbyGame_DeleteCharacterFail	MATCH	todo	
+HandleLobbyGame_DeleteCharacterOk	MATCH	todo	
+HandleLobbyGame_DeleteGuildNotify	MATCH	todo	
+HandleLobbyGame_EnterWorldReq	DIFF	todo	
+HandleLobbyGame_ExtendJumpingCharacterCreationQuotaWithAccountInventoryItemReq	EXCLUDED	todo	
+HandleLobbyGame_FinishRegisterGuildNotify	MATCH	todo	
+HandleLobbyGame_FinishRenameGuildNotify	MATCH	todo	
+HandleLobbyGame_FriendMessageNotify	DIFF	todo	
+HandleLobbyGame_HelloReq	DIFF	todo	
+HandleLobbyGame_KickFail	MATCH	todo	
+HandleLobbyGame_KickOk	MATCH	todo	
+HandleLobbyGame_LeaveWorldReq	DIFF	todo	
+HandleLobbyGame_LogoutNotify	DIFF	todo	
+HandleLobbyGame_NPPresenceKickReq	DIFF	todo	
+HandleLobbyGame_RenameCharacterFail	MATCH	todo	
+HandleLobbyGame_RenameCharacterOk	MATCH	todo	
+HandleLobbyGame_RestoreCharacterFail	MATCH	todo	
+HandleLobbyGame_RestoreCharacterOk	MATCH	todo	
+HandleLobbyGame_SecondPasswordGetStatusReq	EXCLUDED	todo	
+HandleLobbyGame_SecondPasswordIsVerifiedReq	EXCLUDED	todo	
+HandleLobbyGame_ServiceOpenNotify	MATCH	todo	
+HandleLobbyGame_SetAppDataNotify	MATCH	todo	
+HandleLobbyGame_StartChargeReq	DIFF	todo	
+HandleLobbyGame_StopChargeReq	DIFF	todo	
+HandleLobbyGame_TryRegisterGuildReq	DIFF	todo	
+HandleLobbyGame_TryRenameGuildReq	DIFF	todo	
+HandleLobbyGame_UpdateAccountDataReq	DIFF	todo	
+HandleLobbyGame_UpdateBotScoreNotify	MATCH	todo	
+HandleLobbyGame_UpdateCharacterDataReq	MATCH	todo	
+HandleLobbyGame_UpdateJumpingCharacterStateReq	DIFF	todo	
+HandleLobbyGame_UpgradeJumpingCharacterStateWithCreationQuotaReq	DIFF	todo	
+HandleLobbyInfoGate_AuthTokenReq	DIFF	todo	
+HandleLobbyInfoGate_GetWorldInfoListReq	DIFF	todo	
+HandleLobbyInfoGate_HelloReq	DIFF	todo	
+HandleLobbyLobbyGate_CheckCharacterNameReq	MATCH	ported	crates/core-lobbydaemon/src/lobby_lobby_gate_packet_handler.rs:155
+HandleLobbyLobbyGate_ExtendJumpingCharacterCreationQuotaWithAccountInventoryItemReq	DIFF	todo	
+HandleLobbyLobbyGate_GetCharacterInfoListReq	DIFF	ported	crates/core-lobbydaemon/src/lobby_lobby_gate_packet_handler.rs:444
+HandleLobbyLobbyGate_GetCharacterInfoReq	DIFF	ported	crates/core-lobbydaemon/src/lobby_lobby_gate_packet_handler.rs:510
+HandleLobbyLobbyGate_GetEnterWorldTokenReq	MATCH	todo	
+HandleLobbyLobbyGate_GetServiceEntryListReq	DIFF	ported	crates/core-lobbydaemon/src/lobby_lobby_gate_packet_handler.rs:573
+HandleLobbyManage_CleanupGameAccountIdIndexReq	DIFF	todo	
+HandleLobbyManage_CleanupPcidIndexReq	DIFF	todo	
+HandleLobbyManage_HelloReq	MATCH	todo	
+HandlePostOfficeHelloFail	MATCH	todo	
+HandlePostOfficeHelloOk	MATCH	todo	
+HandlePostOfficeRegisterPostFail	MATCH	todo	
+HandlePostOfficeRegisterPostOk	MATCH	todo	
+Handle_CommonGrade_GetLevel	MATCH	todo	
+Handle_CommonGrade_ListAllGrades	MATCH	todo	
+Handle_CommonGrade_ListGrades	MATCH	todo	
+Handle_CommonPres_UserInfo	MATCH	todo	
+Handle_CommonSecondPassword_GetStatus	MATCH	todo	
+Handle_CommonSlot_GetSlot	MATCH	todo	
+Handle_CommonSlot_ListSlots	MATCH	todo	
+Handle_SrvAuction_Bid	MATCH	todo	
+Handle_SrvAuth_ChangeMyUserNameIncomplete	MATCH	todo	
+Handle_SrvAuth_ConsumeGameToken	MATCH	todo	
+Handle_SrvAuth_GetUserNameChangeableIncomplete	MATCH	todo	
+Handle_SrvAuth_IsUserNameChangeableIncomplete	MATCH	todo	
+Handle_SrvCharge_Abandon	MATCH	todo	
+Handle_SrvCharge_GetInfo	MATCH	todo	
+Handle_SrvCharge_NotifyApplyNewChargeItem	EXCLUDED	todo	
+Handle_SrvCharge_NotifyRemainTime	EXCLUDED	todo	
+Handle_SrvCharge_RequestStop	DIFF	todo	
+Handle_SrvCharge_Start	MATCH	todo	
+Handle_SrvCharge_Stop	MATCH	todo	
+Handle_SrvContentBan_ListUserBans	MATCH	todo	
+Handle_SrvFriend_SendMessage	MATCH	todo	
+Handle_SrvGameAccount_ListUserLastPresences	MATCH	todo	
+Handle_SrvGameTime_GetGameTime	MATCH	todo	
+Handle_SrvGate_RegisterService	MATCH	todo	
+Handle_SrvGrade_ActivateGrade	MATCH	todo	
+Handle_SrvGrade_NotifyGradeChanged	DIFF	todo	
+Handle_SrvGrade_NotifyScoreChanged	DIFF	todo	
+Handle_SrvPres_GetUserInfo	MATCH	todo	
+Handle_SrvPres_Kick	MATCH	todo	
+Handle_SrvPres_Login	MATCH	todo	
+Handle_SrvPres_Logout	MATCH	todo	
+Handle_SrvPres_Message	MATCH	todo	
+Handle_SrvPres_SetAppData	MATCH	todo	
+Handle_SrvProfile_GetUserProfile	MATCH	todo	
+Handle_SrvPromotionStamp_AttendPromotionSecured	MATCH	todo	
+Handle_SrvPromotionStamp_GetPromotionPolicy	MATCH	todo	
+Handle_SrvPromotionStamp_GetUserPromotionStatus	MATCH	todo	
+Handle_SrvPromotionStamp_ListCurrentPromotions	MATCH	todo	
+Handle_SrvRMS_Inquiry	MATCH	todo	
+Handle_SrvSecondPassword_IsVerified	MATCH	todo	
+Handle_SrvSlot_CreateSlots	MATCH	todo	
+Handle_SrvSlot_SetData	MATCH	todo	
+Handle_SrvVirtualCurrency_Deposit	MATCH	todo	
+HeapMemoryManager::Alloc	MATCH	replaced	Vec / Rust allocator
+HeapMemoryManager::AllocZero	MATCH	replaced	Vec / Rust allocator
+HeapMemoryManager::Free	MATCH	replaced	Vec / Rust allocator
+HeapMemoryManager::Initialize	MATCH	replaced	Vec / Rust allocator
+HeapMemoryManager::Realloc	MATCH	replaced	Vec / Rust allocator
+HeapMemoryManager::ReallocZero	MATCH	replaced	Vec / Rust allocator
+InfoGateChannel::SendAuthTokenFail	MATCH	todo	
+InfoGateChannel::SendAuthTokenOk	MATCH	todo	
+InfoGateChannel::SendGetWorldInfoListFail	MATCH	todo	
+InfoGateChannelManager::Acquire	MATCH	todo	
+InfoGateChannelManager::Add	MATCH	todo	
+InfoGateChannelManager::Broadcast	MATCH	todo	
+InfoGateChannelManager::BroadcastBoastEventInWorldNotify	MATCH	todo	
+InfoGateChannelManager::OnAccept	MATCH	todo	
+InfoGateChannelManager::OnClose	MATCH	todo	
+InfoGateChannelManager::OnConnect	MATCH	todo	
+InfoGateChannelManager::PacketHandler	DIFF	todo	
+InfoGateChannelManager::Remove	MATCH	todo	
+InfoGateChannelManager::~InfoGateChannelManager	MATCH	replaced	Drop (RAII)
+InitCliSessionWlobbyTokenJob::GetDefinition	MATCH	todo	
+InitCliSessionWlobbyTokenJob::_vtbl	MATCH	todo	
+InitCliSessionWlobbyTokenJob::init	EXCLUDED	ported	crates/core-lobbydaemon/src/init_cli_session_wlobby_token_job.rs:72
+InitCliSessionWlobbyTokenJob::initOk	MATCH	ported	crates/core-lobbydaemon/src/init_cli_session_wlobby_token_job.rs:88
+InitCliSessionWlobbyTokenJob::work	MATCH	ported	crates/core-lobbydaemon/src/init_cli_session_wlobby_token_job.rs:53
+InitCliSessionWnpTokenJob::GetDefinition	MATCH	todo	
+InitCliSessionWnpTokenJob::work	DIFF	todo	
+InitSymbol	MATCH	replaced	Rust panic handler
+IoWorker::Initialize	MATCH	replaced	crates net + runtime (shard loop, timers)
+IoWorker::Name	MATCH	replaced	crates net + runtime (shard loop, timers)
+IoWorker::run	DIFF	replaced	crates net + runtime (shard loop, timers)
+IoWorker::stop	MATCH	replaced	crates net + runtime (shard loop, timers)
+IoWorker::yield	MATCH	replaced	crates net + runtime (shard loop, timers)
+IsVietnamese	MATCH	todo	
+KickJob::GetDefinition	MATCH	todo	
+KickJob::_vtbl	MATCH	todo	
+KickJob::init	EXCLUDED	ported	crates/core-lobbydaemon/src/kick_job.rs:149
+KickJob::kick	DIFF	ported	crates/core-lobbydaemon/src/kick_job.rs:179
+KickJob::work	DIFF	ported	crates/core-lobbydaemon/src/kick_job.rs:105
+KickJob::worldKickExpire	MATCH	ported	crates/core-lobbydaemon/src/kick_job.rs:274
+KickJob::worldKickFail	MATCH	ported	crates/core-lobbydaemon/src/lobby_job.rs:45
+KickJob::worldKickOk	MATCH	ported	crates/core-lobbydaemon/src/kick_job.rs:253
+KickJob::worldKickReq	DIFF	ported	crates/core-lobbydaemon/src/kick_job.rs:238
+KickJob::~KickJob	MATCH	replaced	Drop (RAII)
+LeaveGameWorldJob::GetDefinition	MATCH	todo	
+LeaveGameWorldJob::Initialize	EXCLUDED	todo	
+LeaveGameWorldJob::_vtbl	MATCH	todo	
+LeaveGameWorldJob::init	EXCLUDED	todo	
+LeaveGameWorldJob::leaveGameWorld	DIFF	todo	
+LeaveGameWorldJob::work	MATCH	todo	
+LeaveGameWorldToken::GetKind	MATCH	todo	
+ListGoodsJob::GetDefinition	MATCH	todo	
+ListGoodsJob::_vtbl	MATCH	todo	
+ListGoodsJob::init	DIFF	todo	
+ListGoodsJob::listGoodsFail	DIFF	todo	
+ListGoodsJob::listGoodsOk	EXCLUDED	todo	
+ListGoodsJob::listGoodsReq	MATCH	todo	
+ListGoodsJob::listGoodsTimeout	MATCH	todo	
+ListGoodsJob::work	MATCH	todo	
+ListGoodsJob::~ListGoodsJob	MATCH	replaced	Drop (RAII)
+ListLobbyServiceItemJob::GetDefinition	MATCH	todo	
+ListLobbyServiceItemJob::_vtbl	MATCH	todo	
+ListLobbyServiceItemJob::init	DIFF	todo	
+ListLobbyServiceItemJob::listLobbyServiceItemFail	EXCLUDED	todo	
+ListLobbyServiceItemJob::listLobbyServiceItemOk	EXCLUDED	todo	
+ListLobbyServiceItemJob::listLobbyServiceItemReq	MATCH	todo	
+ListLobbyServiceItemJob::listLobbyServiceItemTimeout	MATCH	todo	
+ListLobbyServiceItemJob::work	MATCH	todo	
+ListLobbyServiceItemJob::~ListLobbyServiceItemJob	MATCH	replaced	Drop (RAII)
+LobbyConfig::Check	EXCLUDED	todo	
+LobbyDB::BindCharacterSlot	MATCH	todo	
+LobbyDB::CancelCharacterCreation	MATCH	todo	
+LobbyDB::CancelCharacterDeletion	MATCH	todo	
+LobbyDB::CancelGuildRegistration	MATCH	todo	
+LobbyDB::CancelRenameGuild	MATCH	todo	
+LobbyDB::CheckValidityOfCharacterName	MATCH	todo	
+LobbyDB::DeleteGuild	MATCH	todo	
+LobbyDB::ExpireCharacterDeletionWaiting	MATCH	todo	
+LobbyDB::FinishCharacterCreation	MATCH	todo	
+LobbyDB::FinishCharacterDeletion	MATCH	todo	
+LobbyDB::FinishCharacterRestoration	MATCH	todo	
+LobbyDB::FinishGuildRegistration	MATCH	todo	
+LobbyDB::FinishRenameGuild	MATCH	todo	
+LobbyDB::LoadCharacterList	DIFF	todo	
+LobbyDB::LoadGameAccounExpInfo	MATCH	todo	
+LobbyDB::LoadGameAccount	DIFF	todo	
+LobbyDB::LoadGameAccountContentQuotaList	DIFF	todo	
+LobbyDB::LoadGameWorld	DIFF	todo	
+LobbyDB::LoadGameWorldCluster	DIFF	todo	
+LobbyDB::LoadJumpingCharacterCreationQuota	MATCH	todo	
+LobbyDB::RegisterGameAccountExpInfo	MATCH	todo	
+LobbyDB::RetrieveExpiredDeletionWaitingList	DIFF	todo	
+LobbyDB::TryCharacterCreation	MATCH	todo	
+LobbyDB::TryCharacterDeletion	MATCH	todo	
+LobbyDB::TryCharacterRestoration	MATCH	todo	
+LobbyDB::TryGuildRegistration	MATCH	todo	
+LobbyDB::TryRenameGuild	MATCH	todo	
+LobbyDB::UpdateCharacterData	MATCH	todo	
+LobbyDB::UpdateCharacterLevel	MATCH	todo	
+LobbyDB::UpdateGameAccountContentQuota	MATCH	todo	
+LobbyDB::UpdateGameAccountExpInfo	MATCH	todo	
+LobbyDB::UpdateGameAccountTimeBasedPlayInfo	MATCH	todo	
+LobbyDB::UpdateJumpingCharacterStateComplete	MATCH	todo	
+LobbyDB::UpdateLastLogout	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:306
+LobbyDB::UpdateLastPlayEnd	MATCH	ported	crates/core-lobbydaemon/src/lib.rs:142
+LobbyDB::UpdateLastPlayStart	MATCH	todo	
+LobbyDaemon::CheckServiceItemDataId	MATCH	todo	
+LobbyDaemon::Descriptions	MATCH	todo	
+LobbyDaemon::FailedEventObjectHandler	MATCH	todo	
+LobbyDaemon::FilterBannedWord	MATCH	todo	
+LobbyDaemon::GetAddressStringWForLogs	MATCH	todo	
+LobbyDaemon::GetTimerInterval	MATCH	todo	
+LobbyDaemon::GetTimerMaxTime	MATCH	todo	
+LobbyDaemon::LobbyDaemon	MATCH	todo	
+LobbyDaemon::Name	MATCH	todo	
+LobbyDaemon::PrintDependency	MATCH	todo	
+LobbyDaemon::ServiceName	MATCH	todo	
+LobbyDaemon::SetTimeZoneBias	MATCH	ported	crates/host-headless/src/bin/lobbydaemon.rs:39
+LobbyDaemon::ShortName	MATCH	todo	
+LobbyDaemon::cooldown	MATCH	todo	
+LobbyDaemon::initNetwork	EXCLUDED	ported	crates/host-headless/src/bin/lobbydaemon.rs:83
+LobbyDaemon::initialize	DIFF	ported	crates/bloodlib/src/banned_word_filter_lib.rs:18
+LobbyDaemon::onStart	DIFF	todo	
+LobbyDaemon::setArgument	MATCH	todo	
+LobbyDaemon::startNPChannel	MATCH	todo	
+LobbyGateChannel::SendAccountInventoryNotify	MATCH	todo	
+LobbyGateChannel::SendBindCharacterSlotFail	MATCH	todo	
+LobbyGateChannel::SendCancelWaitCharacterDeletionFail	MATCH	todo	
+LobbyGateChannel::SendCancelWaitCharacterDeletionOk	MATCH	todo	
+LobbyGateChannel::SendChangedGradeLevelNotify	EXCLUDED	todo	
+LobbyGateChannel::SendChangedGradeNotify	EXCLUDED	todo	
+LobbyGateChannel::SendCloseAnonymousSessionNotify	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel.rs:184
+LobbyGateChannel::SendCloseSessionNotify	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel.rs:192
+LobbyGateChannel::SendCreateCharacterFail	MATCH	todo	
+LobbyGateChannel::SendCreateCharacterOk	MATCH	todo	
+LobbyGateChannel::SendDeleteCharacterFail	MATCH	todo	
+LobbyGateChannel::SendDeleteCharacterOk	MATCH	todo	
+LobbyGateChannel::SendEndWaitCharacterDeletionNotify	MATCH	todo	
+LobbyGateChannel::SendEndWaitNotify	MATCH	todo	
+LobbyGateChannel::SendExtendJumpingCharacterCreationQuotaWithAccountInventoryItemFail	EXCLUDED	todo	
+LobbyGateChannel::SendExtendJumpingCharacterCreationQuotaWithAccountInventoryItemOk	EXCLUDED	todo	
+LobbyGateChannel::SendGetCharacterInfoFail	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel.rs:224
+LobbyGateChannel::SendGetCharacterInfoListFail	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel.rs:208
+LobbyGateChannel::SendGetChargeInfoFail	MATCH	todo	
+LobbyGateChannel::SendGetChargeInfoOk	MATCH	todo	
+LobbyGateChannel::SendGetEnterWorldTokenFail	MATCH	todo	
+LobbyGateChannel::SendGetEnterWorldTokenOk	MATCH	todo	
+LobbyGateChannel::SendGetGoodsCountFail	MATCH	todo	
+LobbyGateChannel::SendGetGoodsCountOk	MATCH	todo	
+LobbyGateChannel::SendGetLobbyServiceItemInfoFail	EXCLUDED	todo	
+LobbyGateChannel::SendGetLobbyServiceItemInfoOk	DIFF	todo	
+LobbyGateChannel::SendGetWaitInfoFail	MATCH	todo	
+LobbyGateChannel::SendGetWaitInfoOk	DIFF	todo	
+LobbyGateChannel::SendGiveupWaitFail	MATCH	todo	
+LobbyGateChannel::SendGiveupWaitOk	MATCH	todo	
+LobbyGateChannel::SendInitSessionWithLobbyTokenFail	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel.rs:120
+LobbyGateChannel::SendInitSessionWithLobbyTokenOk	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel.rs:104
+LobbyGateChannel::SendInitSessionWithNPTokenFail	MATCH	todo	
+LobbyGateChannel::SendInitSessionWithNPTokenOk	MATCH	todo	
+LobbyGateChannel::SendKickNotify	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel.rs:197
+LobbyGateChannel::SendListGoodsFail	MATCH	todo	
+LobbyGateChannel::SendListGoodsOk	DIFF	todo	
+LobbyGateChannel::SendListLobbyServiceItemInfoFail	EXCLUDED	todo	
+LobbyGateChannel::SendListLobbyServiceItemInfoOk	DIFF	ported	crates/proto/src/lobby_lobby_gate.rs:105
+LobbyGateChannel::SendRecoverCharacterFail	MATCH	todo	
+LobbyGateChannel::SendRecoverCharacterOk	MATCH	todo	
+LobbyGateChannel::SendStartSessionWithLobbyTokenFail	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel.rs:168
+LobbyGateChannel::SendStartSessionWithLobbyTokenOk	DIFF	ported	crates/core-lobbydaemon/src/lobby_gate_channel.rs:136
+LobbyGateChannel::SendStartSessionWithNPTokenFail	MATCH	todo	
+LobbyGateChannel::SendStartSessionWithNPTokenOk	DIFF	todo	
+LobbyGateChannel::SendStartWaitNotify	DIFF	todo	
+LobbyGateChannel::SendTakeGoodsFail	MATCH	todo	
+LobbyGateChannel::SendTakeGoodsOk	DIFF	ported	crates/proto/src/lobby_lobby_gate.rs:105
+LobbyGateChannelManager::Acquire	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel.rs:290
+LobbyGateChannelManager::OnAccept	MATCH	ported	crates/core-lobbydaemon/src/lib.rs:220
+LobbyGateChannelManager::OnClose	DIFF	ported	crates/core-lobbydaemon/src/lib.rs:399
+LobbyGateChannelManager::OnConnect	EXCLUDED	todo	
+LobbyGateChannelManager::PacketHandler	DIFF	ported	crates/core-lobbydaemon/src/lobby_lobby_gate_packet_handler.rs:95
+LobbyGateChannelManager::Remove	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel.rs:284
+LobbyGateChannelManager::~LobbyGateChannelManager	MATCH	replaced	Drop (RAII)
+LobbyGatePresence::Close	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:156
+LobbyGatePresence::IsEqual	MATCH	todo	
+LobbyGatePresence::Kick	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:179
+LobbyGatePresence::NotifyChangedGrade	MATCH	todo	
+LobbyGatePresence::NotifyChangedGradeLevel	MATCH	todo	
+LobbyGatePresence::OnSet	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:93
+LobbyGatePresence::OnUnset	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:129
+LobbyJob::dispatch_work	MATCH	todo	
+LobbyJob::execute	MATCH	ported	crates/core-lobbydaemon/src/lobby_job.rs:183
+LobbyJob::resume	MATCH	ported	crates/core-lobbydaemon/src/lobby_job.rs:205
+LobbyJob::transit	MATCH	ported	crates/core-lobbydaemon/src/lobby_job.rs:63
+LobbyJob::~LobbyJob	MATCH	replaced	Drop (RAII)
+LobbyJobManager::Execute	MATCH	todo	
+LobbyJobManager::ExecuteW	MATCH	ported	crates/core-lobbydaemon/src/lobby_job.rs:357
+LobbyJobManager::Register	MATCH	todo	
+LobbyJobManager::ResumeW	MATCH	ported	crates/core-lobbydaemon/src/lobby_job.rs:369
+LobbyJobManager::Start	EXCLUDED	ported	crates/core-lobbydaemon/src/lobby_job.rs:337
+LobbyJobManager::add	EXCLUDED	todo	
+LobbyJobManager::find	MATCH	ported	crates/core-lobbydaemon/src/lobby_job.rs:381
+LobbyJobManager::remove	MATCH	todo	
+LobbyJobTransaction::Expire	MATCH	todo	
+LobbyJobTransaction::GetTid	MATCH	todo	
+LobbyJobTransaction::Set	MATCH	todo	
+LobbyLocale::GetLanguageTypeOfChar	DIFF	todo	
+LobbyLocale::GetNextThaiCell	MATCH	todo	
+LobbyLocale::GetStringLengthWithCellCombination	DIFF	todo	
+LobbyLocale::GetVietToneMarkType	MATCH	todo	
+LobbyLocale::GetVietVowelType	MATCH	todo	
+LobbyLocale::IsAllowedChar	DIFF	todo	
+LobbyLocale::IsMonolingualString	DIFF	todo	
+LobbyLocale::IsSentenceCase	DIFF	todo	
+LobbyLocale::IsWupperNotApplied	MATCH	todo	
+LobbyMessage::Dispatch	MATCH	todo	
+LobbyMessage::~LobbyMessage	MATCH	replaced	Drop (RAII)
+LobbyObjPoolMemAllocator::Alloc	MATCH	todo	
+LobbyService::Fetch	DIFF	todo	
+LobbyStats::HandleEvent	DIFF	todo	
+LobbyStats::Initialize	DIFF	todo	
+LobbyTick::Add	MATCH	todo	
+LobbyTick::HandleEvent	MATCH	todo	
+LobbyTick::Remove	MATCH	todo	
+LobbyTick::process	MATCH	todo	
+LobbyTick::~LobbyTick	MATCH	replaced	Drop (RAII)
+LobbyTickEvent::HandleEvent	MATCH	todo	
+LobbyTickEvent::LobbyTickEvent	MATCH	todo	
+LobbyTickEvent::~LobbyTickEvent	MATCH	replaced	Drop (RAII)
+LobbyToken::LobbyToken	MATCH	todo	
+LobbyTokenDesk::Issue	MATCH	ported	crates/core-lobbydaemon/src/lobby_token.rs:83
+LobbydReloadInvalidRestoreTimer::EventId	MATCH	todo	
+LobbydReloadInvalidRestoreTimer::HandleEvent	MATCH	todo	
+LobbydReloadInvalidRestoreTimer::restoreInvalid	DIFF	todo	
+Log::Add	MATCH	replaced	tracing
+Log::Close	MATCH	replaced	tracing
+Log::Flush	MATCH	replaced	tracing
+Log::Initialize	MATCH	ported	crates/host-headless/src/log.rs:103
+Log::Name	MATCH	replaced	tracing
+Log::Write [?Write@Log@@SAXPEB_WHJ0ZZ]	MATCH	replaced	tracing
+Log::Write [?Write@Log@@SAXW4Type@1@PEB_WH1ZZ]	MATCH	replaced	tracing
+Log::WriteV	MATCH	replaced	tracing
+Log::run	MATCH	replaced	tracing
+LogBuffer::Acquire	MATCH	replaced	tracing
+LogBuffer::GetLog	MATCH	replaced	tracing
+LogBuffer::GetType	MATCH	replaced	tracing
+LogBuffer::Prepare	MATCH	replaced	tracing
+LogBuffer::Release	MATCH	replaced	tracing
+LogBuffer::deallocate_me	MATCH	replaced	tracing
+LogBufferAllocator::Initialize	MATCH	replaced	Vec / Rust allocator
+LogBufferAllocator::allocate	MATCH	replaced	Vec / Rust allocator
+LogBufferAllocator::initAllocator	MATCH	replaced	Vec / Rust allocator
+LogBufferPool::allocate	MATCH	replaced	Vec / Rust allocator
+LogBufferPool::deallocate	MATCH	replaced	Vec / Rust allocator
+LogMedia::Add	MATCH	replaced	tracing
+LogMedia::LogMedia	EXCLUDED	replaced	tracing
+LogMedia::Write	MATCH	replaced	tracing
+LogoutInGameWorldJob::GetDefinition	MATCH	todo	
+LogoutInGameWorldJob::Initialize	EXCLUDED	todo	
+LogoutInGameWorldJob::_vtbl	MATCH	todo	
+LogoutInGameWorldJob::init	EXCLUDED	todo	
+LogoutInGameWorldJob::logout	MATCH	todo	
+LogoutInGameWorldJob::work	EXCLUDED	todo	
+LogoutJob::GetDefinition	MATCH	todo	
+LogoutJob::init	EXCLUDED	ported	crates/core-lobbydaemon/src/logout_job.rs:67
+LogoutJob::logout	DIFF	ported	crates/core-lobbydaemon/src/logout_job.rs:88
+LogoutJob::work	MATCH	ported	crates/core-lobbydaemon/src/logout_job.rs:48
+ManageChannel::GetId	MATCH	todo	
+ManageChannel::SendCleanupGameAccountIdIndexFail	MATCH	todo	
+ManageChannel::SendCleanupGameAccountIdIndexOk	MATCH	todo	
+ManageChannel::SendCleanupPcidIndexFail	MATCH	todo	
+ManageChannel::SendCleanupPcidIndexOk	MATCH	todo	
+ManageSessionHandler::OnAccept	MATCH	todo	
+ManageSessionHandler::OnClose	MATCH	todo	
+ManageSessionHandler::OnConnect	MATCH	todo	
+ManageSessionHandler::PacketHandler	DIFF	todo	
+MembershipMileage::Accept	MATCH	todo	
+MembershipMileageSession::start	MATCH	todo	
+MembershipMileageSession::stop	MATCH	todo	
+MembershipMileageSession::update	MATCH	todo	
+Memory::CreateManager	MATCH	replaced	Vec / Rust allocator
+MileageInterimDepositTimer::MileageInterimDepositTimer	MATCH	todo	
+MileageInterimDepositTimer::Tick	DIFF	todo	
+MileageInterimDepositTimer::~MileageInterimDepositTimer	MATCH	replaced	Drop (RAII)
+MileageManager::Accept	MATCH	todo	
+MileageSession::MileageSession	DIFF	todo	
+MileageSlot::MileageSlot	MATCH	todo	
+MileageSlot::~MileageSlot	MATCH	replaced	Drop (RAII)
+NPChannel::Connect	MATCH	ported	crates/shared/src/np_channel2.rs:374
+NPChannel::Initialize	MATCH	ported	crates/shared/src/np_channel2.rs:345
+NPChannel::SendMsg	DIFF	ported	crates/shared/src/np_channel2.rs:483
+NPChannel::checkLibError	MATCH	ported	crates/shared/src/np_channel2.rs:553
+NPChannel::~NPChannel	DIFF	replaced	Drop (RAII)
+NPGameServiceChannel::SendRequestChargeAbandon	DIFF	todo	
+NPGameServiceChannel::SendRequestChargeGetInfo	EXCLUDED	todo	
+NPGameServiceChannel::SendRequestChargeStart	EXCLUDED	todo	
+NPGameServiceChannel::SendRequestChargeStop	EXCLUDED	todo	
+NPGameServiceChannel::SendRequestConsumeGameToken	EXCLUDED	todo	
+NPGameServiceChannel::SendRequestFriendSendMessage	DIFF	todo	
+NPGameServiceChannel::SendRequestGradeListAllGrades	MATCH	todo	
+NPGameServiceChannel::SendRequestListUserLastPresences	MATCH	todo	
+NPGameServiceChannel::SendRequestPresenceKick	MATCH	todo	
+NPGameServiceChannel::SendRequestPresenceLogin	EXCLUDED	todo	
+NPGameServiceChannel::SendRequestPresenceLogout	MATCH	todo	
+NPGameServiceChannel::SendRequestProfileGetUserProfile	MATCH	todo	
+NPGameServiceChannel::SendRequestSlotCreateActivitySlots	MATCH	todo	
+NPGameServiceChannel::SendRequestSlotGetSlot	MATCH	todo	
+NPGameServiceChannel::SendRequestSlotSetActivitySlotData	MATCH	todo	
+NPGameServiceChannel::SendResponseChargeRequestStopFail	DIFF	todo	
+NPGameServiceChannelCmdDispatcher	MATCH	todo	
+NPLobbyJobTransaction::Expire	MATCH	todo	
+NPLobbyMessageHandleEvent::HandleEvent	MATCH	todo	
+NPLobbyMessageHandleEvent::~NPLobbyMessageHandleEvent	EXCLUDED	replaced	Drop (RAII)
+NPMsgHelper::LocaleHourToUTCTime	MATCH	todo	
+NPPing::HandleEvent	MATCH	todo	
+NPPing::TimerClass	MATCH	todo	
+NPPing::TimerId	MATCH	todo	
+NPServiceChannelManager::HandleMessage	MATCH	ported	crates/core-smartcoupon/src/np_service_channel.rs:379
+NPServiceChannelManager::Initialize	DIFF	ported	crates/core-smartcoupon/src/np_service_channel.rs:259
+NPServiceChannelManager::OnClose	DIFF	ported	crates/core-smartcoupon/src/np_service_channel.rs:337
+NPServiceChannelManager::OnConnect	EXCLUDED	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:824
+NPTransactionRegistry::Find	MATCH	ported	crates/shared/src/np_channel2.rs:193
+NPTransactionRegistry::NPTransactionRegistry	DIFF	todo	
+NPTransactionRegistry::Register	MATCH	ported	crates/shared/src/np_channel2.rs:201
+NPTransactionRegistry::ReleaseAll	MATCH	ported	crates/shared/src/np_channel2.rs:231
+Network::GetAddressStringW	MATCH	ported	crates/bloodlib/src/daemon_config.rs:219
+Network::Initialize	DIFF	replaced	crates net + runtime (shard loop, timers)
+Network::Network	MATCH	replaced	crates net + runtime (shard loop, timers)
+Network::OpenPort [?OpenPort@Network@@SA_NI@Z]	MATCH	ported	crates/core-lobbygate/src/lib.rs:85
+Network::OpenPort [?OpenPort@Network@@SA_NIGHPEBVSessionHandler@@PEBVPacketBufferHandler@@I_N22@Z]	DIFF	ported	crates/core-lobbygate/src/lib.rs:85
+Network::ReconnectSession	MATCH	replaced	crates net + runtime (shard loop, timers)
+Network::initInstance	MATCH	replaced	crates net + runtime (shard loop, timers)
+Network::initWorkerThread	EXCLUDED	replaced	crates net + runtime (shard loop, timers)
+Network::initializeSocketInterface	MATCH	replaced	crates net + runtime (shard loop, timers)
+Network::iocpHandle	MATCH	replaced	crates net + runtime (shard loop, timers)
+ObjPool::Checkin	DIFF	replaced	Vec / Rust allocator
+ObjPool::Checkout	EXCLUDED	replaced	Vec / Rust allocator
+ObjPool::Initialize	MATCH	replaced	Vec / Rust allocator
+ObjPoolTimer::Add	MATCH	todo	
+ObjPoolTimer::HandleEvent	MATCH	todo	
+ObjPoolTimer::Start	MATCH	todo	
+ObjPoolTimer::process	EXCLUDED	todo	
+ObjPoolTimer::~ObjPoolTimer	MATCH	replaced	Drop (RAII)
+Packet::Add	MATCH	todo	
+Packet::AddSize	MATCH	todo	
+Packet::Allocate [?Allocate@Packet@@QEAAPEBDPEAVPacketComposer@@@Z]	MATCH	ported	crates/proto/src/fragment.rs:137
+Packet::Allocate [?Allocate@Packet@@QEAAPEBDXZ]	MATCH	ported	crates/proto/src/fragment.rs:137
+Packet::Clear	MATCH	ported	crates/proto/src/fragment.rs:107
+Packet::Compose [?Compose@Packet@@QEAAGPEAVPacketComposer@@HZZ]	MATCH	todo	
+Packet::Compose [?Compose@Packet@@QEAAGPEBDZZ]	MATCH	todo	
+Packet::ComposeV	MATCH	ported	crates/proto/src/fragment.rs:31
+Packet::Decompose [?Decompose@Packet@@QEBAGPEAVPacketDecomposer@@HZZ]	MATCH	todo	
+Packet::Decompose [?Decompose@Packet@@QEBAGPEAVPacketDecomposer@@PEAUVarData@1@@Z]	MATCH	todo	
+Packet::Decompose [?Decompose@Packet@@QEBAGPEAVPacketDecomposer@@PEAUVarStr@1@@Z]	MATCH	todo	
+Packet::Decompose [?Decompose@Packet@@QEBAGPEBDZZ]	MATCH	todo	
+Packet::FreeSize	MATCH	ported	crates/contract/src/wire.rs:349
+Packet::GetFreeBody	MATCH	todo	
+Packet::~Packet	MATCH	replaced	Drop (RAII)
+PacketBuffer::CheckCompose	MATCH	todo	
+PacketBuffer::Compose	MATCH	ported	crates/contract/src/wire.rs:74
+PacketBuffer::Decompose	MATCH	todo	
+PacketBuffer::deallocate_me	MATCH	todo	
+PacketBuffer::encrypt	MATCH	todo	
+PacketBufferAllocator::Initialize	MATCH	replaced	Vec / Rust allocator
+PacketBufferAllocator::allocate	MATCH	replaced	Vec / Rust allocator
+PacketBufferAllocator::initAllocator	MATCH	replaced	Vec / Rust allocator
+PacketBufferPool::allocate	MATCH	replaced	Vec / Rust allocator
+PacketBufferPool::deallocate	MATCH	replaced	Vec / Rust allocator
+PacketConcatenateBuffer::Add	MATCH	ported	crates/proto/src/fragment.rs:391
+PacketConcatenateBuffer::Clear	MATCH	todo	
+PacketConcatenateBuffer::Decompose [?Decompose@PacketConcatenateBuffer@@QEAAGPEAUVarData@1@@Z]	DIFF	todo	
+PacketConcatenateBuffer::Decompose [?Decompose@PacketConcatenateBuffer@@QEAA_NHZZ]	MATCH	todo	
+PacketConcatenateBuffer::copy	MATCH	todo	
+PacketConcatenateBuffer::~PacketConcatenateBuffer	MATCH	replaced	Drop (RAII)
+PacketDecomposer::Reset	MATCH	todo	
+PacketFormatIterator::CurrentFormat	MATCH	todo	
+PacketFormatIterator::Forward	MATCH	todo	
+PacketFormatIterator::GetIndex	MATCH	todo	
+PacketFormatIterator::Reset	MATCH	todo	
+PacketFormatIterator::Rewind	MATCH	todo	
+PacketFormatIterator::SetFormat	MATCH	todo	
+PacketFormatIterator::skipRepeatFormat	MATCH	todo	
+PacketHandleEvent::HandleEvent	MATCH	todo	
+PacketHandleEvent::~PacketHandleEvent	MATCH	replaced	Drop (RAII)
+PagePoolMemoryManager::Alloc	MATCH	replaced	Vec / Rust allocator
+PagePoolMemoryManager::Initialize	MATCH	replaced	Vec / Rust allocator
+PagePoolMemoryManager::~PagePoolMemoryManager	MATCH	replaced	Drop (RAII)
+PerfCounterProvider::loadLibrary	MATCH	todo	
+PerfCounterProvider::setCounterSetInfo	DIFF	todo	
+PipeCommandProcess::Name	MATCH	replaced	host-headless (service, config, signals); host-gui later
+PipeCommandProcess::PipeCommandProcess	MATCH	replaced	host-headless (service, config, signals); host-gui later
+PipeCommandProcess::addCommand	MATCH	replaced	host-headless (service, config, signals); host-gui later
+PipeCommandProcess::clear	MATCH	replaced	host-headless (service, config, signals); host-gui later
+PipeCommandProcess::processCommand	DIFF	replaced	host-headless (service, config, signals); host-gui later
+PipeCommandProcess::run	MATCH	replaced	host-headless (service, config, signals); host-gui later
+PipeCommandProcess::~PipeCommandProcess	MATCH	replaced	Drop (RAII)
+PipeConsole::Name	MATCH	replaced	host-headless (service, config, signals); host-gui later
+PipeConsole::PipeConsole	MATCH	replaced	host-headless (service, config, signals); host-gui later
+PipeConsole::SetInvalidInfo	DIFF	ported	crates/core-cachegate/src/cache_gate.rs:575
+PipeConsole::addNode	DIFF	replaced	host-headless (service, config, signals); host-gui later
+PipeConsole::checkFrozenThread	DIFF	replaced	host-headless (service, config, signals); host-gui later
+PipeConsole::cleanup	DIFF	replaced	host-headless (service, config, signals); host-gui later
+PipeConsole::clear	MATCH	replaced	host-headless (service, config, signals); host-gui later
+PipeConsole::connectPipe	MATCH	replaced	host-headless (service, config, signals); host-gui later
+PipeConsole::disconnectAndReconnect	MATCH	replaced	host-headless (service, config, signals); host-gui later
+PipeConsole::init	MATCH	replaced	host-headless (service, config, signals); host-gui later
+PipeConsole::initPipe	MATCH	replaced	host-headless (service, config, signals); host-gui later
+PipeConsole::processCommand	DIFF	replaced	host-headless (service, config, signals); host-gui later
+PipeConsole::run	DIFF	replaced	host-headless (service, config, signals); host-gui later
+PipeConsole::writeReply	MATCH	replaced	host-headless (service, config, signals); host-gui later
+PipeConsole::writeStateInfo	MATCH	replaced	host-headless (service, config, signals); host-gui later
+PipeConsole::writeStateReply	MATCH	replaced	host-headless (service, config, signals); host-gui later
+PipeConsole::writeStateReply2	MATCH	replaced	host-headless (service, config, signals); host-gui later
+Port::Clear	MATCH	replaced	crates net + runtime (shard loop, timers)
+Port::Initialize	EXCLUDED	replaced	crates net + runtime (shard loop, timers)
+Port::MakeNewSession [?MakeNewSession@Port@@IEAAPEAVSession@@PEA_KKGH@Z]	MATCH	replaced	crates net + runtime (shard loop, timers)
+Port::MakeNewSession [?MakeNewSession@Port@@IEAA_NKGPEAVChannel@@J_N1PEAPEAVSession@@@Z]	MATCH	replaced	crates net + runtime (shard loop, timers)
+Port::ReconnectSession	MATCH	replaced	crates net + runtime (shard loop, timers)
+Port::RemoveSession	MATCH	ported	crates/net/src/network.rs:362
+Port::clearPool	MATCH	replaced	crates net + runtime (shard loop, timers)
+Port::makeSession	MATCH	ported	crates/net/src/error.rs:42
+PortListener::Clear	MATCH	replaced	crates net + runtime (shard loop, timers)
+PortListener::HandleEvent	MATCH	replaced	crates net + runtime (shard loop, timers)
+PortListener::HandleFailedEvent	EXCLUDED	replaced	crates net + runtime (shard loop, timers)
+PortListener::Initialize	EXCLUDED	replaced	crates net + runtime (shard loop, timers)
+PortListener::accept	DIFF	replaced	crates net + runtime (shard loop, timers)
+PortListener::asyncAccept	EXCLUDED	replaced	crates net + runtime (shard loop, timers)
+PostOfficeChannel::Connect	DIFF	todo	
+PostOfficeChannel::SendHelloReq	MATCH	todo	
+PostOfficeChannel::SendRegisterPostReq	DIFF	todo	
+PostOfficeSessionHandler::OnAccept	MATCH	todo	
+PostOfficeSessionHandler::OnClose	DIFF	todo	
+PostOfficeSessionHandler::OnConnect	MATCH	todo	
+PostOfficeSessionHandler::PacketHandler	MATCH	todo	
+Presence::~Presence	MATCH	replaced	Drop (RAII)
+Prng::Initialize	EXCLUDED	ported	crates/crypto/src/prng.rs:41
+Prng::addEntropy	MATCH	ported	crates/crypto/src/prng.rs:54
+Prng::setSeed	MATCH	ported	crates/crypto/src/prng.rs:41
+RawPacketBufferHandler::AllocSize	MATCH	todo	
+RawPacketBufferHandler::Clone	EXCLUDED	todo	
+RawPacketBufferHandler::Destroy	MATCH	todo	
+RawPacketBufferHandler::ToBuffer	MATCH	ported	crates/crypto/src/packet_buffer_handler.rs:139
+RawPacketBufferHandler::ToPacket	MATCH	ported	crates/crypto/src/packet_buffer_handler.rs:117
+RawPacketBufferHandler::~RawPacketBufferHandler	MATCH	replaced	Drop (RAII)
+ReconnectTimer::HandleEvent	MATCH	todo	
+RecoverPcJob::GetDefinition	MATCH	todo	
+RecoverPcJob::__restoreStuckPc	DIFF	todo	
+RecoverPcJob::_vtbl	MATCH	todo	
+RecoverPcJob::init	DIFF	todo	
+RecoverPcJob::restoreGameWorldPcExpired	DIFF	todo	
+RecoverPcJob::restoreGameWorldPcFail	DIFF	todo	
+RecoverPcJob::restoreGameWorldPcOk	DIFF	todo	
+RecoverPcJob::restoreGameWorldPcReq	EXCLUDED	todo	
+RecoverPcJob::work	MATCH	todo	
+RecoverPcJob::~RecoverPcJob	MATCH	replaced	Drop (RAII)
+RefCntHistory::add	MATCH	replaced	ownership (Box/Arc), runtime
+RefCntHistory::dump	MATCH	replaced	ownership (Box/Arc), runtime
+RefCntList::Pushback	MATCH	replaced	ownership (Box/Arc), runtime
+RefCntList::Remove	MATCH	replaced	ownership (Box/Arc), runtime
+RefCntList::~RefCntList	DIFF	replaced	Drop (RAII)
+RefCntObject::DumpRefCntHistory	MATCH	replaced	ownership (Box/Arc), runtime
+RefCntObject::addReferenceCount	DIFF	replaced	ownership (Box/Arc), runtime
+RefCntObject::deallocate_object	MATCH	replaced	ownership (Box/Arc), runtime
+RefCntObject::operator delete	MATCH	replaced	Rust allocator
+RefCntObject::removeReferenceCount	MATCH	replaced	ownership (Box/Arc), runtime
+RefCntObject::~RefCntObject	MATCH	replaced	Drop (RAII)
+RefCntPoolObj::operator delete	MATCH	replaced	Rust allocator
+RefCntPoolObj::~RefCntPoolObj	MATCH	replaced	Drop (RAII)
+ReleaseEvent::EventId	MATCH	replaced	ownership (Box/Arc), runtime
+ReleaseEvent::HandleEvent	MATCH	replaced	ownership (Box/Arc), runtime
+RenameCharacterService::Setup	MATCH	todo	
+RenameUserService::Fetch	DIFF	todo	
+RenameUserService::Finish	DIFF	todo	
+RepeatPacketComposer::Allocated	MATCH	todo	
+RepeatPacketComposer::CurrentFormat	MATCH	todo	
+RepeatPacketComposer::Forward	MATCH	todo	
+RepeatPacketComposer::PopRepeatCount	MATCH	ported	crates/proto/src/fragment.rs:201
+RepeatPacketComposer::PushRepeatCount	MATCH	ported	crates/proto/src/field.rs:168
+RepeatPacketComposer::Reset	MATCH	todo	
+RepeatPacketComposer::Rewind	MATCH	todo	
+RepeatPacketComposer::skipRepeatFormat	MATCH	todo	
+RepeatPacketDecomposer::PopRepeatCount	MATCH	todo	
+RepeatPacketDecomposer::Reset	MATCH	todo	
+Ripemd160::Digest	EXCLUDED	ported	crates/crypto/src/ripemd160.rs:56
+RuleSet::CheckName	DIFF	todo	
+SecondPasswordGetStatusJob::GetDefinition	MATCH	todo	
+SecondPasswordGetStatusJob::expireGetStatus	MATCH	todo	
+SecondPasswordGetStatusJob::init	EXCLUDED	todo	
+SecondPasswordGetStatusJob::requestGetStatus	DIFF	todo	
+SecondPasswordGetStatusJob::responseGetStatus	MATCH	todo	
+SecondPasswordGetStatusJob::work	MATCH	todo	
+SecondPasswordIsVerifiedJob::GetDefinition	MATCH	todo	
+SecondPasswordIsVerifiedJob::expireIsVerified	MATCH	todo	
+SecondPasswordIsVerifiedJob::init	EXCLUDED	todo	
+SecondPasswordIsVerifiedJob::requestIsVerified	DIFF	todo	
+SecondPasswordIsVerifiedJob::responseIsVerified	MATCH	todo	
+SecondPasswordIsVerifiedJob::work	MATCH	todo	
+Section<__int64>::Intersect<__int64,std::vector,StlAllocator<Section<__int64>,2> >	MATCH	todo	
+ServiceItems::Add	MATCH	todo	
+Session::Accept	EXCLUDED	ported	crates/net/src/session.rs:15
+Session::Connect	DIFF	ported	crates/net/src/session.rs:17
+Session::GetChannel	MATCH	ported	crates/core-smartcoupon/src/manager_channel.rs:77
+Session::HandleEvent	DIFF	ported	crates/net/src/error.rs:19
+Session::HandleFailedEvent	MATCH	ported	crates/net/src/network.rs:619
+Session::Recv	MATCH	replaced	crates net + runtime (shard loop, timers)
+Session::Send [?Send@Session@@QEBAXPEBDZZ]	MATCH	ported	crates/proto/src/fragment.rs:248
+Session::Send [?Send@Session@@QEBAXPEBVPacket@@@Z]	MATCH	ported	crates/proto/src/fragment.rs:248
+Session::SendV	MATCH	replaced	crates net + runtime (shard loop, timers)
+Session::Session [??0Session@@IEAA@IPEBVPacketBufferHandler@@@Z]	MATCH	replaced	crates net + runtime (shard loop, timers)
+Session::Session [??0Session@@IEAA@XZ]	MATCH	replaced	crates net + runtime (shard loop, timers)
+Session::SetChannel	MATCH	replaced	crates net + runtime (shard loop, timers)
+Session::SetPacketConcatenater	MATCH	replaced	crates net + runtime (shard loop, timers)
+Session::clear	MATCH	replaced	crates net + runtime (shard loop, timers)
+Session::close	MATCH	ported	crates/net/src/network.rs:385
+Session::deallocateCrypt	EXCLUDED	replaced	crates net + runtime (shard loop, timers)
+Session::deallocate_me	MATCH	replaced	crates net + runtime (shard loop, timers)
+Session::handlePacket	MATCH	ported	crates/core-cachegate/src/cache_gate_session_handler.rs:28
+Session::initialize	MATCH	replaced	crates net + runtime (shard loop, timers)
+Session::reconnect	MATCH	replaced	crates net + runtime (shard loop, timers)
+Session::recv	MATCH	replaced	crates net + runtime (shard loop, timers)
+Session::send	MATCH	ported	crates/net/src/network.rs:455
+Session::sendNext	MATCH	replaced	crates net + runtime (shard loop, timers)
+Session::tryReconnect	MATCH	replaced	crates net + runtime (shard loop, timers)
+Session::~Session	EXCLUDED	replaced	Drop (RAII)
+SessionHandler::~SessionHandler	MATCH	replaced	Drop (RAII)
+SessionPool::Initialize	MATCH	replaced	crates net + runtime (shard loop, timers)
+SessionPool::MakeSession	MATCH	replaced	crates net + runtime (shard loop, timers)
+SessionPool::RemoveSession	MATCH	replaced	crates net + runtime (shard loop, timers)
+SessionPool::SessionPool	DIFF	replaced	crates net + runtime (shard loop, timers)
+SessionPool::addToPool	MATCH	replaced	crates net + runtime (shard loop, timers)
+SessionPool::~SessionPool	DIFF	replaced	Drop (RAII)
+SessionSendBuffer::Add	MATCH	replaced	crates net + runtime (shard loop, timers)
+SessionSendBuffer::Clear	MATCH	replaced	crates net + runtime (shard loop, timers)
+SessionSendBuffer::Initialize	MATCH	replaced	crates net + runtime (shard loop, timers)
+SessionSendBuffer::RemoveSentBuffer	MATCH	replaced	crates net + runtime (shard loop, timers)
+SessionSendBuffer::clearPacketBufferList	MATCH	replaced	crates net + runtime (shard loop, timers)
+SessionSendBuffer::increaseBuffer	MATCH	replaced	crates net + runtime (shard loop, timers)
+SharedChannel::Accept	MATCH	ported	crates/shared/src/shared_channel.rs:98
+SharedChannel::Close	MATCH	ported	crates/shared/src/shared_channel.rs:163
+SharedChannel::Connect	MATCH	ported	crates/shared/src/shared_channel.rs:75
+SharedChannel::IsConnected	MATCH	ported	crates/shared/src/np_channel2.rs:643
+SharedChannel::RawChannel::GetId	MATCH	ported	crates/shared/src/shared_channel.rs:34
+SharedChannel::Send [?Send@SharedChannel@@QEAA_NPEBVPacket@@@Z]	MATCH	ported	crates/shared/src/shared_channel.rs:195
+SharedChannel::StopReconnect	MATCH	ported	crates/shared/src/shared_channel.rs:175
+SharedChannel::~SharedChannel	MATCH	replaced	Drop (RAII)
+SharedChannelFragmentPacketHandleEvent::HandleEvent	MATCH	todo	
+SharedChannelFragmentPacketHandleEvent::SharedChannelFragmentPacketHandleEvent	MATCH	todo	
+SharedChannelFragmentPacketHandleEvent::~SharedChannelFragmentPacketHandleEvent	MATCH	replaced	Drop (RAII)
+SharedChannelList::Initialize	MATCH	ported	crates/shared/src/shared_channel.rs:268
+SharedChannelList::Set	MATCH	ported	crates/shared/src/shared_channel.rs:296
+SharedChannelList::~SharedChannelList	MATCH	replaced	Drop (RAII)
+SharedChannelPacketHandleEvent::HandleEvent	MATCH	todo	
+SharedChannelPacketHandleEvent::SharedChannelPacketHandleEvent	MATCH	todo	
+SharedChannelPacketHandleEvent::~SharedChannelPacketHandleEvent	MATCH	replaced	Drop (RAII)
+StartChargeJob::GetDefinition	MATCH	todo	
+StartChargeJob::Initialize	MATCH	todo	
+StartChargeJob::_vtbl	MATCH	todo	
+StartChargeJob::expireStartCharge	MATCH	todo	
+StartChargeJob::init	EXCLUDED	todo	
+StartChargeJob::requestStartCharge	DIFF	todo	
+StartChargeJob::responseStartCharge	DIFF	todo	
+StartChargeJob::work	EXCLUDED	todo	
+StartCliSessionWlobbyTokenJob::GetDefinition	MATCH	todo	
+StartCliSessionWlobbyTokenJob::_vtbl	MATCH	todo	
+StartCliSessionWlobbyTokenJob::getGradeLevelExpire	MATCH	ported	crates/core-lobbydaemon/src/start_cli_session_wlobby_token_job.rs:157
+StartCliSessionWlobbyTokenJob::getGradeLevelReq	DIFF	ported	crates/core-lobbydaemon/src/start_cli_session_wlobby_token_job.rs:136
+StartCliSessionWlobbyTokenJob::getGradeLevelResponse	DIFF	ported	crates/core-lobbydaemon/src/start_cli_session_wlobby_token_job.rs:147
+StartCliSessionWlobbyTokenJob::init	EXCLUDED	ported	crates/core-lobbydaemon/src/start_cli_session_wlobby_token_job.rs:102
+StartCliSessionWlobbyTokenJob::listAllGradesExpire	MATCH	todo	
+StartCliSessionWlobbyTokenJob::listAllGradesReq	DIFF	todo	
+StartCliSessionWlobbyTokenJob::listAllGradesResponse	DIFF	todo	
+StartCliSessionWlobbyTokenJob::start	DIFF	ported	crates/core-lobbydaemon/src/start_cli_session_wlobby_token_job.rs:166
+StartCliSessionWlobbyTokenJob::work	DIFF	ported	crates/core-lobbydaemon/src/start_cli_session_wlobby_token_job.rs:55
+StartCliSessionWnpTokenJob::GetDefinition	MATCH	todo	
+StartCliSessionWnpTokenJob::StartCliSessionWnpTokenJob	DIFF	todo	
+StartCliSessionWnpTokenJob::consumeToken	DIFF	todo	
+StartCliSessionWnpTokenJob::consumeTokenExpire	MATCH	todo	
+StartCliSessionWnpTokenJob::createSlotsExpire	MATCH	todo	
+StartCliSessionWnpTokenJob::createSlotsReq	MATCH	todo	
+StartCliSessionWnpTokenJob::getUserProfileReq	MATCH	todo	
+StartCliSessionWnpTokenJob::listSlotsExpire	MATCH	todo	
+StartCliSessionWnpTokenJob::listSlotsReq	DIFF	todo	
+StartCliSessionWnpTokenJob::listUserLastPresencesExpire	MATCH	todo	
+StartCliSessionWnpTokenJob::listUserLastPresencesReq	MATCH	todo	
+StartCliSessionWnpTokenJob::presenceLoginExpire	MATCH	todo	
+StartCliSessionWnpTokenJob::presenceLoginReq	DIFF	todo	
+StartCliSessionWnpTokenJob::setSlotDataExpire	MATCH	todo	
+StartCliSessionWnpTokenJob::setSlotDataReq	MATCH	todo	
+StartCliSessionWnpTokenJob::setSlotDataResponse	EXCLUDED	todo	
+StartCliSessionWnpTokenJob::work	DIFF	todo	
+StartCliSessionWnpTokenJob::~StartCliSessionWnpTokenJob	MATCH	replaced	Drop (RAII)
+StaticPageMemoryManager::Alloc	MATCH	replaced	Vec / Rust allocator
+StaticPageMemoryManager::AllocZero	DIFF	replaced	Vec / Rust allocator
+StaticPageMemoryManager::Clear	DIFF	replaced	Vec / Rust allocator
+StaticPageMemoryManager::Free	MATCH	replaced	Vec / Rust allocator
+StaticPageMemoryManager::Initialize [?Initialize@StaticPageMemoryManager@@QEAA_NPEAX_K1PEBVMemoryManager@@@Z]	MATCH	replaced	Vec / Rust allocator
+StaticPageMemoryManager::Initialize [?Initialize@StaticPageMemoryManager@@UEAA_NPEBX_K@Z]	DIFF	replaced	Vec / Rust allocator
+StaticPageMemoryManager::Realloc	DIFF	replaced	Vec / Rust allocator
+StaticPageMemoryManager::ReallocZero	DIFF	replaced	Vec / Rust allocator
+StaticPageMemoryManager::allocate	MATCH	replaced	Vec / Rust allocator
+StaticPageMemoryManager::~StaticPageMemoryManager	MATCH	replaced	Drop (RAII)
+StopChargeJob::GetDefinition	MATCH	todo	
+StopChargeJob::Initialize	MATCH	todo	
+StopChargeJob::_vtbl	MATCH	todo	
+StopChargeJob::expireChargeStop	MATCH	todo	
+StopChargeJob::init	EXCLUDED	todo	
+StopChargeJob::requestChargeStop	DIFF	todo	
+StopChargeJob::responseChargeStop	DIFF	todo	
+StopChargeJob::work	EXCLUDED	todo	
+StrNormalize	MATCH	ported	crates/bloodlib/src/const_filter_name.rs:7
+String::GetId128FromGuidString	EXCLUDED	ported	crates/bloodlib/src/string_util.rs:86
+String::UnicodeToMultibyte	MATCH	ported	crates/bloodlib/src/string_util.rs:124
+StsMsgLib::_StsMsgRequest::GetCommand	MATCH	todo	
+StsMsgLib::_StsMsgRequest::GetMessageType	MATCH	todo	
+StsMsgLib::_StsMsgRequest::GetTransactionId	MATCH	todo	
+SysInfo::Hostname	MATCH	ported	crates/bloodlib/src/system_information.rs:21
+SysInfo::IpAddress	MATCH	ported	crates/bloodlib/src/system_information.rs:21
+SystemEvent::Make	MATCH	replaced	crates net + runtime (shard loop, timers)
+SystemEvent::~SystemEvent	MATCH	replaced	Drop (RAII)
+SystemPerfMonitor::Initialize	MATCH	todo	
+SystemPerfMonitor::~SystemPerfMonitor	MATCH	replaced	Drop (RAII)
+TakeGoodsJob::GetDefinition	MATCH	todo	
+TakeGoodsJob::_vtbl	MATCH	todo	
+TakeGoodsJob::init	DIFF	todo	
+TakeGoodsJob::takeGoodsFail	DIFF	todo	
+TakeGoodsJob::takeGoodsOk	EXCLUDED	todo	
+TakeGoodsJob::takeGoodsReq	MATCH	todo	
+TakeGoodsJob::takeGoodsTimeout	MATCH	todo	
+TakeGoodsJob::work	MATCH	todo	
+TakeGoodsJob::~TakeGoodsJob	MATCH	replaced	Drop (RAII)
+TencentUIC::CheckNameFilter	MATCH	todo	
+TencentUIC::Initialize	MATCH	todo	
+TextConsole::Close	MATCH	replaced	host-headless (service, config, signals); host-gui later
+TextConsole::Open	MATCH	replaced	host-headless (service, config, signals); host-gui later
+TextConsole::TextConsole	MATCH	replaced	host-headless (service, config, signals); host-gui later
+TextConsole::Write	MATCH	replaced	host-headless (service, config, signals); host-gui later
+TextConsole::WriteStartLog	MATCH	replaced	host-headless (service, config, signals); host-gui later
+TextConsole::WriteStatusLog	MATCH	replaced	host-headless (service, config, signals); host-gui later
+TextConsole::controlHandler	MATCH	replaced	host-headless (service, config, signals); host-gui later
+TextConsole::setTitle	MATCH	replaced	host-headless (service, config, signals); host-gui later
+TextConsole::write	MATCH	replaced	host-headless (service, config, signals); host-gui later
+TextConsoleControlHandler	MATCH	replaced	host-headless
+Thread::stop	MATCH	replaced	crates net + runtime (shard loop, timers)
+Thread::yield	MATCH	replaced	crates net + runtime (shard loop, timers)
+Thread::~Thread	MATCH	replaced	Drop (RAII)
+ThreadManager::Initialize	MATCH	replaced	crates net + runtime (shard loop, timers)
+ThreadManager::StartThread	MATCH	replaced	crates net + runtime (shard loop, timers)
+ThreadManager::StopAll	MATCH	replaced	crates net + runtime (shard loop, timers)
+ThreadManager::StopThread	DIFF	replaced	crates net + runtime (shard loop, timers)
+ThreadManager::entry	MATCH	replaced	crates net + runtime (shard loop, timers)
+ThreadManager::~ThreadManager	MATCH	replaced	Drop (RAII)
+TimeBasedPlayInfoList::~TimeBasedPlayInfoList	MATCH	replaced	Drop (RAII)
+TimeBasedPlaySeasonSchedule::Compose	DIFF	todo	
+TimeBasedPlaySeasonSchedule::Data::GetNextResetTimeUTC	DIFF	todo	
+TimeBasedPlaySeasonSchedule::Rule::Rule	MATCH	todo	
+TimeBasedPlaySeasonSchedule::TimeBasedPlaySeasonSchedule	MATCH	todo	
+Timer::EventId	MATCH	replaced	crates net + runtime (shard loop, timers)
+Timer::~Timer	MATCH	replaced	Drop (RAII)
+TimerQueue::Add	MATCH	replaced	crates net + runtime (shard loop, timers)
+TimerQueue::Initialize	MATCH	replaced	crates net + runtime (shard loop, timers)
+TimerQueue::Remove	MATCH	replaced	crates net + runtime (shard loop, timers)
+TimerQueue::TimeExpired	MATCH	replaced	crates net + runtime (shard loop, timers)
+TimerQueue::addLongTermQueue	MATCH	replaced	crates net + runtime (shard loop, timers)
+TimerQueue::clearLongTermQueueSlot	MATCH	replaced	crates net + runtime (shard loop, timers)
+TimerQueue::clearShortTermQueueSlot	MATCH	replaced	crates net + runtime (shard loop, timers)
+TimerQueue::removeShortTermQueue	MATCH	replaced	crates net + runtime (shard loop, timers)
+TimerQueue::~TimerQueue	MATCH	replaced	Drop (RAII)
+TransactionChannel::InitializeTransactionChannel	MATCH	todo	
+TransactionChannel::Manager::Tick	DIFF	todo	
+TransactionChannel::Manager::remove	MATCH	todo	
+TransactionChannel::TSend	DIFF	todo	
+TransactionChannel::~TransactionChannel	MATCH	replaced	Drop (RAII)
+TrustedPacketBufferHandler::Clone	EXCLUDED	todo	
+TrustedPacketBufferHandler::Destroy	MATCH	todo	
+TrustedPacketBufferHandler::ToBuffer	MATCH	ported	crates/crypto/src/packet_buffer_handler.rs:59
+TrustedPacketBufferHandler::ToPacket	EXCLUDED	ported	crates/crypto/src/packet_buffer_handler.rs:34
+TryEnterGameWorldJob::GetDefinition	MATCH	todo	
+TryEnterGameWorldJob::Initialize	MATCH	todo	
+TryEnterGameWorldJob::TryEnterGameWorldJob	MATCH	todo	
+TryEnterGameWorldJob::_vtbl	MATCH	todo	
+TryEnterGameWorldJob::checkSecondPasswordStatus	DIFF	todo	
+TryEnterGameWorldJob::checkSecondPasswordStatusExpire	EXCLUDED	todo	
+TryEnterGameWorldJob::checkSecondPasswordStatusResponse	DIFF	todo	
+TryEnterGameWorldJob::checkSecondPasswordVerified	DIFF	todo	
+TryEnterGameWorldJob::checkSecondPasswordVerifiedExpire	EXCLUDED	todo	
+TryEnterGameWorldJob::checkSecondPasswordVerifiedResponse	EXCLUDED	todo	
+TryEnterGameWorldJob::deallocate_me	DIFF	todo	
+TryEnterGameWorldJob::expireGetSlot	EXCLUDED	todo	
+TryEnterGameWorldJob::init	DIFF	todo	
+TryEnterGameWorldJob::requestChargeGetInfo	DIFF	todo	
+TryEnterGameWorldJob::requestGetSlot	DIFF	todo	
+TryEnterGameWorldJob::responseGetSlot	DIFF	todo	
+TryEnterGameWorldJob::restorePcExpired	MATCH	todo	
+TryEnterGameWorldJob::restorePcFail	EXCLUDED	todo	
+TryEnterGameWorldJob::restorePcOk	EXCLUDED	todo	
+TryEnterGameWorldJob::restorePcReq	MATCH	todo	
+TryEnterGameWorldJob::work	DIFF	todo	
+TryEnterGameWorldJob::~TryEnterGameWorldJob	MATCH	replaced	Drop (RAII)
+WaitQueue::Remove	DIFF	todo	
+WaitQueue::WaitQueue	MATCH	todo	
+WaitQueue::~WaitQueue	MATCH	replaced	Drop (RAII)
+WaitQueueList::Init	MATCH	todo	
+WaitQueueList::~WaitQueueList	MATCH	replaced	Drop (RAII)
+WinMsgHandler::Name	MATCH	replaced	crates net + runtime (shard loop, timers)
+WinMsgHandler::WaitInit	MATCH	replaced	crates net + runtime (shard loop, timers)
+WinMsgHandler::run	MATCH	replaced	crates net + runtime (shard loop, timers)
+WinMsgHandler::~WinMsgHandler	MATCH	replaced	Drop (RAII)
+WinServiceConsole::Close	MATCH	replaced	host-headless (service, config, signals); host-gui later
+WinServiceConsole::InstallService	MATCH	replaced	host-headless (service, config, signals); host-gui later
+WinServiceConsole::Open	MATCH	replaced	host-headless (service, config, signals); host-gui later
+WinServiceConsole::ServiceMain	MATCH	replaced	host-headless (service, config, signals); host-gui later
+WinServiceConsole::SetState	MATCH	replaced	host-headless (service, config, signals); host-gui later
+WinServiceConsole::UninstallService	MATCH	replaced	host-headless (service, config, signals); host-gui later
+WinServiceConsole::WriteStartLog	MATCH	replaced	host-headless (service, config, signals); host-gui later
+WinServiceConsole::addLog	MATCH	replaced	host-headless (service, config, signals); host-gui later
+WinServiceConsole::controlHandler	MATCH	replaced	host-headless (service, config, signals); host-gui later
+WinServiceConsole::getLastErrorText	MATCH	replaced	host-headless (service, config, signals); host-gui later
+WinServiceConsole::reportStatusToSCManager	MATCH	replaced	host-headless (service, config, signals); host-gui later
+WinServiceControlHandler	MATCH	replaced	host-headless
+WindowConsole::Close	DIFF	replaced	host-headless (service, config, signals); host-gui later
+WindowConsole::Open	DIFF	replaced	host-headless (service, config, signals); host-gui later
+WindowConsole::SetState	MATCH	replaced	host-headless (service, config, signals); host-gui later
+WindowConsole::WindowConsole	EXCLUDED	replaced	host-headless (service, config, signals); host-gui later
+WindowConsole::Write	MATCH	replaced	host-headless (service, config, signals); host-gui later
+WindowConsole::WriteStartLog	MATCH	replaced	host-headless (service, config, signals); host-gui later
+WindowConsole::setTitle	MATCH	replaced	host-headless (service, config, signals); host-gui later
+WindowConsole::write	MATCH	replaced	host-headless (service, config, signals); host-gui later
+WindowConsole::~WindowConsole	MATCH	replaced	Drop (RAII)
+WindowConsoleOnClose	MATCH	replaced	host-headless
+WindowConsoleOnReload	MATCH	replaced	host-headless
+WindowConsoleOnSafeShutdown	MATCH	replaced	host-headless
+ZSTD_BtFindBestMatch	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_BtFindBestMatch_extDict	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_BtFindBestMatch_selectMLS	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_BtFindBestMatch_selectMLS_extDict	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_CCtx_resetParameters	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_DUBT_findBestMatch	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_HcFindBestMatch_extDict_selectMLS	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_HcFindBestMatch_selectMLS	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_btlazy2	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_btlazy2_extDict	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_btopt	EXCLUDED	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_btopt_extDict	EXCLUDED	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_btultra	EXCLUDED	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_btultra_extDict	EXCLUDED	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_doubleFast	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_doubleFast_extDict	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_doubleFast_extDict_generic	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_fast	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_fast_dictMatchState	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_fast_extDict	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_fast_extDict_generic	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_greedy	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_greedy_extDict	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_lazy	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_lazy2	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_lazy2_extDict	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_lazy_extDict	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_count	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_count_2segments	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_cpuid	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_createCCtx_advanced	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_downscaleStat	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_freeCDict	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_fullLiteralsCost_cached	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_hashPtr	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_insertAndFindFirstIndexHash3	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_insertAndFindFirstIndex_internal	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_insertBt1	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_insertDUBT1	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_litLengthContribution	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_litLengthPrice	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_rawLiteralsCost	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_readMINMATCH	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_rescaleFreqs	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_setBasePrices	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_storeSeq	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_updateDUBT	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_updateRep	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_updateStats	MATCH	replaced	zstd crate (third-party C code)
+_FindPESection	MATCH	replaced	Rust std / CRT
+_IsNonwritableInCurrentImage	MATCH	replaced	Rust std / CRT
+_IsNonwritableInCurrentImage$filt$0	MATCH	replaced	unwind funclet: Drop (RAII)
+_ValidateImageBase	MATCH	replaced	Rust std / CRT
+_matherr	MATCH	replaced	Rust std / CRT
+_onexit	MATCH	replaced	Rust std / CRT
+_onexit$fin$0	MATCH	replaced	unwind funclet: Drop (RAII)
+_snprintf_s<1024>	MATCH	replaced	Rust std / CRT
+aes128TableDecrypt	MATCH	ported	crates/crypto/src/aes128.rs:339
+aes128TableEncrypt	MATCH	ported	crates/crypto/src/aes128.rs:306
+aes128TableSetupDecKey	MATCH	todo	
+aes128TableSetupEncKey	DIFF	todo	
+atexit	MATCH	replaced	Rust std / CRT
+decrypt	MATCH	ported	crates/crypto/src/blowfish.rs:100
+encrypt	MATCH	ported	crates/crypto/src/blowfish.rs:90
+hash	MATCH	replaced	Rust std / CRT
+makeConsole	MATCH	replaced	host-headless
+makeDirectory	MATCH	replaced	Rust std / CRT
+operator delete [??3@YAXPEAX0@Z]	DIFF	replaced	Rust allocator
+pre_c_init	MATCH	replaced	Rust std / CRT
+pre_cpp_init	MATCH	replaced	Rust std / CRT
+printUsage	MATCH	replaced	host-headless
+swprintf	MATCH	replaced	Rust std / CRT
+swprintf_s<128>	MATCH	replaced	Rust std / CRT
+swprintf_s<129>	MATCH	replaced	Rust std / CRT
+swprintf_s<256>	MATCH	replaced	Rust std / CRT
+swprintf_s<260>	MATCH	replaced	Rust std / CRT
+swprintf_s<33>	MATCH	replaced	Rust std / CRT
+swprintf_s<513>	MATCH	replaced	Rust std / CRT
+swprintf_s<520>	MATCH	replaced	Rust std / CRT
+swprintf_s<64>	MATCH	replaced	Rust std / CRT
+swprintf_s<780>	MATCH	replaced	Rust std / CRT
+tss_load_sdk	MATCH	todo	
+wmain	DIFF	ported	crates/host-headless/src/bin/smartcoupon.rs:42
+wmainCRTStartup	MATCH	replaced	Rust std / CRT

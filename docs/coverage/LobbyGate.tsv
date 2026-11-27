@@ -1,0 +1,739 @@
+# anchor bns-lift 69967df	cpp	rust	where
+Aes128::BlockSize	MATCH	ported	crates/crypto/src/aes128.rs:18
+Aes128::Cleanup	MATCH	replaced	crypto trait boilerplate
+Aes128::Decrypt	MATCH	ported	crates/crypto/src/aes128.rs:261
+Aes128::EncSize	MATCH	ported	crates/crypto/src/aes128.rs:208
+Aes128::Encrypt	MATCH	ported	crates/crypto/src/aes128.rs:278
+Aes128::GetType	MATCH	replaced	crypto trait boilerplate
+Aes128::Setup	MATCH	ported	crates/crypto/src/aes128.rs:161
+Aes128::~Aes128	MATCH	replaced	Drop (RAII)
+Aes128NI_Decrypt	MATCH	ported	crates/crypto/src/aes128.rs:413
+Aes128NI_Encrypt	MATCH	ported	crates/crypto/src/aes128.rs:393
+Aes128NI_Setup	MATCH	todo	
+Aes128Table_Decrypt	MATCH	ported	crates/crypto/src/aes128.rs:339
+Aes128Table_Encrypt	MATCH	ported	crates/crypto/src/aes128.rs:306
+Aes128Table_Setup	MATCH	ported	crates/crypto/src/aes128.rs:161
+AlertSender::AlertSender	MATCH	replaced	tracing
+AlertSender::Name	MATCH	replaced	tracing
+AlertSender::Write	MATCH	replaced	tracing
+AlertSender::createSocket	MATCH	replaced	tracing
+AlertSender::fini	MATCH	replaced	tracing
+AlertSender::init	DIFF	replaced	tracing
+AlertSender::run	MATCH	replaced	tracing
+AlertSender::sendRemain	MATCH	replaced	tracing
+AlertSender::writev2	MATCH	replaced	tracing
+BaseRefCntObj::deallocate_me	MATCH	replaced	ownership (Box/Arc), runtime
+BaseRefCntObj::~BaseRefCntObj	MATCH	replaced	Drop (RAII)
+BigInteger::Add	MATCH	todo	
+BigInteger::BigInteger	MATCH	todo	
+BigInteger::Divide [?Divide@BigInteger@@SAXPEBV1@0PEAV1@1@Z]	DIFF	todo	
+BigInteger::Divide [?Divide@BigInteger@@SAXPEBV1@IPEAV1@PEAI@Z]	MATCH	todo	
+BigInteger::ExpMod	MATCH	ported	crates/crypto/src/big_integer.rs:147
+BigInteger::InvMod	DIFF	todo	
+BigInteger::IsPrime	MATCH	todo	
+BigInteger::LeftShift	MATCH	todo	
+BigInteger::Mul	MATCH	todo	
+BigInteger::Pow2	MATCH	todo	
+BigInteger::RightShift	MATCH	todo	
+BigInteger::Set [?Set@BigInteger@@QEAAXPEBV1@H@Z]	MATCH	ported	crates/crypto/src/big_integer.rs:90
+BigInteger::Set [?Set@BigInteger@@QEAAX_J@Z]	MATCH	ported	crates/crypto/src/big_integer.rs:90
+BigInteger::Set [?Set@BigInteger@@QEAA_NHPEBEH@Z]	MATCH	ported	crates/crypto/src/big_integer.rs:90
+BigInteger::Sqr	MATCH	todo	
+BigInteger::Sub	MATCH	todo	
+BigInteger::absCompare	MATCH	todo	
+BigInteger::add	MATCH	todo	
+BigInteger::expMod	MATCH	todo	
+BigInteger::invMod	DIFF	todo	
+BigInteger::isPrimeMR	DIFF	todo	
+BigInteger::leftShiftDigit	MATCH	todo	
+BigInteger::montgomeryNormalize	MATCH	todo	
+BigInteger::montgomeryReduce	MATCH	todo	
+BigInteger::mul [?mul@BigInteger@@AEAAXI@Z]	MATCH	todo	
+BigInteger::mul [?mul@BigInteger@@CAXPEBV1@0PEAV1@@Z]	MATCH	todo	
+BigInteger::setBit	MATCH	todo	
+BigInteger::sqr	MATCH	todo	
+BigInteger::sub	MATCH	todo	
+BigInteger::~BigInteger	MATCH	replaced	Drop (RAII)
+BloodDaemonMain	MATCH	todo	
+Blowfish::BlockSize	MATCH	ported	crates/crypto/src/blowfish.rs:14
+Blowfish::Cleanup	MATCH	replaced	crypto trait boilerplate
+Blowfish::Decrypt	MATCH	ported	crates/crypto/src/blowfish.rs:138
+Blowfish::EncSize	MATCH	ported	crates/crypto/src/blowfish.rs:113
+Blowfish::Encrypt	MATCH	ported	crates/crypto/src/blowfish.rs:148
+Blowfish::GetType	MATCH	replaced	crypto trait boilerplate
+Blowfish::Setup	MATCH	ported	crates/crypto/src/blowfish.rs:55
+BnsCommonConfig::CheckMinMaxBoundary	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:195
+BnsCommonConfig::CompareMatch	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:234
+BnsCommonConfig::Copy	MATCH	todo	
+BnsCommonConfig::Dump	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:241
+BnsCommonConfig::LoadBnsCommonConfig	MATCH	todo	
+BnsCommonConfig::ReloadBnsCommonConfig	MATCH	todo	
+BnsCommonConfig::UpdateAllVariable	MATCH	todo	
+BnsCommonConfig::UpdateReloadedVariable	MATCH	todo	
+BnsCommonConfigLoad::Load	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:125
+BnsCommonConfigReload::Load	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:152
+BroadcastCrypt::Initialize	DIFF	ported	crates/crypto/src/broadcast_packet_crypt.rs:74
+BroadcastCrypt::clear	MATCH	todo	
+BroadcastCrypt::~BroadcastCrypt	MATCH	replaced	Drop (RAII)
+Channel::GetSession	MATCH	ported	crates/shared/src/shared_channel.rs:25
+Channel::MakeSession	MATCH	ported	crates/contract/src/action.rs:67
+Channel::RemoveSession	MATCH	ported	crates/core-smartcoupon/src/daemon_channel.rs:315
+Channel::Send [?Send@Channel@@QEAA_NPEBDZZ]	MATCH	ported	crates/core-postoffice/src/post_office_daemon.rs:587
+Channel::Send [?Send@Channel@@QEAA_NPEBVPacket@@@Z]	MATCH	ported	crates/core-postoffice/src/post_office_daemon.rs:587
+Channel::SetSession	MATCH	todo	
+Channel::removeSession	MATCH	todo	
+Channel::~Channel	MATCH	replaced	Drop (RAII)
+Client::GetId	MATCH	ported	crates/core-lobbygate/src/client.rs:26
+Client::SendGetCharacterInfoListOk	DIFF	todo	
+Client::SendGetServiceEntryListOk	MATCH	todo	
+Client::SendListGoodsOk	MATCH	ported	crates/proto/src/client/r2019.rs:699
+Client::SendListLobbyServiceItemInfoOk	MATCH	todo	
+Client::SendTakeGoodsOk	MATCH	ported	crates/proto/src/client/r2019.rs:712
+ClientManager::AcquireClient	MATCH	ported	crates/core-lobbygate/src/client.rs:195
+ClientManager::AddClient	MATCH	ported	crates/core-lobbygate/src/client.rs:181
+ClientManager::BroadcastAnnounceNotify	MATCH	ported	crates/core-lobbygate/src/lib.rs:186
+ClientManager::DisconnectAll	MATCH	ported	crates/core-lobbygate/src/client.rs:456
+ClientManager::Finalize	DIFF	todo	
+ClientManager::Initialize	MATCH	todo	
+ClientManager::RemoveClient	MATCH	ported	crates/core-lobbygate/src/client.rs:190
+ClientManager::broadcast	MATCH	ported	crates/core-lobbygate/src/client.rs:468
+ClientPacketBufferHandler::Clone	MATCH	todo	
+ClientPacketBufferHandler::Destroy	MATCH	todo	
+ClientPacketBufferHandler::MinimalPacketSize	MATCH	todo	
+ClientPacketBufferHandler::ToBuffer	MATCH	todo	
+ClientPacketBufferHandler::ToPacket	MATCH	ported	crates/crypto/src/packet_crypt.rs:387
+ClientSessionHandler::OnAccept	MATCH	ported	crates/core-lobbygate/src/client.rs:42
+ClientSessionHandler::OnClose	MATCH	ported	crates/core-lobbygate/src/client.rs:263
+ClientSessionHandler::OnConnect	MATCH	todo	
+ClientSessionHandler::PacketHandler	MATCH	ported	crates/proto/src/client/r2019.rs:91
+ClientSessionHandler::SwitchCmdLobbyGateToLobbyDaemon	MATCH	ported	crates/proto/src/client/r2019.rs:230
+ClientSessionTimerJob::HandleEvent	MATCH	ported	crates/core-lobbygate/src/client.rs:432
+ClientSessionTimerJob::TimerClass	MATCH	todo	
+Connection::Accept	MATCH	replaced	crates net + runtime (shard loop, timers)
+Connection::AsyncConnect	MATCH	replaced	crates net + runtime (shard loop, timers)
+Connection::AsyncRecv	MATCH	replaced	crates net + runtime (shard loop, timers)
+Connection::AsyncSend	MATCH	replaced	crates net + runtime (shard loop, timers)
+Connection::CompleteAsyncConnect	MATCH	replaced	crates net + runtime (shard loop, timers)
+Connection::makeConnectSocket	MATCH	replaced	crates net + runtime (shard loop, timers)
+Console::Console	MATCH	replaced	host-headless (service, config, signals); host-gui later
+Console::GetType	MATCH	replaced	host-headless (service, config, signals); host-gui later
+Console::SetTitle	MATCH	replaced	host-headless (service, config, signals); host-gui later
+Console::~Console	MATCH	replaced	Drop (RAII)
+ContentsRuleConfig::CheckMinMaxBoundary	DIFF	todo	
+ContentsRuleConfig::ConvPacketElement	MATCH	ported	crates/proto/src/client/r2019.rs:400
+ContentsRuleConfig::DestroyContentsRuleConfig	MATCH	todo	
+ContentsRuleConfig::Dump	DIFF	todo	
+ContentsRuleConfig::LoadContentsRuleConfig	MATCH	todo	
+ContentsRuleConfig::MakeListPacket	MATCH	ported	crates/proto/src/client.rs:187
+ContentsRuleConfig::UpdateAllVariable	MATCH	todo	
+ContentsRuleConfigLoad::Load	MATCH	ported	crates/core-lobbygate/src/store.rs:14
+CrashHandler::CrashHandler	MATCH	replaced	Rust panic handler
+CrashHandler::Handle	MATCH	replaced	Rust panic handler
+CrashHandler::Initialize	MATCH	replaced	Rust panic handler
+CrashHandler::MakeCrash	MATCH	replaced	Rust panic handler
+CrashHandler::SetLogPath	MATCH	replaced	Rust panic handler
+CrashHandler::SetMailInfo	MATCH	replaced	Rust panic handler
+CrashHandler::handleCrash	MATCH	replaced	Rust panic handler
+CriticalSection::CriticalSection	MATCH	replaced	crates net + runtime (shard loop, timers)
+CriticalSection::~CriticalSection	MATCH	replaced	Drop (RAII)
+Crypto::Create	DIFF	todo	
+Crypto::Destroy	MATCH	todo	
+Crypto::Initialize	MATCH	ported	crates/crypto/src/aes128.rs:146
+Crypto::InstanceSize	DIFF	todo	
+CryptoKey::Initialize	MATCH	todo	
+CryptoKey::generateBigNumber	MATCH	ported	crates/crypto/src/crypto_key.rs:21
+CryptoKey::generatePrimeNumber	MATCH	todo	
+Ctr::Decrypt	MATCH	ported	crates/crypto/src/ctr.rs:52
+Ctr::Encrypt	MATCH	ported	crates/crypto/src/ctr.rs:52
+Ctr::Setup	MATCH	ported	crates/crypto/src/ctr.rs:33
+Daemon::Cooldown	MATCH	todo	
+Daemon::Daemon	MATCH	todo	
+Daemon::LoadVersion	MATCH	todo	
+Daemon::Reload	MATCH	todo	
+Daemon::Start	MATCH	ported	crates/host-headless/src/launch.rs:3
+Daemon::cooldown	MATCH	todo	
+Daemon::noTimerMain	MATCH	todo	
+Daemon::setAddress	MATCH	todo	
+Daemon::setCurrentDirectory	MATCH	todo	
+Daemon::start	MATCH	todo	
+Daemon::startDaemon	MATCH	todo	
+Daemon::timerMain	MATCH	todo	
+Daemon::~Daemon	MATCH	replaced	Drop (RAII)
+DaemonConfig::AllocConfig	MATCH	todo	
+DaemonConfig::Load	MATCH	ported	crates/host-headless/src/config/mod.rs:58
+DelayedRelease::Add	MATCH	replaced	ownership (Box/Arc), runtime
+DelayedRelease::Cleanup	MATCH	replaced	ownership (Box/Arc), runtime
+DelayedRelease::Release	MATCH	replaced	ownership (Box/Arc), runtime
+DelayedRelease::releaseNode	MATCH	replaced	ownership (Box/Arc), runtime
+Dh::Cleanup	MATCH	replaced	crypto trait boilerplate
+Dh::Dh	MATCH	todo	
+Dh::GetKey	MATCH	ported	crates/crypto/src/handshake_client.rs:150
+Dh::Process	MATCH	ported	crates/crypto/src/crypto_key.rs:95
+Dh::Setup	MATCH	ported	crates/crypto/src/crypto_key.rs:76
+Dh::Start	MATCH	todo	
+Dh::clear	MATCH	todo	
+Dh::getValue	DIFF	ported	crates/crypto/src/crypto_key.rs:154
+Dh::setupFactors	MATCH	ported	crates/crypto/src/crypto_key.rs:111
+Dh::~Dh	MATCH	replaced	Drop (RAII)
+DumpRegister	MATCH	replaced	Rust panic handler
+DumpStack	MATCH	replaced	Rust panic handler
+DynamicEventObject::deallocate_me	MATCH	replaced	crates net + runtime (shard loop, timers)
+DynamicEventObject::~DynamicEventObject	MATCH	replaced	Drop (RAII)
+DynamicRefCntObj::~DynamicRefCntObj	MATCH	replaced	Drop (RAII)
+ExceptionCodeString	MATCH	replaced	Rust panic handler
+FSE_buildCTable_wksp	MATCH	replaced	zstd crate (third-party C code)
+FSE_compress_usingCTable_generic	MATCH	replaced	zstd crate (third-party C code)
+FSE_count_parallel_wksp	MATCH	replaced	zstd crate (third-party C code)
+FSE_count_simple	MATCH	replaced	zstd crate (third-party C code)
+FSE_normalizeCount	MATCH	replaced	zstd crate (third-party C code)
+FSE_normalizeM2	MATCH	replaced	zstd crate (third-party C code)
+FSE_optimalTableLog	MATCH	replaced	zstd crate (third-party C code)
+FSE_writeNCount	MATCH	replaced	zstd crate (third-party C code)
+FragmentPacket::Compose	MATCH	ported	crates/proto/src/fragment.rs:158
+FragmentPacket::FragmentPacket	MATCH	ported	crates/proto/src/fragment.rs:98
+FragmentPacket::FreeSize	MATCH	ported	crates/proto/src/fragment.rs:31
+FragmentPacket::IncRepeatCount	MATCH	ported	crates/proto/src/fragment.rs:183
+FragmentPacket::StartRepeat	DIFF	ported	crates/proto/src/fragment.rs:163
+FragmentPacket::~FragmentPacket	MATCH	replaced	Drop (RAII)
+FragmentPacketConcatenater::Add	DIFF	ported	crates/economy/src/thread_free_packet_pump.rs:16
+FragmentPacketConcatenater::AllocSize	MATCH	todo	
+FragmentPacketConcatenater::Clear	MATCH	ported	crates/proto/src/fragment.rs:321
+FragmentPacketConcatenater::Clone	MATCH	todo	
+FragmentPacketConcatenater::Copy	MATCH	todo	
+FragmentPacketConcatenater::Destroy	MATCH	todo	
+FragmentPacketConcatenater::check	MATCH	ported	crates/proto/src/fragment.rs:373
+FragmentPacketConcatenater::~FragmentPacketConcatenater	MATCH	replaced	Drop (RAII)
+FragmentPacketSplitter::AddBuffer	MATCH	todo	
+FragmentPacketSplitter::Clear	MATCH	todo	
+FragmentPacketSplitter::Finalize	MATCH	ported	crates/proto/src/fragment.rs:207
+GateKeyManager::Finalize	MATCH	todo	
+GateKeyManager::GetGKEntry	MATCH	ported	crates/core-lobbygate/src/client.rs:161
+GateKeyManager::GetGateKey	MATCH	todo	
+GateKeyManager::Initialize	MATCH	todo	
+GateKeyManager::MakeGateKey	DIFF	ported	crates/core-lobbygate/src/client.rs:228
+GateKeyManager::RemoveGateKey	MATCH	ported	crates/core-lobbygate/src/client.rs:153
+Goods::Cleanup	MATCH	todo	
+Goods::Fetch	MATCH	ported	crates/proto/src/client/r2019.rs:674
+Goods::Setup	MATCH	ported	crates/proto/src/client/r2019.rs:674
+GoodsItem::Fetch	MATCH	ported	crates/proto/src/client/r2019.rs:663
+GoodsItem::Setup	MATCH	ported	crates/proto/src/client/r2019.rs:663
+HUF_buildCTable_wksp	MATCH	replaced	zstd crate (third-party C code)
+HUF_compress1X_usingCTable_internal	MATCH	replaced	zstd crate (third-party C code)
+HUF_compress4X_usingCTable_internal	MATCH	replaced	zstd crate (third-party C code)
+HUF_compressCTable_internal	MATCH	replaced	zstd crate (third-party C code)
+HUF_compressWeights	MATCH	replaced	zstd crate (third-party C code)
+HUF_compress_internal	MATCH	replaced	zstd crate (third-party C code)
+HUF_estimateCompressedSize	MATCH	replaced	zstd crate (third-party C code)
+HUF_setMaxHeight	MATCH	replaced	zstd crate (third-party C code)
+HUF_sort	MATCH	replaced	zstd crate (third-party C code)
+HUF_writeCTable	MATCH	replaced	zstd crate (third-party C code)
+HandleLobbyGate_BypassPacket	MATCH	ported	crates/proto/src/client.rs:120
+HandleLobbyGate_ContentsRuleListReq	MATCH	ported	crates/core-lobbygate/src/lobby_gate_packet_handler.rs:122
+HandleLobbyGate_GetPcCafeMileageFeverTimeScheduleListReq	MATCH	ported	crates/core-lobbygate/src/lobby_gate_packet_handler.rs:371
+HandleLobbyGate_GetWorldInfoListReq	MATCH	ported	crates/core-lobbygate/src/lobby_gate_packet_handler.rs:334
+HandleLobbyGate_HelloReq	DIFF	ported	crates/proto/src/client.rs:400
+HandleLobbyGate_LoginWithLobbyTokenReq	MATCH	ported	crates/core-lobbygate/src/lobby_gate_packet_handler.rs:257
+HandleLobbyGate_LoginWithNPTokenReq	MATCH	ported	crates/core-lobbygate/src/lobby_gate_packet_handler.rs:224
+HandleLobbyGate_PingReq	MATCH	ported	crates/core-lobbygate/src/lobby_gate_packet_handler.rs:116
+HandleLobbyLobbyGate_AnnounceNotify	MATCH	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:190
+HandleLobbyLobbyGate_BypassPacket	MATCH	ported	crates/proto/src/client.rs:292
+HandleLobbyLobbyGate_CloseAnonymousSessionNotify	MATCH	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:525
+HandleLobbyLobbyGate_CloseSessionNotify	DIFF	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:541
+HandleLobbyLobbyGate_GetCharacterInfoListOk	MATCH	ported	crates/proto/src/client/r2019.rs:634
+HandleLobbyLobbyGate_GetEnterWorldTokenOk	DIFF	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:684
+HandleLobbyLobbyGate_GetServiceEntryListOk	MATCH	ported	crates/proto/src/client/r2019.rs:736
+HandleLobbyLobbyGate_HelloFail	MATCH	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:158
+HandleLobbyLobbyGate_HelloOk	DIFF	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:128
+HandleLobbyLobbyGate_InitSessionWithLobbyTokenFail	MATCH	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:43
+HandleLobbyLobbyGate_InitSessionWithLobbyTokenOk	MATCH	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:375
+HandleLobbyLobbyGate_InitSessionWithNPTokenFail	MATCH	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:275
+HandleLobbyLobbyGate_InitSessionWithNPTokenOk	MATCH	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:216
+HandleLobbyLobbyGate_KickNotify	MATCH	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:558
+HandleLobbyLobbyGate_ListGoodsOk	MATCH	ported	crates/proto/src/client/r2019.rs:699
+HandleLobbyLobbyGate_ListLobbyServiceItemInfoOk	MATCH	ported	crates/proto/src/client/r2019.rs:723
+HandleLobbyLobbyGate_StartSessionWithLobbyTokenFail	MATCH	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:500
+HandleLobbyLobbyGate_StartSessionWithLobbyTokenOk	DIFF	ported	crates/proto/src/client/r2019.rs:608
+HandleLobbyLobbyGate_StartSessionWithNPTokenFail	MATCH	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:32
+HandleLobbyLobbyGate_StartSessionWithNPTokenOk	DIFF	ported	crates/proto/src/client/r2019.rs:573
+HandleLobbyLobbyGate_TakeGoodsOk	MATCH	ported	crates/proto/src/client/r2019.rs:712
+HandleLobbyLobbyGate_UpdateWorldInfoListNotify	MATCH	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:171
+HeapMemoryManager::Alloc	MATCH	replaced	Vec / Rust allocator
+HeapMemoryManager::AllocZero	MATCH	replaced	Vec / Rust allocator
+HeapMemoryManager::Free	MATCH	replaced	Vec / Rust allocator
+HeapMemoryManager::Initialize	MATCH	replaced	Vec / Rust allocator
+HeapMemoryManager::Realloc	MATCH	replaced	Vec / Rust allocator
+HeapMemoryManager::ReallocZero	MATCH	replaced	Vec / Rust allocator
+IdleStateTable::Create	MATCH	todo	
+IdleStateTable::scan	MATCH	ported	crates/net/src/idle_watcher.rs:30
+IdleWatcher::Name	MATCH	replaced	crates net + runtime (shard loop, timers)
+IdleWatcher::run	MATCH	ported	crates/net/src/idle_watcher.rs:56
+InitSymbol	MATCH	replaced	Rust panic handler
+IoWorker::Initialize	MATCH	replaced	crates net + runtime (shard loop, timers)
+IoWorker::Name	MATCH	replaced	crates net + runtime (shard loop, timers)
+IoWorker::run	DIFF	replaced	crates net + runtime (shard loop, timers)
+IoWorker::stop	MATCH	replaced	crates net + runtime (shard loop, timers)
+IoWorker::yield	MATCH	replaced	crates net + runtime (shard loop, timers)
+LobbyD::GetId	MATCH	todo	
+LobbyD::Hello	MATCH	ported	crates/core-lobbygate/src/lib.rs:87
+LobbyD::SendInitSessionWithLobbyTokenReq	MATCH	ported	crates/core-lobbygate/src/lib.rs:127
+LobbyD::SendInitSessionWithNPTokenReq	MATCH	ported	crates/core-lobbygate/src/lib.rs:114
+LobbyD::SendLostAnonymousConnectionNotify	MATCH	todo	
+LobbyD::SendLostConnectionNotify	MATCH	todo	
+LobbyD::SendStartSessionWithLobbyTokenReq	MATCH	todo	
+LobbyD::SendStartSessionWithNPTokenReq	MATCH	todo	
+LobbyD::hello	MATCH	ported	crates/core-lobbygate/src/tests.rs:274
+LobbyDSessionHandler::OnAccept	MATCH	todo	
+LobbyDSessionHandler::OnClose	MATCH	ported	crates/core-lobbygate/src/lobby_d_channel.rs:200
+LobbyDSessionHandler::OnConnect	MATCH	ported	crates/core-lobbygate/src/lobby_d_channel.rs:169
+LobbyDSessionHandler::PacketHandler	MATCH	ported	crates/core-lobbygate/src/lobby_d_channel.rs:210
+LobbyDSessionHandler::SwitchCmdLobbyDaemonToLobbyGate	MATCH	ported	crates/proto/src/client/r2019.rs:304
+LobbyDSessionHandler::isBypassPacket	MATCH	ported	crates/core-lobbygate/src/lobby_d_channel.rs:39
+LobbyGate::AddJobTimer	MATCH	ported	crates/core-lobbygate/src/client.rs:218
+LobbyGate::Descriptions	MATCH	todo	
+LobbyGate::FailedEventObjectHandler	MATCH	todo	
+LobbyGate::GetTimerInterval	MATCH	todo	
+LobbyGate::GetTimerMaxTime	MATCH	todo	
+LobbyGate::Name	MATCH	todo	
+LobbyGate::PrintDependency	MATCH	todo	
+LobbyGate::ServiceName	MATCH	todo	
+LobbyGate::ShortName	MATCH	todo	
+LobbyGate::cooldown	MATCH	ported	crates/core-lobbygate/src/lib.rs:192
+LobbyGate::initLog	MATCH	todo	
+LobbyGate::initNetwork	MATCH	todo	
+LobbyGate::initialize	DIFF	todo	
+LobbyGate::onStart	MATCH	todo	
+LobbyGate::reload	DIFF	todo	
+LobbyGate::setArgument	MATCH	todo	
+LobbyGate::shutdown	MATCH	todo	
+LobbyGate::~LobbyGate	MATCH	replaced	Drop (RAII)
+LobbyGateConfig::Dump	MATCH	todo	
+LobbyGateCooldownTimer::EventId	MATCH	todo	
+LobbyGateCooldownTimer::HandleEvent	MATCH	ported	crates/core-lobbygate/src/lobby_gate.rs:62
+LobbyGateReloadInvalidRestoreTimer::EventId	MATCH	todo	
+LobbyGateReloadInvalidRestoreTimer::HandleEvent	MATCH	todo	
+LobbyGateReloadInvalidRestoreTimer::restoreInvalid	DIFF	todo	
+Log::Add	MATCH	replaced	tracing
+Log::Close	MATCH	replaced	tracing
+Log::Flush	MATCH	replaced	tracing
+Log::InitMedia	MATCH	replaced	tracing
+Log::Initialize	MATCH	ported	crates/host-headless/src/log.rs:103
+Log::Name	MATCH	replaced	tracing
+Log::Write [?Write@Log@@SAXPEB_WHJ0ZZ]	MATCH	replaced	tracing
+Log::Write [?Write@Log@@SAXW4Type@1@PEB_WH1ZZ]	MATCH	replaced	tracing
+Log::WriteV	MATCH	replaced	tracing
+Log::run	MATCH	replaced	tracing
+LogBuffer::Acquire	MATCH	replaced	tracing
+LogBuffer::GetLog	MATCH	replaced	tracing
+LogBuffer::GetType	MATCH	replaced	tracing
+LogBuffer::Prepare	MATCH	replaced	tracing
+LogBuffer::Release	MATCH	replaced	tracing
+LogBuffer::deallocate_me	MATCH	replaced	tracing
+LogBufferAllocator::Initialize	MATCH	replaced	Vec / Rust allocator
+LogBufferAllocator::allocate	MATCH	replaced	Vec / Rust allocator
+LogBufferAllocator::initAllocator	MATCH	replaced	Vec / Rust allocator
+LogBufferPool::allocate	MATCH	replaced	Vec / Rust allocator
+LogBufferPool::deallocate	MATCH	replaced	Vec / Rust allocator
+LogFile::Flush	MATCH	replaced	tracing
+LogFile::GetLastFileName	MATCH	replaced	tracing
+LogFile::LogFile	MATCH	replaced	tracing
+LogFile::MakeFilename	MATCH	replaced	tracing
+LogFile::initialize	MATCH	replaced	tracing
+LogFile::makeDirectory	MATCH	replaced	tracing
+LogFile::write	MATCH	replaced	tracing
+LogFile::writeFile	MATCH	replaced	tracing
+LogFile::writeToBuffer [?writeToBuffer@LogFile@@AEAAXPEB_WH0H0H0H0H@Z]	MATCH	replaced	tracing
+LogFile::writeToBuffer [?writeToBuffer@LogFile@@AEAAXW4Type@Log@@U_SYSTEMTIME@@PEB_WH2@Z]	MATCH	replaced	tracing
+LogFile::~LogFile	MATCH	replaced	Drop (RAII)
+LogMedia::Add	MATCH	replaced	tracing
+LogMedia::Write	MATCH	replaced	tracing
+MaskGenerator::generate	MATCH	ported	crates/crypto/src/mgf.rs:21
+Memory::CreateManager	MATCH	replaced	Vec / Rust allocator
+Network::Clear	MATCH	replaced	crates net + runtime (shard loop, timers)
+Network::ClosePort	MATCH	ported	crates/contract/src/action.rs:108
+Network::CloseSession	MATCH	ported	crates/net/src/network.rs:507
+Network::GetAddressStringW	MATCH	ported	crates/bloodlib/src/daemon_config.rs:219
+Network::Initialize	MATCH	replaced	crates net + runtime (shard loop, timers)
+Network::Network	MATCH	replaced	crates net + runtime (shard loop, timers)
+Network::OpenPort	DIFF	ported	crates/core-lobbygate/src/lib.rs:85
+Network::ReconnectSession	MATCH	replaced	crates net + runtime (shard loop, timers)
+Network::SetMaxIdleTime	MATCH	ported	crates/host-headless/src/bin/lobbygate.rs:65
+Network::initInstance	MATCH	replaced	crates net + runtime (shard loop, timers)
+Network::initWorkerThread	MATCH	replaced	crates net + runtime (shard loop, timers)
+Network::initializeSocketInterface	MATCH	replaced	crates net + runtime (shard loop, timers)
+OaepEncoder::Decode	MATCH	ported	crates/crypto/src/oaep_encoder.rs:116
+OaepEncoder::Encode	MATCH	ported	crates/crypto/src/oaep_encoder.rs:69
+OaepEncoder::Setup	MATCH	ported	crates/crypto/src/oaep_encoder.rs:41
+OaepEncoder::decode	MATCH	ported	crates/crypto/src/oaep_encoder.rs:116
+OaepEncoder::encode	MATCH	ported	crates/crypto/src/oaep_encoder.rs:69
+Packet::Add	MATCH	todo	
+Packet::AddSize	MATCH	todo	
+Packet::Allocate [?Allocate@Packet@@QEAAPEBDPEAVPacketComposer@@@Z]	MATCH	ported	crates/proto/src/fragment.rs:137
+Packet::Allocate [?Allocate@Packet@@QEAAPEBDXZ]	MATCH	ported	crates/proto/src/fragment.rs:137
+Packet::Clear	MATCH	ported	crates/proto/src/fragment.rs:107
+Packet::Compose	MATCH	todo	
+Packet::ComposeV	MATCH	ported	crates/proto/src/fragment.rs:31
+Packet::Copy	MATCH	todo	
+Packet::Decompose	MATCH	todo	
+Packet::Encrypt	MATCH	todo	
+Packet::Finalize	MATCH	todo	
+Packet::GetFreeBody	MATCH	todo	
+Packet::~Packet	MATCH	replaced	Drop (RAII)
+PacketBuffer::CheckCompose	MATCH	todo	
+PacketBuffer::Compose	MATCH	ported	crates/contract/src/wire.rs:74
+PacketBuffer::Decompose	MATCH	todo	
+PacketBuffer::deallocate_me	MATCH	todo	
+PacketBuffer::encrypt	MATCH	todo	
+PacketBufferAllocator::Initialize	MATCH	replaced	Vec / Rust allocator
+PacketBufferAllocator::allocate	MATCH	replaced	Vec / Rust allocator
+PacketBufferAllocator::initAllocator	MATCH	replaced	Vec / Rust allocator
+PacketBufferPool::allocate	MATCH	replaced	Vec / Rust allocator
+PacketBufferPool::deallocate	MATCH	replaced	Vec / Rust allocator
+PacketConcatenateBuffer::Add	MATCH	ported	crates/proto/src/fragment.rs:391
+PacketConcatenateBuffer::Clear	MATCH	todo	
+PacketConcatenateBuffer::Decompose [?Decompose@PacketConcatenateBuffer@@QEAAGPEAUVarData@1@@Z]	DIFF	todo	
+PacketConcatenateBuffer::Decompose [?Decompose@PacketConcatenateBuffer@@QEAA_NHZZ]	MATCH	todo	
+PacketConcatenateBuffer::copy	MATCH	todo	
+PacketConcatenateBuffer::~PacketConcatenateBuffer	MATCH	replaced	Drop (RAII)
+PacketFormatIterator::CurrentFormat	MATCH	todo	
+PacketFormatIterator::Forward	MATCH	todo	
+PacketFormatIterator::GetIndex	MATCH	todo	
+PacketFormatIterator::Rewind	MATCH	todo	
+PacketFormatIterator::SetFormat	MATCH	todo	
+PacketFormatIterator::skipRepeatFormat	MATCH	todo	
+PagePoolMemoryManager::Alloc	MATCH	replaced	Vec / Rust allocator
+PagePoolMemoryManager::Initialize	MATCH	replaced	Vec / Rust allocator
+PagePoolMemoryManager::~PagePoolMemoryManager	MATCH	replaced	Drop (RAII)
+PcCafeMileageFeverTimeScheduleList::Set	MATCH	ported	crates/proto/src/client/r2019.rs:477
+PcCafeMileageFeverTimeScheduleListManager::SetPcCafeMileageFeverTimeScheduleList	MATCH	todo	
+PipeCommandProcess::Name	MATCH	replaced	host-headless (service, config, signals); host-gui later
+PipeCommandProcess::PipeCommandProcess	MATCH	replaced	host-headless (service, config, signals); host-gui later
+PipeCommandProcess::addCommand	MATCH	replaced	host-headless (service, config, signals); host-gui later
+PipeCommandProcess::clear	MATCH	replaced	host-headless (service, config, signals); host-gui later
+PipeCommandProcess::processCommand	DIFF	replaced	host-headless (service, config, signals); host-gui later
+PipeCommandProcess::run	MATCH	replaced	host-headless (service, config, signals); host-gui later
+PipeCommandProcess::~PipeCommandProcess	MATCH	replaced	Drop (RAII)
+PipeConsole::Name	MATCH	replaced	host-headless (service, config, signals); host-gui later
+PipeConsole::PipeConsole	MATCH	replaced	host-headless (service, config, signals); host-gui later
+PipeConsole::SetRunningInfo	MATCH	replaced	host-headless (service, config, signals); host-gui later
+PipeConsole::addNode	MATCH	replaced	host-headless (service, config, signals); host-gui later
+PipeConsole::checkFrozenThread	DIFF	replaced	host-headless (service, config, signals); host-gui later
+PipeConsole::cleanup	MATCH	replaced	host-headless (service, config, signals); host-gui later
+PipeConsole::clear	MATCH	replaced	host-headless (service, config, signals); host-gui later
+PipeConsole::connectPipe	MATCH	replaced	host-headless (service, config, signals); host-gui later
+PipeConsole::disconnectAndReconnect	MATCH	replaced	host-headless (service, config, signals); host-gui later
+PipeConsole::init	MATCH	replaced	host-headless (service, config, signals); host-gui later
+PipeConsole::initPipe	MATCH	replaced	host-headless (service, config, signals); host-gui later
+PipeConsole::processCommand	DIFF	replaced	host-headless (service, config, signals); host-gui later
+PipeConsole::run	DIFF	replaced	host-headless (service, config, signals); host-gui later
+PipeConsole::writeReply	MATCH	replaced	host-headless (service, config, signals); host-gui later
+PipeConsole::writeStateInfo	MATCH	replaced	host-headless (service, config, signals); host-gui later
+PipeConsole::writeStateReply	MATCH	replaced	host-headless (service, config, signals); host-gui later
+PipeConsole::writeStateReply2	MATCH	replaced	host-headless (service, config, signals); host-gui later
+PipeConsole::~PipeConsole	MATCH	replaced	Drop (RAII)
+Port::Clear	MATCH	replaced	crates net + runtime (shard loop, timers)
+Port::CloseSession	MATCH	replaced	crates net + runtime (shard loop, timers)
+Port::GetSessionLastRecvTime	MATCH	replaced	crates net + runtime (shard loop, timers)
+Port::Initialize	MATCH	replaced	crates net + runtime (shard loop, timers)
+Port::MakeNewSession [?MakeNewSession@Port@@IEAAPEAVSession@@PEA_KKGH@Z]	MATCH	replaced	crates net + runtime (shard loop, timers)
+Port::MakeNewSession [?MakeNewSession@Port@@IEAA_NKGPEAVChannel@@J_N1PEAPEAVSession@@@Z]	MATCH	replaced	crates net + runtime (shard loop, timers)
+Port::ReconnectSession	MATCH	replaced	crates net + runtime (shard loop, timers)
+Port::RemoveSession	MATCH	ported	crates/net/src/network.rs:362
+Port::clearPool	MATCH	replaced	crates net + runtime (shard loop, timers)
+Port::makeSession	MATCH	ported	crates/net/src/error.rs:42
+PortListener::Clear	MATCH	replaced	crates net + runtime (shard loop, timers)
+PortListener::HandleEvent	MATCH	replaced	crates net + runtime (shard loop, timers)
+PortListener::HandleFailedEvent	MATCH	replaced	crates net + runtime (shard loop, timers)
+PortListener::Initialize	MATCH	replaced	crates net + runtime (shard loop, timers)
+PortListener::accept	MATCH	replaced	crates net + runtime (shard loop, timers)
+PortListener::asyncAccept	MATCH	replaced	crates net + runtime (shard loop, timers)
+Prng::Generate	MATCH	ported	crates/crypto/src/prng.rs:79
+Prng::GeneratePrime	MATCH	todo	
+Prng::Initialize	MATCH	ported	crates/crypto/src/prng.rs:41
+Prng::addEntropy	MATCH	ported	crates/crypto/src/prng.rs:54
+Prng::setSeed	MATCH	ported	crates/crypto/src/prng.rs:41
+ReconnectTimer::HandleEvent	MATCH	todo	
+RefCntHistory::add	MATCH	replaced	ownership (Box/Arc), runtime
+RefCntHistory::dump	MATCH	replaced	ownership (Box/Arc), runtime
+RefCntObject::DumpRefCntHistory	MATCH	replaced	ownership (Box/Arc), runtime
+RefCntObject::addReferenceCount	MATCH	replaced	ownership (Box/Arc), runtime
+RefCntObject::deallocate_object	MATCH	replaced	ownership (Box/Arc), runtime
+RefCntObject::operator delete	MATCH	replaced	Rust allocator
+RefCntObject::removeReferenceCount	MATCH	replaced	ownership (Box/Arc), runtime
+RefCntObject::~RefCntObject	MATCH	replaced	Drop (RAII)
+ReleaseEvent::EventId	MATCH	replaced	ownership (Box/Arc), runtime
+ReleaseEvent::HandleEvent	MATCH	replaced	ownership (Box/Arc), runtime
+RepeatPacketComposer::Allocated	MATCH	todo	
+RepeatPacketComposer::CurrentFormat	MATCH	todo	
+RepeatPacketComposer::Forward	MATCH	todo	
+RepeatPacketComposer::PopRepeatCount	MATCH	ported	crates/proto/src/fragment.rs:201
+RepeatPacketComposer::PushRepeatCount	MATCH	ported	crates/proto/src/field.rs:168
+RepeatPacketComposer::Reset	MATCH	todo	
+RepeatPacketComposer::Rewind	MATCH	todo	
+RepeatPacketComposer::skipRepeatFormat	MATCH	todo	
+RepeatPacketDecomposer::PopRepeatCount	MATCH	todo	
+RepeatPacketDecomposer::PushRepeatCount	MATCH	ported	crates/proto/src/fragment.rs:282
+RepeatPacketDecomposer::Reset	MATCH	todo	
+Ripemd128::Digest	MATCH	ported	crates/crypto/src/ripemd128.rs:47
+Ripemd160::Digest	MATCH	ported	crates/crypto/src/ripemd160.rs:56
+Ripemd160::~Ripemd160	MATCH	replaced	Drop (RAII)
+Rsa::Rsa	MATCH	todo	
+Rsa::decrypt	DIFF	ported	crates/crypto/src/rsa.rs:108
+Rsa::encrypt	MATCH	ported	crates/crypto/src/rsa.rs:75
+RsaPrivate::Decrypt	MATCH	ported	crates/crypto/src/rsa.rs:235
+RsaPrivate::Encrypt	MATCH	ported	crates/crypto/src/rsa.rs:229
+RsaPrivate::GetType	MATCH	replaced	crypto trait boilerplate
+RsaPrivate::RsaPrivate	MATCH	todo	
+RsaPrivate::Setup	MATCH	ported	crates/crypto/src/rsa.rs:41
+RsaPrivate::~RsaPrivate	MATCH	replaced	Drop (RAII)
+RsaPublic::Decrypt	MATCH	ported	crates/crypto/src/rsa.rs:184
+RsaPublic::Encrypt	MATCH	ported	crates/crypto/src/rsa.rs:178
+RsaPublic::GetType	MATCH	replaced	crypto trait boilerplate
+RsaPublic::Setup	MATCH	ported	crates/crypto/src/rsa.rs:41
+RsaPublic::~RsaPublic	MATCH	replaced	Drop (RAII)
+Session::Accept	MATCH	ported	crates/net/src/session.rs:15
+Session::Close	MATCH	ported	crates/contract/src/action.rs:26
+Session::Connect	MATCH	ported	crates/net/src/session.rs:17
+Session::FailHandshake	MATCH	ported	crates/core-lobbygate/src/lobby_gate_packet_handler.rs:161
+Session::HandleEvent	DIFF	ported	crates/net/src/error.rs:19
+Session::HandleFailedEvent	MATCH	ported	crates/net/src/network.rs:619
+Session::Recv	MATCH	replaced	crates net + runtime (shard loop, timers)
+Session::Send [?Send@Session@@QEBAXPEBDZZ]	MATCH	ported	crates/proto/src/fragment.rs:248
+Session::Send [?Send@Session@@QEBAXPEBVPacket@@@Z]	MATCH	ported	crates/proto/src/fragment.rs:248
+Session::SendV	MATCH	replaced	crates net + runtime (shard loop, timers)
+Session::Session [??0Session@@IEAA@IPEBVPacketBufferHandler@@@Z]	MATCH	replaced	crates net + runtime (shard loop, timers)
+Session::Session [??0Session@@IEAA@XZ]	MATCH	replaced	crates net + runtime (shard loop, timers)
+Session::SetChannel	MATCH	replaced	crates net + runtime (shard loop, timers)
+Session::SetHandshakeParameter	MATCH	ported	crates/loadsim/tests/sim.rs:168
+Session::SetPacketConcatenater	MATCH	replaced	crates net + runtime (shard loop, timers)
+Session::allocateCrypt	MATCH	replaced	crates net + runtime (shard loop, timers)
+Session::clear	MATCH	replaced	crates net + runtime (shard loop, timers)
+Session::close	MATCH	ported	crates/net/src/network.rs:385
+Session::completeHandshake	MATCH	ported	crates/loadsim/tests/sim.rs:168
+Session::deallocateCrypt	MATCH	replaced	crates net + runtime (shard loop, timers)
+Session::deallocate_me	MATCH	replaced	crates net + runtime (shard loop, timers)
+Session::handlePacket	MATCH	ported	crates/core-cachegate/src/cache_gate_session_handler.rs:28
+Session::initialize	MATCH	replaced	crates net + runtime (shard loop, timers)
+Session::reconnect	MATCH	replaced	crates net + runtime (shard loop, timers)
+Session::recv	MATCH	replaced	crates net + runtime (shard loop, timers)
+Session::send	MATCH	ported	crates/net/src/network.rs:455
+Session::sendNext	MATCH	replaced	crates net + runtime (shard loop, timers)
+Session::tryReconnect	MATCH	replaced	crates net + runtime (shard loop, timers)
+Session::~Session	MATCH	replaced	Drop (RAII)
+SessionPool::Initialize	MATCH	replaced	crates net + runtime (shard loop, timers)
+SessionPool::MakeSession	MATCH	replaced	crates net + runtime (shard loop, timers)
+SessionPool::RemoveSession	MATCH	replaced	crates net + runtime (shard loop, timers)
+SessionPool::SessionPool	MATCH	replaced	crates net + runtime (shard loop, timers)
+SessionPool::addToPool	MATCH	replaced	crates net + runtime (shard loop, timers)
+SessionPool::~SessionPool	MATCH	replaced	Drop (RAII)
+SessionSendBuffer::Add	MATCH	replaced	crates net + runtime (shard loop, timers)
+SessionSendBuffer::Clear	MATCH	replaced	crates net + runtime (shard loop, timers)
+SessionSendBuffer::Initialize	MATCH	replaced	crates net + runtime (shard loop, timers)
+SessionSendBuffer::RemoveSentBuffer	MATCH	replaced	crates net + runtime (shard loop, timers)
+SessionSendBuffer::clearPacketBufferList	MATCH	replaced	crates net + runtime (shard loop, timers)
+SessionSendBuffer::increaseBuffer	MATCH	replaced	crates net + runtime (shard loop, timers)
+StaticPageMemoryManager::Alloc	MATCH	replaced	Vec / Rust allocator
+StaticPageMemoryManager::AllocZero	MATCH	replaced	Vec / Rust allocator
+StaticPageMemoryManager::Clear	MATCH	replaced	Vec / Rust allocator
+StaticPageMemoryManager::Free	MATCH	replaced	Vec / Rust allocator
+StaticPageMemoryManager::Initialize [?Initialize@StaticPageMemoryManager@@QEAA_NPEAX_K1PEBVMemoryManager@@@Z]	MATCH	replaced	Vec / Rust allocator
+StaticPageMemoryManager::Initialize [?Initialize@StaticPageMemoryManager@@UEAA_NPEBX_K@Z]	MATCH	replaced	Vec / Rust allocator
+StaticPageMemoryManager::Realloc	MATCH	replaced	Vec / Rust allocator
+StaticPageMemoryManager::ReallocZero	MATCH	replaced	Vec / Rust allocator
+StaticPageMemoryManager::allocate	MATCH	replaced	Vec / Rust allocator
+StaticPageMemoryManager::~StaticPageMemoryManager	MATCH	replaced	Drop (RAII)
+String::GetId128FromGuidString	MATCH	ported	crates/bloodlib/src/string_util.rs:86
+SysInfo::Hostname	MATCH	ported	crates/bloodlib/src/system_information.rs:21
+SysInfo::IpAddress	MATCH	ported	crates/bloodlib/src/system_information.rs:21
+SystemEvent::~SystemEvent	MATCH	replaced	Drop (RAII)
+TFPP_PumpPacket	MATCH	ported	crates/economy/src/thread_free_packet_pump.rs:48
+TextConsole::Close	MATCH	replaced	host-headless (service, config, signals); host-gui later
+TextConsole::Open	MATCH	replaced	host-headless (service, config, signals); host-gui later
+TextConsole::TextConsole	MATCH	replaced	host-headless (service, config, signals); host-gui later
+TextConsole::Write	MATCH	replaced	host-headless (service, config, signals); host-gui later
+TextConsole::WriteStartLog	MATCH	replaced	host-headless (service, config, signals); host-gui later
+TextConsole::WriteStatusLog	MATCH	replaced	host-headless (service, config, signals); host-gui later
+TextConsole::controlHandler	MATCH	replaced	host-headless (service, config, signals); host-gui later
+TextConsole::setTitle	MATCH	replaced	host-headless (service, config, signals); host-gui later
+TextConsole::write	MATCH	replaced	host-headless (service, config, signals); host-gui later
+TextConsoleControlHandler	MATCH	replaced	host-headless
+Thread::stop	MATCH	replaced	crates net + runtime (shard loop, timers)
+Thread::yield	MATCH	replaced	crates net + runtime (shard loop, timers)
+Thread::~Thread	MATCH	replaced	Drop (RAII)
+ThreadFreeFragmentPacketPump::HandleEvent	MATCH	replaced	crates net + runtime (shard loop, timers)
+ThreadFreeFragmentPacketPump::Initialize	MATCH	replaced	crates net + runtime (shard loop, timers)
+ThreadFreeFragmentPacketPump::~ThreadFreeFragmentPacketPump	MATCH	replaced	Drop (RAII)
+ThreadFreePacketPump::HandleEvent	MATCH	replaced	crates net + runtime (shard loop, timers)
+ThreadFreePacketPump::Initialize	MATCH	replaced	crates net + runtime (shard loop, timers)
+ThreadFreePacketPump::~ThreadFreePacketPump	MATCH	replaced	Drop (RAII)
+ThreadFreePacketPumpEvent::EventId	MATCH	replaced	crates net + runtime (shard loop, timers)
+ThreadFreePacketPumpEvent::initialize	MATCH	replaced	crates net + runtime (shard loop, timers)
+ThreadFreePacketPumpEvent::~ThreadFreePacketPumpEvent	MATCH	replaced	Drop (RAII)
+ThreadManager::Initialize	MATCH	replaced	crates net + runtime (shard loop, timers)
+ThreadManager::StartThread	MATCH	replaced	crates net + runtime (shard loop, timers)
+ThreadManager::StopAll	MATCH	replaced	crates net + runtime (shard loop, timers)
+ThreadManager::StopThread	MATCH	replaced	crates net + runtime (shard loop, timers)
+ThreadManager::entry	MATCH	replaced	crates net + runtime (shard loop, timers)
+ThreadManager::stopThread	MATCH	replaced	crates net + runtime (shard loop, timers)
+ThreadManager::~ThreadManager	MATCH	replaced	Drop (RAII)
+Timer::EventId	MATCH	replaced	crates net + runtime (shard loop, timers)
+TimerQueue::Add	MATCH	replaced	crates net + runtime (shard loop, timers)
+TimerQueue::Initialize	MATCH	replaced	crates net + runtime (shard loop, timers)
+TimerQueue::Remove	MATCH	replaced	crates net + runtime (shard loop, timers)
+TimerQueue::TimeExpired	MATCH	replaced	crates net + runtime (shard loop, timers)
+TimerQueue::addLongTermQueue	MATCH	replaced	crates net + runtime (shard loop, timers)
+TimerQueue::clearLongTermQueueSlot	MATCH	replaced	crates net + runtime (shard loop, timers)
+TimerQueue::clearShortTermQueueSlot	MATCH	replaced	crates net + runtime (shard loop, timers)
+TimerQueue::removeShortTermQueue	MATCH	replaced	crates net + runtime (shard loop, timers)
+TimerQueue::~TimerQueue	MATCH	replaced	Drop (RAII)
+TrustedPacketBufferHandler::Clone	MATCH	todo	
+TrustedPacketBufferHandler::Destroy	MATCH	todo	
+TrustedPacketBufferHandler::ToBuffer	MATCH	ported	crates/crypto/src/packet_buffer_handler.rs:59
+TrustedPacketBufferHandler::ToPacket	MATCH	ported	crates/crypto/src/packet_buffer_handler.rs:34
+WinMsgHandler::Name	MATCH	replaced	crates net + runtime (shard loop, timers)
+WinMsgHandler::WaitInit	MATCH	replaced	crates net + runtime (shard loop, timers)
+WinMsgHandler::run	MATCH	replaced	crates net + runtime (shard loop, timers)
+WinMsgHandler::~WinMsgHandler	MATCH	replaced	Drop (RAII)
+WinServiceConsole::Close	MATCH	replaced	host-headless (service, config, signals); host-gui later
+WinServiceConsole::InstallService	MATCH	replaced	host-headless (service, config, signals); host-gui later
+WinServiceConsole::Open	MATCH	replaced	host-headless (service, config, signals); host-gui later
+WinServiceConsole::ServiceMain	MATCH	replaced	host-headless (service, config, signals); host-gui later
+WinServiceConsole::SetState	MATCH	replaced	host-headless (service, config, signals); host-gui later
+WinServiceConsole::UninstallService	MATCH	replaced	host-headless (service, config, signals); host-gui later
+WinServiceConsole::WriteStartLog	MATCH	replaced	host-headless (service, config, signals); host-gui later
+WinServiceConsole::addLog	MATCH	replaced	host-headless (service, config, signals); host-gui later
+WinServiceConsole::controlHandler	MATCH	replaced	host-headless (service, config, signals); host-gui later
+WinServiceConsole::getLastErrorText	MATCH	replaced	host-headless (service, config, signals); host-gui later
+WinServiceConsole::reportStatusToSCManager	MATCH	replaced	host-headless (service, config, signals); host-gui later
+WinServiceControlHandler	MATCH	replaced	host-headless
+WindowConsole::Close	MATCH	replaced	host-headless (service, config, signals); host-gui later
+WindowConsole::Open	DIFF	replaced	host-headless (service, config, signals); host-gui later
+WindowConsole::SetState	MATCH	replaced	host-headless (service, config, signals); host-gui later
+WindowConsole::WindowConsole	MATCH	replaced	host-headless (service, config, signals); host-gui later
+WindowConsole::Write	MATCH	replaced	host-headless (service, config, signals); host-gui later
+WindowConsole::WriteStartLog	MATCH	replaced	host-headless (service, config, signals); host-gui later
+WindowConsole::setTitle	MATCH	replaced	host-headless (service, config, signals); host-gui later
+WindowConsole::write	MATCH	replaced	host-headless (service, config, signals); host-gui later
+WindowConsole::~WindowConsole	MATCH	replaced	Drop (RAII)
+WindowConsoleOnClose	MATCH	replaced	host-headless
+WindowConsoleOnReload	MATCH	replaced	host-headless
+WindowConsoleOnSafeShutdown	MATCH	replaced	host-headless
+WorldList::Set	MATCH	ported	crates/proto/src/client.rs:228
+WorldListManager::SetWorldList	MATCH	ported	crates/core-lobbygate/src/world_list_manager.rs:40
+XXH64_digest	MATCH	todo	
+XXH64_update	MATCH	todo	
+ZSTD_BtFindBestMatch	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_BtFindBestMatch_extDict	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_BtFindBestMatch_selectMLS	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_BtFindBestMatch_selectMLS_extDict	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_CCtx_resetParameters	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_DUBT_findBestMatch	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_HcFindBestMatch_extDict_selectMLS	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_HcFindBestMatch_selectMLS	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_NCountCost	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_buildCTable	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBegin_internal	DIFF	replaced	zstd crate (third-party C code)
+ZSTD_compressBegin_usingCDict_advanced	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_btlazy2	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_btlazy2_extDict	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_btopt	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_btopt_extDict	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_btultra	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_btultra_extDict	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_doubleFast	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_doubleFast_extDict	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_doubleFast_extDict_generic	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_fast	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_fast_dictMatchState	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_fast_extDict	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_fast_extDict_generic	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_greedy	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_greedy_extDict	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_internal	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_lazy	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_lazy2	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_lazy2_extDict	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_lazy_extDict	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressContinue_internal	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressEnd	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressLiterals	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressSequences	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressSequences_internal	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compress_frameChunk	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compress_usingCDict	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_continueCCtx	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_count	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_count_2segments	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_cpuid	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_createCCtx_advanced	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_downscaleStat	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_encodeSequences_default	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_equivalentParams	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_fillDoubleHashTable	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_fillHashTable	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_freeCDict	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_fseBitCost	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_hashPtr	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_insertAndFindFirstIndexHash3	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_insertAndFindFirstIndex_internal	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_insertBt1	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_insertDUBT1	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_ldm_adjustParameters	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_ldm_blockCompress	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_ldm_fillLdmHashTable	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_ldm_generateSequences	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_ldm_generateSequences_internal	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_ldm_makeEntryAndInsertByTag	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_ldm_skipSequences	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_litLengthContribution	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_noCompressLiterals	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_readMINMATCH	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_reduceIndex	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_rescaleFreqs	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_resetCCtx_internal	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_resetCCtx_usingCDict	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_reset_matchState	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_selectEncodingType	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_seqToCodes	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_sizeof_matchState	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_storeSeq	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_updateDUBT	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_updateRep	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_updateStats	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_window_update	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_writeEpilogue	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_writeFrameHeader	MATCH	replaced	zstd crate (third-party C code)
+_FindPESection	MATCH	replaced	Rust std / CRT
+_IsNonwritableInCurrentImage	MATCH	replaced	Rust std / CRT
+_IsNonwritableInCurrentImage$filt$0	MATCH	replaced	unwind funclet: Drop (RAII)
+_ValidateImageBase	MATCH	replaced	Rust std / CRT
+_matherr	MATCH	replaced	Rust std / CRT
+_onexit	MATCH	replaced	Rust std / CRT
+_onexit$fin$0	MATCH	replaced	unwind funclet: Drop (RAII)
+aes128TableDecrypt	MATCH	ported	crates/crypto/src/aes128.rs:339
+aes128TableEncrypt	MATCH	ported	crates/crypto/src/aes128.rs:306
+aes128TableSetupDecKey	MATCH	todo	
+aes128TableSetupEncKey	DIFF	todo	
+atexit	MATCH	replaced	Rust std / CRT
+decrypt	MATCH	ported	crates/crypto/src/blowfish.rs:100
+encrypt	MATCH	ported	crates/crypto/src/blowfish.rs:90
+hash	MATCH	replaced	Rust std / CRT
+i2os	MATCH	todo	
+makeConsole	MATCH	replaced	host-headless
+makeDirectory	MATCH	replaced	Rust std / CRT
+operator delete [??3@YAXPEAX0@Z]	MATCH	replaced	Rust allocator
+operator delete[]	MATCH	replaced	Rust allocator
+os2i	MATCH	todo	
+pre_c_init	MATCH	replaced	Rust std / CRT
+pre_cpp_init	MATCH	replaced	Rust std / CRT
+printUsage	MATCH	replaced	host-headless
+swprintf	MATCH	replaced	Rust std / CRT
+swprintf_s<128>	MATCH	replaced	Rust std / CRT
+swprintf_s<256>	MATCH	replaced	Rust std / CRT
+swprintf_s<260>	MATCH	replaced	Rust std / CRT
+swprintf_s<520>	MATCH	replaced	Rust std / CRT
+swprintf_s<64>	MATCH	replaced	Rust std / CRT
+swprintf_s<780>	MATCH	replaced	Rust std / CRT
+wmain	MATCH	ported	crates/host-headless/src/bin/smartcoupon.rs:42
+wmain$dtor$0	MATCH	replaced	unwind funclet: Drop (RAII)
+wmainCRTStartup	MATCH	replaced	Rust std / CRT
+zstdPacketCompress	MATCH	todo	

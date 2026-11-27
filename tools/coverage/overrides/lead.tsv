@@ -1,0 +1,6 @@
+# symbol	exe (or *)	status	note
+# One file for each card: overrides/<card>.tsv. Parallel cards do not touch the same file.
+# status: dropped (no effect on the client or a peer; give the reason and the address)
+#         folded  (merged into the Rust item in the note)
+#         ported  (Rust has it under another name; give file:line)
+#         replaced (modern internals replace it; name the Rust crate or module)
