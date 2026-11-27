@@ -16,6 +16,7 @@ use crate::kick_job::KickJob;
 use crate::lobby_gate_channel::LobbyGateChannelManager;
 use crate::lobby_predefine::CliState;
 use crate::logout_job::LogoutJob;
+use crate::recover_pc_job::RecoverPcJob;
 use crate::start_cli_session_wlobby_token_job::StartCliSessionWlobbyTokenJob;
 use crate::{Config, Env, Job, Msg};
 
@@ -141,6 +142,8 @@ pub enum CliSessionJobKind {
     CreateCharacter(Box<CreateCharacterJob>),
     /// PDB: `CancelWaitCharacterDeletionJob`.
     CancelWaitCharacterDeletion(Box<CancelWaitCharacterDeletionJob>),
+    /// PDB: `RecoverPcJob`.
+    RecoverPc(Box<RecoverPcJob>),
 }
 
 impl CliSessionJobKind {
@@ -152,6 +155,7 @@ impl CliSessionJobKind {
             Self::Kick(_) => &KickJob::DEF,
             Self::CreateCharacter(_) => &CreateCharacterJob::DEF,
             Self::CancelWaitCharacterDeletion(_) => &CancelWaitCharacterDeletionJob::DEF,
+            Self::RecoverPc(_) => &RecoverPcJob::DEF,
         }
     }
 }
@@ -199,6 +203,7 @@ impl CliSessionJob {
             CliSessionJobKind::Kick(j) => j.work(base, owner, env, task, param),
             CliSessionJobKind::CreateCharacter(j) => j.work(base, owner, env, task, param),
             CliSessionJobKind::CancelWaitCharacterDeletion(j) => j.work(base, owner, env, task, param),
+            CliSessionJobKind::RecoverPc(j) => j.work(base, owner, env, task, param),
         }
     }
 
