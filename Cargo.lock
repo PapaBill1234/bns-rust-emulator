@@ -231,6 +231,7 @@ dependencies = [
  "bloodlib",
  "contract",
  "proto",
+ "shared",
  "thiserror",
  "tracing",
 ]

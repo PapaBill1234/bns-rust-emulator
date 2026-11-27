@@ -12,6 +12,7 @@ pub mod cli_session_ext;
 pub mod cli_session_table;
 pub mod init_cli_session_wlobby_token_job;
 pub mod kick_job;
+pub mod lobby_daemon_np;
 pub mod lobby_db;
 pub mod lobby_gate_channel;
 pub mod lobby_gate_channel_send;
@@ -20,6 +21,8 @@ pub mod lobby_lobby_gate_packet_handler;
 pub mod lobby_predefine;
 pub mod lobby_token;
 pub mod logout_job;
+pub mod np_lobby_message_handler;
+pub mod np_service_channel;
 pub mod start_cli_session_wlobby_token_job;
 
 use contract::service::{CloseReason, Origin};
@@ -34,6 +37,9 @@ use crate::lobby_job::{
 };
 use crate::lobby_lobby_gate_packet_handler::GateRequest;
 use crate::lobby_token::{Kind, LobbyTokenDesk};
+use crate::np_service_channel::{
+    NpConfig, NpLink, NpLobbyJobTransaction, NpMessage, NpSend, NpServiceChannelManager,
+};
 use bloodlib::string_util::Id128;
 
 // LIFT: no PDB name for the constants. The values are the C++ port ids: the first argument of
@@ -69,7 +75,7 @@ pub struct Config {
     pub account_inventory_link: LinkId,
     /// The link to the post office daemon. Not ported: the core closes the session.
     pub post_office_link: LinkId,
-    /// The link to the NP game service. Not ported: the core closes the session.
+    /// The link to the NP game service. Only shard 0 uses it.
     pub np_game_service_link: LinkId,
     /// PDB: `LobbyConfig::_reservedMinLobbyGateWidRange`.
     pub reserved_min_lobby_gate_wid_range: i16,
@@ -89,6 +95,8 @@ pub struct Config {
     pub enable_reload_grade_while_return_to_lobby: bool,
     /// PDB: `LobbyConfig::_lobbyTokenLifeTime`. Milliseconds.
     pub lobby_token_life_time: u64,
+    /// The NP part. `None` = no NP channel.
+    pub np: Option<NpConfig>,
 }
 
 /// A message between shards, or from the host.
@@ -130,6 +138,23 @@ pub enum Msg {
         /// PDB: `KickJob::_demander`.
         demander: Option<Demander>,
     },
+    /// LIFT: a message for the NP channel from a job on another shard. Shard 0 sends it.
+    NpSend(Box<NpSend>),
+    /// LIFT: an NP response for a job of the receiver shard. PDB: the `ExecuteW` call of the NP handlers.
+    NpExecute {
+        /// The job.
+        jobid: u64,
+        /// The task.
+        task: i32,
+        /// The NP message.
+        msg: Box<NpMessage>,
+        /// The handler text for the fail log.
+        what: &'static str,
+    },
+    /// LIFT: an NP transaction of a job of the receiver shard expired. PDB: `NPLobbyJobTransaction::Expire`.
+    NpExpire(NpLobbyJobTransaction),
+    /// LIFT: an NP message for an account of the receiver shard.
+    NpHandle(Box<NpMessage>),
 }
 
 /// Blocking work for the job pool. `lobby_db` runs it.
@@ -160,6 +185,8 @@ pub struct Env<'a, 'c> {
     pub index: &'a mut CliSessionIndex,
     /// The gate directory.
     pub gates: &'a LobbyGateChannelManager,
+    /// The way to the NP channel.
+    pub np: NpLink<'a>,
 }
 
 impl Env<'_, '_> {
@@ -185,6 +212,8 @@ pub struct LobbyDaemon {
     pub(crate) job_mgr: LobbyJobManager,
     /// PDB: `LobbyDaemon::_tokenDesk`.
     pub(crate) token_desk: LobbyTokenDesk,
+    /// PDB: `LobbyDaemon::_npServchmgr`. Only shard 0 has a channel.
+    pub(crate) npservchmgr: NpServiceChannelManager,
     /// PDB: the static counter of `GenerateClikey` (LobbyDaemon 0x993c0).
     clikey_seed: u64,
 }
@@ -207,13 +236,20 @@ impl Service for LobbyDaemon {
             ),
             job_mgr: LobbyJobManager::initialize(shard.id),
             token_desk: LobbyTokenDesk::new(config.lobby_token_life_time, shard.id),
+            npservchmgr: NpServiceChannelManager::default(),
             clikey_seed: 0,
         }
     }
 
     fn handle(&mut self, cx: &mut Cx<'_, Msg, Job>, event: Event<'_, Msg>) {
         match event {
-            Event::Start | Event::Stop | Event::Timer { .. } => {}
+            Event::Start => self.on_start_np(cx),
+            Event::Stop => {}
+            Event::Timer { token } => {
+                if !self.on_np_timer(cx, token) {
+                    tracing::debug!(token = token.0, "unknown timer");
+                }
+            }
             Event::Accepted {
                 session,
                 listener,
@@ -239,8 +275,16 @@ impl Service for LobbyDaemon {
                     cx.close(session, CloseMode::Graceful);
                 }
             }
+            Event::Connected { session, link, first }
+                if link == self.config.np_game_service_link
+                    && self.npservchmgr.game_serv_channel.is_some() =>
+            {
+                if !self.on_np_connected(cx, link, session, first) {
+                    cx.close(session, CloseMode::Abort);
+                }
+            }
             Event::Connected { session, link, .. } => {
-                // LIFT: no link is ported. See `Config`.
+                // LIFT: the link is not ported. See `Config`.
                 tracing::error!(
                     session_id = session.raw(),
                     link = link.0,
@@ -251,6 +295,10 @@ impl Service for LobbyDaemon {
             Event::ConnectFailed { link } => {
                 tracing::debug!(link = link.0, "link connect fail; link not ported")
             }
+            Event::Packet { session, frame } if self.is_np_session(session) => {
+                // PDB: `RawPacketBufferHandler`: `frame.cmd` is the packet size, not a command.
+                self.np_packet(cx, frame.body);
+            }
             Event::Packet { session, frame } => {
                 if !self.packet_handler(cx, session, frame) {
                     // PARITY: BloodLib `Session` stops the read when the handler gives false. The session then
@@ -259,7 +307,11 @@ impl Service for LobbyDaemon {
                     cx.close(session, CloseMode::Abort);
                 }
             }
-            Event::Closed { session, reason } => self.on_close(cx, session, reason),
+            Event::Closed { session, reason } => {
+                if !self.on_np_closed(cx, session) {
+                    self.on_close(cx, session, reason);
+                }
+            }
             Event::Message { from, msg } => self.on_message(cx, from, msg),
         }
     }
@@ -364,6 +416,7 @@ impl LobbyDaemon {
             config: &self.config,
             table: &mut self.clisessions,
             gates: &self.lgatechmgr,
+            np: NpLink::new(&mut self.npservchmgr, self.config.np.is_some(), self.shard.id),
         };
         self.job_mgr
             .start(CliSessionJob::new(clikey, kind), &mut jc, task, TaskParam::None)
@@ -375,13 +428,14 @@ impl LobbyDaemon {
         cx: &mut Cx<'_, Msg, Job>,
         jobid: u64,
         task: i32,
-        param: TaskParam,
+        param: TaskParam<'_>,
     ) -> bool {
         let mut jc = JobCx {
             cx,
             config: &self.config,
             table: &mut self.clisessions,
             gates: &self.lgatechmgr,
+            np: NpLink::new(&mut self.npservchmgr, self.config.np.is_some(), self.shard.id),
         };
         self.job_mgr.execute_w(jobid, &mut jc, task, param)
     }
@@ -395,6 +449,7 @@ impl LobbyDaemon {
             config: &self.config,
             table: &mut self.clisessions,
             gates: &self.lgatechmgr,
+            np: NpLink::new(&mut self.npservchmgr, self.config.np.is_some(), self.shard.id),
         };
         self.job_mgr.resume_w(jobid, &mut jc, state, task)
     }
@@ -440,6 +495,15 @@ impl LobbyDaemon {
                 kick_reason,
                 demander,
             } => self.kick(cx, clikey, kick_reason, demander),
+            Msg::NpSend(send) => self.on_np_send(cx, *send),
+            Msg::NpExecute {
+                jobid,
+                task,
+                msg,
+                what,
+            } => self.on_np_execute(cx, jobid, task, &msg, what),
+            Msg::NpExpire(t) => self.np_lobby_job_transaction_expire(cx, t),
+            Msg::NpHandle(msg) => self.on_np_handle(cx, &msg),
         }
     }
 
@@ -498,5 +562,7 @@ impl LobbyDaemon {
 
 #[cfg(test)]
 pub(crate) mod tests;
+#[cfg(test)]
+mod tests_np;
 #[cfg(test)]
 mod tests_session;

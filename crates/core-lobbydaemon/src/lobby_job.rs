@@ -14,6 +14,7 @@ use crate::kick_job::KickJob;
 use crate::lobby_gate_channel::LobbyGateChannelManager;
 use crate::lobby_predefine::CliState;
 use crate::logout_job::LogoutJob;
+use crate::np_service_channel::{NpLink, NpMessage};
 use crate::start_cli_session_wlobby_token_job::StartCliSessionWlobbyTokenJob;
 use crate::{Config, Env, Job, Msg};
 
@@ -39,11 +40,13 @@ pub enum Result {
 
 /// LIFT: the `void* param` of `LobbyJob::work`. Each task knows the type of its parameter.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum TaskParam {
+pub enum TaskParam<'a> {
     /// PDB: `nullptr`.
     None,
     /// PDB: a `short*`. `KickJob::worldKickFail` reads it.
     Short(i16),
+    /// PDB: a `_StsMsg*`. The NP message handlers give it (`NPLobbyMessageHandler.cpp`).
+    Np(&'a NpMessage),
 }
 
 /// PDB: `LobbyJob`. The part that all jobs have.
@@ -172,7 +175,7 @@ impl CliSessionJob {
         owner: &mut CliSession,
         env: &mut Env<'_, '_>,
         task: i32,
-        param: TaskParam,
+        param: TaskParam<'_>,
     ) -> bool {
         let base = &mut self.base;
         match &mut self.kind {
@@ -189,7 +192,7 @@ impl CliSessionJob {
         owner: &mut CliSession,
         env: &mut Env<'_, '_>,
         task: i32,
-        param: TaskParam,
+        param: TaskParam<'_>,
     ) -> Result {
         let fin = self.base.def.fin;
         if self.base.state == fin {
@@ -234,6 +237,8 @@ pub struct JobCx<'a, 'c> {
     pub table: &'a mut CliSessionTable,
     /// The gate directory.
     pub gates: &'a LobbyGateChannelManager,
+    /// The way to the NP channel.
+    pub np: NpLink<'a>,
 }
 
 /// PDB: `LobbyJobManager`. It holds the jobs that wait for an event.
@@ -309,7 +314,7 @@ impl LobbyJobManager {
         jc: &mut JobCx<'_, '_>,
         resume: Option<i32>,
         task: i32,
-        param: TaskParam,
+        param: TaskParam<'_>,
     ) -> Result {
         let CliSessionTable { sessions, index } = &mut *jc.table;
         let mut env = Env {
@@ -317,6 +322,7 @@ impl LobbyJobManager {
             config: jc.config,
             index,
             gates: jc.gates,
+            np: jc.np.reborrow(),
         };
         let clikey = job.owner;
         let mut step = |owner: &mut CliSession, env: &mut Env<'_, '_>| match resume {
@@ -348,7 +354,7 @@ impl LobbyJobManager {
         mut job: CliSessionJob,
         jc: &mut JobCx<'_, '_>,
         task: i32,
-        param: TaskParam,
+        param: TaskParam<'_>,
     ) -> u64 {
         job.base.id = self.idgen();
         let id = job.base.id;
@@ -359,7 +365,7 @@ impl LobbyJobManager {
     }
 
     /// PDB: `LobbyJobManager::ExecuteW` (LobbyDaemon 0xc20a0).
-    pub fn execute_w(&mut self, jobid: u64, jc: &mut JobCx<'_, '_>, task: i32, param: TaskParam) -> bool {
+    pub fn execute_w(&mut self, jobid: u64, jc: &mut JobCx<'_, '_>, task: i32, param: TaskParam<'_>) -> bool {
         let Some(job) = self.jobs.get_mut(&jobid) else {
             tracing::error!(tid = jobid, "[job-mgr], execute fail; no such job");
             return false;

@@ -49,6 +49,7 @@ pub(crate) fn config() -> Config {
         use_grade_level: false,
         enable_reload_grade_while_return_to_lobby: false,
         lobby_token_life_time: 60_000,
+        np: None,
     }
 }
 
@@ -870,6 +871,7 @@ fn start_cli_session_wlobby_token_job_get_grade_level_expire_finalizes_session()
                 config: &d.config,
                 index,
                 gates: &d.lgatechmgr,
+                np: crate::np_service_channel::NpLink::None,
             };
             let owner = sessions.get_mut(&clikey).unwrap_or_else(|| unreachable!());
             let result = job.execute(owner, &mut env, task, TaskParam::None);
@@ -1235,6 +1237,7 @@ fn kick_job_world_kick_results() {
                 config: &d.config,
                 index,
                 gates: &d.lgatechmgr,
+                np: crate::np_service_channel::NpLink::None,
             };
             let owner = sessions.get_mut(&clikey).unwrap_or_else(|| unreachable!());
             // PARITY: the result task does not go on. Task 0 then finalizes the session.

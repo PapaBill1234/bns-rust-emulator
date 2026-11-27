@@ -5,3 +5,4 @@ StartCliSessionWlobbyTokenJob::_vtbl	LobbyDaemon	replaced	core_lobbydaemon::lobb
 LobbyJobManager::add	LobbyDaemon	folded	core_lobbydaemon::lobby_job::LobbyJobManager::start (BTreeMap insert) (0xc21f0)
 LobbyJobManager::remove	LobbyDaemon	folded	core_lobbydaemon::lobby_job::LobbyJobManager::execute_w / resume_w (BTreeMap remove) (0xc22d0)
 LobbyGateChannelManager::OnConnect	LobbyDaemon	dropped	the daemon never connects out to a LobbyGate; the C++ body only logs and refuses (0xc0f80)
+NPGameServiceChannelCmdDispatcher	LobbyDaemon	folded	core_lobbydaemon::np_service_channel::NpGameServiceChannel (NpChannel::poll_message does the registry lookup) (0xcfac0)
