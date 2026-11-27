@@ -62,10 +62,16 @@ fn compose<P: Command + Encode>(packet: &P) -> Result<Vec<u8>, EncodeError> {
 }
 
 impl AccountInventoryChannel {
-    /// LIFT: `TransactionChannel::TSend` (LobbyDaemon 0x7b2b0) is not in this chunk. It sets the expire time,
-    /// adds the transaction to the manager and sends the frame.
-    // ❓ The order of `add` and `Send` in `TSend` is not checked. A send fail removes the transaction.
-    fn t_send(&mut self, cx: &mut Cx<'_, Msg, Job>, mut t: LobbyJobTransaction, frame: &[u8]) -> bool {
+    /// PDB: `TransactionChannel::TSend` (LobbyDaemon 0x7b2b0). Sets the expire time, adds the transaction to the
+    /// manager and sends the frame.
+    // ❓ 0x7b2b0: the lift body is `LIFT_STUB` (GamedChannel.cpp). The order of `add` and `Send` and the fail
+    // path are not known. The port adds first, and a send fail removes the transaction again.
+    pub(crate) fn t_send(
+        &mut self,
+        cx: &mut Cx<'_, Msg, Job>,
+        mut t: LobbyJobTransaction,
+        frame: &[u8],
+    ) -> bool {
         let lifetime = i64::from(self.tran.tran_lifetime);
         let Some(mgr) = self.tran.mgr.as_mut() else {
             tracing::error!(tid = t.get_tid(), "[tran-channel], send fail; no manager");

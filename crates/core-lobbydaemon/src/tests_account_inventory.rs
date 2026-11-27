@@ -1575,3 +1575,62 @@ fn ack_param_views() {
         }
     );
 }
+
+// ---- TransactionChannel::TSend (0x7b2b0) ----
+
+fn tran(jobid: u64) -> LobbyJobTransaction {
+    LobbyJobTransaction {
+        jobid,
+        state: 1,
+        task: 2,
+        ..LobbyJobTransaction::EMPTY
+    }
+}
+
+#[test]
+fn t_send_adds_transaction_and_sends() {
+    let mut h = ai_daemon();
+    let now = i64::try_from(h.now.0).unwrap_or(i64::MAX);
+    let (ok, rec) = h.with_cx(|d, cx| {
+        let ch = d.acciv.as_mut().unwrap_or_else(|| unreachable!());
+        ch.t_send(cx, tran(5), &[1, 0, 9])
+    });
+    assert!(ok);
+    assert_eq!(
+        rec,
+        vec![Recorded::Send {
+            session: ai(),
+            cmd: 1,
+            body: vec![9],
+        }]
+    );
+    assert_eq!(tran_count(&h), 1);
+    let mut expired = Vec::new();
+    // The transaction expires after the life time of `tests::config` (30000 ms).
+    let ch = h.service.acciv.as_mut().unwrap_or_else(|| unreachable!());
+    ch.tran.tick(now + 29_999, |t| expired.push(t));
+    assert!(expired.is_empty());
+    ch.tran.tick(now + 30_000, |t| expired.push(t));
+    assert_eq!(expired.iter().map(|t| t.jobid).collect::<Vec<_>>(), vec![5]);
+}
+
+#[test]
+fn t_send_no_manager_fails() {
+    let mut h = daemon(&config());
+    let mut ch = AccountInventoryChannel::default();
+    let (ok, rec) = h.with_cx(|_, cx| ch.t_send(cx, tran(5), &[1, 0, 9]));
+    assert!(!ok);
+    assert_eq!(rec, vec![]);
+}
+
+#[test]
+fn t_send_send_fail_removes_transaction() {
+    let mut h = daemon(&config());
+    let mut ch = AccountInventoryChannel::default();
+    assert!(ch.tran.initialize_transaction_channel(30_000));
+    // No session: the send fails.
+    let (ok, rec) = h.with_cx(|_, cx| ch.t_send(cx, tran(5), &[1, 0, 9]));
+    assert!(!ok);
+    assert_eq!(rec, vec![]);
+    assert_eq!(ch.tran.mgr.as_ref().map_or(99, |m| m.len()), 0);
+}
