@@ -56,6 +56,8 @@ pub(crate) fn config() -> Config {
         lobby_job_transaction_life_time: 30_000,
         world_id: 0,
         timer_interval: 500,
+        game_worlds: None,
+        world_info_list_update_period: 5_000,
     }
 }
 

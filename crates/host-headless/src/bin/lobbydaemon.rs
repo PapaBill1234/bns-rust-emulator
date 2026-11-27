@@ -84,6 +84,9 @@ fn make_config(file: &LobbyDaemonSection) -> Result<Config, Error> {
         world_id: short("lobby-world-id", d.world_id)?,
         timer_interval: u64::try_from(d.timer_interval)
             .map_err(|_| bad("timer-interval", d.timer_interval))?,
+        // LIFT: the host has no lobby database (`NoLobbyDb`). The world registry stays empty.
+        game_worlds: None,
+        world_info_list_update_period: d.world_info_list_update_period,
     })
 }
 

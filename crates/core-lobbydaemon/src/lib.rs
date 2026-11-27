@@ -26,6 +26,7 @@ pub mod create_character_job;
 pub mod delete_character_job;
 pub mod extend_jumping_character_creation_quota_job;
 pub mod fsd_showcase_record;
+pub mod game_world;
 pub mod gamed_channel;
 pub mod gamed_channel_stub;
 pub mod get_charge_info_job;
@@ -68,6 +69,7 @@ pub mod start_cli_session_wnp_token_job;
 pub mod stop_charge_job;
 pub mod take_goods_job;
 pub mod transaction_channel;
+pub mod wait_queue;
 
 use contract::service::{CloseReason, Origin};
 use contract::{Address, CloseMode, Cx, Event, LinkId, ListenerId, Service, SessionId, ShardId, ShardInfo};
@@ -155,6 +157,11 @@ pub struct Config {
     pub world_id: i16,
     /// PDB: `LobbyConfig::_timerInterval`. Milliseconds.
     pub timer_interval: u64,
+    /// The rows of `GameWorldRegistry::Setup`. `None` = the host has no database (the registry stays empty).
+    pub game_worlds: Option<game_world::GameWorldRows>,
+    /// PDB: `LobbyConfig::_worldInfoListUpdatePeriod` (`"world-info-list-update-period"`, default 5000).
+    /// Milliseconds.
+    pub world_info_list_update_period: i32,
 }
 
 /// A message between shards, or from the host.
@@ -315,6 +322,12 @@ pub struct LobbyDaemon {
     pub(crate) cool_down: CoolDown,
     /// PDB: `LobbyDaemon::_acciv`. Only shard 0 has it.
     pub(crate) acciv: Option<account_inventory_channel::AccountInventoryChannel>,
+    /// PDB: `LobbyDaemon::_gameWorldRegistry`. Each shard has a copy.
+    pub(crate) game_world_registry: game_world::GameWorldRegistry,
+    /// PDB: `LobbyDaemon::_gameWorldReporter`. Only shard 0 starts it.
+    pub(crate) game_world_reporter: game_world::GameWorldReporter,
+    /// LIFT: the result of the world part of `LobbyDaemon::init`. On false, `on_start` stops the daemon.
+    pub(crate) init_ok: bool,
 }
 
 impl Service for LobbyDaemon {
@@ -323,7 +336,7 @@ impl Service for LobbyDaemon {
     type Job = Job;
 
     fn new(config: &Config, shard: ShardInfo) -> Self {
-        Self {
+        let mut this = Self {
             config: config.clone(),
             shard,
             lgatechmgr: LobbyGateChannelManager::default(),
@@ -340,7 +353,12 @@ impl Service for LobbyDaemon {
             manage: ManageSessions::default(),
             cool_down: CoolDown::default(),
             acciv: None,
-        }
+            game_world_registry: game_world::GameWorldRegistry::new(),
+            game_world_reporter: game_world::GameWorldReporter::default(),
+            init_ok: true,
+        };
+        this.init_ok = this.setup_game_worlds();
+        this
     }
 
     fn handle(&mut self, cx: &mut Cx<'_, Msg, Job>, event: Event<'_, Msg>) {
@@ -352,6 +370,9 @@ impl Service for LobbyDaemon {
                 let _ = self.on_start(cx);
             }
             Event::Stop => {}
+            Event::Timer { token } if token == game_world::GAME_WORLD_REPORTER_TIMER => {
+                self.game_world_reporter_handle_event(cx);
+            }
             Event::Timer { token } => {
                 if !self.on_np_timer(cx, token) && !self.on_account_inventory_timer(cx, token) {
                     tracing::debug!(token = token.0, "unknown timer");

@@ -8,6 +8,7 @@ use contract::{Address, Event, LinkId, ShardId, ShardInfo, TimerToken};
 use shared::np_channel2::{ECommand, EMessageType, EStsMsgError, IStsMsg, StsBody, StsParse, StsRequest};
 
 use crate::cli_session::CliSession;
+use crate::game_world::GAME_WORLD_REPORTER_TIMER;
 use crate::kick_job::KickJob;
 use crate::lobby_daemon_np::{NP_PING_TIMER, NP_START_TIMER, NP_START_WAIT_MS, locale_hour_to_utc_time};
 use crate::lobby_job::{CliSessionJobKind, shard_key};
@@ -210,7 +211,14 @@ fn start_with_no_np_config_does_nothing() {
             count: 1,
         },
     );
-    assert_eq!(h.feed(Event::Start), vec![]);
+    // Only the world reporter starts.
+    assert_eq!(
+        h.feed(Event::Start),
+        vec![Recorded::SetTimer {
+            token: GAME_WORLD_REPORTER_TIMER,
+            at: h.now + 5_000
+        }]
+    );
 }
 
 #[test]
@@ -257,7 +265,12 @@ fn start_np_channel_connects_and_waits() {
             token: NP_START_TIMER
         }
     );
-    assert_eq!(rec.len(), 3);
+    // `on_start_after_np` starts the world reporter.
+    assert!(rec.contains(&Recorded::SetTimer {
+        token: GAME_WORLD_REPORTER_TIMER,
+        at: h.now + 5_000
+    }));
+    assert_eq!(rec.len(), 4);
     // The initial connect message is not a service message.
     assert_eq!(
         sent().iter().map(|s| s.0).collect::<Vec<_>>(),

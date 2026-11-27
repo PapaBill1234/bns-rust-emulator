@@ -62,8 +62,8 @@ pub struct TimeBasedPlayInfoList {
 
 /// PDB: `GameWorldCluster::DB`.
 ///
-/// LIFT: the `GameWorldCluster` class is not ported. The row is here because `LobbyDB::LoadGameWorldCluster` makes
-/// it.
+/// LIFT: the row is here because `LobbyDB::LoadGameWorldCluster` makes it. The class is
+/// [`crate::game_world::GameWorldCluster`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct GameWorldClusterDb {
     /// PDB: `clusterId`.
@@ -84,7 +84,7 @@ pub struct GameWorldClusterDb {
 
 /// PDB: `GameWorld::DB`.
 ///
-/// LIFT: the `GameWorld` class is not ported. The row is here because `LobbyDB::LoadGameWorld` makes it.
+/// LIFT: the row is here because `LobbyDB::LoadGameWorld` makes it. The class is [`crate::game_world::GameWorld`].
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct GameWorldDb {
     /// PDB: `wid`.
