@@ -17,7 +17,7 @@ Read this section, then section 5. Owner rule: lead context below 50k; after eac
 | Item | Value |
 | --- | --- |
 | Main | see `git log -1`; coverage: `docs/coverage/summary.md` |
-| Merged | cglg (`42e286a`, 120/120), shared (`2d39d2b`, 123/123), pod (`6d83a11`, 148/148, 1 196 tests) |
+| Merged | cglg (`42e286a`, 120/120), shared (`2d39d2b`, 123/123), pod (`6d83a11`, 148/148), ld-char (`0ed2618`, 166/166, 1 523 tests) |
 | Brief + scopes | `private-project/bns-wt/r4-scope/BRIEF.md`, `<card>.tsv` |
 | Merge | `/tmp/merge-crate.sh int/r4-<card> "<msg>"` (full gates), then `python3 tools/coverage/coverage.py --write`, commit docs, push, `git worktree remove ../bns-wt/r4-<card>`, `rm -rf /data/cargo-target/bns-rust-emulator/wt-r4-<card>` |
 | Review per card | author Claude; no non-text files; read the `dropped` lines of `tools/coverage/overrides/r4-<card>.tsv`; new IDA files vs `/tmp/r4/ida-before.txt` (9 files) |
@@ -27,7 +27,6 @@ Running agents (background, started about 10:15; a notification comes on finish;
 | Card | Agent id | Output |
 | --- | --- | --- |
 | ld-session | `aab630e9b85c64227` | `/tmp/claude-1000/-home-ubuntu-Documents-Codex-private-project-bns-lift/42e96ef4-be46-4263-adda-9be9fd075b78/tasks/aab630e9b85c64227.output` |
-| ld-char | `a5cf782f13e25feed` | `/tmp/claude-1000/-home-ubuntu-Documents-Codex-private-project-bns-lift/42e96ef4-be46-4263-adda-9be9fd075b78/tasks/a5cf782f13e25feed.output` |
 
 Rules (owner 2026-11-27): answer "ready for clear" only when no background agent and no background shell of the lead session runs; never stop an agent for it. Disk: at most 4 worktrees with own target dirs; total `/data/cargo-target/bns-rust-emulator` below 25 GB (`du -sh` before each new agent); delete `wt-r4-<card>` at merge.
 
@@ -285,7 +284,7 @@ Scope files and the common brief: `bns-wt/r4-scope/` (outside the repo). Worktre
 | cglg | 1 | CacheGate, SmartCouponDaemon, LobbyGate | 120 | merged 42e286a: 43 ported, 47 replaced, 18 folded, 12 dropped, 0 left (handoff `rust-r4-cglg.md`). Follow-up: `zstdPacketCompress` drop rests on the old broadcast ❓ (client wire); check it |
 | pod | 1 | PostOfficeDaemon (+ `link_send` timing follow-up) | 148 | merged 6d83a11: 119 ported, 12 replaced, 8 folded, 9 dropped (handoff `rust-r4-pod.md`). `link_send` follow-up settled (6365dc7). Follow-ups: `economy` text parser (`parseHexInt` "0x"/overflow, quoted `parseString`) differs from C++ (❓); DB connect is a stub |
 | ld-session | 1 | LobbyDaemon login, CliSession, NP, account inventory, charge | 366 | running |
-| ld-char | 1 | LobbyDaemon characters, LobbyDB, services, locale | 166 | running |
+| ld-char | 1 | LobbyDaemon characters, LobbyDB, services, locale | 166 | merged 0ed2618: 162 ported, 1 replaced, 3 folded (handoff `rust-r4-ld-char.md`). Follow-ups: 16 service LobbyDB procs are `LIFT_STUB` in C++ (names guessed, 32 ❓); `CharacterConfig` keys → `Config`; `character_seam.rs` stand-ins to replace when ld-session / ld-world merge; jobs dead_code until gate handlers are lifted; Extend...WithAccountInventoryItemReq needs a `GateRequest` arm |
 | ld-world | 2 | LobbyDaemon game world, GamedChannel, InfoGate, PostOffice channel | 240 | waiting for wave 1 |
 
 ### 5.4 After the waves
