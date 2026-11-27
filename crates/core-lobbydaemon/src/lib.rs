@@ -46,6 +46,7 @@ pub mod lobby_db;
 pub mod lobby_db_call;
 pub mod lobby_game_job_handler;
 pub mod lobby_game_packet_handler;
+pub mod lobby_game_pcid_handler;
 pub mod lobby_gate_channel;
 pub mod lobby_gate_channel_send;
 pub mod lobby_job;
@@ -274,6 +275,18 @@ pub enum Msg {
         task: i32,
         /// The param.
         ack: lobby_game_job_handler::GamedAck,
+    },
+    /// LIFT: a gamed request that looks for a cli session by pc-id. It goes from shard to shard until one shard
+    /// has the pc-id. See `LobbyDaemon::gamed_pcid_route`.
+    GamedPcid {
+        /// The wid of the gamed.
+        wid: i16,
+        /// The pc-id.
+        pcid: u64,
+        /// The shards that looked, the receiver included.
+        hops: u16,
+        /// The work after the look-up.
+        req: lobby_game_pcid_handler::GamedPcidReq,
     },
     /// LIFT: an account inventory response for a job of this shard.
     AccountInventoryExecute {
@@ -833,6 +846,7 @@ impl LobbyDaemon {
             }
             Msg::PostOfficeExecute { tid, task, ack } => self.on_post_office_execute(cx, tid, task, ack),
             Msg::GamedExecute { tid, task, ack } => self.on_gamed_execute(cx, tid, task, &ack),
+            Msg::GamedPcid { wid, pcid, hops, req } => self.gamed_pcid_route(cx, wid, pcid, hops, req),
             Msg::AccountInventoryExecute { tid, task, ack } => {
                 self.on_account_inventory_execute(cx, tid, task, &ack);
             }

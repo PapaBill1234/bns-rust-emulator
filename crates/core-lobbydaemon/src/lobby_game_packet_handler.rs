@@ -257,6 +257,11 @@ impl LobbyDaemon {
             return false;
         };
         tracing::debug!(cmd, channel_id = channel.wid, "[gamed], handle begin");
+        if cmd == LobbyGameMainPacketCommand::LOBBY_GAME_UPDATE_BOT_SCORE_NOTIFY_CMD.0 {
+            let _ = self.handle_lobby_game_update_bot_score_notify(cx, channel, frame.body);
+            tracing::debug!(cmd, channel_id = channel.wid, "[gamed], handle end");
+            return true;
+        }
         if let Some(handler) = crate::lobby_game_job_handler::job_handler(cmd) {
             // The C++ result of an auth handler is always true.
             let _ = handler(self, cx, channel, frame.body);

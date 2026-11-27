@@ -592,10 +592,6 @@ impl CliSession {
     ///
     /// # Errors
     /// `LOBERR_INVALID_PARAMETER` if `pcid` is 0 or `bot_score` is less than 0.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "caller HandleLobbyGame_UpdateBotScoreNotify not ported")
-    )]
     pub(crate) fn update_bot_score(&mut self, pcid: u64, bot_score: i32) -> Result<(), LobbyError> {
         if pcid != 0 && bot_score >= 0 {
             self.acb.bot_score = bot_score;

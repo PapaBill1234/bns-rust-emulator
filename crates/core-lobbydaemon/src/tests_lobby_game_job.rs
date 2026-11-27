@@ -12,8 +12,10 @@ use crate::delete_character_job::DeleteCharacterOkParam;
 use crate::lobby_game_job_handler::{GamedAck, TASK_CHANGE_SEX_FAIL, job_handler};
 use crate::lobby_game_packet_handler::LOBBYGAME_PACKET_VERSION;
 use crate::lobby_game_packet_handler::tests::{WID, accept, daemon, gamed, gconfig, hello_req, peer};
+use crate::lobby_game_pcid_handler::GamedPcidReq;
 use crate::lobby_job::{TaskParam, shard_key};
-use crate::tests::{H, Rec, feed_packet};
+use crate::lobby_predefine::CliState;
+use crate::tests::{H, Rec, feed_packet, in_world, seed};
 use crate::tests_np::waiting_job;
 
 const TID: u64 = 0x55;
@@ -226,4 +228,108 @@ fn ack_param_views() {
     for (ack, param) in &cases {
         assert_eq!(&ack.param(), param);
     }
+}
+
+// ---- HandleLobbyGame_UpdateBotScoreNotify ----
+
+fn bot_score_body(pcid: u64, clikey: u64, score: i32) -> Vec<u8> {
+    let mut b = body(pcid, &clikey.to_le_bytes());
+    b.extend_from_slice(&score.to_le_bytes());
+    b
+}
+
+fn bot_score(h: &H, clikey: u64) -> i32 {
+    h.service.clisessions.sessions[&clikey].acb.bot_score
+}
+
+#[test]
+fn update_bot_score_ok() {
+    let mut h = daemon();
+    let clikey = seed(&mut h, CliState::S2_0, in_world());
+    assert!(
+        packet(
+            &mut h,
+            C::LOBBY_GAME_UPDATE_BOT_SCORE_NOTIFY_CMD,
+            &bot_score_body(0x100, clikey, 77)
+        )
+        .is_empty()
+    );
+    assert_eq!(bot_score(&h, clikey), 77);
+    assert!(h.service.is_gamed_session(gamed()));
+}
+
+#[test]
+fn update_bot_score_fails_keep_the_score() {
+    let mut h = daemon();
+    let clikey = seed(&mut h, CliState::S2_0, in_world());
+    let cmd = C::LOBBY_GAME_UPDATE_BOT_SCORE_NOTIFY_CMD;
+    // Decompose fail: the score is short.
+    let short = bot_score_body(0x100, clikey, 77);
+    assert!(packet(&mut h, cmd, &short[..short.len() - 1]).is_empty());
+    // No such cli session: another pc-id.
+    assert!(packet(&mut h, cmd, &bot_score_body(0x200, clikey, 77)).is_empty());
+    // Cli key mismatch.
+    assert!(packet(&mut h, cmd, &bot_score_body(0x100, clikey + 1, 77)).is_empty());
+    // Update fail: a negative score.
+    assert!(packet(&mut h, cmd, &bot_score_body(0x100, clikey, -1)).is_empty());
+    assert_eq!(bot_score(&h, clikey), 3);
+    assert!(h.service.is_gamed_session(gamed()));
+}
+
+#[test]
+fn update_bot_score_goes_to_the_next_shard() {
+    let mut h0 = shard0();
+    let req = GamedPcidReq::UpdateBotScore {
+        clikey: 0x77,
+        bot_score: 9,
+    };
+    assert_eq!(
+        packet(
+            &mut h0,
+            C::LOBBY_GAME_UPDATE_BOT_SCORE_NOTIFY_CMD,
+            &bot_score_body(0x100, 0x77, 9)
+        ),
+        vec![Recorded::Post {
+            to: Address::Shard(ShardId(1)),
+            msg: Msg::GamedPcid {
+                wid: WID,
+                pcid: 0x100,
+                hops: 2,
+                req: req.clone(),
+            }
+        }]
+    );
+
+    let mut h1 = H::with_shard(
+        &gconfig(),
+        ShardInfo {
+            id: ShardId(1),
+            count: 2,
+        },
+    );
+    let _ = h1.feed(Event::Start);
+    // The last shard has no such pc-id: only a log.
+    assert!(
+        h1.feed(Event::Message {
+            from: Origin::Shard(ShardId(0)),
+            msg: Msg::GamedPcid {
+                wid: WID,
+                pcid: 0x100,
+                hops: 2,
+                req,
+            },
+        })
+        .is_empty()
+    );
+    let clikey = seed(&mut h1, CliState::S2_0, in_world());
+    let _ = h1.feed(Event::Message {
+        from: Origin::Shard(ShardId(0)),
+        msg: Msg::GamedPcid {
+            wid: WID,
+            pcid: 0x100,
+            hops: 2,
+            req: GamedPcidReq::UpdateBotScore { clikey, bot_score: 9 },
+        },
+    });
+    assert_eq!(bot_score(&h1, clikey), 9);
 }

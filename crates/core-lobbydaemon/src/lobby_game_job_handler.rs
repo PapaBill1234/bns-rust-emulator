@@ -76,20 +76,20 @@ impl GamedAck {
 
 /// LIFT: the C++ `Packet::Decompose` sets the fields in turn and stops at the first fail. A field after the fail
 /// keeps its start value (0). No PDB name.
-struct Fields<'a> {
+pub(crate) struct Fields<'a> {
     r: Reader<'a>,
-    ok: bool,
+    pub(crate) ok: bool,
 }
 
 impl<'a> Fields<'a> {
-    const fn new(body: &'a [u8]) -> Self {
+    pub(crate) const fn new(body: &'a [u8]) -> Self {
         Self {
             r: Reader::new(body),
             ok: true,
         }
     }
 
-    fn get<T: Default>(&mut self, f: impl FnOnce(&mut Reader<'a>) -> Result<T, DecodeError>) -> T {
+    pub(crate) fn get<T: Default>(&mut self, f: impl FnOnce(&mut Reader<'a>) -> Result<T, DecodeError>) -> T {
         if !self.ok {
             return T::default();
         }
@@ -100,13 +100,18 @@ impl<'a> Fields<'a> {
     }
 
     /// Format `q` (a tid or a pcid).
-    fn q(&mut self) -> u64 {
+    pub(crate) fn q(&mut self) -> u64 {
         self.get(Reader::u64)
     }
 
     /// Format `E` or `h` (a `short`).
-    fn h(&mut self) -> i16 {
+    pub(crate) fn h(&mut self) -> i16 {
         self.get(Reader::i16)
+    }
+
+    /// Format `i` (an `int`).
+    pub(crate) fn i(&mut self) -> i32 {
+        self.get(Reader::i32)
     }
 }
 
