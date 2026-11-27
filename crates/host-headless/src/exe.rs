@@ -142,9 +142,10 @@ pub struct LobbyGate;
 
 impl Exe for LobbyGate {
     const BIN: &'static str = "lobbygate";
-    const SHORT_NAME: &'static str = "lobbygate";
-    const NAME: &'static str = "LobbyGate";
-    const DESCRIPTIONS: &'static str = "Blade&Soul Lobby Gate";
+    const SHORT_NAME: &'static str = core_lobbygate::SHORT_NAME;
+    const NAME: &'static str = core_lobbygate::NAME;
+    const DESCRIPTIONS: &'static str = core_lobbygate::DESCRIPTIONS;
+    const PRINT_DEPENDENCY: &'static str = core_lobbygate::PRINT_DEPENDENCY;
     const CPP_CONFIG_FILE: &'static str = "lobbygate.config.xml";
     type Daemon = LobbyGateSection;
     type Core = core_lobbygate::LobbyGate;
@@ -154,7 +155,7 @@ impl Exe for LobbyGate {
     }
 
     fn listeners(d: &Self::Daemon) -> Result<Vec<ListenerPlan>, Error> {
-        // PDB: `LobbyGate::init` (0x12d90) has two `Network::OpenPort` calls: port 2 (the LobbyD
+        // PDB: `LobbyGate::initNetwork` (0x13220) has two `Network::OpenPort` calls: port 2 (the LobbyD
         // link, no listen socket) and port 1 (`_clientPort`). No call opens `internal-port`: the
         // value only goes to LobbyD in the hello (`LobbyDChannel.cpp`, `LobbyD::hello`).
         Ok(vec![listener(

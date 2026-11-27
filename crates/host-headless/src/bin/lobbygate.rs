@@ -12,7 +12,8 @@
 //!
 //! `internal-port` is not a socket: the C++ opens no listen socket for it. The value goes to LobbyD in the hello.
 //!
-//! C++ source: `LobbyGate::init` (LobbyGate 0x12d90, `src/Server/LobbyGate/LobbyGate.cpp`).
+//! C++ source: `LobbyGate::initialize` (LobbyGate 0x12e70) and `LobbyGate::initNetwork` (0x13220),
+//! `src/Server/LobbyGate/LobbyGate.cpp`.
 #![forbid(unsafe_code)]
 
 use std::path::Path;
@@ -31,7 +32,7 @@ use runtime::OsEntropy;
 
 type Core = core_lobbygate::LobbyGate;
 
-/// Reads the certification file. PDB: `LobbyGate::init` (0x12d90), the `fopen_s` and `fread` part.
+/// Reads the certification file. PDB: `LobbyGate::initialize` (0x12e70), the `fopen_s` and `fread` part.
 ///
 /// The C++ reads at most 1000 bytes. It stops with `Cannot execute (%d)` if the file gives no byte.
 // LIFT: the C++ drops the bytes; its handshake key is the static table `s_handshakePrivateKey`.
@@ -121,7 +122,7 @@ fn launcher(
         StackLauncher::<Core, _>::new(move |_| StoreRunner(FileStore::new(&config_path)))
             .listener_crypt(CLIENT_LISTENER, crypt::handshake("lobbygate", handshake))
             .link_crypt(LOBBY_D_LINK, crypt::trusted())
-            // PDB: `Network::SetMaxIdleTime(1, ..)` in `LobbyGate::init`: the client port only.
+            // PDB: `Network::SetMaxIdleTime(1, ..)` in `LobbyGate::initNetwork`: the client port only.
             .tune(move |_, nc| {
                 for l in &mut nc.listeners {
                     if l.id == CLIENT_LISTENER {

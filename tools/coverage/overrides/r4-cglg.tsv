@@ -36,3 +36,47 @@ RetrievePublicationContext::AddPublicationInfo	SmartCouponDaemon	replaced	Vec::p
 STSMSGLIB_CHECK_DLL_VERSION	SmartCouponDaemon	replaced	host STS codec (host_headless bin smartcoupon, StsCodec). No StsMsgLib DLL, so no DLL version check (SmartCouponDaemon 0x4350).
 SmartCouponDaemon::FailedEventObjectHandler	SmartCouponDaemon	replaced	runtime: a message is a typed Msg in a bounded queue. No EventObject can fail, so no handler logs it (SmartCouponDaemon 0x14EB0).
 SmartCouponDaemon::setArgument	SmartCouponDaemon	replaced	host_headless::launch::Args. The C++ returns false and reads no argument (SmartCouponDaemon 0x14A90).
+# ---- LobbyGate
+BigInteger::IsPrime	LobbyGate	dropped	only Prng::GeneratePrime calls it. The server never starts a DH exchange: the client starts it (crypto::crypto_key module doc). No prime test in the port (LobbyGate, NumberTheory.cpp).
+BigInteger::isPrimeMR	LobbyGate	dropped	only BigInteger::IsPrime calls it. See BigInteger::IsPrime.
+BroadcastCrypt::clear	LobbyGate	replaced	ownership: Drop. The broadcast key is an Arc<[u8]> in core_lobbygate::Config; the host drops the BroadcastPacketCrypt after it makes the key (LobbyGate 0x232F0).
+ClientManager::Finalize	LobbyGate	replaced	ownership: core_lobbygate::client::ClientManager Drop. The runtime closes each session at stop (LobbyGate 0x5cf0).
+ClientPacketBufferHandler::Clone	LobbyGate	replaced	host_headless::crypt::handshake gives a new crypt for each session (crypt factory). No placement buffer (LobbyGate 0x21920).
+ClientPacketBufferHandler::Destroy	LobbyGate	replaced	ownership: the session crypt is a Box; Drop (LobbyGate 0x21970).
+ClientPacketBufferHandler::MinimalPacketSize	LobbyGate	folded	contract::crypt::MINIMAL_PACKET_SIZE (2), the default of PacketCrypt::minimal_packet_size for the handshake and session crypts (LobbyGate 0x21830).
+ClientPacketBufferHandler::ToBuffer	LobbyGate	replaced	the session crypt encrypt writes the full frame (crypto::packet_crypt enc_header: 2 + 4 * 12-bit size); net writes the bytes as they are (LobbyGate 0x21CB0).
+ClientSessionHandler::OnConnect	LobbyGate	folded	core_lobbygate LobbyGate::handle, Event::Connected: a link that is not LOBBY_D_LINK closes (Abort). The client port has no link, so the C++ "== CRASH ==" log cannot occur (LobbyGate 0x6870). Test lobby_d_session_handler_on_connect_other_link_closes.
+ClientSessionTimerJob::TimerClass	LobbyGate	folded	timer token kind core_lobbygate::KIND_CLIENT_SESSION_TIMER_JOB names the timer. The C++ value is 0 (LobbyGate 0x27FC0).
+ContentsRuleConfig::DestroyContentsRuleConfig	LobbyGate	replaced	ownership: Drop of the ContentsRuleConfig field of each shard (core_lobbygate::contents_rule_config_definition). No global (LobbyGate 0x84d0).
+Crypto::Create	LobbyGate	replaced	typed Rust values (crypto::aes128, crypto::blowfish, crypto::rsa). No placement buffer and no type switch (LobbyGate 0x55200).
+Crypto::InstanceSize	LobbyGate	replaced	size_of of each typed crypto value. No placement buffer, so no caller needs the size (LobbyGate 0x55150).
+CryptoKey::generatePrimeNumber	LobbyGate	dropped	the start side of the DH exchange. No code in the lift calls it: the client starts the exchange (crypto::crypto_key module doc) (LobbyGate 0x52820).
+Dh::Dh	LobbyGate	folded	crypto::crypto_key::Dh::setup makes the value. The C++ ctor only calls clear.
+Dh::Start	LobbyGate	dropped	the start side of the DH exchange. The client starts the exchange (crypto::crypto_key module doc) (LobbyGate 0x556f0).
+Dh::clear	LobbyGate	replaced	ownership: Drop. crypto::big_integer::BigInteger clears its digits on Drop (the C++ setZero) (LobbyGate 0x55640).
+GateKeyManager::Finalize	LobbyGate	replaced	ownership: core_lobbygate::client::GateKeyManager Drop. The C++ debug log "[GateKeyManager], finalized," is not kept (LobbyGate 0x3b10).
+GateKeyManager::GetGateKey	LobbyGate	folded	core_lobbygate::client::Client::gate_key: the client of each session keeps its gate key, so no session map (LobbyGate 0x4400).
+GateKeyManager::Initialize	LobbyGate	replaced	core_lobbygate::client::GateKeyManager::default: one map, no hash buckets. cli-session-hash-count is a host value only (LobbyGate 0x3910).
+Goods::Cleanup	LobbyGate	replaced	no Goods struct: the client dialect writes the client packet from the LobbyD bytes (ServerMsg::ListGoodsOk). Nothing to free (LobbyGate 0x15810).
+IdleStateTable::Create	LobbyGate	replaced	net::idle_watcher: each net session has its idle_state field. No table to allocate, so no size limit (LobbyGate 0x24CD0).
+LobbyD::GetId	LobbyGate	folded	the port has one LobbyD link (LOBBY_D_LINK). LobbyD::_wid is always 0 (initNetwork sets it), and the one caller drops the value (LobbyGate 0x12700).
+LobbyDSessionHandler::OnAccept	LobbyGate	folded	core_lobbygate LobbyGate::handle, Event::Accepted: a listener that is not CLIENT_LISTENER closes (Abort). The LobbyD port has no listener (LobbyGate 0x92a0). Test client_session_handler_on_accept_other_listener_closes.
+LobbyGate::FailedEventObjectHandler	LobbyGate	replaced	runtime: a message is a typed Msg in a bounded queue. No EventObject can fail to post, so no handler logs it (LobbyGate 0x12cf0).
+LobbyGate::GetTimerInterval	LobbyGate	replaced	runtime timer wheel. The host config keeps timer-interval (host_headless::config::lobbygate::LobbyGateSection) for config::dump only (LobbyGate 0x12cd0).
+LobbyGate::GetTimerMaxTime	LobbyGate	replaced	runtime timer wheel. The host config keeps timer-max-time (host_headless::config::lobbygate::LobbyGateSection) for config::dump only (LobbyGate 0x12ce0).
+LobbyGate::initLog	LobbyGate	replaced	host_headless::launch::load_config (lobbygate.toml) + host_headless::log::init (log path; dump type has no Rust form) (LobbyGate 0x12d40).
+LobbyGate::reload	LobbyGate	dropped	no reload command in the host. The C++ reload only reloads bns.common.config.xml (no LobbyGate code reads a value of it); the contents rule part only logs "not changed" (LobbyGate 0x13770).
+LobbyGate::setArgument	LobbyGate	replaced	host_headless::launch::Args. The C++ returns false and reads no argument (LobbyGate 0x12e60).
+LobbyGateConfig::Dump	LobbyGate	replaced	host_headless::config::dump logs each key of the [daemon] section (launch.rs) (LobbyGate 0x13e20).
+LobbyGateCooldownTimer::EventId	LobbyGate	folded	timer token kind core_lobbygate::KIND_LOBBY_GATE_COOLDOWN_TIMER names the timer. The C++ value is 129 (LobbyGate 0x13ba0).
+LobbyGateReloadInvalidRestoreTimer::EventId	LobbyGate	dropped	the timer of LobbyGate::reload (dropped). The C++ value is 130 (LobbyGate 0x12780).
+LobbyGateReloadInvalidRestoreTimer::HandleEvent	LobbyGate	dropped	the timer of LobbyGate::reload (dropped). No pipe console (LobbyGate 0x12790).
+LobbyGateReloadInvalidRestoreTimer::restoreInvalid	LobbyGate	dropped	removes the PipeConsole invalid info of a failed reload. No reload and no pipe console in the port (LobbyGate 0x127a0).
+Packet::Copy	LobbyGate	replaced	the frame list is an Arc<[u8]>; a send copies the bytes (proto::fragment::send_frames). No packet buffer chain (LobbyGate 0x16F60).
+Packet::Encrypt	LobbyGate	replaced	the host encrypts each frame with the session crypt (see the ❓ at core_lobbygate ClientManager::broadcast). No broadcast cipher text (LobbyGate 0x17170).
+Packet::Finalize	LobbyGate	replaced	proto::fragment writes the fragment markers when it encodes; the host encrypts each frame with the session crypt (see the ❓ at ClientManager::broadcast) (LobbyGate 0x17240).
+Prng::GeneratePrime	LobbyGate	dropped	only CryptoKey::generatePrimeNumber calls it. The client starts the DH exchange (crypto::crypto_key module doc).
+RsaPrivate::RsaPrivate	LobbyGate	folded	crypto::rsa::RsaPrivate::setup makes the value. The C++ ctor is empty (rsa.h).
+XXH64_digest	LobbyGate	dropped	zstd vendor code (the frame checksum). The port does not compress (see zstdPacketCompress).
+XXH64_update	LobbyGate	dropped	zstd vendor code (the frame checksum). The port does not compress (see zstdPacketCompress).
+zstdPacketCompress	LobbyGate	dropped	the compress function of the broadcast crypt. The host sends each list with the session crypt (see the ❓ at ClientManager::broadcast), so no frame is compressed (LobbyGate 0x22F50).
