@@ -54,7 +54,7 @@ pub enum AccountInventoryAck {
     TakeGoods(Vec<LobbyLobbyGateLobbyServiceItem>),
     /// PDB: `RetrieveSingleWarehouseItemOkParam` (the item).
     Item(LobbyLobbyGateLobbyServiceItem),
-    /// PDB: `RetrieveCharacterGoodsCountOkParam`.
+    /// PDB: `GetCharacterGoodsCountOkParam` (`LobbyJobParams.h`).
     CharacterGoodsCount {
         /// PDB: `goodsCount`.
         goods_count: i32,

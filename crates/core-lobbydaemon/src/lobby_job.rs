@@ -82,8 +82,6 @@ pub enum TaskParam<'a> {
     DeleteCharacterReq(Box<crate::delete_character_job::DeleteCharacterReqParam>),
     /// PDB: `DeleteCharacterOkParam`.
     DeleteCharacterOk(crate::delete_character_job::DeleteCharacterOkParam),
-    /// PDB: `GetCharacterGoodsCountOkParam`.
-    GetCharacterGoodsCountOk(crate::delete_character_job::GetCharacterGoodsCountOkParam),
     /// PDB: a `_StsMsg*`. The NP message handlers give it (`NPLobbyMessageHandler.cpp`).
     Np(&'a NpMessage),
     /// PDB: `ExtendJumpingCharacterCreationQuotaWithAccountInventoryItemReqParam`.
@@ -92,8 +90,6 @@ pub enum TaskParam<'a> {
             crate::extend_jumping_character_creation_quota_job::ExtendJumpingCharacterCreationQuotaWithAccountInventoryItemReqParam,
         >,
     ),
-    /// PDB: `RetrieveSingleWarehouseItemOkParam`.
-    RetrieveSingleWarehouseItemOk(crate::character_seam::RetrieveSingleWarehouseItemOkParam),
     /// PDB: an `int*`. `HandleAccountInventoryLobby_GetGoodsCountOk` gives it.
     Int(i32),
     /// PDB: a `char*`. The language code of `ListGoodsJob::init`.
@@ -111,7 +107,7 @@ pub enum TaskParam<'a> {
     TakeGoods(&'a [LobbyLobbyGateLobbyServiceItem]),
     /// PDB: `RetrieveSingleWarehouseItemOkParam*`. The item pointer can be null.
     Item(Option<&'a LobbyLobbyGateLobbyServiceItem>),
-    /// PDB: `RetrieveCharacterGoodsCountOkParam*`.
+    /// PDB: `GetCharacterGoodsCountOkParam*` (`LobbyJobParams.h`).
     CharacterGoodsCount {
         /// PDB: `goodsCount`.
         goods_count: i32,

@@ -19,8 +19,9 @@
 //! `...Fail`) are in the scope of the card ld-session. This module makes the `proto::lobby_lobby_gate` packets and
 //! calls [`LobbyGateChannel::send`].
 //!
-//! LIFT: the job has no `_tran`. The account inventory stand-in has no transaction timer, so no timeout task
-//! comes. The C++ `TRecv(_tran)` calls stop that timer and have no Rust form.
+//! The account inventory steps use the real link (`Env::acciv`) with the job transaction `_tran`. The answers
+//! come from the handlers of `account_inventory_lobby_packet_handler.rs`. The timeouts come from the transaction
+//! manager of the channel.
 //!
 //! LIFT: the C++ handler `HandleLobbyLobbyGate_ExtendJumpingCharacterCreationQuotaWithAccountInventoryItemReq`
 //! (0x8fb00) is in this module, because the card ld-session edits `lobby_lobby_gate_packet_handler.rs`.
@@ -30,13 +31,12 @@ use proto::lobby_lobby_gate::{
     LobbyLobbyGateExtendJumpingCharacterCreationQuotaWithAccountInventoryItemFail,
     LobbyLobbyGateExtendJumpingCharacterCreationQuotaWithAccountInventoryItemOk,
     LobbyLobbyGateExtendJumpingCharacterCreationQuotaWithAccountInventoryItemReq,
-    LobbyLobbyGateFailReason as Reason,
+    LobbyLobbyGateFailReason as Reason, LobbyLobbyGateLobbyServiceItem,
 };
 
 use crate::character_seam::{
-    AccountInventoryChannel, CharacterSeam, GamedChannel, LobbyServiceItem,
-    RetrieveSingleWarehouseItemOkParam, add_lobby_service, call_lobby_db, check_service_item_data_id,
-    get_lobby_service_by_type, get_lobby_service_by_type_mut, remove_lobby_service,
+    CharacterSeam, GamedChannel, add_lobby_service, call_lobby_db, get_lobby_service_by_type,
+    get_lobby_service_by_type_mut, remove_lobby_service,
 };
 use crate::cli_session::CliSession;
 use crate::lobby_db_call::DbOutcome;
@@ -44,6 +44,8 @@ use crate::lobby_gate_channel::LobbyGateChannel;
 use crate::lobby_job::{CliSessionJob, CliSessionJobKind, JobCx, LobbyJob, LobbyJobDef, TaskParam, job_log};
 use crate::lobby_predefine::CliState;
 use crate::lobby_service::{ExtendJumpingCharacterCreationQuotaService, LobbyServiceDb, LobbyServiceEntry};
+use crate::service_items::{ServiceItemType, check_service_item_data_id};
+use crate::transaction_channel::LobbyJobTransaction;
 use crate::{Env, Job, LobbyDaemon, Msg};
 
 /// PDB: `ExtendJumpingCharacterCreationQuotaWithAccountInventoryItemReqParam`. The parameter of task 30.
@@ -73,7 +75,7 @@ const ACCOUNT_INVENTORY_NO_SUCH_ITEM: i16 = 20;
 
 /// LIFT: the `LobbyServiceItem::state` of a usable item. The literal 1 is in `checkAccountInventoryItemOk`
 /// (0x2b220).
-const ITEM_STATE_USABLE: i8 = 1;
+const ITEM_STATE_USABLE: u8 = 1;
 
 /// LIFT: the `LobbyDB` call that the job waits for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -95,14 +97,18 @@ enum Pending {
 pub struct ExtendJumpingCharacterCreationQuotaJob {
     /// LIFT: the parts of the daemon that are not ported. See [`CharacterSeam`].
     seam: CharacterSeam,
+    /// PDB: `_tran`.
+    ///
+    /// LIFT: the C++ makes `_tran` in `init`. The Rust job holds it from the start.
+    tran: LobbyJobTransaction,
     /// PDB: `_lgate`.
     lgate: Option<LobbyGateChannel>,
     /// PDB: `_gamed`.
     gamed: Option<GamedChannel>,
     /// PDB: `_gamedTid`.
     gamed_tid: u64,
-    /// PDB: `_acciv`.
-    acciv: Option<AccountInventoryChannel>,
+    // LIFT: no `_acciv` field. `init` checks `Env::acciv` where the C++ sets `_acciv`, and each later step uses
+    // `Env::acciv` where the C++ uses `_acciv` (0x2a6a0).
     /// PDB: `_labelId`.
     label_id: u64,
     /// PDB: `_itemInstanceId`.
@@ -199,10 +205,10 @@ impl ExtendJumpingCharacterCreationQuotaJob {
     pub(crate) const fn new(seam: CharacterSeam) -> Self {
         Self {
             seam,
+            tran: LobbyJobTransaction::EMPTY,
             lgate: None,
             gamed: None,
             gamed_tid: 0,
-            acciv: None,
             label_id: 0,
             item_instance_id: 0,
             item_data_id: 0,
@@ -237,7 +243,7 @@ impl ExtendJumpingCharacterCreationQuotaJob {
                 0 => result = self.check_account_inventory_item(job, owner, env),
                 Self::TASK_CHECK_ACCOUNT_INVENTORY_ITEM_OK => {
                     let ok = match std::mem::replace(&mut param, TaskParam::None) {
-                        TaskParam::RetrieveSingleWarehouseItemOk(ok) => Some(ok),
+                        TaskParam::Item(item) => Some(item.copied()),
                         _ => None,
                     };
                     result = self.check_account_inventory_item_ok(job, owner, env, ok);
@@ -344,8 +350,6 @@ impl ExtendJumpingCharacterCreationQuotaJob {
     }
 
     /// PDB: `ExtendJumpingCharacterCreationQuotaJob::init` (LobbyDaemon 0x2a6a0).
-    ///
-    /// LIFT: the C++ makes `_tran` here. The Rust job has no `_tran`.
     fn init(
         &mut self,
         job: &mut LobbyJob,
@@ -377,20 +381,17 @@ impl ExtendJumpingCharacterCreationQuotaJob {
                 );
                 break 'check Reason::LOBBYLOBBYGATE_SYSTEM_ERROR;
             }
-            self.acciv = self.seam.account_inventory_channel;
-            if !self.acciv.is_some_and(|a| a.is_connected()) {
+            if !(env.acciv.is_available() && env.acciv.is_connected()) {
                 init_log!(error, job, owner, p, "[job], init fail; account-inventory N/A");
                 break 'check Reason::LOBBYLOBBYGATE_SERVICE_NOT_AVAILABLE;
             }
-            if !(self.seam.np_game_serv_channel_exists && self.seam.np_game_serv_channel.connected) {
+            if !(env.np.is_available() && env.np.is_connected()) {
                 init_log!(error, job, owner, p, "[job], init fail; np N/A");
                 break 'check Reason::LOBBYLOBBYGATE_SERVICE_NOT_AVAILABLE;
             }
             if !check_service_item_data_id(
-                &self
-                    .seam
-                    .config
-                    .item_data_ids_for_extend_jumping_character_creation_quota,
+                self.seam.service_items.as_ref(),
+                ServiceItemType::EXTEND_JUMPING_CHARACTER_CREATION_QUOTA,
                 self.item_data_id,
             ) {
                 init_log!(error, job, owner, p, "[job], not proper item");
@@ -420,14 +421,21 @@ impl ExtendJumpingCharacterCreationQuotaJob {
 
     /// PDB: `ExtendJumpingCharacterCreationQuotaJob::checkAccountInventoryItem` (LobbyDaemon 0x2b0a0).
     fn check_account_inventory_item(
-        &self,
+        &mut self,
         job: &mut LobbyJob,
         owner: &CliSession,
         env: &mut Env<'_, '_>,
     ) -> bool {
-        if !self.acciv.is_some_and(|a| {
-            a.send_retrieve_single_warehouse_item_req(job.id, self.item_instance_id, &owner.acb.id, 0)
-        }) {
+        let t = *self
+            .tran
+            .set(job, Self::TASK_CHECK_ACCOUNT_INVENTORY_ITEM_TIMEOUT);
+        if !env.acciv.send_retrieve_single_warehouse_item_req(
+            env.cx,
+            Some(t),
+            self.item_instance_id,
+            &owner.acb.id,
+            0,
+        ) {
             job_log!(error, job, owner, "[job], not sent");
             return self.fail_fin(job, owner, env, Reason::LOBBYLOBBYGATE_SERVICE_NOT_AVAILABLE);
         }
@@ -436,30 +444,36 @@ impl ExtendJumpingCharacterCreationQuotaJob {
     }
 
     /// PDB: `ExtendJumpingCharacterCreationQuotaJob::checkAccountInventoryItemOk` (LobbyDaemon 0x2b220).
+    ///
+    /// `param`: `None` = a task parameter of another type (the C++ null `RetrieveSingleWarehouseItemOkParam*`).
+    /// `Some(None)` = a null item.
     fn check_account_inventory_item_ok(
         &self,
         job: &mut LobbyJob,
         owner: &CliSession,
         env: &mut Env<'_, '_>,
-        param: Option<RetrieveSingleWarehouseItemOkParam>,
+        param: Option<Option<LobbyLobbyGateLobbyServiceItem>>,
     ) -> bool {
+        env.acciv.t_recv(&self.tran);
         let Some(ok) = param else {
             job_log!(error, job, owner, "== CRASH == [job], invalid param");
             return self.fail_fin(job, owner, env, Reason::LOBBYLOBBYGATE_SYSTEM_ERROR);
         };
-        let Some(item) = ok.item else {
+        let Some(item) = ok else {
             job_log!(error, job, owner, "[job], null item");
             return self.fail_fin(job, owner, env, Reason::LOBBYLOBBYGATE_SYSTEM_ERROR);
         };
         log_item(job, owner, &item);
-        if self.item_data_id != item.data_id {
+        // LIFT: the packet field `dataId` is signed. The C++ `LobbyServiceItem::dataId` is unsigned.
+        let item_data_id = item.data_id.cast_unsigned();
+        if self.item_data_id != item_data_id {
             job_log!(
                 error,
                 job,
                 owner,
                 "[job], item-data-id mismatch",
                 request_item_data_id = self.item_data_id,
-                required_item_data_id = item.data_id
+                required_item_data_id = item_data_id
             );
             return self.fail_fin(
                 job,
@@ -489,6 +503,7 @@ impl ExtendJumpingCharacterCreationQuotaJob {
         env: &mut Env<'_, '_>,
         fail: Option<i16>,
     ) -> bool {
+        env.acciv.t_recv(&self.tran);
         let reason = match fail {
             None => {
                 job_log!(error, job, owner, "== CRASH == [job], invalid param");
@@ -599,19 +614,21 @@ impl ExtendJumpingCharacterCreationQuotaJob {
 
     /// PDB: `ExtendJumpingCharacterCreationQuotaJob::tryConsumeAccountInventoryItem` (LobbyDaemon 0x2bdf0).
     fn try_consume_account_inventory_item(
-        &self,
+        &mut self,
         job: &mut LobbyJob,
         owner: &CliSession,
         env: &mut Env<'_, '_>,
     ) -> bool {
-        if !self.acciv.is_some_and(|a| {
-            a.send_try_warehouse_item_consumption_req(
-                job.id,
-                self.label_id,
-                self.item_instance_id,
-                &owner.acb.id,
-            )
-        }) {
+        let t = *self
+            .tran
+            .set(job, Self::TASK_TRY_CONSUME_ACCOUNT_INVENTORY_ITEM_TIMEOUT);
+        if !env.acciv.send_try_warehouse_item_consumption_req(
+            env.cx,
+            Some(t),
+            self.label_id,
+            self.item_instance_id,
+            &owner.acb.id,
+        ) {
             job_log!(error, job, owner, "[job], send fail");
             return self.fail_fin(job, owner, env, transaction_fail());
         }
@@ -627,6 +644,7 @@ impl ExtendJumpingCharacterCreationQuotaJob {
         owner: &CliSession,
         env: &mut Env<'_, '_>,
     ) -> bool {
+        env.acciv.t_recv(&self.tran);
         job_log!(debug, job, owner, "[job], ok recv");
         let Some(service) = self.find_service(owner) else {
             return self.no_such_service_entry(job, owner, env);
@@ -681,6 +699,7 @@ impl ExtendJumpingCharacterCreationQuotaJob {
         env: &mut Env<'_, '_>,
         fail: Option<i16>,
     ) -> bool {
+        env.acciv.t_recv(&self.tran);
         log_fail_recv(job, owner, fail);
         self.fail_fin(job, owner, env, transaction_fail())
     }
@@ -747,20 +766,22 @@ impl ExtendJumpingCharacterCreationQuotaJob {
 
     /// PDB: `ExtendJumpingCharacterCreationQuotaJob::finConsumeAccountInventoryItem` (LobbyDaemon 0x2c730).
     fn fin_consume_account_inventory_item(
-        &self,
+        &mut self,
         job: &mut LobbyJob,
         owner: &CliSession,
         env: &mut Env<'_, '_>,
     ) -> bool {
-        if !self.acciv.is_some_and(|a| {
-            a.send_finish_warehouse_item_consumption_req(
-                job.id,
-                self.label_id,
-                self.item_instance_id,
-                &owner.acb.id,
-                0,
-            )
-        }) {
+        let t = *self
+            .tran
+            .set(job, Self::TASK_FIN_CONSUME_ACCOUNT_INVENTORY_ITEM_TIMEOUT);
+        if !env.acciv.send_finish_warehouse_item_consumption_req(
+            env.cx,
+            Some(t),
+            self.label_id,
+            self.item_instance_id,
+            &owner.acb.id,
+            0,
+        ) {
             job_log!(error, job, owner, "[job], send fail");
             return self.fail_fin(job, owner, env, transaction_fail());
         }
@@ -776,6 +797,7 @@ impl ExtendJumpingCharacterCreationQuotaJob {
         owner: &CliSession,
         env: &mut Env<'_, '_>,
     ) -> bool {
+        env.acciv.t_recv(&self.tran);
         job_log!(debug, job, owner, "[job], ok recv");
         let Some(service) = self.find_service(owner) else {
             return self.no_such_service_entry(job, owner, env);
@@ -840,6 +862,7 @@ impl ExtendJumpingCharacterCreationQuotaJob {
         env: &mut Env<'_, '_>,
         fail: Option<i16>,
     ) -> bool {
+        env.acciv.t_recv(&self.tran);
         log_fail_recv(job, owner, fail);
         self.fail_fin(job, owner, env, transaction_fail())
     }
@@ -1031,7 +1054,7 @@ fn query_lobby_service(owner: &CliSession) -> Option<&LobbyServiceEntry> {
 }
 
 /// LIFT: the "ok recv" log of `checkAccountInventoryItemOk` (0x2b220).
-fn log_item(job: &LobbyJob, owner: &CliSession, item: &LobbyServiceItem) {
+fn log_item(job: &LobbyJob, owner: &CliSession, item: &LobbyLobbyGateLobbyServiceItem) {
     job_log!(
         debug,
         job,
@@ -1039,7 +1062,7 @@ fn log_item(job: &LobbyJob, owner: &CliSession, item: &LobbyServiceItem) {
         "[job], ok recv",
         item_instance_id = item.instance_id,
         label_id = item.label_id,
-        item_data_id = item.data_id,
+        item_data_id = item.data_id.cast_unsigned(),
         state = item.state
     );
 }
@@ -1083,9 +1106,9 @@ impl LobbyDaemon {
     /// LIFT: the C++ branch "start job fail" (reason 2) runs when `LobbyJobManager::Register` gets a null job
     /// (the job pool is empty). Rust has no job pool, so the branch has no Rust form.
     ///
-    /// LIFT: the C++ job reads the live daemon. The Rust job gets [`CharacterSeam::DEFAULT`], so it has no account
-    /// inventory channel. `init` then sends the reason `SERVICE_NOT_AVAILABLE`, as the C++ does with a null
-    /// `_accountInventoryChannel`.
+    /// LIFT: the C++ job reads the live daemon. The Rust job gets [`CharacterSeam::DEFAULT`] with the service item
+    /// lists of the config key ([`crate::character_seam::CharacterConfig::service_items`]). The account inventory
+    /// and NP steps use the real links.
     pub(crate) fn handle_lobby_lobby_gate_extend_jumping_character_creation_quota_with_account_inventory_item_req(
         &mut self,
         cx: &mut Cx<'_, Msg, Job>,
@@ -1123,8 +1146,10 @@ impl LobbyDaemon {
             item_instance_id,
             item_data_id,
         };
+        let mut seam = CharacterSeam::DEFAULT;
+        seam.service_items = seam.config.service_items();
         let kind = CliSessionJobKind::ExtendJumpingCharacterCreationQuota(Box::new(
-            ExtendJumpingCharacterCreationQuotaJob::new(CharacterSeam::DEFAULT),
+            ExtendJumpingCharacterCreationQuotaJob::new(seam),
         ));
         let mut jc = JobCx {
             cx,
@@ -1162,12 +1187,26 @@ impl LobbyDaemon {
 #[cfg(test)]
 mod tests {
     use bloodlib::string_util::Id128;
+    use contract::testing::Recorded;
+    use contract::{Command, Event};
+    use proto::account_inventory_lobby::{
+        AccountInventoryLobbyFailReason, AccountInventoryLobbyFinishWarehouseItemConsumptionOk,
+        AccountInventoryLobbyFinishWarehouseItemConsumptionReq,
+        AccountInventoryLobbyRetrieveSingleWarehouseItemOk,
+        AccountInventoryLobbyRetrieveSingleWarehouseItemReq,
+        AccountInventoryLobbyTryWarehouseItemConsumptionOk,
+        AccountInventoryLobbyTryWarehouseItemConsumptionReq,
+    };
 
     use super::*;
-    use crate::character_seam::testing::{db, exec, owner, seam, start};
+    use crate::account_inventory_channel::{ACCOUNT_INVENTORY_TICK_TIMER, AccountInventoryLink};
+    use crate::character_seam::testing::{
+        acciv_session, acciv_tran_count, db, exec, link_daemon, owner, seam, start,
+    };
     use crate::cli_session_table::CliSessionTable;
     use crate::lobby_db_call::{DbOut, LobbyDbCall};
-    use crate::tests::{H, Rec, at_gate, config, daemon, drive, gate, lgate, seed, send};
+    use crate::np_service_channel::NpLink;
+    use crate::tests::{H, Rec, at_gate, drive, feed_packet, gate, lgate, seed, send};
 
     type J = ExtendJumpingCharacterCreationQuotaJob;
 
@@ -1301,23 +1340,72 @@ mod tests {
         )
     }
 
-    fn item(data_id: u32, state: i8) -> TaskParam<'static> {
-        TaskParam::RetrieveSingleWarehouseItemOk(RetrieveSingleWarehouseItemOkParam {
-            item: Some(LobbyServiceItem {
+    /// The request of `checkAccountInventoryItem` (0x2b0a0) for the job `jobid`.
+    fn retrieve_req(h: &mut H, clikey: u64, jobid: u64) -> Rec {
+        send(
+            acciv_session(),
+            &AccountInventoryLobbyRetrieveSingleWarehouseItemReq {
+                tid: jobid,
+                item_instance_id: ITEM,
+                account: account(h, clikey).0,
                 owner_pc_id: 0,
-                instance_id: ITEM,
-                label_id: LABEL,
-                data_id,
-                state,
-            }),
-        })
+            },
+        )
     }
 
-    /// A daemon and a session in `state`.
-    fn session(state: CliState) -> (H, u64) {
-        let mut h = daemon(&config());
+    /// The request of `tryConsumeAccountInventoryItem` (0x2bdf0) for the job `jobid`.
+    fn try_req(h: &mut H, clikey: u64, jobid: u64) -> Rec {
+        send(
+            acciv_session(),
+            &AccountInventoryLobbyTryWarehouseItemConsumptionReq {
+                tid: jobid,
+                label_id: LABEL,
+                item_instance_id: ITEM,
+                account: account(h, clikey).0,
+            },
+        )
+    }
+
+    /// The request of `finConsumeAccountInventoryItem` (0x2c730) for the job `jobid`. The exe sends the result 0.
+    fn finish_req(h: &mut H, clikey: u64, jobid: u64) -> Rec {
+        send(
+            acciv_session(),
+            &AccountInventoryLobbyFinishWarehouseItemConsumptionReq {
+                tid: jobid,
+                label_id: LABEL,
+                item_instance_id: ITEM,
+                account: account(h, clikey).0,
+                result: AccountInventoryLobbyFailReason(0),
+            },
+        )
+    }
+
+    /// The item of task 156, as `HandleAccountInventoryLobby_RetrieveSingleWarehouseItemOk` gives it.
+    fn item(data_id: u32, state: u8) -> LobbyLobbyGateLobbyServiceItem {
+        LobbyLobbyGateLobbyServiceItem {
+            owner_pc_id: 0,
+            instance_id: ITEM,
+            label_id: LABEL,
+            data_id: data_id.cast_signed(),
+            state,
+        }
+    }
+
+    /// A session in `state` on `h`.
+    fn session_on(mut h: H, state: CliState) -> (H, u64) {
         let clikey = seed(&mut h, state, at_gate());
         (h, clikey)
+    }
+
+    /// A daemon with connected NP and account inventory links, and a session in `state`.
+    fn session(state: CliState) -> (H, u64) {
+        session_on(link_daemon(Some(true), Some(true)), state)
+    }
+
+    /// A daemon with an account inventory channel that has no session, and a session in `state`. Each account
+    /// inventory send fails.
+    fn unsent_session(state: CliState) -> (H, u64) {
+        session_on(link_daemon(Some(true), Some(false)), state)
     }
 
     /// Adds a service entry of type `service_type` with the id [`SID`] and the service state `service_state`.
@@ -1346,19 +1434,8 @@ mod tests {
         j.label_id = LABEL;
         j.item_instance_id = ITEM;
         j.item_data_id = DATA;
-        j.acciv = j.seam.account_inventory_channel;
         j.service_id = SID;
         j
-    }
-
-    /// A seam with an account inventory channel that does not send.
-    fn no_send_seam() -> CharacterSeam {
-        let mut s = seam();
-        s.account_inventory_channel = Some(AccountInventoryChannel {
-            connected: true,
-            send_ok: false,
-        });
-        s
     }
 
     /// Runs `f` on `job` in `state`, out of the job manager. Returns the result, the new state and the actions.
@@ -1372,12 +1449,12 @@ mod tests {
         let ((result, state), rec) = drive(h, |d, cx| {
             let CliSessionTable { sessions, index } = &mut d.clisessions;
             let mut env = Env {
-                acciv: crate::account_inventory_channel::AccountInventoryLink::None,
+                acciv: AccountInventoryLink::new(&mut d.acciv, d.config.use_account_inventory, d.shard.id),
                 cx,
                 config: &d.config,
                 index,
                 gates: &d.lgatechmgr,
-                np: crate::np_service_channel::NpLink::None,
+                np: NpLink::new(&mut d.npservchmgr, d.config.np.is_some(), d.shard.id),
             };
             let owner = sessions
                 .get_mut(&clikey)
@@ -1408,23 +1485,38 @@ mod tests {
         })
     }
 
-    /// Runs task 30 with `p` on a new job with seam `s`, in a session in `state`.
-    fn init_with(
+    /// Runs task 30 with `p` on a new job with seam `s`, in a session in `state` on `h`.
+    fn init_on(
+        h: H,
         s: CharacterSeam,
         state: CliState,
         p: Option<ExtendJumpingCharacterCreationQuotaWithAccountInventoryItemReqParam>,
     ) -> (H, u64, J, (bool, i32, Vec<Rec>)) {
-        let (mut h, clikey) = session(state);
+        let (mut h, clikey) = session_on(h, state);
         let mut j = J::new(s);
         let param = p.map_or(TaskParam::None, req_param);
         let out = run_work(&mut h, clikey, &mut j, J::INIT, J::TASK_INIT, param);
         (h, clikey, j, out)
     }
 
-    /// Asserts that `init` with seam `s` sends `reason` and ends the job.
-    fn init_fails(s: CharacterSeam, state: CliState, reason: Reason) {
-        let (_, clikey, _, out) = init_with(s, state, Some(req()));
+    /// [`init_on`] with connected links.
+    fn init_with(
+        s: CharacterSeam,
+        state: CliState,
+        p: Option<ExtendJumpingCharacterCreationQuotaWithAccountInventoryItemReqParam>,
+    ) -> (H, u64, J, (bool, i32, Vec<Rec>)) {
+        init_on(link_daemon(Some(true), Some(true)), s, state, p)
+    }
+
+    /// Asserts that `init` on `h` with seam `s` sends `reason` and ends the job.
+    fn init_fails_on(h: H, s: CharacterSeam, state: CliState, reason: Reason) {
+        let (_, clikey, _, out) = init_on(h, s, state, Some(req()));
         assert_eq!(out, (true, J::FIN, vec![fail(clikey, reason)]));
+    }
+
+    /// Asserts that `init` with seam `s` and connected links sends `reason` and ends the job.
+    fn init_fails(s: CharacterSeam, state: CliState, reason: Reason) {
+        init_fails_on(link_daemon(Some(true), Some(true)), s, state, reason);
     }
 
     #[test]
@@ -1473,25 +1565,35 @@ mod tests {
 
     #[test]
     fn init_without_account_inventory_sends_not_available() {
-        let mut s = seam();
-        s.account_inventory_channel = None;
-        init_fails(s, CliState::S2_0, Reason::LOBBYLOBBYGATE_SERVICE_NOT_AVAILABLE);
-        let mut s = seam();
-        s.account_inventory_channel = Some(AccountInventoryChannel {
-            connected: false,
-            send_ok: true,
-        });
-        init_fails(s, CliState::S2_0, Reason::LOBBYLOBBYGATE_SERVICE_NOT_AVAILABLE);
+        // No channel, and a channel with no session.
+        for acciv in [None, Some(false)] {
+            init_fails_on(
+                link_daemon(Some(true), acciv),
+                seam(),
+                CliState::S2_0,
+                Reason::LOBBYLOBBYGATE_SERVICE_NOT_AVAILABLE,
+            );
+        }
     }
 
     #[test]
     fn init_without_np_sends_not_available() {
+        // No channel, and a channel with no session.
+        for np in [None, Some(false)] {
+            init_fails_on(
+                link_daemon(np, Some(true)),
+                seam(),
+                CliState::S2_0,
+                Reason::LOBBYLOBBYGATE_SERVICE_NOT_AVAILABLE,
+            );
+        }
+    }
+
+    #[test]
+    fn init_without_service_items_sends_not_proper_item() {
         let mut s = seam();
-        s.np_game_serv_channel_exists = false;
-        init_fails(s, CliState::S2_0, Reason::LOBBYLOBBYGATE_SERVICE_NOT_AVAILABLE);
-        let mut s = seam();
-        s.np_game_serv_channel.connected = false;
-        init_fails(s, CliState::S2_0, Reason::LOBBYLOBBYGATE_SERVICE_NOT_AVAILABLE);
+        s.service_items = None;
+        init_fails(s, CliState::S2_0, not_proper());
     }
 
     #[test]
@@ -1542,20 +1644,21 @@ mod tests {
             add_entry(&mut h, clikey, 1, 0);
             let mut j = J::new(seam());
             let out = run_work(&mut h, clikey, &mut j, J::INIT, J::TASK_INIT, req_param(req()));
-            assert_eq!(out, (true, J::CHECK_ACCOUNT_INVENTORY_ITEM, vec![]));
+            let req = retrieve_req(&mut h, clikey, RUN_ID);
+            assert_eq!(out, (true, J::CHECK_ACCOUNT_INVENTORY_ITEM, vec![req]));
             assert_eq!(j.lgate, Some(lgate()));
             assert_eq!(
                 (j.label_id, j.item_instance_id, j.item_data_id),
                 (LABEL, ITEM, DATA)
             );
-            assert_eq!(j.acciv, j.seam.account_inventory_channel);
+            assert_eq!(acciv_tran_count(&h), 1);
         }
     }
 
     #[test]
     fn check_account_inventory_item_send_fail_sends_not_available() {
-        let (mut h, clikey) = session(CliState::S2_0);
-        let mut j = ready(no_send_seam());
+        let (mut h, clikey) = unsent_session(CliState::S2_0);
+        let mut j = ready(seam());
         let out = run_work(
             &mut h,
             clikey,
@@ -1572,19 +1675,20 @@ mod tests {
                 vec![fail(clikey, Reason::LOBBYLOBBYGATE_SERVICE_NOT_AVAILABLE)]
             )
         );
+        // The failed send removes its transaction.
+        assert_eq!(acciv_tran_count(&h), 0);
     }
 
     #[test]
     fn check_account_inventory_item_ok_keeps_each_fail_branch() {
+        let other = item(DATA + 1, ITEM_STATE_USABLE);
+        let unusable = item(DATA, 2);
         let cases = [
             (TaskParam::None, Reason::LOBBYLOBBYGATE_SYSTEM_ERROR),
+            (TaskParam::Item(None), Reason::LOBBYLOBBYGATE_SYSTEM_ERROR),
+            (TaskParam::Item(Some(&other)), not_proper()),
             (
-                TaskParam::RetrieveSingleWarehouseItemOk(RetrieveSingleWarehouseItemOkParam { item: None }),
-                Reason::LOBBYLOBBYGATE_SYSTEM_ERROR,
-            ),
-            (item(DATA + 1, ITEM_STATE_USABLE), not_proper()),
-            (
-                item(DATA, 2),
+                TaskParam::Item(Some(&unusable)),
                 Reason::LOBBYLOBBYGATE_EXTENDJUMPINGCHARACTERCREATIONQUOTAWITHACCOUNTINVENTORYITEMFAILREASON_NOT_USABLE_ITEM,
             ),
         ];
@@ -1607,13 +1711,14 @@ mod tests {
     fn check_account_inventory_item_ok_starts_the_service() {
         let (mut h, clikey) = session(CliState::S2_0);
         let mut j = ready(seam());
+        let usable = item(DATA, ITEM_STATE_USABLE);
         let out = run_work(
             &mut h,
             clikey,
             &mut j,
             J::CHECK_ACCOUNT_INVENTORY_ITEM,
             J::TASK_CHECK_ACCOUNT_INVENTORY_ITEM_OK,
-            item(DATA, ITEM_STATE_USABLE),
+            TaskParam::Item(Some(&usable)),
         );
         let call = try_extend(&mut h, clikey, RUN_ID);
         assert_eq!(out, (true, J::REGISTER_SERVICE_ENTRY, vec![call]));
@@ -1763,7 +1868,8 @@ mod tests {
             J::TASK_START_DONE,
             TaskParam::Db(Ok(DbOut::Id(SID))),
         );
-        assert_eq!(out, (true, J::TRY_CONSUME_ACCOUNT_INVENTORY_ITEM, vec![]));
+        let req = try_req(&mut h, clikey, RUN_ID);
+        assert_eq!(out, (true, J::TRY_CONSUME_ACCOUNT_INVENTORY_ITEM, vec![req]));
         assert_eq!(j.service_id, SID);
         assert_eq!(j.pending, None);
         assert_eq!(service_state(&mut h, clikey), Some(1));
@@ -1832,8 +1938,8 @@ mod tests {
 
     #[test]
     fn try_consume_account_inventory_item_send_fail_sends_transaction_fail() {
-        let (mut h, clikey) = session(CliState::S2_0);
-        let mut j = ready(no_send_seam());
+        let (mut h, clikey) = unsent_session(CliState::S2_0);
+        let mut j = ready(seam());
         let out = run_work(
             &mut h,
             clikey,
@@ -1898,8 +2004,8 @@ mod tests {
 
     #[test]
     fn fin_consume_account_inventory_item_send_fail_sends_transaction_fail() {
-        let (mut h, clikey) = session(CliState::S2_0);
-        let mut j = ready(no_send_seam());
+        let (mut h, clikey) = unsent_session(CliState::S2_0);
+        let mut j = ready(seam());
         let out = run_work(
             &mut h,
             clikey,
@@ -2038,10 +2144,10 @@ mod tests {
         }
     }
 
-    #[test]
-    fn job_runs_each_step_to_the_reply() {
-        let mut h = daemon(&config());
-        let clikey = seed(&mut h, CliState::S2_0, at_gate());
+    /// Starts the job with the connected links. Returns the daemon, the session and the job id. The job waits
+    /// for the answer to `RetrieveSingleWarehouseItemReq`.
+    fn started() -> (H, u64, u64) {
+        let (mut h, clikey) = session(CliState::S2_0);
         let (jobid, rec) = start(
             &mut h,
             clikey,
@@ -2049,31 +2155,48 @@ mod tests {
             J::TASK_INIT,
             req_param(req()),
         );
-        assert_eq!(rec, vec![]);
+        assert_eq!(rec, vec![retrieve_req(&mut h, clikey, jobid)]);
+        assert_eq!(acciv_tran_count(&h), 1);
+        (h, clikey, jobid)
+    }
+
+    #[test]
+    fn job_runs_each_step_through_the_account_inventory_handlers() {
+        let (mut h, clikey, jobid) = started();
         let waits = |h: &H| h.service.job_mgr.find(jobid).map(|j| j.base.state);
         assert_eq!(waits(&h), Some(J::CHECK_ACCOUNT_INVENTORY_ITEM));
-        let rec = exec(
+        // HandleAccountInventoryLobby_RetrieveSingleWarehouseItemOk gives task 156.
+        let rec = feed_packet(
             &mut h,
-            jobid,
-            J::TASK_CHECK_ACCOUNT_INVENTORY_ITEM_OK,
-            item(DATA, ITEM_STATE_USABLE),
+            acciv_session(),
+            &AccountInventoryLobbyRetrieveSingleWarehouseItemOk {
+                tid: jobid,
+                owner_pc_id: 0,
+                instance_id: ITEM,
+                label_id: LABEL,
+                data_id: DATA,
+                state: ITEM_STATE_USABLE,
+            },
         );
         assert_eq!(rec, vec![try_extend(&mut h, clikey, jobid)]);
+        assert_eq!(acciv_tran_count(&h), 0);
         let rec = exec(
             &mut h,
             jobid,
             J::TASK_START_DONE,
             TaskParam::Db(Ok(DbOut::Id(SID))),
         );
-        assert_eq!(rec, vec![]);
+        assert_eq!(rec, vec![try_req(&mut h, clikey, jobid)]);
         assert_eq!(waits(&h), Some(J::TRY_CONSUME_ACCOUNT_INVENTORY_ITEM));
-        let rec = exec(
+        assert_eq!(acciv_tran_count(&h), 1);
+        // HandleAccountInventoryLobby_TryWarehouseItemConsumptionOk gives task 159.
+        let rec = feed_packet(
             &mut h,
-            jobid,
-            J::TASK_TRY_CONSUME_ACCOUNT_INVENTORY_ITEM_OK,
-            TaskParam::None,
+            acciv_session(),
+            &AccountInventoryLobbyTryWarehouseItemConsumptionOk { tid: jobid },
         );
         assert_eq!(rec, vec![consume_item_tried(&mut h, clikey, jobid)]);
+        assert_eq!(acciv_tran_count(&h), 0);
         let rec = exec(
             &mut h,
             jobid,
@@ -2088,15 +2211,17 @@ mod tests {
             J::TASK_TASK_DONE_DONE,
             TaskParam::Db(Ok(DbOut::None)),
         );
-        assert_eq!(rec, vec![]);
+        assert_eq!(rec, vec![finish_req(&mut h, clikey, jobid)]);
         assert_eq!(waits(&h), Some(J::FIN_CONSUME_ACCOUNT_INVENTORY_ITEM));
-        let rec = exec(
+        assert_eq!(acciv_tran_count(&h), 1);
+        // HandleAccountInventoryLobby_FinishWarehouseItemConsumptionOk gives task 162.
+        let rec = feed_packet(
             &mut h,
-            jobid,
-            J::TASK_FIN_CONSUME_ACCOUNT_INVENTORY_ITEM_OK,
-            TaskParam::None,
+            acciv_session(),
+            &AccountInventoryLobbyFinishWarehouseItemConsumptionOk { tid: jobid },
         );
         assert_eq!(rec, vec![consume_item_finished(&mut h, clikey, jobid)]);
+        assert_eq!(acciv_tran_count(&h), 0);
         let rec = exec(
             &mut h,
             jobid,
@@ -2112,6 +2237,25 @@ mod tests {
         assert!(owner(&mut h, clikey).service_entries.is_empty());
     }
 
+    #[test]
+    fn job_times_out_through_the_tick_timer() {
+        let (mut h, clikey, jobid) = started();
+        let not_available = fail(clikey, Reason::LOBBYLOBBYGATE_SERVICE_NOT_AVAILABLE);
+        h.advance(29_999);
+        let rec = h.feed(Event::Timer {
+            token: ACCOUNT_INVENTORY_TICK_TIMER,
+        });
+        assert!(!rec.contains(&not_available));
+        h.advance(1);
+        // The expired transaction gives task 158.
+        let rec = h.feed(Event::Timer {
+            token: ACCOUNT_INVENTORY_TICK_TIMER,
+        });
+        assert!(rec.contains(&not_available));
+        assert!(h.service.job_mgr.find(jobid).is_none());
+        assert_eq!(acciv_tran_count(&h), 0);
+    }
+
     fn handler_req(
         cli_key: u64,
     ) -> LobbyLobbyGateExtendJumpingCharacterCreationQuotaWithAccountInventoryItemReq {
@@ -2125,7 +2269,7 @@ mod tests {
 
     #[test]
     fn handler_without_session_sends_no_such_session() {
-        let mut h = daemon(&config());
+        let mut h = link_daemon(Some(true), Some(true));
         let ((), rec) = drive(&mut h, |d, cx| {
             d.handle_lobby_lobby_gate_extend_jumping_character_creation_quota_with_account_inventory_item_req(
                 cx,
@@ -2136,19 +2280,39 @@ mod tests {
         assert_eq!(rec, vec![fail(0x999, Reason::LOBBYLOBBYGATE_NO_SUCH_SESSION)]);
     }
 
-    #[test]
-    fn handler_starts_the_job_with_the_default_seam() {
-        let (mut h, clikey) = session(CliState::S2_0);
-        let ((), rec) = drive(&mut h, |d, cx| {
+    /// Runs the gate handler for the session `clikey` on `h`.
+    fn handle(h: &mut H, clikey: u64) -> Vec<Rec> {
+        let ((), rec) = drive(h, |d, cx| {
             d.handle_lobby_lobby_gate_extend_jumping_character_creation_quota_with_account_inventory_item_req(
                 cx,
                 lgate(),
                 handler_req(clikey),
             );
         });
-        // The default seam has no account inventory channel.
+        rec
+    }
+
+    #[test]
+    fn handler_starts_the_job_with_the_default_seam() {
+        let (mut h, clikey) = session(CliState::S2_0);
+        let rec = handle(&mut h, clikey);
+        // The service item lists of the config key accept the item, so the job sends the item check.
+        assert!(
+            matches!(
+                rec.as_slice(),
+                [Recorded::Send { session, cmd, .. }]
+                    if *session == acciv_session() && *cmd == AccountInventoryLobbyRetrieveSingleWarehouseItemReq::CMD
+            ),
+            "{rec:?}"
+        );
+        assert_eq!(acciv_tran_count(&h), 1);
+    }
+
+    #[test]
+    fn handler_without_account_inventory_sends_not_available() {
+        let (mut h, clikey) = session_on(link_daemon(Some(true), None), CliState::S2_0);
         assert_eq!(
-            rec,
+            handle(&mut h, clikey),
             vec![fail(clikey, Reason::LOBBYLOBBYGATE_SERVICE_NOT_AVAILABLE)]
         );
     }

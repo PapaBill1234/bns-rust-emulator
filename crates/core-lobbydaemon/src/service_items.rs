@@ -60,10 +60,6 @@ impl ServiceItems {
     /// PDB: `ServiceItems::Add` (LobbyDaemon 0x99ac0).
     ///
     /// Adds the ids of a `;` list to the list of `ty` and sorts the list. `None` is the C++ null string.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "caller LobbyDaemon::onStart not ported")
-    )]
     pub(crate) fn add(&mut self, ty: ServiceItemType, id_list_string: Option<&str>) -> bool {
         let (Some(index), Some(source)) = (ty.index(), id_list_string) else {
             tracing::error!(
@@ -103,13 +99,6 @@ impl ServiceItems {
 /// PDB: `LobbyDaemon::CheckServiceItemDataId` (LobbyDaemon 0x9f340).
 ///
 /// True when `item_data_id` is in the list of `ty`. `service_items` is the C++ `_serviceItems` (null = `None`).
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "caller HandleLobbyLobbyGate_* service item handlers not ported"
-    )
-)]
 pub(crate) fn check_service_item_data_id(
     service_items: Option<&ServiceItems>,
     ty: ServiceItemType,

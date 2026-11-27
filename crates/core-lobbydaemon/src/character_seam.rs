@@ -1,11 +1,13 @@
 //! LIFT: the stand-ins that the character jobs and services use for the parts of the daemon that are not ported
-//! (game world registry, gamed channel, the NP channel test of one job, config keys that the host does not read).
-//! No C++ file.
+//! (game world registry, gamed channel, service item lists, config keys that the host does not read). No C++
+//! file.
 //!
 //! A job gets a copy of [`CharacterSeam`] in its constructor. The production value ([`CharacterSeam::DEFAULT`])
-//! does what the C++ does when the part is missing: no world, no gamed channel, no NP channel. A test gives
-//! other values to reach the later branches. The NP sends of the create and delete jobs go through the real
-//! NP link ([`crate::np_service_channel::NpLink`]).
+//! does what the C++ does when the part is missing: no world, no gamed channel, no service item lists. The gate
+//! handler of the extend job adds the service item lists of the config key
+//! ([`CharacterConfig::service_items`]). A test gives other values to reach the later branches. The NP and account inventory steps of the jobs go through the
+//! real links ([`crate::np_service_channel::NpLink`] and
+//! [`crate::account_inventory_channel::AccountInventoryLink`]).
 
 use std::borrow::Cow;
 
@@ -18,6 +20,7 @@ use crate::lobby_db_call::{DbReply, LobbyDbCall};
 use crate::lobby_job::LobbyJob;
 use crate::lobby_locale::LobbyLocaleSet;
 use crate::rule_set::banned_word_filter_result::{SWF_ERROR, SWF_FORBIDDEN, SWF_INVALID_PARAMETER, SWF_OK};
+use crate::service_items::{ServiceItemType, ServiceItems};
 
 /// PDB: `LobbyConfig`, the keys of the character jobs that [`crate::Config`] does not have.
 ///
@@ -72,9 +75,8 @@ pub struct CharacterConfig {
     /// PDB: `LobbyConfig::_itemDataIdsForExtendJumpingCharacterCreationQuota`
     /// (`extend-jumping-character-creation-quota-item-data-ids`).
     ///
-    /// LIFT: the C++ key is a string with ids and `;`. `ServiceItems::Add` (LobbyDaemon) parses it into
-    /// `LobbyDaemon::_serviceItems`. This field holds the parsed ids.
-    pub item_data_ids_for_extend_jumping_character_creation_quota: Cow<'static, [u32]>,
+    /// A string with ids and `;`. [`CharacterConfig::service_items`] parses it.
+    pub item_data_ids_for_extend_jumping_character_creation_quota: Cow<'static, str>,
 }
 
 impl CharacterConfig {
@@ -106,7 +108,7 @@ impl CharacterConfig {
         short_term_wait_character_deletion_time: 600,
         long_term_wait_character_deletion_time: 86400,
         long_term_wait_character_deletion_criteria_level: 10,
-        item_data_ids_for_extend_jumping_character_creation_quota: Cow::Borrowed(&[111]),
+        item_data_ids_for_extend_jumping_character_creation_quota: Cow::Borrowed("111"),
     };
 
     /// LIFT: the test `_useJumpingCharacterCreationQuota && !_useJumpingCharacterCreationQuotaInWorld`. The C++
@@ -121,6 +123,23 @@ impl CharacterConfig {
     #[must_use]
     pub const fn checks_character_goods(&self) -> bool {
         self.use_account_inventory && self.check_character_goods_for_character_deletion
+    }
+
+    /// LIFT: the `ServiceItems` part of `LobbyDaemon::initialize` (LobbyDaemon 0x9b300), for the one list that
+    /// the character jobs read (`SERVICEITEMTYPE_EXTEND_JUMPING_CHARACTER_CREATION_QUOTA`). The daemon does not
+    /// hold `_serviceItems` yet, so a caller makes the lists from the config key.
+    ///
+    /// PARITY: if `ServiceItems::Add` fails, the C++ `initialize` fails and the daemon does not start. This
+    /// function gives `None` (the C++ null), so `CheckServiceItemDataId` fails.
+    #[must_use]
+    pub fn service_items(&self) -> Option<ServiceItems> {
+        let mut items = ServiceItems::default();
+        items
+            .add(
+                ServiceItemType::EXTEND_JUMPING_CHARACTER_CREATION_QUOTA,
+                Some(&self.item_data_ids_for_extend_jumping_character_creation_quota),
+            )
+            .then_some(items)
     }
 }
 
@@ -287,141 +306,6 @@ impl GamedChannelManager {
     }
 }
 
-/// LIFT: stand-in for `NPGameServiceChannel` (`LobbyDaemon::_npServchmgr->_gameServChannel`). Only
-/// `ExtendJumpingCharacterCreationQuotaJob::init` still reads it. The other character jobs send through the real
-/// NP link ([`crate::np_service_channel::NpLink`]).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct NpGameServiceChannel {
-    /// True if the NP link is up.
-    pub connected: bool,
-}
-
-/// LIFT: stand-in for `AccountInventoryChannel` (`LobbyDaemon::_accountInventoryChannel`). The card ld-session
-/// ports the account inventory link. A send writes a debug log and gives `send_ok`. No transaction timer runs, so
-/// no expire task comes.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct AccountInventoryChannel {
-    /// The result of `AccountInventoryChannel::IsConnected`.
-    pub connected: bool,
-    /// The result of each send (the C++ `TSend`).
-    pub send_ok: bool,
-}
-
-impl AccountInventoryChannel {
-    /// LIFT: stand-in for `AccountInventoryChannel::IsConnected`.
-    #[must_use]
-    pub const fn is_connected(&self) -> bool {
-        self.connected
-    }
-
-    /// LIFT: stand-in for `AccountInventoryChannel::SendRetrieveCharacterGoodsCountReq` (LobbyDaemon 0x7d30).
-    pub fn send_retrieve_character_goods_count_req(
-        &self,
-        jobid: u64,
-        account: &Id128,
-        character_id: u64,
-    ) -> bool {
-        tracing::debug!(
-            tid = jobid,
-            account = %account,
-            character_id,
-            "[acciv], send retrieve character goods count req; account inventory link not ported"
-        );
-        self.send_ok
-    }
-
-    /// LIFT: stand-in for `AccountInventoryChannel::SendRetrieveSingleWarehouseItemReq` (LobbyDaemon 0x72f0).
-    pub fn send_retrieve_single_warehouse_item_req(
-        &self,
-        jobid: u64,
-        item_instance_id: u64,
-        account: &Id128,
-        owner_pc_id: u64,
-    ) -> bool {
-        tracing::debug!(
-            tid = jobid,
-            item_instance_id,
-            account = %account,
-            owner_pc_id,
-            "[acciv], send retrieve single warehouse item req; account inventory link not ported"
-        );
-        self.send_ok
-    }
-
-    /// LIFT: stand-in for `AccountInventoryChannel::SendTryWarehouseItemConsumptionReq` (LobbyDaemon 0x7590).
-    pub fn send_try_warehouse_item_consumption_req(
-        &self,
-        jobid: u64,
-        label_id: u64,
-        item_instance_id: u64,
-        account: &Id128,
-    ) -> bool {
-        tracing::debug!(
-            tid = jobid,
-            label_id,
-            item_instance_id,
-            account = %account,
-            "[acciv], send try warehouse item consumption req; account inventory link not ported"
-        );
-        self.send_ok
-    }
-
-    /// LIFT: stand-in for `AccountInventoryChannel::SendFinishWarehouseItemConsumptionReq` (LobbyDaemon 0x7810).
-    pub fn send_finish_warehouse_item_consumption_req(
-        &self,
-        jobid: u64,
-        label_id: u64,
-        item_instance_id: u64,
-        account: &Id128,
-        result: i16,
-    ) -> bool {
-        tracing::debug!(
-            tid = jobid,
-            label_id,
-            item_instance_id,
-            account = %account,
-            result,
-            "[acciv], send finish warehouse item consumption req; account inventory link not ported"
-        );
-        self.send_ok
-    }
-}
-
-/// PDB: `LobbyServiceItem` (`LobbyGoodsTypes.h`).
-///
-/// LIFT: the card ld-session ports the account inventory messages. This is part of a task parameter until then.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct LobbyServiceItem {
-    /// PDB: `ownerPcId`.
-    pub owner_pc_id: u64,
-    /// PDB: `instanceId`.
-    pub instance_id: u64,
-    /// PDB: `labelId`.
-    pub label_id: u64,
-    /// PDB: `dataId`.
-    pub data_id: u32,
-    /// PDB: `state`. 1 = usable.
-    pub state: i8,
-}
-
-/// PDB: `RetrieveSingleWarehouseItemOkParam`. The parameter of the account inventory "retrieve single warehouse
-/// item" ok task.
-///
-/// LIFT: the card ld-session ports the account inventory messages. This is the task parameter until then.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct RetrieveSingleWarehouseItemOkParam {
-    /// PDB: `item`. `None` = null.
-    pub item: Option<LobbyServiceItem>,
-}
-
-/// LIFT: stand-in for `LobbyDaemon::CheckServiceItemDataId` (LobbyDaemon 0x9f340). The card ld-session ports it
-/// with `ServiceItems`. `ids` is the id list of one `ServiceItemType`. The C++ sorts the list and does a binary
-/// search. The result is the same as `contains`.
-#[must_use]
-pub fn check_service_item_data_id(ids: &[u32], item_data_id: u32) -> bool {
-    ids.contains(&item_data_id)
-}
-
 /// PDB: `LobbyService`, the type of the entries in `CliSession::_serviceEntries`. The port is in
 /// [`crate::lobby_service`].
 pub use crate::lobby_service::LobbyServiceEntry;
@@ -489,18 +373,13 @@ pub struct CharacterSeam {
     pub game_world_registry: GameWorldRegistry,
     /// PDB: `LobbyDaemon::_gamedchmgr`.
     pub gamedchmgr: GamedChannelManager,
-    /// PDB: `LobbyDaemon::_npServchmgr->_gameServChannel`. Only `ExtendJumpingCharacterCreationQuotaJob` reads
-    /// it.
-    pub np_game_serv_channel: NpGameServiceChannel,
-    /// LIFT: true if `LobbyDaemon::_npServchmgr->_gameServChannel` is not null. The C++ makes the channel when
-    /// the NP manager starts. Only `ExtendJumpingCharacterCreationQuotaJob` reads it.
-    pub np_game_serv_channel_exists: bool,
-    /// PDB: `LobbyDaemon::_accountInventoryChannel`. `None` = null.
-    pub account_inventory_channel: Option<AccountInventoryChannel>,
+    /// PDB: `LobbyDaemon::_serviceItems`. `None` = null. Only `ExtendJumpingCharacterCreationQuotaJob` reads it.
+    pub service_items: Option<ServiceItems>,
 }
 
 impl CharacterSeam {
-    /// The production value: C++ config defaults, no locale, no filter, no world, no gamed and no NP link.
+    /// The production value: C++ config defaults, no locale, no filter, no world, no gamed and no service item
+    /// lists.
     pub const DEFAULT: Self = Self {
         config: CharacterConfig::DEFAULT,
         localeset: LobbyLocaleSet {
@@ -511,9 +390,7 @@ impl CharacterSeam {
         tencent_uic: TencentUic { name_ok: false },
         game_world_registry: GameWorldRegistry { worlds: Vec::new() },
         gamedchmgr: GamedChannelManager { channels: Vec::new() },
-        np_game_serv_channel: NpGameServiceChannel { connected: false },
-        np_game_serv_channel_exists: true,
-        account_inventory_channel: None,
+        service_items: None,
     };
 }
 
@@ -617,17 +494,19 @@ pub fn call_lobby_db(
 #[cfg(test)]
 pub(crate) mod testing {
     use super::*;
+    use crate::account_inventory_channel::AccountInventoryLink;
     use crate::lobby_job::{CliSessionJob, CliSessionJobKind, JobCx, TaskParam};
     use crate::lobby_locale::{LanguageType, LobbyLocale};
     use crate::np_service_channel::{NpLink, NpLobbyJobTransaction};
     use crate::tests::{H, Rec, config, daemon, drive};
     use crate::tests_np::{NP_LINK, Sent, np_config, sent};
-    use contract::Event;
     use contract::testing::{Recorded, session};
+    use contract::{Event, SessionId};
+    use proto::account_inventory_lobby::AccountInventoryLobbyMainPacketCommand;
     use shared::np_channel2::{ECommand, EMessageType};
 
     /// A seam that reaches each later branch: Korean names, an empty word filter, world 1101 that permits, a
-    /// gamed channel that sends, and an NP link.
+    /// gamed channel that sends, and the service item lists of the config defaults.
     pub(crate) fn seam() -> CharacterSeam {
         let mut seam = CharacterSeam::DEFAULT;
         seam.localeset
@@ -643,12 +522,58 @@ pub(crate) mod testing {
             wid: 1101,
             send_ok: true,
         });
-        seam.np_game_serv_channel.connected = true;
-        seam.account_inventory_channel = Some(AccountInventoryChannel {
-            connected: true,
-            send_ok: true,
-        });
+        seam.service_items = seam.config.service_items();
         seam
+    }
+
+    /// The session of the account inventory channel in [`link_daemon`].
+    pub(crate) fn acciv_session() -> SessionId {
+        session(9)
+    }
+
+    /// A daemon on shard 0 with a gate, an NP link and an account inventory link.
+    ///
+    /// `np`: `None` = no NP config (no channel), `Some(false)` = a channel with no session, `Some(true)` = a
+    /// connected channel. `acciv` is the same for the account inventory channel. A connected account inventory
+    /// channel did its hello.
+    pub(crate) fn link_daemon(np: Option<bool>, acciv: Option<bool>) -> H {
+        let c = crate::Config {
+            np: np.and_then(|_| np_config(false).np),
+            use_account_inventory: acciv.is_some(),
+            ..config()
+        };
+        let mut h = daemon(&c);
+        if np == Some(true) {
+            let rec = h.feed(Event::Connected {
+                session: session(50),
+                link: NP_LINK,
+                first: true,
+            });
+            assert!(rec.iter().all(|r| !matches!(r, Recorded::Close { .. })));
+        }
+        if acciv == Some(true) {
+            let _ = h.feed(Event::Connected {
+                session: acciv_session(),
+                link: c.account_inventory_link,
+                first: true,
+            });
+            let _ = h.packet(
+                acciv_session(),
+                AccountInventoryLobbyMainPacketCommand::ACCOUNT_INVENTORY_LOBBY_HELLO_OK_CMD.0,
+                &[],
+            );
+        }
+        let _ = sent();
+        h
+    }
+
+    /// The number of transactions of the account inventory channel.
+    pub(crate) fn acciv_tran_count(h: &H) -> usize {
+        h.service
+            .acciv
+            .as_ref()
+            .and_then(|ch| ch.tran.mgr.as_ref())
+            .map_or(0, |m| m.len())
     }
 
     /// A daemon on shard 0 with an NP link and a gate. If `connected` is false, the NP session is not up, so
@@ -701,7 +626,7 @@ pub(crate) mod testing {
     ) -> (u64, Vec<Rec>) {
         drive(h, |d, cx| {
             let mut jc = JobCx {
-                acciv: crate::account_inventory_channel::AccountInventoryLink::None,
+                acciv: AccountInventoryLink::new(&mut d.acciv, d.config.use_account_inventory, d.shard.id),
                 cx,
                 config: &d.config,
                 table: &mut d.clisessions,
@@ -825,11 +750,23 @@ mod tests {
     }
 
     #[test]
-    fn check_service_item_data_id_finds_listed_ids() {
-        let ids = CharacterConfig::DEFAULT.item_data_ids_for_extend_jumping_character_creation_quota;
-        assert!(check_service_item_data_id(&ids, 111));
-        assert!(!check_service_item_data_id(&ids, 112));
-        assert!(!check_service_item_data_id(&[], 111));
+    fn service_items_parse_the_config_key() {
+        let ty = ServiceItemType::EXTEND_JUMPING_CHARACTER_CREATION_QUOTA;
+        let items = CharacterConfig::DEFAULT.service_items();
+        assert_eq!(items.as_ref().map(|i| i.id_list[4].clone()), Some(vec![111]));
+        assert!(crate::service_items::check_service_item_data_id(
+            items.as_ref(),
+            ty,
+            111
+        ));
+        assert!(!crate::service_items::check_service_item_data_id(
+            items.as_ref(),
+            ty,
+            112
+        ));
+        let mut config = CharacterConfig::DEFAULT;
+        config.item_data_ids_for_extend_jumping_character_creation_quota = Cow::Borrowed("111;x");
+        assert_eq!(config.service_items(), None);
     }
 
     #[test]

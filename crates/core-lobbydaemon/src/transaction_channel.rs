@@ -28,18 +28,21 @@ pub struct LobbyJobTransaction {
 }
 
 impl Default for LobbyJobTransaction {
-    // LIFT: the constructor is not in the PDB. Its values are the values that `Expire` sets.
     fn default() -> Self {
-        Self {
-            expire: 0,
-            jobid: 0,
-            state: -1,
-            task: 0,
-        }
+        Self::EMPTY
     }
 }
 
 impl LobbyJobTransaction {
+    /// LIFT: the constructor is not in the PDB. Its values are the values that `Expire` sets. A `const fn` job
+    /// constructor uses this value.
+    pub const EMPTY: Self = Self {
+        expire: 0,
+        jobid: 0,
+        state: -1,
+        task: 0,
+    };
+
     /// PDB: `LobbyJobTransaction::GetTid` (LobbyDaemon 0x7b0d0).
     #[must_use]
     pub const fn get_tid(&self) -> u64 {

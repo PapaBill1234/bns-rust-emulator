@@ -130,6 +130,20 @@ impl AccountInventoryLink<'_> {
         !matches!(self, Self::None)
     }
 
+    /// PDB: `SharedChannel::IsConnected` of `_acciv`. The callers that check
+    /// `_acciv == nullptr || !_acciv->IsConnected()` use it. [`AccountInventoryLink::None`] gives false.
+    ///
+    /// PARITY: [`AccountInventoryLink::Remote`] gives true. The channel is on shard 0, so this shard cannot read
+    /// its state. If the channel is down on shard 0, the send fails there and the job gets its timeout task.
+    #[must_use]
+    pub fn is_connected(&self) -> bool {
+        match self {
+            Self::None => false,
+            Self::Home(ch) => ch.channel.is_connected(),
+            Self::Remote => true,
+        }
+    }
+
     /// LIFT: sends on shard 0 (`Send` or `TSend`), or posts the frame to shard 0.
     ///
     /// PARITY: for [`AccountInventoryLink::Remote`] the function returns true at once. If the send on shard 0

@@ -9,8 +9,12 @@
 //! LIFT: the gate send functions (`SendDeleteCharacterOk`, `SendDeleteCharacterFail`) are in the scope of the
 //! card ld-session. This module makes the `proto::lobby_lobby_gate` packets and calls [`LobbyGateChannel::send`].
 //!
-//! LIFT: the job has no `_tran`. The gamed and account inventory stand-ins have no transaction timer, so no
-//! expire task comes. The C++ `TRecv(_tran)` calls stop that timer and have no Rust form.
+//! The account inventory step uses the real link (`Env::acciv`) with the job transaction `_tran`. The answer comes
+//! from the handlers of `account_inventory_lobby_packet_handler.rs`. The expire task comes from the transaction
+//! manager of the channel.
+//!
+//! LIFT: the gamed send of the C++ also uses `_tran` (task 110). The gamed stand-in has no transaction timer, so
+//! it does not take `_tran`, and no task 110 comes.
 
 use bloodlib::string_util::Id128;
 use proto::lobby_lobby_gate::{
@@ -21,8 +25,8 @@ use crate::Env;
 use crate::character::{Character, ClientState};
 use crate::character_ops::ErrCode;
 use crate::character_seam::{
-    AccountInventoryChannel, CharacterSeam, GamedChannel, call_lobby_db, client_state_code,
-    get_character_in_slot, query_lobby_service, remove_character,
+    CharacterSeam, GamedChannel, call_lobby_db, client_state_code, get_character_in_slot,
+    query_lobby_service, remove_character,
 };
 use crate::cli_session::{CliSession, LobbyError};
 use crate::lobby_db_call::DbOutcome;
@@ -30,6 +34,7 @@ use crate::lobby_gate_channel::LobbyGateChannel;
 use crate::lobby_job::{LobbyJob, LobbyJobDef, TaskParam, job_log};
 use crate::lobby_predefine::CliState;
 use crate::np_service_channel::{NpLobbyJobTransaction, NpMessageBody, ResponseSecondPasswordGetStatus};
+use crate::transaction_channel::LobbyJobTransaction;
 
 /// PDB: `DeleteCharacterReqParam`. The parameter of task 11.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -45,15 +50,6 @@ pub struct DeleteCharacterReqParam {
 pub struct DeleteCharacterOkParam {
     /// PDB: `level`.
     pub level: i16,
-}
-
-/// PDB: `GetCharacterGoodsCountOkParam`. The parameter of task 168.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct GetCharacterGoodsCountOkParam {
-    /// PDB: `goodsCount`.
-    pub goods_count: i32,
-    /// PDB: `takedGoodsCount`.
-    pub taked_goods_count: i32,
 }
 
 /// PDB: `StsMsgLib::_StsMsgResponseSecondPasswordGetStatus::EBLOCKSTATUS_BLOCKED`.
@@ -85,8 +81,12 @@ pub struct DeleteCharacterJob {
     lgate: Option<LobbyGateChannel>,
     /// PDB: `_gamed`.
     gamed: Option<GamedChannel>,
-    /// PDB: `_acciv`.
-    acciv: Option<AccountInventoryChannel>,
+    /// PDB: `_tran`.
+    ///
+    /// LIFT: the C++ makes `_tran` in `init`. The Rust job holds it from the start.
+    tran: LobbyJobTransaction,
+    // LIFT: no `_acciv` field. `init` checks `Env::acciv` where the C++ sets `_acciv`, and `getCharacterGoodsReq`
+    // (0x47710) uses `Env::acciv` where the C++ uses `_acciv`.
     /// PDB: `_slotid`.
     slotid: Id128,
     /// PDB: `_level`.
@@ -165,7 +165,7 @@ impl DeleteCharacterJob {
             seam,
             lgate: None,
             gamed: None,
-            acciv: None,
+            tran: LobbyJobTransaction::EMPTY,
             slotid: Id128::ZERO,
             level: 0,
             pending: None,
@@ -310,8 +310,6 @@ impl DeleteCharacterJob {
     }
 
     /// PDB: `DeleteCharacterJob::init` (LobbyDaemon 0x453a0).
-    ///
-    /// LIFT: the C++ makes `_tran` here. The Rust job has no `_tran`.
     fn init(
         &mut self,
         job: &mut LobbyJob,
@@ -420,26 +418,25 @@ impl DeleteCharacterJob {
                 Reason::LOBBYLOBBYGATE_DELETECHARACTERFAILREASON_WORLD_NOT_AVAILABLE,
             );
         }
-        if self.seam.config.checks_character_goods() {
-            self.acciv = self.seam.account_inventory_channel;
-            if !self.acciv.is_some_and(|a| a.is_connected()) {
-                job_log!(
-                    error,
-                    job,
-                    owner,
-                    "[job], account-inventory not available",
-                    wid = wid,
-                    gate_wid = gate_wid,
-                    slot_id = tracing::field::display(req.slotid)
-                );
-                return Self::init_fail(
-                    job,
-                    owner,
-                    env,
-                    &req,
-                    Reason::LOBBYLOBBYGATE_SERVICE_NOT_AVAILABLE,
-                );
-            }
+        if self.seam.config.checks_character_goods()
+            && !(env.acciv.is_available() && env.acciv.is_connected())
+        {
+            job_log!(
+                error,
+                job,
+                owner,
+                "[job], account-inventory not available",
+                wid = wid,
+                gate_wid = gate_wid,
+                slot_id = tracing::field::display(req.slotid)
+            );
+            return Self::init_fail(
+                job,
+                owner,
+                env,
+                &req,
+                Reason::LOBBYLOBBYGATE_SERVICE_NOT_AVAILABLE,
+            );
         }
         self.lgate = req.lgate;
         self.slotid = req.slotid;
@@ -747,14 +744,20 @@ impl DeleteCharacterJob {
     }
 
     /// PDB: `DeleteCharacterJob::getCharacterGoodsReq` (LobbyDaemon 0x47710).
-    fn get_character_goods_req(&self, job: &mut LobbyJob, owner: &CliSession, env: &mut Env<'_, '_>) -> bool {
+    fn get_character_goods_req(
+        &mut self,
+        job: &mut LobbyJob,
+        owner: &CliSession,
+        env: &mut Env<'_, '_>,
+    ) -> bool {
         let Some(pc) = get_character_in_slot(owner, &self.slotid) else {
             return self.no_such_character(job, owner, env);
         };
         let (wid, pcid, state) = (pc.db.belonging_world, pc.db.pcid, pc.get_client_state());
-        if !self
+        let t = *self.tran.set(job, Self::TASK_GET_CHARACTER_GOODS_COUNT_EXPIRE);
+        if !env
             .acciv
-            .is_some_and(|a| a.send_retrieve_character_goods_count_req(job.id, &owner.acb.id, pcid))
+            .send_retrieve_character_goods_count_req(env.cx, Some(t), &owner.acb.id, pcid)
         {
             job_log!(
                 error,
@@ -789,7 +792,12 @@ impl DeleteCharacterJob {
         env: &mut Env<'_, '_>,
         param: TaskParam<'_>,
     ) -> bool {
-        let TaskParam::GetCharacterGoodsCountOk(ok) = param else {
+        env.acciv.t_recv(&self.tran);
+        let TaskParam::CharacterGoodsCount {
+            goods_count,
+            taked_goods_count,
+        } = param
+        else {
             job_log!(error, job, owner, "[job], invalid param on ok ack");
             return self.fail_fin(
                 job,
@@ -804,17 +812,17 @@ impl DeleteCharacterJob {
             job,
             owner,
             "[job], ok recv",
-            goods_count = ok.goods_count,
-            taked_goods_count = ok.taked_goods_count
+            goods_count = goods_count,
+            taked_goods_count = taked_goods_count
         );
-        if ok.goods_count > 0 || ok.taked_goods_count > 0 {
+        if goods_count > 0 || taked_goods_count > 0 {
             job_log!(
                 error,
                 job,
                 owner,
                 "[job], exist character goods",
-                goods_count = ok.goods_count,
-                taked_goods_count = ok.taked_goods_count
+                goods_count = goods_count,
+                taked_goods_count = taked_goods_count
             );
             return self.fail_fin(
                 job,
@@ -836,6 +844,7 @@ impl DeleteCharacterJob {
         env: &mut Env<'_, '_>,
         param: TaskParam<'_>,
     ) -> bool {
+        env.acciv.t_recv(&self.tran);
         let TaskParam::Short(acciv_reason) = param else {
             job_log!(error, job, owner, "[job], invalid param on fail ack");
             return self.fail_fin(
@@ -1434,16 +1443,24 @@ fn send_fail(
 #[cfg(test)]
 mod tests {
     use bloodlib::string_util::Id128;
+    use contract::Event;
+    use proto::account_inventory_lobby::{
+        AccountInventoryLobbyRetrieveCharacterGoodsCountOk,
+        AccountInventoryLobbyRetrieveCharacterGoodsCountReq,
+    };
     use proto::lobby_lobby_gate::LobbyLobbyGateFailReason as Reason;
 
     use super::*;
+    use crate::account_inventory_channel::{ACCOUNT_INVENTORY_TICK_TIMER, AccountInventoryLink};
     use crate::character::CharacterState;
-    use crate::character_seam::testing::{db, exec, np_daemon, np_request, owner, seam, start};
+    use crate::character_seam::testing::{
+        acciv_session, acciv_tran_count, db, exec, link_daemon, np_daemon, np_request, owner, seam, start,
+    };
     use crate::cli_session_table::CliSessionTable;
     use crate::lobby_db_call::{DbOut, LobbyDbCall};
     use crate::lobby_job::CliSessionJobKind;
     use crate::np_service_channel::{self as np, NpLink, NpMessage, NpRequestBody};
-    use crate::tests::{H, Rec, at_gate, config, daemon, drive, gate, lgate, seed, send};
+    use crate::tests::{H, Rec, at_gate, config, daemon, drive, feed_packet, gate, lgate, seed, send};
     use crate::tests_np::{receive, response};
 
     const PCID: u64 = 0x100;
@@ -1580,9 +1597,9 @@ mod tests {
         (h, clikey, jobid, rec)
     }
 
-    /// A daemon with a connected NP link and a lobby session. Starts the job with `r`.
+    /// A daemon with connected NP and account inventory links and a lobby session. Starts the job with `r`.
     fn begin_with(s: CharacterSeam, r: DeleteCharacterReqParam) -> (H, u64, u64, Vec<Rec>) {
-        begin_on(np_daemon(true), s, r)
+        begin_on(link_daemon(Some(true), Some(true)), s, r)
     }
 
     fn begin(s: CharacterSeam) -> (H, u64, u64, Vec<Rec>) {
@@ -1595,7 +1612,6 @@ mod tests {
         j.lgate = Some(lgate());
         j.slotid = slot();
         j.gamed = j.seam.gamedchmgr.acquire(1101);
-        j.acciv = j.seam.account_inventory_channel;
         j
     }
 
@@ -1610,7 +1626,7 @@ mod tests {
         let ((result, state), rec) = drive(h, |d, cx| {
             let CliSessionTable { sessions, index } = &mut d.clisessions;
             let mut env = Env {
-                acciv: crate::account_inventory_channel::AccountInventoryLink::None,
+                acciv: AccountInventoryLink::new(&mut d.acciv, d.config.use_account_inventory, d.shard.id),
                 cx,
                 config: &d.config,
                 index,
@@ -1813,14 +1829,28 @@ mod tests {
         (h, clikey, jobid)
     }
 
+    /// The request of `getCharacterGoodsReq` (0x47710) for the job `jobid`.
+    fn goods_req(h: &mut H, clikey: u64, jobid: u64) -> Rec {
+        let account = owner(h, clikey).acb.id.0;
+        send(
+            acciv_session(),
+            &AccountInventoryLobbyRetrieveCharacterGoodsCountReq {
+                tid: jobid,
+                account,
+                character_id: PCID,
+            },
+        )
+    }
+
     /// A job that waits for the character goods count.
     fn at_goods() -> (H, u64, u64) {
-        let (h, clikey, jobid, rec) = begin(goods_seam());
-        assert_eq!(rec, vec![]);
+        let (mut h, clikey, jobid, rec) = begin(goods_seam());
+        assert_eq!(rec, vec![goods_req(&mut h, clikey, jobid)]);
         assert_eq!(
             waits(&h, jobid),
             Some(DeleteCharacterJob::CHECK_ACCOUNT_INVENTORY_CHARACTER_GOODS)
         );
+        assert_eq!(acciv_tran_count(&h), 1);
         (h, clikey, jobid)
     }
 
@@ -1977,16 +2007,9 @@ mod tests {
 
     #[test]
     fn init_no_account_inventory_sends_service_not_available() {
-        for acciv in [
-            None,
-            Some(AccountInventoryChannel {
-                connected: false,
-                send_ok: true,
-            }),
-        ] {
-            let mut s = goods_seam();
-            s.account_inventory_channel = acciv;
-            let (h, clikey, jobid, rec) = begin(s);
+        // No channel, and a channel with no session.
+        for acciv in [None, Some(false)] {
+            let (h, clikey, jobid, rec) = begin_on(link_daemon(Some(true), acciv), goods_seam(), req());
             assert_eq!(
                 rec,
                 vec![fail(
@@ -2002,9 +2025,9 @@ mod tests {
 
     #[test]
     fn init_no_account_inventory_is_ok_without_goods_check() {
-        let mut s = seam();
-        s.account_inventory_channel = None;
-        at_try(s);
+        let (h, clikey, jobid, rec) = begin_on(link_daemon(Some(true), None), seam(), req());
+        assert_eq!(rec, vec![try_call(clikey, jobid)]);
+        assert_eq!(waits(&h, jobid), Some(DeleteCharacterJob::TRY_DELETION));
     }
 
     #[test]
@@ -2135,14 +2158,14 @@ mod tests {
         let mut s = second_password_seam();
         s.config.use_account_inventory = true;
         s.config.check_character_goods_for_character_deletion = true;
-        let (mut h, _, jobid) = at_status(s);
+        let (mut h, clikey, jobid) = at_status(s);
         let rec = exec(
             &mut h,
             jobid,
             DeleteCharacterJob::TASK_SECOND_PASSWORD_STATUS_RESPONSE,
             TaskParam::Np(&status(500, None, NP_ERROR_SECOND_PASSWORD_NOT_USED, 0, 1)),
         );
-        assert_eq!(rec, vec![]);
+        assert_eq!(rec, vec![goods_req(&mut h, clikey, jobid)]);
         assert_eq!(
             waits(&h, jobid),
             Some(DeleteCharacterJob::CHECK_ACCOUNT_INVENTORY_CHARACTER_GOODS)
@@ -2428,17 +2451,26 @@ mod tests {
 
     #[test]
     fn goods_req_unsent_sends_service_not_available() {
-        let mut s = goods_seam();
-        s.account_inventory_channel = Some(AccountInventoryChannel {
-            connected: true,
-            send_ok: false,
-        });
-        let (h, clikey, jobid, rec) = begin(s);
+        // `init` saw a connected channel. The channel loses its session before the send.
+        let mut h = link_daemon(Some(true), Some(false));
+        let clikey = seed(&mut h, CliState::S2_0, at_gate());
+        let mut job = ready(goods_seam());
+        let (result, state, rec) = run_work(
+            &mut h,
+            clikey,
+            &mut job,
+            DeleteCharacterJob::CHECK_ACCOUNT_INVENTORY_CHARACTER_GOODS,
+            0,
+            TaskParam::None,
+        );
+        assert!(result);
+        assert_eq!(state, DeleteCharacterJob::FIN);
         assert_eq!(
             rec,
             vec![fail(clikey, USUAL, Reason::LOBBYLOBBYGATE_SERVICE_NOT_AVAILABLE)]
         );
-        assert_eq!(waits(&h, jobid), None);
+        // The failed send removes its transaction.
+        assert_eq!(acciv_tran_count(&h), 0);
     }
 
     // getCharacterGoodsCountOk
@@ -2467,10 +2499,10 @@ mod tests {
                 &mut h,
                 jobid,
                 DeleteCharacterJob::TASK_GET_CHARACTER_GOODS_COUNT_OK,
-                TaskParam::GetCharacterGoodsCountOk(GetCharacterGoodsCountOkParam {
+                TaskParam::CharacterGoodsCount {
                     goods_count,
                     taked_goods_count,
-                }),
+                },
             );
             assert_eq!(
                 rec,
@@ -2491,13 +2523,33 @@ mod tests {
             &mut h,
             jobid,
             DeleteCharacterJob::TASK_GET_CHARACTER_GOODS_COUNT_OK,
-            TaskParam::GetCharacterGoodsCountOk(GetCharacterGoodsCountOkParam {
+            TaskParam::CharacterGoodsCount {
                 goods_count: 0,
                 taked_goods_count: 0,
-            }),
+            },
         );
         assert_eq!(rec, vec![try_call(clikey, jobid)]);
         assert_eq!(waits(&h, jobid), Some(DeleteCharacterJob::TRY_DELETION));
+        // The ok task takes the transaction out of the channel.
+        assert_eq!(acciv_tran_count(&h), 0);
+    }
+
+    #[test]
+    fn goods_ok_through_the_account_inventory_handler_goes_on() {
+        let (mut h, clikey, jobid) = at_goods();
+        // HandleAccountInventoryLobby_RetrieveCharacterGoodsCountOk gives task 168.
+        let rec = feed_packet(
+            &mut h,
+            acciv_session(),
+            &AccountInventoryLobbyRetrieveCharacterGoodsCountOk {
+                tid: jobid,
+                goods_count: 0,
+                taked_goods_count: 0,
+            },
+        );
+        assert_eq!(rec, vec![try_call(clikey, jobid)]);
+        assert_eq!(waits(&h, jobid), Some(DeleteCharacterJob::TRY_DELETION));
+        assert_eq!(acciv_tran_count(&h), 0);
     }
 
     // getCharacterGoodsCountFail
@@ -2538,6 +2590,25 @@ mod tests {
             vec![fail(clikey, USUAL, Reason::LOBBYLOBBYGATE_SYSTEM_ERROR)]
         );
         assert_eq!(waits(&h, jobid), None);
+    }
+
+    #[test]
+    fn goods_expire_through_the_tick_timer_sends_system_error() {
+        let (mut h, clikey, jobid) = at_goods();
+        let expired = fail(clikey, USUAL, Reason::LOBBYLOBBYGATE_SYSTEM_ERROR);
+        h.advance(29_999);
+        let rec = h.feed(Event::Timer {
+            token: ACCOUNT_INVENTORY_TICK_TIMER,
+        });
+        assert!(!rec.contains(&expired));
+        h.advance(1);
+        // The expired transaction gives task 170.
+        let rec = h.feed(Event::Timer {
+            token: ACCOUNT_INVENTORY_TICK_TIMER,
+        });
+        assert!(rec.contains(&expired));
+        assert_eq!(waits(&h, jobid), None);
+        assert_eq!(acciv_tran_count(&h), 0);
     }
 
     #[test]

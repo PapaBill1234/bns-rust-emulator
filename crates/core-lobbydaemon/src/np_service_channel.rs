@@ -767,6 +767,19 @@ impl NpLink<'_> {
         !matches!(self, Self::None)
     }
 
+    /// PDB: `SharedChannel::IsConnected` of `_gameServChannel` (base `NPChannel`). [`NpLink::None`] gives false.
+    ///
+    /// PARITY: [`NpLink::Remote`] gives true. The channel is on shard 0, so this shard cannot read its state. If
+    /// the channel is down on shard 0, the send fails there and the job gets its expiry task.
+    #[must_use]
+    pub fn is_connected(&self) -> bool {
+        match self {
+            Self::None => false,
+            Self::Home(ch) => ch.base.is_connected(),
+            Self::Remote => true,
+        }
+    }
+
     /// LIFT: sends on shard 0, or posts the message to shard 0.
     ///
     /// PARITY: for [`NpLink::Remote`] the function returns true at once. If the send on shard 0 fails, shard 0
