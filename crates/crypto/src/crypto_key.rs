@@ -155,6 +155,10 @@ impl Dh {
     ///
     /// // PARITY: `x` has `max(bits / 2, 64)` bits. A 128-bit exchange has a
     /// // 64-bit secret. The client code has the same rule.
+    ///
+    /// // BUG(fixed): a zero generator `g`. C++ `ExpMod` gives 0 bytes, loops or
+    /// // crashes (see `Modulus::exp_mod`). Fix: the Rust code writes 1 zero
+    /// // byte. Client sees: no change for a valid `g`.
     fn get_value(&mut self, out: &mut [u8], prng: &mut Prng) -> Option<usize> {
         let half = (self.bits >> 1).max(64);
         if out.is_empty() || out.len() < (2 * self.bits + 7) >> 3 {
@@ -181,9 +185,13 @@ impl Dh {
     ///
     /// PDB: `Dh::GetKey` (0x55a00).
     ///
-    /// // BUG(fixed): 0x55a00 divides by `count`, which can be 0 (a result
-    /// // above 128 bytes). Fix: such a result fails. Client sees: same (the
-    /// // prime has at most 128 bytes, so the case cannot occur).
+    /// // BUG(fixed): 0x55a00 divides by `count`, which can be 0. A result
+    /// // above 128 bytes cannot occur (the prime has at most 128 bytes). But
+    /// // a peer value `y` that is a nonzero multiple of `p` (for example
+    /// // `y == p`) gives a zero `ExpMod` result. C++ `ExpMod` then gives 0
+    /// // bytes, loops or crashes (see `Modulus::exp_mod`). Fix: the key is all
+    /// // zero bytes (`count` 1). Client sees: a peer with such a `y` gets a
+    /// // zero key, not a server crash.
     pub fn get_key(&self, out: &mut [u8]) -> Option<usize> {
         let size = self.bits.div_ceil(8);
         let out = out.get_mut(..size)?;

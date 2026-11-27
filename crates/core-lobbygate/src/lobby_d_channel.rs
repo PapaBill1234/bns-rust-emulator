@@ -127,7 +127,8 @@ impl LobbyGate {
     }
 
     /// PDB: `Channel::Send` of `LobbyD`, with the test of each `LobbyD::Send*`
-    /// function: the log text `send fail, not connected`.
+    /// function: the log text `send fail, not connected`, and the debug log
+    /// `send, cmd:%d` after the send.
     pub(crate) fn lobby_d_send<P: Command + Encode + ?Sized>(
         &mut self,
         cx: &mut Cx<'_, Msg, Job>,
@@ -138,6 +139,7 @@ impl LobbyGate {
             return Err(HandlerError::LobbyDNotConnected);
         };
         cx.send(session, packet)?;
+        tracing::debug!(session = %session, cmd = P::CMD, packet = P::NAME, "[channel], send");
         Ok(())
     }
 
@@ -324,7 +326,7 @@ impl LobbyGate {
             return;
         };
         match msg {
-            // PDB: `LobbyD::SendInitSessionWithNPTokenReq` (LobbyGate 0x9f20).
+            // PDB: `LobbyD::SendInitSessionWithNPTokenReq` (LobbyGate 0x9e70).
             HomeMsg::InitSessionWithNPTokenReq {
                 session,
                 gate_key,
@@ -348,7 +350,7 @@ impl LobbyGate {
                     self.send_to_client(cx, session, ClientEffect::Send, &msg);
                 }
             }
-            // PDB: `LobbyD::SendInitSessionWithLobbyTokenReq` (LobbyGate 0xa2b0).
+            // PDB: `LobbyD::SendInitSessionWithLobbyTokenReq` (LobbyGate 0xa690).
             HomeMsg::InitSessionWithLobbyTokenReq {
                 session,
                 gate_key,
@@ -379,6 +381,7 @@ impl LobbyGate {
                 };
                 if entry.cli_key != 0 {
                     home.client_manager.remove_client(entry.cli_key);
+                    // PDB: `LobbyD::SendLostConnectionNotify` (LobbyGate 0xad20).
                     let notify = LobbyLobbyGateLostConnectionNotify {
                         cli_key: entry.cli_key.cast_unsigned(),
                     };
@@ -387,6 +390,7 @@ impl LobbyGate {
                             "[client session handler], OnClose; sendLostConnectionNotify fail");
                     }
                 } else {
+                    // PDB: `LobbyD::SendLostAnonymousConnectionNotify` (LobbyGate 0xab20).
                     let notify = LobbyLobbyGateLostAnonymousConnectionNotify {
                         gate_key: gate_key.cast_unsigned(),
                     };

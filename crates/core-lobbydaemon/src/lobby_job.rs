@@ -13,6 +13,7 @@ use crate::cli_session::CliSession;
 use crate::cli_session_table::CliSessionTable;
 use crate::create_character_job::CreateCharacterJob;
 use crate::delete_character_job::DeleteCharacterJob;
+use crate::extend_jumping_character_creation_quota_job::ExtendJumpingCharacterCreationQuotaJob;
 use crate::get_charge_info_job::GetChargeInfoJob;
 use crate::init_cli_session_wlobby_token_job::InitCliSessionWlobbyTokenJob;
 use crate::init_cli_session_wnp_token_job::InitCliSessionWnpTokenJob;
@@ -81,6 +82,14 @@ pub enum TaskParam<'a> {
     SecondPasswordIsVerified(Box<crate::character_seam::StsMsgResponseSecondPasswordIsVerified>),
     /// PDB: a `_StsMsg*`. The NP message handlers give it (`NPLobbyMessageHandler.cpp`).
     Np(&'a NpMessage),
+    /// PDB: `ExtendJumpingCharacterCreationQuotaWithAccountInventoryItemReqParam`.
+    ExtendJumpingCharacterCreationQuotaWithAccountInventoryItemReq(
+        Box<
+            crate::extend_jumping_character_creation_quota_job::ExtendJumpingCharacterCreationQuotaWithAccountInventoryItemReqParam,
+        >,
+    ),
+    /// PDB: `RetrieveSingleWarehouseItemOkParam`.
+    RetrieveSingleWarehouseItemOk(crate::character_seam::RetrieveSingleWarehouseItemOkParam),
 }
 
 /// PDB: `LobbyJob`. The part that all jobs have.
@@ -184,6 +193,8 @@ pub enum CliSessionJobKind {
     SecondPasswordGetStatus(SecondPasswordGetStatusJob),
     /// PDB: `SecondPasswordIsVerifiedJob`.
     SecondPasswordIsVerified(SecondPasswordIsVerifiedJob),
+    /// PDB: `ExtendJumpingCharacterCreationQuotaJob`.
+    ExtendJumpingCharacterCreationQuota(Box<ExtendJumpingCharacterCreationQuotaJob>),
 }
 
 impl CliSessionJobKind {
@@ -205,6 +216,7 @@ impl CliSessionJobKind {
             Self::GetChargeInfo(_) => &GetChargeInfoJob::DEF,
             Self::SecondPasswordGetStatus(_) => &SecondPasswordGetStatusJob::DEF,
             Self::SecondPasswordIsVerified(_) => &SecondPasswordIsVerifiedJob::DEF,
+            Self::ExtendJumpingCharacterCreationQuota(_) => &ExtendJumpingCharacterCreationQuotaJob::DEF,
         }
     }
 }
@@ -265,6 +277,9 @@ impl CliSessionJob {
             CliSessionJobKind::GetChargeInfo(j) => j.work(base, owner, env, task),
             CliSessionJobKind::SecondPasswordGetStatus(j) => j.work(base, owner, env, task, param),
             CliSessionJobKind::SecondPasswordIsVerified(j) => j.work(base, owner, env, task, param),
+            CliSessionJobKind::ExtendJumpingCharacterCreationQuota(j) => {
+                j.work(base, owner, env, task, param)
+            }
         }
     }
 

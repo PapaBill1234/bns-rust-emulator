@@ -7,6 +7,7 @@ use bloodlib::session_map::SessionMap;
 use contract::{
     Action, Address, CloseMode, Cx, Event, LinkId, ListenerId, Origin, Service, SessionId, ShardId, ShardInfo,
 };
+use core::net::Ipv4Addr;
 use proto::cache_gate::CacheGateFailReason;
 use proto::fragment::{SendFragmentPacketConcatenater, frame_list};
 use std::sync::Arc;
@@ -21,7 +22,7 @@ pub const PUBLIC_PORT_ID: ListenerId = ListenerId(1);
 pub const CACHED_PORT_ID: ListenerId = ListenerId(2);
 
 /// LIFT: no PDB name. The CacheGate packet version in the hello
-/// (`HandleCacheGateHello` 0x4c00, `CacheGateConfig::PrintDependency`).
+/// (`HandleCacheGateHello` 0x4c00, `CacheGate::PrintDependency` 0x4b90).
 pub const CACHEGATE_PACKET_VERSION: i16 = 4;
 /// LIFT: no PDB name. The economy packet version in the hello.
 pub const CACHE_ECONOMY_PACKET_VERSION: i16 = 10;
@@ -69,22 +70,6 @@ impl Default for CacheGateConfig {
             wid: 0,
         }
     }
-}
-
-impl CacheGateConfig {
-    /// PDB: `CacheGateConfig::GetShortName`.
-    pub const SHORT_NAME: &'static str = "cacheGate";
-    /// PDB: `CacheGateConfig::GetName`.
-    pub const NAME: &'static str = "CacheGate";
-    /// PDB: `CacheGateConfig::GetServiceName`.
-    pub const SERVICE_NAME: &'static str = "BnS CacheGate";
-    /// PDB: `CacheGateConfig::GetDescriptions`.
-    pub const DESCRIPTIONS: &'static str = "Blade&Soul OuterWorld CacheGate";
-    /// PDB: `CacheGateConfig::GetTimerInterval`. CacheGate adds no timer
-    /// job, so the core sets no timer.
-    pub const TIMER_INTERVAL: u32 = 1000;
-    /// PDB: `CacheGateConfig::GetTimerMaxTime`.
-    pub const TIMER_MAX_TIME: u32 = 20;
 }
 
 /// The config of the core. Plain data. The host loads the files.
@@ -263,8 +248,9 @@ impl Service for CacheGate {
     type Msg = Msg;
     type Job = Job;
 
-    /// PDB: `CacheGate::init` (CacheGate 0x4510), the part after the file
-    /// load.
+    /// PDB: `CacheGate::initialize` (CacheGate 0x4510), the part after the
+    /// file load (`crate::store::init_cached_list`). `CacheDList::Initialize`
+    /// (CacheGate 0x2660) only makes the empty map: `CacheDList::default`.
     fn new(config: &Config, _shard: ShardInfo) -> Self {
         let mut cached_list = CacheDList::default();
         for entry in &config.cached_list {
@@ -289,7 +275,7 @@ impl Service for CacheGate {
             Event::Accepted {
                 session, listener, ..
             } => self.on_accept(cx, session, listener),
-            Event::Connected { session, link, .. } => self.on_connect(cx, session, link),
+            Event::Connected { session, link, first } => self.on_connect(cx, session, link, first),
             Event::ConnectFailed { link } => {
                 tracing::debug!(wid = link.0, "[cg], cached connect fail");
             }
@@ -297,29 +283,67 @@ impl Service for CacheGate {
             Event::Closed { session, .. } => self.on_close(cx, session),
             Event::Timer { .. } => {}
             Event::Message { from, msg } => self.on_message(cx, from, msg),
-            Event::Stop => self.shutdown(),
+            Event::Stop => self.shutdown(cx),
         }
     }
 }
 
 impl CacheGate {
+    /// PDB: `CacheGate::ShortName` (CacheGate 0x4050).
+    pub const SHORT_NAME: &'static str = "cacheGate";
+    /// PDB: `CacheGate::Name` (CacheGate 0x4060).
+    pub const NAME: &'static str = "CacheGate";
+    /// PDB: `CacheGate::ServiceName` (CacheGate 0x4070).
+    pub const SERVICE_NAME: &'static str = "BnS CacheGate";
+    /// PDB: `CacheGate::Descriptions` (CacheGate 0x4080).
+    pub const DESCRIPTIONS: &'static str = "Blade&Soul OuterWorld CacheGate";
+    /// PDB: `CacheGate::GetTimerInterval` (CacheGate 0x4090). CacheGate adds
+    /// no timer job, so the core sets no timer.
+    pub const TIMER_INTERVAL: u32 = 1000;
+    /// PDB: `CacheGate::GetTimerMaxTime` (CacheGate 0x40a0).
+    pub const TIMER_MAX_TIME: u32 = 20;
+    /// PDB: `CacheGate::PrintDependency` (CacheGate 0x4b90). The lines that
+    /// `--version` prints after the version line.
+    pub const PRINT_DEPENDENCY: &'static str =
+        "packet cachegate 4.0\nlib xmlreader 15.0\nconfig bns-common-config 2\n";
+
     /// PDB: `CacheGate::initNetwork` (CacheGate 0x4770), the
-    /// `CacheDList::MakeSessionAll` call (CacheGate 0x2830). The host opens
+    /// `CacheDList::MakeSessionAll` call (CacheGate 0x27d0). The host opens
     /// the ports. Shard 0 asks for all links, so each link has one request.
     fn init_network(&mut self, cx: &mut CgCx<'_>) {
         if cx.shard.id != ShardId(0) {
             return;
         }
-        for cached in self.cached_list.iter() {
-            cx.out.push(Action::Connect {
-                link: LinkId(cached.id),
-            });
+        // LIFT: no lock; the shard owns the list (C++ `CacheDList::_lock`, 0x27d0).
+        let ids: Vec<(u16, Ipv4Addr)> = self.cached_list.iter().map(|c| (c.id, c.addr)).collect();
+        for (id, addr) in ids {
+            if self.try_connect(cx, id) {
+                tracing::debug!(wid = id, ip_address = %addr, "[cached list], connect");
+            } else {
+                tracing::debug!(wid = id, ip_address = %addr, "[cached list], try connect fail");
+            }
         }
     }
 
-    /// PDB: `CacheGateSessionHandler::OnAccept` (returns true) and
-    /// `ClientSideDaemonChannel::onAccept` (returns false: a CacheD link
-    /// never accepts).
+    /// PDB: `CacheD::TryConnect` (CacheGate 0x23e0). `MakeSession(2, ..)`
+    /// becomes a connect request for `LinkId(wid)`. Only shard 0 asks, so
+    /// each link has one request.
+    ///
+    /// LIFT: no lock; the shard owns the entry (C++ `CacheD::_lock`). The
+    /// request cannot fail in a sans-IO core, so the result is `true`. A
+    /// failed connect comes later as `Event::ConnectFailed`.
+    pub(crate) fn try_connect(&mut self, cx: &mut CgCx<'_>, wid: u16) -> bool {
+        if cx.shard.id == ShardId(0) {
+            cx.out.push(Action::Connect { link: LinkId(wid) });
+        }
+        true
+    }
+
+    /// PDB: `DaemonChannel::OnAccept` (CacheGate 0x108b0) and
+    /// `CacheGateSessionHandler::OnAccept` (returns true). On port 2 the
+    /// C++ calls `ClientSideDaemonChannel::onAccept` (CacheGate 0x40b0). It
+    /// returns false, so `OnAccept` returns false and the session closes. The
+    /// `ConnectedSessionCount` add happens only on `true`.
     fn on_accept(&mut self, cx: &mut CgCx<'_>, session: SessionId, listener: ListenerId) {
         if listener != PUBLIC_PORT_ID {
             cx.close(session, CloseMode::Abort);
@@ -334,8 +358,10 @@ impl CacheGate {
         );
     }
 
-    /// PDB: `CacheGateSessionHandler::OnClose` (CacheGate 0x4b40) for a
-    /// client, `CacheDChannel::onClose` (CacheGate 0x3e40) for a link.
+    /// PDB: `DaemonChannel::OnClose` (CacheGate 0x10910) and `CacheDChannel::onClose` for a link.
+    ///
+    /// `CacheGateSessionHandler::OnClose` (CacheGate 0x4b40) for a client,
+    /// `CacheDChannel::onClose` (CacheGate 0x3e40) for a link.
     fn on_close(&mut self, cx: &mut CgCx<'_>, session: SessionId) {
         let Some(state) = self.sessions.remove(session) else {
             return;
@@ -355,10 +381,44 @@ impl CacheGate {
     }
 
     /// PDB: `CacheGate::shutdown` (CacheGate 0x4930). The host closes the
-    /// ports and all sessions after `Event::Stop`.
-    fn shutdown(&mut self) {
-        self.cached_list.clear();
+    /// ports (`Network::ClosePort`) and all sessions after `Event::Stop`.
+    fn shutdown(&mut self, cx: &mut CgCx<'_>) {
+        self.remove_session_all(cx);
         self.client_manager.release_all_session();
+    }
+
+    /// PDB: `CacheDList::RemoveSessionAll` (CacheGate 0x2940).
+    ///
+    /// For each `CacheD` with a link session on this shard: stop the
+    /// reconnect (`Session::StopReconnect`), then close the session
+    /// (`CacheD::Close`). Then clear the map.
+    ///
+    /// LIFT: no lock; the shard owns the list (C++ `CacheDList::_lock`). The
+    /// C++ `Close` calls `CacheDChannel::onClose` with `tryReconnect` false.
+    /// Here the session forgets its `CacheD` first, so this function writes
+    /// the `closed` log lines of `onClose`. `closeAll` is true for the last
+    /// link (`DaemonChannel::ConnectedSessionCount` is 0).
+    pub(crate) fn remove_session_all(&mut self, cx: &mut CgCx<'_>) {
+        let links: Vec<(u16, SessionId)> = self
+            .cached_list
+            .iter()
+            .filter_map(|c| c.session.map(|s| (c.id, s)))
+            .filter(|&(_, s)| self.sessions.get(s).is_some())
+            .collect();
+        let count = links.len();
+        for (n, (wid, session)) in links.into_iter().enumerate() {
+            cx.out.push(Action::StopReconnect { link: LinkId(wid) });
+            if let Some(state) = self.sessions.get_mut(session) {
+                state.channel = None;
+            }
+            cx.close(session, CloseMode::Graceful);
+            tracing::debug!(%session, channel = wid, "Cached channel closed");
+            if n + 1 == count {
+                tracing::debug!(%session, channel = wid, "Cached channel closed(All)");
+            }
+        }
+        self.cached_list.clear();
+        tracing::debug!("[cached list], RemoveSessionAll success,");
     }
 
     /// LIFT: no PDB name. Gives a message to a shard. When the shard is this
@@ -516,10 +576,9 @@ impl CacheGate {
                     true
                 }
             };
-            if connect && cx.shard.id == ShardId(0) {
-                cx.out.push(Action::Connect {
-                    link: LinkId(entry.wid),
-                });
+            if connect {
+                // PDB: `CacheDList::addCacheD` (CacheGate 0x3700) calls `CacheD::TryConnect`.
+                self.try_connect(cx, entry.wid);
             }
         }
     }

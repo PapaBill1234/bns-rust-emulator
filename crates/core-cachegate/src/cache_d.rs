@@ -20,8 +20,9 @@ pub const CACHED_STATUS_HELLO_OK: u8 = 1;
 /// LIFT: no PDB name. The file name literal in `CacheGate.cpp` (0x4510).
 pub const CACHED_LIST_CONFIG_FILE: &str = "cached-list.config.xml";
 
-/// LIFT: no PDB name. The text that `CacheDList::writeSampleConfigFormat`
-/// (0x3230) writes with four `writeConfigString` calls.
+/// PDB: `CacheDList::writeSampleConfigFormat` (CacheGate 0x3230): the text
+/// of its four `writeConfigString` calls, in order. The C++ test of an
+/// invalid file handle has no Rust form: the store owns the file.
 pub const CACHED_LIST_SAMPLE_CONFIG: &str = "<?xml version='1.0' encoding='UTF-8'?>\r\n\
 <cached-list>\r\n    \
 <!-- <cached wid='[world-id]' ip-address='[internal-IP]' internal-port='[internal-port]' economy-port='[economy-port]'/> -->\r\n\

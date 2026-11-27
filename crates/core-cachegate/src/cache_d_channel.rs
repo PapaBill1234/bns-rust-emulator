@@ -8,11 +8,18 @@ use contract::{CloseMode, LinkId, SessionId};
 use proto::cache_gate::CacheGateHello;
 
 impl CacheGate {
-    /// PDB: `CacheDChannel::onConnect` (CacheGate 0x3c80).
+    /// PDB: `DaemonChannel::OnConnect` (CacheGate 0x108e0) and
+    /// `CacheDChannel::onConnect` (CacheGate 0x3c80). `first` is the C++
+    /// `firstConnected`.
     ///
     /// `LinkId(wid)` is the bind of the session to its `CacheD`
     /// (`Session::_channel`).
-    pub(crate) fn on_connect(&mut self, cx: &mut CgCx<'_>, session: SessionId, link: LinkId) {
+    pub(crate) fn on_connect(&mut self, cx: &mut CgCx<'_>, session: SessionId, link: LinkId, first: bool) {
+        if first {
+            tracing::debug!(%session, "Cached channel connected");
+        } else {
+            tracing::debug!(%session, "Cached channel reconnected");
+        }
         let wid = link.0;
         let Some(cached) = self.cached_list.find_mut(wid) else {
             tracing::debug!("[cg], cached channel bind fail");
@@ -57,7 +64,9 @@ impl CacheGate {
     /// PDB: `CacheDChannel::onClose` (CacheGate 0x3e40).
     ///
     /// The host reconnects a link by its config; the core gets a new
-    /// `Event::Connected` then.
+    /// `Event::Connected` then. Thus `tryReconnect` is true here. The
+    /// `tryReconnect` false path (`closed`, `closed(All)`) is in
+    /// `CacheGate::remove_session_all`.
     pub(crate) fn cache_d_channel_on_close(&mut self, cx: &mut CgCx<'_>, session: SessionId, wid: u16) {
         let Some(cached) = self.cached_list.find_mut(wid) else {
             tracing::debug!(%session, "Cached channel closed, GetChannel fail");
@@ -71,7 +80,7 @@ impl CacheGate {
             cached.status = CACHED_STATUS_CLOSED;
         }
         cached.session = None;
-        tracing::debug!(%session, channel = cached.get_id(), "Cached channel closed");
+        tracing::debug!(%session, channel = cached.get_id(), "Cached channel trying to reconnect");
         Self::broadcast(
             cx,
             Msg::CacheDStatus {

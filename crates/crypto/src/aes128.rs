@@ -159,8 +159,10 @@ impl Aes128 {
     /// Makes the key schedules. Uses the first 16 bytes of `key`.
     ///
     /// PDB: `Aes128::Setup` (CacheGate 0x35f20). The delegate is `Aes128Table_Setup` (0x39290) or
-    /// `Aes128NI_Setup` (0x394c0). The table path calls `aes128TableSetupEncKey` (0x38370) for `ek`
-    /// and `aes128TableSetupDecKey` (0x385c0) for `dk`.
+    /// `Aes128NI_Setup` (0x394c0).
+    /// PDB: `Aes128NI_Setup` (0x394c0), `aes128TableSetupEncKey` (0x38370), `aes128TableSetupDecKey` (0x385c0).
+    /// `ek` is the standard key expansion. `dk` has the rounds of `ek` in reverse order, with
+    /// InvMixColumns on rounds 1..=9. The two paths give the same schedules (test `aes128_encrypt_cpp_vector`).
     ///
     /// // BUG(fixed): Aes128Table_Setup copies `keycnt` bytes into the 176 byte
     /// // schedule (overflow for a key above 176 bytes). Fix: read 16 bytes only.

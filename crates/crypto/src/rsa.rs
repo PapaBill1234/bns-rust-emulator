@@ -20,7 +20,7 @@ use crate::error::CryptoError;
 use crate::oaep_encoder::{MAX_BLOCK, OaepEncoder};
 use crate::prng::Prng;
 
-/// PDB: `Rsa::_e`.
+/// PDB: `Rsa::_e`. `Rsa::Rsa` (inline in rsa.h) sets it to 65537.
 const E: u64 = 65537;
 
 /// Reads `[len: i32][bytes]` from the start of `blob`. Gives the bytes and the rest.

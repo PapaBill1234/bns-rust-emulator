@@ -170,13 +170,6 @@ impl CliSession {
     /// LIFT: the C++ tests `serviceEntry == nullptr` and logs `[cs], add lobby-service fail; invalid param`. A
     /// Rust value is never null, so the function always adds the entry and gives true. The C++ callers test the
     /// result, so the Rust function keeps it.
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "callers AddSlotJob, RenameCharacterJob and the other service jobs not ported"
-        )
-    )]
     pub(crate) fn add_lobby_service(&mut self, service_entry: LobbyServiceEntry) -> bool {
         let db = *service_entry.get_db();
         self.service_entries.push(service_entry);
@@ -191,13 +184,6 @@ impl CliSession {
     /// PDB: `CliSession::removeLobbyService` (LobbyDaemon 0x37530).
     ///
     /// A service id of 0 does nothing. Only the first entry with the service id goes.
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "callers AddSlotJob, RenameCharacterJob and the other service jobs not ported"
-        )
-    )]
     pub(crate) fn remove_lobby_service(&mut self, service_id: u64) {
         if service_id == 0 {
             tracing::error!(

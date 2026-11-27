@@ -1,23 +1,23 @@
-# anchor bns-lift 69967df	cpp	rust	where
+# anchor bns-lift ed50e0a	cpp	rust	where
 Aes128::BlockSize	MATCH	ported	crates/crypto/src/aes128.rs:18
 Aes128::Cleanup	MATCH	replaced	crypto trait boilerplate
-Aes128::Decrypt	MATCH	ported	crates/crypto/src/aes128.rs:261
-Aes128::EncSize	MATCH	ported	crates/crypto/src/aes128.rs:208
-Aes128::Encrypt	MATCH	ported	crates/crypto/src/aes128.rs:278
+Aes128::Decrypt	MATCH	ported	crates/crypto/src/aes128.rs:263
+Aes128::EncSize	MATCH	ported	crates/crypto/src/aes128.rs:210
+Aes128::Encrypt	MATCH	ported	crates/crypto/src/aes128.rs:280
 Aes128::GetType	MATCH	replaced	crypto trait boilerplate
 Aes128::Setup	MATCH	ported	crates/crypto/src/aes128.rs:161
 Aes128::~Aes128	MATCH	replaced	Drop (RAII)
-Aes128NI_Decrypt	MATCH	ported	crates/crypto/src/aes128.rs:413
-Aes128NI_Encrypt	MATCH	ported	crates/crypto/src/aes128.rs:393
-Aes128NI_Setup	MATCH	todo	
-Aes128Table_Decrypt	MATCH	ported	crates/crypto/src/aes128.rs:339
-Aes128Table_Encrypt	MATCH	ported	crates/crypto/src/aes128.rs:306
+Aes128NI_Decrypt	MATCH	ported	crates/crypto/src/aes128.rs:415
+Aes128NI_Encrypt	MATCH	ported	crates/crypto/src/aes128.rs:395
+Aes128NI_Setup	MATCH	ported	crates/crypto/src/aes128.rs:163
+Aes128Table_Decrypt	MATCH	ported	crates/crypto/src/aes128.rs:341
+Aes128Table_Encrypt	MATCH	ported	crates/crypto/src/aes128.rs:308
 Aes128Table_Setup	MATCH	ported	crates/crypto/src/aes128.rs:161
-AgentChannel::GetId	MATCH	todo	
-AgentChannelManager::initChannelManager	MATCH	todo	
-AgentSessionHandler::OnAccept	MATCH	ported	crates/core-marketdealer/src/market_dealer_daemon.rs:308
+AgentChannel::GetId	MATCH	dropped	0x1a6e0 returns _agentWid for the Channel base class. The port has no Channel class; the session table keys by SessionId (crates/core-postoffice/src/post_office_daemon.rs)
+AgentChannelManager::initChannelManager	MATCH	replaced	0x36c0 checks that _postAgentChannel is null. The port has no agent channel object; `PostOfficeDaemon::new` makes the session table once (crates/core-postoffice)
+AgentSessionHandler::OnAccept	MATCH	ported	crates/core-postoffice/src/post_office_daemon.rs:511
 AgentSessionHandler::OnClose	MATCH	ported	crates/core-postoffice/src/agent_packet_handler.rs:92
-AgentSessionHandler::OnConnect	MATCH	todo	
+AgentSessionHandler::OnConnect	MATCH	dropped	0x37c0 logs "cannot use ... OnConnect handler" and returns false. The agent port only listens; the port never connects an agent session, so the call can not occur
 AgentSessionHandler::PacketHandler	MATCH	ported	crates/core-postoffice/src/agent_packet_handler.rs:19
 AlertSender::AlertSender	MATCH	replaced	tracing
 AlertSender::Name	MATCH	replaced	tracing
@@ -27,40 +27,40 @@ AlertSender::fini	MATCH	replaced	tracing
 AlertSender::run	MATCH	replaced	tracing
 AlertSender::sendRemain	MATCH	replaced	tracing
 AlertSender::writev2	MATCH	replaced	tracing
-AttachedItemContext::operator=	MATCH	todo	
+AttachedItemContext::operator=	MATCH	folded	0x110e0: the derived Clone of AttachedItemInfo and AttachedItemInfo::from_packet (crates/core-postoffice/src/post_context.rs)
 AttachedItemInfo::CheckValidityItemData	MATCH	ported	crates/core-postoffice/src/post_context.rs:65
 AutoCS::Leave	MATCH	replaced	crates net + runtime (shard loop, timers)
 AutoCS::~AutoCS	MATCH	replaced	Drop (RAII)
 AutoDbTran::~AutoDbTran	MATCH	replaced	Drop (RAII)
 BaseRefCntObj::deallocate_me	MATCH	replaced	ownership (Box/Arc), runtime
 BaseRefCntObj::~BaseRefCntObj	MATCH	replaced	Drop (RAII)
-BigInteger::Add	MATCH	todo	
-BigInteger::BigInteger	MATCH	todo	
-BigInteger::Divide	DIFF	todo	
-BigInteger::InvMod	DIFF	todo	
-BigInteger::LeftShift	MATCH	todo	
-BigInteger::Mul	MATCH	todo	
-BigInteger::Pow2	MATCH	todo	
-BigInteger::RightShift	MATCH	todo	
-BigInteger::Set [?Set@BigInteger@@QEAAXPEBV1@H@Z]	MATCH	ported	crates/crypto/src/big_integer.rs:90
-BigInteger::Set [?Set@BigInteger@@QEAAX_J@Z]	MATCH	ported	crates/crypto/src/big_integer.rs:90
-BigInteger::Set [?Set@BigInteger@@QEAA_NHPEBEH@Z]	MATCH	ported	crates/crypto/src/big_integer.rs:90
-BigInteger::Sqr	MATCH	todo	
-BigInteger::Sub	MATCH	todo	
-BigInteger::absCompare	MATCH	todo	
-BigInteger::add	MATCH	todo	
-BigInteger::expMod	MATCH	todo	
-BigInteger::invMod	DIFF	todo	
-BigInteger::leftShiftDigit	MATCH	todo	
-BigInteger::montgomeryNormalize	MATCH	todo	
-BigInteger::montgomeryReduce	MATCH	todo	
-BigInteger::mul [?mul@BigInteger@@AEAAXI@Z]	MATCH	todo	
-BigInteger::mul [?mul@BigInteger@@CAXPEBV1@0PEAV1@@Z]	MATCH	todo	
-BigInteger::setBit	MATCH	todo	
-BigInteger::sqr	MATCH	todo	
-BigInteger::sub	MATCH	todo	
+BigInteger::Add	MATCH	folded	crypto::big_integer::Modulus::shift_in / add_limbs (0x4b3d0): only ExpMod and Divide call it
+BigInteger::BigInteger	MATCH	folded	crypto::big_integer::BigInteger::ZERO (LobbyGate 0x46580: sign 1, bits 1, digits zero)
+BigInteger::Divide	DIFF	folded	crypto::big_integer::Modulus::reduce_le_bytes (0x4b7e0; Divide(uint) LobbyGate 0x59ab0 uses w = 1 only): ExpMod uses only the remainder
+BigInteger::InvMod	DIFF	dropped	only ExpMod with a negative exponent calls it (0x48f10); the result t is not used (BUG 0x570F4) and no caller has a negative sign
+BigInteger::LeftShift	MATCH	folded	crypto::big_integer::Modulus::double_mod (0x4c270)
+BigInteger::Mul	MATCH	folded	crypto::big_integer::Modulus::mont_mul (0x4b640): only ExpMod calls it
+BigInteger::Pow2	MATCH	folded	crypto::big_integer::Modulus::new and crypto::big_integer::Modulus::pow2_parity_factor (0x4c5d0)
+BigInteger::RightShift	MATCH	folded	crypto::big_integer::Modulus::reduce_le_bytes (0x4c3e0): digit_mask BUG has no effect, the bits shift out
+BigInteger::Set [?Set@BigInteger@@QEAAXPEBV1@H@Z]	MATCH	ported	crates/crypto/src/big_integer.rs:94
+BigInteger::Set [?Set@BigInteger@@QEAAX_J@Z]	MATCH	ported	crates/crypto/src/big_integer.rs:94
+BigInteger::Set [?Set@BigInteger@@QEAA_NHPEBEH@Z]	MATCH	ported	crates/crypto/src/big_integer.rs:94
+BigInteger::Sqr	MATCH	folded	crypto::big_integer::Modulus::mont_mul (0x4c650): only ExpMod calls it
+BigInteger::Sub	MATCH	folded	crypto::big_integer::Modulus::shift_in / sub_masked (0x4b500): only ExpMod and Divide call it
+BigInteger::absCompare	MATCH	folded	crypto::big_integer::lt and le_cmp (0x48eb0)
+BigInteger::add	MATCH	folded	crypto::big_integer::Modulus::shift_in (0x4c7b0): magnitude add of Add
+BigInteger::expMod	MATCH	ported	crates/crypto/src/big_integer.rs:337
+BigInteger::invMod	DIFF	dropped	only InvMod calls it (0x49db0); see BigInteger::InvMod
+BigInteger::leftShiftDigit	MATCH	folded	crypto::big_integer::Modulus::pow2_parity_factor (0x4ca80): the keep-digit-0 BUG is the PARITY path
+BigInteger::montgomeryNormalize	MATCH	folded	crypto::big_integer::Modulus::new rr and crypto::big_integer::Modulus::pow2_parity_factor (0x4f3e0)
+BigInteger::montgomeryReduce	MATCH	folded	crypto::big_integer::Modulus::mont_mul (0x4f550, CIOS reduction)
+BigInteger::mul [?mul@BigInteger@@AEAAXI@Z]	MATCH	folded	crypto::big_integer::Modulus::mont_mul (0x4fb10): digit product of Mul
+BigInteger::mul [?mul@BigInteger@@CAXPEBV1@0PEAV1@@Z]	MATCH	folded	crypto::big_integer::Modulus::mont_mul (0x4fb10): digit product of Mul
+BigInteger::setBit	MATCH	folded	crypto::big_integer::Modulus::pow2_parity_factor (0x48c70)
+BigInteger::sqr	MATCH	folded	crypto::big_integer::Modulus::mont_mul (0x4f750): digit square of Sqr
+BigInteger::sub	MATCH	folded	crypto::big_integer::Modulus::shift_in / sub_masked (0x4c900): magnitude sub of Sub
 BigInteger::~BigInteger	MATCH	replaced	Drop (RAII)
-BloodDaemonMain	MATCH	todo	
+BloodDaemonMain	MATCH	replaced	host-headless::launch::Args (clap) + run: --help, --version, --text, --window, --install, --uninstall, --conf; conf dir default is the current dir, not the exe dir (C++ 0xa690 swprintf_s format BUG not copied)
 Blowfish::BlockSize	MATCH	ported	crates/crypto/src/blowfish.rs:14
 Blowfish::Cleanup	MATCH	replaced	crypto trait boilerplate
 Blowfish::Decrypt	MATCH	ported	crates/crypto/src/blowfish.rs:138
@@ -69,55 +69,55 @@ Blowfish::Encrypt	MATCH	ported	crates/crypto/src/blowfish.rs:148
 Blowfish::GetType	MATCH	replaced	crypto trait boilerplate
 Blowfish::Setup	MATCH	ported	crates/crypto/src/blowfish.rs:55
 BnsCommonConfig::CheckMinMaxBoundary	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:195
-BnsCommonConfig::CompareMatch	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:234
-BnsCommonConfig::Copy	MATCH	todo	
-BnsCommonConfig::Dump	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:241
-BnsCommonConfig::LoadBnsCommonConfig	MATCH	todo	
-BnsCommonConfig::ReloadBnsCommonConfig	MATCH	todo	
-BnsCommonConfig::UpdateAllVariable	MATCH	todo	
-BnsCommonConfig::UpdateReloadedVariable	MATCH	todo	
+BnsCommonConfig::CompareMatch	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:235
+BnsCommonConfig::Copy	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:290
+BnsCommonConfig::Dump	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:242
+BnsCommonConfig::LoadBnsCommonConfig	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:264
+BnsCommonConfig::ReloadBnsCommonConfig	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:289
+BnsCommonConfig::UpdateAllVariable	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:266
+BnsCommonConfig::UpdateReloadedVariable	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:290
 BnsCommonConfigLoad::Load	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:125
 BnsCommonConfigReload::Load	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:152
-CacheGateChannel::GetId	MATCH	todo	
-CacheGateChannel::SendFragmentRelayRequest	DIFF	ported	crates/core-postoffice/src/relay_context.rs:461
-CacheGateChannel::SendRelayRequest	MATCH	ported	crates/core-postoffice/src/relay_context.rs:557
-CacheGateChannel::combineFragmentRelayFormat	MATCH	todo	
-CacheGateChannel::composeRelayHeader [?composeRelayHeader@CacheGateChannel@@AEAA_NAEAVFragmentPacket@@AEBVRelayHeader@@@Z]	MATCH	todo	
-CacheGateChannel::composeRelayHeader [?composeRelayHeader@CacheGateChannel@@AEAA_NAEAVPacket@@AEBVRelayHeader@@@Z]	MATCH	todo	
-CacheGateChannelManager::SetCacheGateChannel	MATCH	todo	
-CacheGateChannelManager::initChannelManager	MATCH	todo	
-CacheGateSessionHandler::OnAccept	MATCH	ported	crates/core-cachegate/src/cache_gate.rs:320
-CacheGateSessionHandler::OnClose	MATCH	ported	crates/core-postoffice/src/cache_gate_packet_handler.rs:47
+CacheGateChannel::GetId	MATCH	dropped	0x5d860 (ICF with PingGenerator::TimerId) returns 0 for the Channel base class. The port has no Channel class; the link is `cachegate_session` (crates/core-postoffice/src/cache_gate_packet_handler.rs)
+CacheGateChannel::SendFragmentRelayRequest	DIFF	ported	crates/core-postoffice/src/post_office_daemon.rs:350
+CacheGateChannel::SendRelayRequest	MATCH	ported	crates/core-postoffice/src/relay_context.rs:582
+CacheGateChannel::combineFragmentRelayFormat	MATCH	ported	crates/core-postoffice/src/relay_context.rs:478
+CacheGateChannel::composeRelayHeader [?composeRelayHeader@CacheGateChannel@@AEAA_NAEAVFragmentPacket@@AEBVRelayHeader@@@Z]	MATCH	ported	crates/core-postoffice/src/relay_context.rs:477
+CacheGateChannel::composeRelayHeader [?composeRelayHeader@CacheGateChannel@@AEAA_NAEAVPacket@@AEBVRelayHeader@@@Z]	MATCH	ported	crates/core-postoffice/src/relay_context.rs:477
+CacheGateChannelManager::SetCacheGateChannel	MATCH	ported	crates/core-postoffice/src/cache_gate_packet_handler.rs:36
+CacheGateChannelManager::initChannelManager	MATCH	replaced	0x7740 checks that _cachegateChannel is null. `PostOfficeDaemon::new` sets `cachegate_session` to None once (crates/core-postoffice)
+CacheGateSessionHandler::OnAccept	MATCH	dropped	logs "cannot use ... OnAccept handler" and returns false (CacheGateChannel.cpp:235). The CacheGate link only connects out; the port never accepts a CacheGate session
+CacheGateSessionHandler::OnClose	MATCH	ported	crates/core-postoffice/src/cache_gate_packet_handler.rs:49
 CacheGateSessionHandler::OnConnect	MATCH	ported	crates/core-postoffice/src/cache_gate_packet_handler.rs:18
-CacheGateSessionHandler::PacketHandler	MATCH	ported	crates/core-postoffice/src/cache_gate_packet_handler.rs:79
-CachedWatchdog::CachedWatchdog	MATCH	todo	
-CachedWatchdog::addTimer	MATCH	todo	
-CachedWatchdog::setServiceState	MATCH	ported	crates/core-postoffice/src/cached_watchdog.rs:44
-CachedWatchdogManager::AddNextPing	MATCH	todo	
-CachedWatchdogManager::SetAllServiceState	MATCH	ported	crates/core-postoffice/src/cached_watchdog.rs:57
-CachedWatchdogManager::SetServiceState	MATCH	todo	
-CachedWatchdogManager::addCachedWatchdog	MATCH	todo	
-CachedWatchdogManager::getCachedWatchdog	MATCH	todo	
-CachedWatchdogManager::initWatchdogManager	MATCH	todo	
-CachedWatchdogManager::updateWorldList	MATCH	todo	
+CacheGateSessionHandler::PacketHandler	MATCH	ported	crates/core-postoffice/src/cache_gate_packet_handler.rs:81
+CachedWatchdog::CachedWatchdog	MATCH	ported	crates/core-postoffice/src/cached_watchdog.rs:31
+CachedWatchdog::addTimer	MATCH	ported	crates/core-postoffice/src/cached_watchdog.rs:201
+CachedWatchdog::setServiceState	MATCH	ported	crates/core-postoffice/src/cached_watchdog.rs:159
+CachedWatchdogManager::AddNextPing	MATCH	ported	crates/core-postoffice/src/cached_watchdog.rs:213
+CachedWatchdogManager::SetAllServiceState	MATCH	ported	crates/core-postoffice/src/cached_watchdog.rs:170
+CachedWatchdogManager::SetServiceState	MATCH	ported	crates/core-postoffice/src/cached_watchdog.rs:150
+CachedWatchdogManager::addCachedWatchdog	MATCH	ported	crates/core-postoffice/src/cached_watchdog.rs:100
+CachedWatchdogManager::getCachedWatchdog	MATCH	ported	crates/core-postoffice/src/cached_watchdog.rs:120
+CachedWatchdogManager::initWatchdogManager	MATCH	ported	crates/core-postoffice/src/cached_watchdog.rs:49
+CachedWatchdogManager::updateWorldList	MATCH	ported	crates/core-postoffice/src/cached_watchdog.rs:77
 Channel::Close	MATCH	ported	crates/core-smartcoupon/src/daemon_channel.rs:380
 Channel::GetSession	MATCH	ported	crates/shared/src/shared_channel.rs:25
 Channel::MakeSession	MATCH	ported	crates/contract/src/action.rs:67
 Channel::RemoveSession	MATCH	ported	crates/core-smartcoupon/src/daemon_channel.rs:315
-Channel::Send	MATCH	ported	crates/core-postoffice/src/post_office_daemon.rs:587
-Channel::SetSession	MATCH	todo	
-Channel::removeSession	MATCH	todo	
+Channel::Send	MATCH	ported	crates/core-postoffice/src/post_office_daemon.rs:745
+Channel::SetSession	MATCH	replaced	shared::shared_channel::SharedChannel::on_connect / accept keep the SessionId; no reference count (BloodLib 0x10560)
+Channel::removeSession	MATCH	replaced	shared::shared_channel::SharedChannel::on_close / close forget the SessionId; the runtime closes the socket; no DelayedRelease callback (BloodLib 0x10770)
 Channel::~Channel	MATCH	replaced	Drop (RAII)
-CheckPostCapacityRelayContext::ComposeRequestPacket [?ComposeRequestPacket@CheckPostCapacityRelayContext@@UEBA_NAEAVFragmentPacket@@@Z]	MATCH	todo	
-CheckPostCapacityRelayContext::ComposeRequestPacket [?ComposeRequestPacket@CheckPostCapacityRelayContext@@UEBA_NAEAVPacket@@@Z]	MATCH	todo	
-CheckPostCapacityRelayContext::ComposeResponsePacket	MATCH	ported	crates/core-postoffice/src/relay_context.rs:818
-CheckPostCapacityRelayContext::GetRequestWid	MATCH	todo	
-CheckPostCapacityRelayContext::MakeRelayHeader	MATCH	todo	
-CheckPostCapacityRelayContext::convertFailReason	MATCH	ported	crates/core-postoffice/src/relay_context.rs:442
-CheckPostCapacityRelayContext::initResponse	MATCH	todo	
-CheckPostCapacityRelayContext::processRelayRequest	MATCH	todo	
-CheckPostCapacityRelayContext::processRelayResponse	MATCH	todo	
-CheckPostCapacityRelayContext::processRelayTimeout	MATCH	todo	
+CheckPostCapacityRelayContext::ComposeRequestPacket [?ComposeRequestPacket@CheckPostCapacityRelayContext@@UEBA_NAEAVFragmentPacket@@@Z]	MATCH	ported	crates/core-postoffice/src/relay_context.rs:673
+CheckPostCapacityRelayContext::ComposeRequestPacket [?ComposeRequestPacket@CheckPostCapacityRelayContext@@UEBA_NAEAVPacket@@@Z]	MATCH	ported	crates/core-postoffice/src/relay_context.rs:673
+CheckPostCapacityRelayContext::ComposeResponsePacket	MATCH	ported	crates/core-postoffice/src/relay_context.rs:896
+CheckPostCapacityRelayContext::GetRequestWid	MATCH	folded	0x1f800 (RetrieveCharacterInfoRelayContext ICF): the field `request_wid` of `RelayRequestData::CheckPostCapacity` and `RetrieveCharacterInfo` (crates/core-postoffice/src/relay_context.rs:178)
+CheckPostCapacityRelayContext::MakeRelayHeader	MATCH	ported	crates/core-postoffice/src/relay_context.rs:604
+CheckPostCapacityRelayContext::convertFailReason	MATCH	ported	crates/core-postoffice/src/relay_context.rs:456
+CheckPostCapacityRelayContext::initResponse	MATCH	folded	0x1f810: the `response` argument of `process_relay_response` (crates/core-postoffice/src/relay_context.rs:815)
+CheckPostCapacityRelayContext::processRelayRequest	MATCH	ported	crates/core-postoffice/src/relay_context.rs:585
+CheckPostCapacityRelayContext::processRelayResponse	MATCH	ported	crates/core-postoffice/src/relay_context.rs:895
+CheckPostCapacityRelayContext::processRelayTimeout	MATCH	ported	crates/core-postoffice/src/relay_context.rs:813
 CheckPostCapacityRelayRequest::~CheckPostCapacityRelayRequest	MATCH	replaced	Drop (RAII)
 Connection::Accept	MATCH	replaced	crates net + runtime (shard loop, timers)
 Connection::AsyncConnect	MATCH	replaced	crates net + runtime (shard loop, timers)
@@ -139,57 +139,57 @@ CrashHandler::SetMailInfo	MATCH	replaced	Rust panic handler
 CrashHandler::handleCrash	MATCH	replaced	Rust panic handler
 CriticalSection::CriticalSection	MATCH	replaced	crates net + runtime (shard loop, timers)
 CriticalSection::~CriticalSection	MATCH	replaced	Drop (RAII)
-Crypto::Destroy	MATCH	todo	
+Crypto::Destroy	MATCH	replaced	Rust Drop of each crypto type (Aes128, Blowfish, RsaPublic, RsaPrivate) (0x35be0): type switch + dtor + free
 Crypto::Initialize	MATCH	ported	crates/crypto/src/aes128.rs:146
-CryptoKey::Initialize	MATCH	todo	
+CryptoKey::Initialize	MATCH	replaced	crypto::prng::Prng::from_entropy (host Entropy, no rand/time seed) + crypto::aes128 CPU test (0x526e0; init count is global state that Rust does not need)
 Ctr::Decrypt	MATCH	ported	crates/crypto/src/ctr.rs:52
 Ctr::Encrypt	MATCH	ported	crates/crypto/src/ctr.rs:52
 Ctr::Setup	MATCH	ported	crates/crypto/src/ctr.rs:33
-Daemon::Cooldown	MATCH	todo	
-Daemon::Daemon	MATCH	todo	
-Daemon::LoadVersion	MATCH	todo	
-Daemon::Reload	MATCH	todo	
+Daemon::Cooldown	MATCH	replaced	core Service message with Origin::Host (LobbyGate Msg::Cooldown, SmartCouponDaemon cooldown); the host has no console route yet; no STATE_COOLDOWNING state (0xb050)
+Daemon::Daemon	MATCH	replaced	host-headless::launch::LaunchPlan and the runtime handle; no Daemon::Instance global (STYLE R4) (0xaa90)
+Daemon::LoadVersion	MATCH	replaced	host-headless::launch::VERSION (CARGO_PKG_VERSION) in the start log and --version; C++ reads VERSIONINFO as %d.%d.%d.%d; only PipeConsole state-ok2 sends it and Rust has no pipe console (0xbb30)
+Daemon::Reload	MATCH	replaced	core Service message with Origin::Host (CacheGate Msg::Reload, SmartCouponDaemon reload); the host has no console route that sends it yet; no STATE_RUNNING test (0xaf30)
 Daemon::Start	MATCH	ported	crates/host-headless/src/launch.rs:3
-Daemon::noTimerMain	MATCH	todo	
-Daemon::setAddress	MATCH	todo	
-Daemon::setCurrentDirectory	MATCH	todo	
-Daemon::start	MATCH	todo	
-Daemon::startDaemon	MATCH	todo	
-Daemon::timerMain	MATCH	todo	
+Daemon::noTimerMain	MATCH	replaced	runtime::shard event loop (mio) + tracing writer; no DelayedRelease, no 10-minute log flush (the writer flushes) (0xc220)
+Daemon::setAddress	MATCH	dropped	the public and internal address only go to the start log line (LobbyGate, CacheGate, POD) and the SCD fallback copy; no peer reads them; SCD np_local_ip comes from the host bind address (0xbda0)
+Daemon::setCurrentDirectory	MATCH	replaced	the service mode is a stub (win_service); a console run reads --conf / --config; the service code must set the current dir to the exe dir as 0xbcc0 does
+Daemon::start	MATCH	replaced	host-headless::launch::launch: the C++ start, stop and stopping log lines; initialize, initNetwork and onStart are the core Service::new and the runtime listeners and links (0xb140)
+Daemon::startDaemon	MATCH	replaced	host-headless::win_service::run_as_service (stub: runs as a console process; no StartServiceCtrlDispatcherW yet) (0xba80)
+Daemon::timerMain	MATCH	replaced	runtime::shard event loop + runtime::timer wheel: Event::Timer goes to the core; no IOCP post, no DelayedRelease (0xc370)
 Daemon::~Daemon	MATCH	replaced	Drop (RAII)
-DaemonConfig::AllocConfig	MATCH	todo	
+DaemonConfig::AllocConfig	MATCH	replaced	Rust struct values (serde, bloodlib::daemon_config); no Memory::_Manager[1] alloc (0xc9f0)
 DaemonConfig::Load	MATCH	ported	crates/host-headless/src/config/mod.rs:58
-Db::AllocTransaction	MATCH	todo	
-Db::Clear	MATCH	todo	
-Db::Initialize	MATCH	todo	
-Db::Log	MATCH	todo	
-Db::ReleaseTransaction	MATCH	todo	
-Db::clearList	MATCH	todo	
-Db::errorLog	MATCH	todo	
-Db::initEnv	MATCH	todo	
-DbTransaction::BindCol	MATCH	todo	
-DbTransaction::BindParam	MATCH	todo	
-DbTransaction::Execute	MATCH	todo	
-DbTransaction::Fetch	MATCH	todo	
-DbTransaction::Prepare	MATCH	todo	
-DbTransaction::close	MATCH	todo	
-DbTransaction::connect	MATCH	todo	
-DbTransaction::connectionErrorLog	MATCH	todo	
-DbTransaction::initStatement	MATCH	todo	
-DbTransaction::initialize	MATCH	todo	
-DbTransaction::statmentErrorLog	MATCH	todo	
+Db::AllocTransaction	MATCH	replaced	Store seam: core_lobbydaemon::lobby_db::LobbyStore, core_postoffice::PostOfficeStore, core_marketdealer::MarketDb, core_smartcoupon::smart_coupon_db::SmartCouponDb; host-headless::no_db stand-ins until a SQL client; no ODBC
+Db::Clear	MATCH	replaced	Store seam (see Db::AllocTransaction); Rust Drop of the store
+Db::Initialize	MATCH	replaced	Store seam (see Db::AllocTransaction); the host makes the store at start
+Db::Log	MATCH	replaced	Store seam; the store logs with tracing
+Db::ReleaseTransaction	MATCH	replaced	Store seam; no transaction pool
+Db::clearList	MATCH	replaced	Store seam; no transaction pool
+Db::errorLog	MATCH	replaced	Store seam; StoreError / DbError values with tracing
+Db::initEnv	MATCH	replaced	Store seam; no ODBC environment handle
+DbTransaction::BindCol	MATCH	replaced	Store seam: each store call returns typed Rust rows; no ODBC column bind
+DbTransaction::BindParam	MATCH	replaced	Store seam: each store call takes typed Rust arguments; no ODBC parameter bind
+DbTransaction::Execute	MATCH	replaced	Store seam: one store call is one C++ procedure call
+DbTransaction::Fetch	MATCH	replaced	Store seam: the store call returns all rows
+DbTransaction::Prepare	MATCH	replaced	Store seam; no ODBC statement
+DbTransaction::close	MATCH	replaced	Store seam; Rust Drop
+DbTransaction::connect	MATCH	replaced	Store seam; the host makes the connection
+DbTransaction::connectionErrorLog	MATCH	replaced	Store seam; StoreError / DbError with tracing
+DbTransaction::initStatement	MATCH	replaced	Store seam; no ODBC statement
+DbTransaction::initialize	MATCH	replaced	Store seam; no ODBC handles
+DbTransaction::statmentErrorLog	MATCH	replaced	Store seam; StoreError / DbError with tracing
 DelayedRelease::Add	MATCH	replaced	ownership (Box/Arc), runtime
 DelayedRelease::Cleanup	MATCH	replaced	ownership (Box/Arc), runtime
 DelayedRelease::Release	MATCH	replaced	ownership (Box/Arc), runtime
 DelayedRelease::releaseNode	MATCH	replaced	ownership (Box/Arc), runtime
-DeliverPostRelayContext::ComposeRequestPacket	MATCH	todo	
-DeliverPostRelayContext::DeliverPostRelayContext	MATCH	todo	
-DeliverPostRelayContext::GetRequestWid	MATCH	todo	
-DeliverPostRelayContext::MakeRelayHeader	MATCH	todo	
-DeliverPostRelayContext::initResponse	MATCH	todo	
-DeliverPostRelayContext::processRelayRequest	MATCH	todo	
-DeliverPostRelayContext::processRelayResponse	MATCH	ported	crates/core-postoffice/src/relay_context.rs:987
-DeliverPostRelayContext::processRelayTimeout	MATCH	todo	
+DeliverPostRelayContext::ComposeRequestPacket	MATCH	ported	crates/core-postoffice/src/relay_context.rs:480
+DeliverPostRelayContext::DeliverPostRelayContext	MATCH	ported	crates/core-postoffice/src/relay_context.rs:1055
+DeliverPostRelayContext::GetRequestWid	MATCH	folded	0xfb40 (ICF with PingRelayContext::GetRequestWid): `economy_header.from_wid`; no deliver post code reads it (crates/core-postoffice/src/relay_context.rs)
+DeliverPostRelayContext::MakeRelayHeader	MATCH	ported	crates/core-postoffice/src/relay_context.rs:1056
+DeliverPostRelayContext::initResponse	MATCH	folded	0xfb50: the `response` argument of `process_deliver_post_response` (crates/core-postoffice/src/relay_context.rs)
+DeliverPostRelayContext::processRelayRequest	MATCH	ported	crates/core-postoffice/src/relay_context.rs:1054
+DeliverPostRelayContext::processRelayResponse	MATCH	ported	crates/core-postoffice/src/relay_context.rs:1126
+DeliverPostRelayContext::processRelayTimeout	MATCH	ported	crates/core-postoffice/src/relay_context.rs:818
 DeliverPostRelayContext::~DeliverPostRelayContext	MATCH	replaced	Drop (RAII)
 DumpRegister	MATCH	replaced	Rust panic handler
 DumpStack	MATCH	replaced	Rust panic handler
@@ -202,51 +202,51 @@ FragmentPacket::Compose	MATCH	ported	crates/proto/src/fragment.rs:158
 FragmentPacket::FreeSize	MATCH	ported	crates/proto/src/fragment.rs:31
 FragmentPacket::~FragmentPacket	MATCH	replaced	Drop (RAII)
 FragmentPacketConcatenater::Add	DIFF	ported	crates/economy/src/thread_free_packet_pump.rs:16
-FragmentPacketConcatenater::AllocSize	MATCH	todo	
+FragmentPacketConcatenater::AllocSize	MATCH	replaced	proto::fragment::FragmentPacketConcatenater is a plain value in each session; no prototype object
 FragmentPacketConcatenater::Clear	MATCH	ported	crates/proto/src/fragment.rs:321
-FragmentPacketConcatenater::Clone	MATCH	todo	
-FragmentPacketConcatenater::Copy	MATCH	todo	
-FragmentPacketConcatenater::Destroy	MATCH	todo	
+FragmentPacketConcatenater::Clone	MATCH	replaced	proto::fragment::FragmentPacketConcatenater::new for each session
+FragmentPacketConcatenater::Copy	MATCH	replaced	Rust copy of the Completed payload slice (FragmentPacketConcatenater::add); no gbuffer hand-over (0x2770)
+FragmentPacketConcatenater::Destroy	MATCH	replaced	Rust Drop of FragmentPacketConcatenater
 FragmentPacketConcatenater::check	MATCH	ported	crates/proto/src/fragment.rs:373
 FragmentPacketConcatenater::~FragmentPacketConcatenater	MATCH	replaced	Drop (RAII)
-FragmentPacketSplitter::AddBuffer	MATCH	todo	
-FragmentPacketSplitter::Clear	MATCH	todo	
+FragmentPacketSplitter::AddBuffer	MATCH	folded	proto::fragment::FragmentPacket::allocate (cmd, marker -1 slot) + finalize (markers); test proto::cpp_lift_vectors::fragment_packet_frames gives the C++ frames (vector C). Command 0: C++ logs and returns false; Rust does not test it (0x2280)
+FragmentPacketSplitter::Clear	MATCH	folded	proto::fragment::FragmentPacket::reset (frames.clear) (0x2410)
 FragmentPacketSplitter::Finalize	MATCH	ported	crates/proto/src/fragment.rs:207
 GrowingBuffer::Add	MATCH	replaced	Vec / Rust allocator
 GrowingBuffer::grow	MATCH	replaced	Vec / Rust allocator
-HandleCacheEconomyCheckPostCapacityFail	MATCH	todo	
-HandleCacheEconomyCheckPostCapacityOk	MATCH	todo	
-HandleCacheEconomyDeliverPostFail	MATCH	todo	
-HandleCacheEconomyDeliverPostOk	MATCH	todo	
-HandleCacheEconomyFail	MATCH	todo	
-HandleCacheEconomyHelloFail	MATCH	todo	
-HandleCacheEconomyHelloOk	MATCH	todo	
-HandleCacheEconomyPingFail	MATCH	todo	
-HandleCacheEconomyPingOk	MATCH	todo	
-HandleCacheEconomyRemovePawnFail	MATCH	todo	
-HandleCacheEconomyRemovePawnOk	MATCH	todo	
-HandleCacheEconomyRetrieveCharacterInfoFail	MATCH	todo	
-HandleCacheEconomyRetrieveCharacterInfoOk	MATCH	todo	
+HandleCacheEconomyCheckPostCapacityFail	MATCH	ported	crates/core-postoffice/src/relay_context.rs:315
+HandleCacheEconomyCheckPostCapacityOk	MATCH	ported	crates/core-postoffice/src/relay_context.rs:307
+HandleCacheEconomyDeliverPostFail	MATCH	ported	crates/core-postoffice/src/relay_context.rs:332
+HandleCacheEconomyDeliverPostOk	MATCH	ported	crates/core-postoffice/src/relay_context.rs:324
+HandleCacheEconomyFail	MATCH	ported	crates/core-postoffice/src/relay_context.rs:341
+HandleCacheEconomyHelloFail	MATCH	ported	crates/core-postoffice/src/relay_context.rs:340
+HandleCacheEconomyHelloOk	MATCH	ported	crates/core-postoffice/src/relay_context.rs:340
+HandleCacheEconomyPingFail	MATCH	ported	crates/core-postoffice/src/relay_context.rs:280
+HandleCacheEconomyPingOk	MATCH	ported	crates/core-postoffice/src/relay_context.rs:272
+HandleCacheEconomyRemovePawnFail	MATCH	ported	crates/core-postoffice/src/relay_context.rs:342
+HandleCacheEconomyRemovePawnOk	MATCH	ported	crates/core-postoffice/src/relay_context.rs:341
+HandleCacheEconomyRetrieveCharacterInfoFail	MATCH	ported	crates/core-postoffice/src/relay_context.rs:298
+HandleCacheEconomyRetrieveCharacterInfoOk	MATCH	ported	crates/core-postoffice/src/relay_context.rs:289
 HandleCacheGateFragmentRelay	MATCH	ported	crates/core-postoffice/src/relay_context.rs:243
 HandleCacheGateHello	MATCH	ported	crates/host-headless/tests/economy_bins.rs:160
-HandleCacheGateHelloFail	MATCH	ported	crates/core-cachegate/src/cache_gate_session_handler.rs:225
-HandleCacheGateHelloOk	MATCH	ported	crates/core-cachegate/src/cache_gate_session_handler.rs:187
+HandleCacheGateHelloFail	MATCH	ported	crates/core-cachegate/src/cache_gate_session_handler.rs:230
+HandleCacheGateHelloOk	MATCH	ported	crates/core-cachegate/src/cache_gate_session_handler.rs:192
 HandleCacheGateRelay	MATCH	ported	crates/core-postoffice/src/relay_context.rs:243
-HandleCacheGateRelayFail	MATCH	ported	crates/core-postoffice/src/relay_context.rs:366
-HandleCacheGateRelayInvalid	MATCH	ported	crates/core-postoffice/src/relay_context.rs:366
-HandleCacheGateTheOtherSideListAck	MATCH	todo	
-HandleCacheGateTheOtherSideListReq	MATCH	todo	
+HandleCacheGateRelayFail	MATCH	ported	crates/core-postoffice/src/relay_context.rs:380
+HandleCacheGateRelayInvalid	MATCH	ported	crates/core-postoffice/src/relay_context.rs:380
+HandleCacheGateTheOtherSideListAck	MATCH	ported	crates/core-postoffice/src/cache_gate_packet_handler.rs:110
+HandleCacheGateTheOtherSideListReq	MATCH	ported	crates/core-postoffice/src/cache_gate_packet_handler.rs:109
 HandlePostOfficeHelloReq	MATCH	ported	crates/core-postoffice/src/agent_packet_handler.rs:53
-HandlePostOfficeManagementHelloReq	MATCH	todo	
-HandlePostOfficeManagementLoadRetryReadyPostListReq	MATCH	todo	
-HandlePostOfficeManagementLoadRetryReadySinglePostReq	MATCH	todo	
-HandlePostOfficeManagementResetAllPostStatusReq	MATCH	todo	
-HandlePostOfficeManagementResetPostStatusReq	MATCH	todo	
-HandlePostOfficeRegisterPostReq	DIFF	todo	
-HandlePostOfficeServiceCheckPostCapacityReq	MATCH	todo	
-HandlePostOfficeServiceHelloReq	MATCH	todo	
-HandlePostOfficeServiceRegisterPostReq	DIFF	todo	
-HandlePostOfficeServiceRetrieveCharacterInfoReq	MATCH	todo	
+HandlePostOfficeManagementHelloReq	MATCH	ported	crates/core-postoffice/src/management_packet_handler.rs:110
+HandlePostOfficeManagementLoadRetryReadyPostListReq	MATCH	ported	crates/core-postoffice/src/management_packet_handler.rs:124
+HandlePostOfficeManagementLoadRetryReadySinglePostReq	MATCH	ported	crates/core-postoffice/src/management_packet_handler.rs:142
+HandlePostOfficeManagementResetAllPostStatusReq	MATCH	ported	crates/core-postoffice/src/management_packet_handler.rs:120
+HandlePostOfficeManagementResetPostStatusReq	MATCH	ported	crates/core-postoffice/src/management_packet_handler.rs:141
+HandlePostOfficeRegisterPostReq	DIFF	ported	crates/core-postoffice/src/world_packet_handler.rs:382
+HandlePostOfficeServiceCheckPostCapacityReq	MATCH	ported	crates/core-postoffice/src/world_packet_handler.rs:305
+HandlePostOfficeServiceHelloReq	MATCH	ported	crates/core-postoffice/src/world_packet_handler.rs:77
+HandlePostOfficeServiceRegisterPostReq	DIFF	ported	crates/core-postoffice/src/world_packet_handler.rs:381
+HandlePostOfficeServiceRetrieveCharacterInfoReq	MATCH	ported	crates/core-postoffice/src/world_packet_handler.rs:228
 HeapMemoryManager::Alloc	MATCH	replaced	Vec / Rust allocator
 HeapMemoryManager::AllocZero	MATCH	replaced	Vec / Rust allocator
 HeapMemoryManager::Free	MATCH	replaced	Vec / Rust allocator
@@ -294,19 +294,19 @@ LogFile::writeToBuffer [?writeToBuffer@LogFile@@AEAAXW4Type@Log@@U_SYSTEMTIME@@P
 LogFile::~LogFile	MATCH	replaced	Drop (RAII)
 LogMedia::Add	MATCH	replaced	tracing
 LogMedia::Write	MATCH	replaced	tracing
-ManagementSessionHandler::OnAccept	MATCH	todo	
-ManagementSessionHandler::OnClose	MATCH	todo	
-ManagementSessionHandler::OnConnect	MATCH	todo	
-ManagementSessionHandler::PacketHandler	MATCH	ported	crates/core-postoffice/src/management_packet_handler.rs:72
+ManagementSessionHandler::OnAccept	MATCH	ported	crates/core-postoffice/src/post_office_daemon.rs:521
+ManagementSessionHandler::OnClose	MATCH	ported	crates/core-postoffice/src/post_office_daemon.rs:573
+ManagementSessionHandler::OnConnect	MATCH	dropped	0x10c40 logs "cannot use ... OnConnect handler" and returns false. The management port only listens; the port never connects a management session, so the call can not occur
+ManagementSessionHandler::PacketHandler	MATCH	ported	crates/core-postoffice/src/management_packet_handler.rs:91
 MaskGenerator::generate	MATCH	ported	crates/crypto/src/mgf.rs:21
 Memory::CreateManager	MATCH	replaced	Vec / Rust allocator
 Network::Clear	MATCH	replaced	crates net + runtime (shard loop, timers)
 Network::ClosePort	MATCH	ported	crates/contract/src/action.rs:108
-Network::GetAddressStringW	MATCH	ported	crates/bloodlib/src/daemon_config.rs:219
+Network::GetAddressStringW	MATCH	ported	crates/core-postoffice/src/world_config_manager.rs:343
 Network::Initialize	MATCH	replaced	crates net + runtime (shard loop, timers)
 Network::Network	MATCH	replaced	crates net + runtime (shard loop, timers)
-Network::OpenPort [?OpenPort@Network@@SA_NI@Z]	MATCH	ported	crates/core-lobbygate/src/lib.rs:85
-Network::OpenPort [?OpenPort@Network@@SA_NIGHPEBVSessionHandler@@PEBVPacketBufferHandler@@I_N22@Z]	DIFF	ported	crates/core-lobbygate/src/lib.rs:85
+Network::OpenPort [?OpenPort@Network@@SA_NI@Z]	MATCH	ported	crates/core-lobbygate/src/lib.rs:86
+Network::OpenPort [?OpenPort@Network@@SA_NIGHPEBVSessionHandler@@PEBVPacketBufferHandler@@I_N22@Z]	DIFF	ported	crates/core-lobbygate/src/lib.rs:86
 Network::ReconnectSession	MATCH	replaced	crates net + runtime (shard loop, timers)
 Network::StopPort	MATCH	replaced	crates net + runtime (shard loop, timers)
 Network::initInstance	MATCH	replaced	crates net + runtime (shard loop, timers)
@@ -317,53 +317,53 @@ OaepEncoder::Encode	MATCH	ported	crates/crypto/src/oaep_encoder.rs:69
 OaepEncoder::Setup	MATCH	ported	crates/crypto/src/oaep_encoder.rs:41
 OaepEncoder::decode	MATCH	ported	crates/crypto/src/oaep_encoder.rs:116
 OaepEncoder::encode	MATCH	ported	crates/crypto/src/oaep_encoder.rs:69
-Packet::Add	MATCH	todo	
-Packet::AddSize	MATCH	todo	
+Packet::Add	MATCH	replaced	proto::field::Rest (Field::put); test proto::cpp_lift_vectors::plain_packet_all_fields gives the C++ bytes (vector A)
+Packet::AddSize	MATCH	folded	contract::wire::Writer length; the Rust frame length is the buffer length (vector A, proto::cpp_lift_vectors::plain_packet_all_fields)
 Packet::Allocate [?Allocate@Packet@@QEAAPEBDPEAVPacketComposer@@@Z]	MATCH	ported	crates/proto/src/fragment.rs:137
 Packet::Allocate [?Allocate@Packet@@QEAAPEBDXZ]	MATCH	ported	crates/proto/src/fragment.rs:137
 Packet::Clear	MATCH	ported	crates/proto/src/fragment.rs:107
-Packet::Compose	MATCH	todo	
-Packet::ComposeText	MATCH	todo	
+Packet::Compose	MATCH	replaced	proto Fields/Field::put into contract::wire::Writer; test proto::cpp_lift_vectors::plain_packet_all_fields and plain_packet_repeat give the C++ bytes (vectors A, A2)
+Packet::ComposeText	MATCH	ported	BloodLib Packet.cpp:76: economy::text_packet::compose_text (crates/economy/src/text_packet.rs:54). Card bloodlib owns the crate
 Packet::ComposeV	MATCH	ported	crates/proto/src/fragment.rs:31
-Packet::Decompose [?Decompose@Packet@@QEBAGIHPEBDZZ]	MATCH	todo	
-Packet::Decompose [?Decompose@Packet@@QEBAGPEBDZZ]	MATCH	todo	
-Packet::DecomposeText	MATCH	todo	
-Packet::GetFreeBody	MATCH	todo	
+Packet::Decompose [?Decompose@Packet@@QEBAGIHPEBDZZ]	MATCH	replaced	contract::wire::Decode + Reader (wstr_max, blob_max); test proto::cpp_lift_vectors::decompose_limits gives the C++ results (vector B)
+Packet::Decompose [?Decompose@Packet@@QEBAGPEBDZZ]	MATCH	replaced	contract::wire::Decode + Reader (wstr_max, blob_max); test proto::cpp_lift_vectors::decompose_limits gives the C++ results (vector B)
+Packet::DecomposeText	MATCH	ported	BloodLib Packet.cpp:91: economy::text_packet::decompose_text (crates/economy/src/text_packet.rs:18)
+Packet::GetFreeBody	MATCH	folded	contract::wire::Writer appends at the end of the buffer; no pointer to the free body
 Packet::~Packet	MATCH	replaced	Drop (RAII)
-PacketBuffer::CheckCompose	MATCH	todo	
+PacketBuffer::CheckCompose	MATCH	replaced	proto::fragment::FragmentPacket field (FieldSink::field: free_size test, new frame) and Writer free-size check; test proto::cpp_lift_vectors::fragment_packet_frames (vector C)
 PacketBuffer::Compose	MATCH	ported	crates/contract/src/wire.rs:74
-PacketBuffer::ComposeText	MATCH	todo	
-PacketBuffer::Decompose	MATCH	todo	
-PacketBuffer::DecomposeText	MATCH	todo	
-PacketBuffer::deallocate_me	MATCH	todo	
-PacketBuffer::encrypt	MATCH	todo	
+PacketBuffer::ComposeText	MATCH	ported	BloodLib 0x2F530: economy::text_packet::compose_text (crates/economy/src/text_packet.rs:54)
+PacketBuffer::Decompose	MATCH	replaced	contract::wire::Reader (len_prefix, wstr_max, blob_max: negative length, small dest and cut buffer fail); test proto::cpp_lift_vectors::decompose_limits (vector B)
+PacketBuffer::DecomposeText	MATCH	ported	BloodLib 0x2FAB0: economy::text_packet::decompose_text (crates/economy/src/text_packet.rs:18)
+PacketBuffer::deallocate_me	MATCH	replaced	Rust Vec owns the frame bytes; no PacketBufferAllocator (0x23EA0 SmartCouponDaemon)
+PacketBuffer::encrypt	MATCH	replaced	contract::PacketCrypt::encrypt for each frame in net send path; crypto TrustedPacketCrypt test trusted_to_buffer_equals_cpp_frame gives the C++ frame (0x23D90 SmartCouponDaemon)
 PacketBufferAllocator::Initialize	MATCH	replaced	Vec / Rust allocator
 PacketBufferAllocator::allocate	MATCH	replaced	Vec / Rust allocator
 PacketBufferAllocator::initAllocator	MATCH	replaced	Vec / Rust allocator
 PacketBufferPool::allocate	MATCH	replaced	Vec / Rust allocator
 PacketBufferPool::deallocate	MATCH	replaced	Vec / Rust allocator
 PacketConcatenateBuffer::Add	MATCH	ported	crates/proto/src/fragment.rs:391
-PacketConcatenateBuffer::Clear	MATCH	todo	
-PacketConcatenateBuffer::Decompose	MATCH	todo	
-PacketConcatenateBuffer::copy	MATCH	todo	
+PacketConcatenateBuffer::Clear	MATCH	folded	proto::fragment::FragmentPacketConcatenater::clear (buffer.clear) (0x1BAE0)
+PacketConcatenateBuffer::Decompose	MATCH	replaced	contract::wire::Reader on the Completed payload of FragmentPacketConcatenater::add; test proto::cpp_lift_vectors::fragment_concatenater_join (0x1BC10)
+PacketConcatenateBuffer::copy	MATCH	replaced	Rust Clone or a copy of the Completed payload slice; no gbuffer ownership (0x1BE20)
 PacketConcatenateBuffer::~PacketConcatenateBuffer	MATCH	replaced	Drop (RAII)
-PacketFormatIterator::CurrentFormat	MATCH	todo	
-PacketFormatIterator::Forward	MATCH	todo	
-PacketFormatIterator::GetIndex	MATCH	todo	
-PacketFormatIterator::Rewind	MATCH	todo	
-PacketFormatIterator::SetFormat	MATCH	todo	
-PacketFormatIterator::skipRepeatFormat	MATCH	todo	
+PacketFormatIterator::CurrentFormat	MATCH	replaced	no runtime format string: the Rust field type selects the wire form (proto::field::Field); test proto::cpp_lift_vectors walk() checks the C++ format
+PacketFormatIterator::Forward	MATCH	replaced	no runtime format string: one Field call is one format character (proto::field)
+PacketFormatIterator::GetIndex	MATCH	replaced	no runtime format string (proto::field); vector A2.index checks the C++ end index
+PacketFormatIterator::Rewind	MATCH	replaced	no runtime format string (proto::field)
+PacketFormatIterator::SetFormat	MATCH	replaced	no runtime format string: Fields::FORMAT is a const for the walk() test only (proto::field)
+PacketFormatIterator::skipRepeatFormat	MATCH	replaced	no runtime format string: proto::field::Repeat and FragmentPacket::pop_repeat_count close a C block
 PagePoolMemoryManager::Alloc	MATCH	replaced	Vec / Rust allocator
 PagePoolMemoryManager::Initialize	MATCH	replaced	Vec / Rust allocator
 PagePoolMemoryManager::~PagePoolMemoryManager	MATCH	replaced	Drop (RAII)
-PingGenerator::HandleEvent	MATCH	todo	
-PingGenerator::sendPing	MATCH	ported	crates/core-postoffice/src/relay_context.rs:857
-PingRelayContext::ComposeRequestPacket	MATCH	todo	
-PingRelayContext::MakeRelayHeader	MATCH	todo	
-PingRelayContext::initResponse	MATCH	todo	
-PingRelayContext::processRelayRequest	MATCH	todo	
-PingRelayContext::processRelayResponse	DIFF	ported	crates/core-postoffice/src/relay_context.rs:889
-PingRelayContext::processRelayTimeout	MATCH	todo	
+PingGenerator::HandleEvent	MATCH	ported	crates/core-postoffice/src/relay_context.rs:933
+PingGenerator::sendPing	MATCH	ported	crates/core-postoffice/src/relay_context.rs:933
+PingRelayContext::ComposeRequestPacket	MATCH	ported	crates/core-postoffice/src/relay_context.rs:956
+PingRelayContext::MakeRelayHeader	MATCH	ported	crates/core-postoffice/src/relay_context.rs:602
+PingRelayContext::initResponse	MATCH	folded	0x4cf0: the `response` and `ping_seq` arguments of `process_ping_response` (crates/core-postoffice/src/relay_context.rs)
+PingRelayContext::processRelayRequest	MATCH	ported	crates/core-postoffice/src/relay_context.rs:583
+PingRelayContext::processRelayResponse	DIFF	ported	crates/core-postoffice/src/relay_context.rs:975
+PingRelayContext::processRelayTimeout	MATCH	ported	crates/core-postoffice/src/relay_context.rs:817
 PipeCommandProcess::Name	MATCH	replaced	host-headless (service, config, signals); host-gui later
 PipeCommandProcess::PipeCommandProcess	MATCH	replaced	host-headless (service, config, signals); host-gui later
 PipeCommandProcess::addCommand	MATCH	replaced	host-headless (service, config, signals); host-gui later
@@ -373,7 +373,7 @@ PipeCommandProcess::run	MATCH	replaced	host-headless (service, config, signals);
 PipeCommandProcess::~PipeCommandProcess	MATCH	replaced	Drop (RAII)
 PipeConsole::Name	MATCH	replaced	host-headless (service, config, signals); host-gui later
 PipeConsole::PipeConsole	MATCH	replaced	host-headless (service, config, signals); host-gui later
-PipeConsole::SetInvalidInfo	MATCH	ported	crates/core-cachegate/src/cache_gate.rs:575
+PipeConsole::SetInvalidInfo	MATCH	ported	crates/core-cachegate/src/cache_gate.rs:634
 PipeConsole::addNode	MATCH	replaced	host-headless (service, config, signals); host-gui later
 PipeConsole::checkFrozenThread	MATCH	replaced	host-headless (service, config, signals); host-gui later
 PipeConsole::cleanup	MATCH	replaced	host-headless (service, config, signals); host-gui later
@@ -403,22 +403,22 @@ PortListener::HandleFailedEvent	MATCH	replaced	crates net + runtime (shard loop,
 PortListener::Initialize	MATCH	replaced	crates net + runtime (shard loop, timers)
 PortListener::accept	MATCH	replaced	crates net + runtime (shard loop, timers)
 PortListener::asyncAccept	MATCH	replaced	crates net + runtime (shard loop, timers)
-PostContext::ComposeDeliveryPacket	MATCH	todo	
-PostContext::InitAttachedItemInfo	MATCH	todo	
-PostContext::PostContext	MATCH	todo	
+PostContext::ComposeDeliveryPacket	MATCH	ported	crates/core-postoffice/src/relay_context.rs:481
+PostContext::InitAttachedItemInfo	MATCH	folded	0x11620: decompose_post pushes the items into PostInfo.items (crates/core-postoffice/src/post_context.rs)
+PostContext::PostContext	MATCH	ported	crates/core-postoffice/src/post_context.rs:120
 PostContext::~PostContext	MATCH	replaced	Drop (RAII)
-PostContextManager::AddContext	MATCH	ported	crates/core-postoffice/src/post_context.rs:323
-PostContextManager::GetContext	MATCH	ported	crates/core-postoffice/src/post_context.rs:332
-PostContextManager::RemoveContext	MATCH	ported	crates/core-postoffice/src/post_context.rs:337
-PostContextManager::initContextManager	MATCH	todo	
-PostDeliveryEvent::EventId	MATCH	todo	
-PostDeliveryEvent::HandleEvent	MATCH	todo	
-PostDeliveryEvent::OccurEvent	MATCH	todo	
-PostDeliveryEvent::PostDeliveryEvent	MATCH	todo	
-PostDeliveryEvent::deliverPost	MATCH	ported	crates/core-postoffice/src/relay_context.rs:921
+PostContextManager::AddContext	MATCH	ported	crates/core-postoffice/src/post_context.rs:329
+PostContextManager::GetContext	MATCH	ported	crates/core-postoffice/src/post_context.rs:338
+PostContextManager::RemoveContext	MATCH	ported	crates/core-postoffice/src/post_context.rs:343
+PostContextManager::initContextManager	MATCH	replaced	0x11d10 makes the bucket arrays. The HashMap is made in Default; the bucketCount check is not needed (crates/core-postoffice/src/post_context.rs)
+PostDeliveryEvent::EventId	MATCH	dropped	0x10470 returns 128, the IOCP event id. The port has no IOCP event queue; post_delivery_event runs at once
+PostDeliveryEvent::HandleEvent	MATCH	ported	crates/core-postoffice/src/relay_context.rs:1031
+PostDeliveryEvent::OccurEvent	MATCH	ported	crates/core-postoffice/src/relay_context.rs:1032
+PostDeliveryEvent::PostDeliveryEvent	MATCH	ported	crates/core-postoffice/src/relay_context.rs:1032
+PostDeliveryEvent::deliverPost	MATCH	ported	crates/core-postoffice/src/relay_context.rs:1053
 PostDeliveryEvent::~PostDeliveryEvent	MATCH	replaced	Drop (RAII)
-PostInfo::CheckValidityPostData	MATCH	ported	crates/core-postoffice/src/post_context.rs:160
-PostInfo::PostInfo	MATCH	todo	
+PostInfo::CheckValidityPostData	MATCH	ported	crates/core-postoffice/src/post_context.rs:164
+PostInfo::PostInfo	MATCH	ported	crates/core-postoffice/src/post_context.rs:119
 PostOfficeDB::LoadPostList	DIFF	ported	crates/core-postoffice/src/post_office_db.rs:25
 PostOfficeDB::LoadRetryReadyPostList	DIFF	ported	crates/core-postoffice/src/post_office_db.rs:61
 PostOfficeDB::LoadRetryReadySinglePost	MATCH	ported	crates/core-postoffice/src/post_office_db.rs:56
@@ -428,35 +428,35 @@ PostOfficeDB::ResetAllDeliveryFailurePost	MATCH	ported	crates/core-postoffice/sr
 PostOfficeDB::UpdateStatusToDeliveryFailure	MATCH	ported	crates/core-postoffice/src/post_office_db.rs:46
 PostOfficeDB::UpdateStatusToDeliverySuccess	MATCH	ported	crates/core-postoffice/src/post_office_db.rs:41
 PostOfficeDB::UpdateStatusToRetryReady	MATCH	ported	crates/core-postoffice/src/post_office_db.rs:51
-PostOfficeDaemon::Descriptions	MATCH	todo	
-PostOfficeDaemon::FailedEventObjectHandler	MATCH	todo	
-PostOfficeDaemon::GetTimerInterval	MATCH	todo	
-PostOfficeDaemon::GetTimerMaxTime	MATCH	todo	
-PostOfficeDaemon::Name	MATCH	todo	
-PostOfficeDaemon::PrintDependency	MATCH	todo	
-PostOfficeDaemon::ServiceName	MATCH	todo	
-PostOfficeDaemon::ShortName	MATCH	todo	
-PostOfficeDaemon::checkCacheGateServiceState	MATCH	todo	
-PostOfficeDaemon::checkDestinationServiceState	MATCH	ported	crates/core-postoffice/src/post_office_daemon.rs:619
-PostOfficeDaemon::initChannelManager	MATCH	todo	
-PostOfficeDaemon::initContextManager	MATCH	todo	
-PostOfficeDaemon::initLog	MATCH	todo	
-PostOfficeDaemon::initNetwork	MATCH	todo	
-PostOfficeDaemon::initWorldConfigDependencyManager	MATCH	todo	
-PostOfficeDaemon::initialize	DIFF	todo	
-PostOfficeDaemon::loadAllUnsentPostFromDB	MATCH	todo	
-PostOfficeDaemon::onStart	MATCH	ported	crates/core-postoffice/src/post_office_daemon.rs:350
-PostOfficeDaemon::openListenPort	MATCH	todo	
-PostOfficeDaemon::reload	MATCH	todo	
-PostOfficeDaemon::setArgument	MATCH	todo	
-PostOfficeDaemon::shutdown	MATCH	ported	crates/core-postoffice/src/post_office_daemon.rs:375
-PostOfficeDaemon::startTimer	MATCH	todo	
+PostOfficeDaemon::Descriptions	MATCH	ported	crates/core-postoffice/src/post_office_daemon.rs:49
+PostOfficeDaemon::FailedEventObjectHandler	MATCH	dropped	0x12fe0 is the IOCP failed-event callback. It does nothing for the event ids 3 and 5 and logs "unknown event object id" for others. The port has no IOCP event objects
+PostOfficeDaemon::GetTimerInterval	MATCH	ported	crates/core-postoffice/src/post_office_daemon.rs:53
+PostOfficeDaemon::GetTimerMaxTime	MATCH	ported	crates/core-postoffice/src/post_office_daemon.rs:55
+PostOfficeDaemon::Name	MATCH	ported	crates/core-postoffice/src/post_office_daemon.rs:45
+PostOfficeDaemon::PrintDependency	MATCH	ported	crates/core-postoffice/src/post_office_daemon.rs:60
+PostOfficeDaemon::ServiceName	MATCH	ported	crates/core-postoffice/src/post_office_daemon.rs:47
+PostOfficeDaemon::ShortName	MATCH	ported	crates/core-postoffice/src/post_office_daemon.rs:43
+PostOfficeDaemon::checkCacheGateServiceState	MATCH	ported	crates/core-postoffice/src/post_office_daemon.rs:788
+PostOfficeDaemon::checkDestinationServiceState	MATCH	ported	crates/core-postoffice/src/post_office_daemon.rs:775
+PostOfficeDaemon::initChannelManager	MATCH	replaced	0x14090 calls the three initChannelManager functions. PostOfficeDaemon::new makes the maps once (crates/core-postoffice/src/post_office_daemon.rs)
+PostOfficeDaemon::initContextManager	MATCH	replaced	0x14280 calls the context manager init functions. PostOfficeDaemon::new makes the managers; on_start calls the unsent post and watchdog init (crates/core-postoffice/src/post_office_daemon.rs)
+PostOfficeDaemon::initLog	MATCH	ported	crates/core-postoffice/src/post_office_daemon.rs:51
+PostOfficeDaemon::initNetwork	MATCH	ported	crates/host-headless/src/bin/postoffice.rs:111
+PostOfficeDaemon::initWorldConfigDependencyManager	MATCH	ported	crates/core-postoffice/src/post_office_daemon.rs:409
+PostOfficeDaemon::initialize	DIFF	replaced	0x132b0 (DIFF) reads the DSN from the cert file and calls Db::Initialize(1, dsn). The host has no SQL store and uses NoPostOfficeDb (crates/host-headless/src/bin/postoffice.rs)
+PostOfficeDaemon::loadAllUnsentPostFromDB	MATCH	ported	crates/core-postoffice/src/post_office_daemon.rs:447
+PostOfficeDaemon::onStart	MATCH	ported	crates/core-postoffice/src/post_office_daemon.rs:430
+PostOfficeDaemon::openListenPort	MATCH	replaced	0x14520 opens the world, agent and management ports. The host opens all listeners at the launch (crates/host-headless/src/bin/postoffice.rs)
+PostOfficeDaemon::reload	MATCH	ported	crates/core-postoffice/src/post_office_daemon.rs:294
+PostOfficeDaemon::setArgument	MATCH	dropped	0x12c10 returns false. The BloodLib lift has no caller; the host parses the arguments (crates/host-headless/src/exe.rs)
+PostOfficeDaemon::shutdown	MATCH	ported	crates/core-postoffice/src/post_office_daemon.rs:463
+PostOfficeDaemon::startTimer	MATCH	ported	crates/core-postoffice/src/post_office_daemon.rs:450
 PostOfficeDaemon::~PostOfficeDaemon	MATCH	replaced	Drop (RAII)
 Prng::Generate	MATCH	ported	crates/crypto/src/prng.rs:79
 Prng::Initialize	MATCH	ported	crates/crypto/src/prng.rs:41
 Prng::addEntropy	MATCH	ported	crates/crypto/src/prng.rs:54
 Prng::setSeed	MATCH	ported	crates/crypto/src/prng.rs:41
-ReconnectTimer::HandleEvent	MATCH	todo	
+ReconnectTimer::HandleEvent	MATCH	replaced	runtime::shard link reconnect after LinkConfig::reconnect_delay_ms (default 3000) unless IoAction::StopReconnect; C++ calls Network::ReconnectSession (BloodLib 0xFFE0)
 RefCntHistory::add	MATCH	replaced	ownership (Box/Arc), runtime
 RefCntHistory::dump	MATCH	replaced	ownership (Box/Arc), runtime
 RefCntObject::DumpRefCntHistory	MATCH	replaced	ownership (Box/Arc), runtime
@@ -465,48 +465,48 @@ RefCntObject::deallocate_object	MATCH	replaced	ownership (Box/Arc), runtime
 RefCntObject::operator delete	MATCH	replaced	Rust allocator
 RefCntObject::removeReferenceCount	MATCH	replaced	ownership (Box/Arc), runtime
 RefCntObject::~RefCntObject	MATCH	replaced	Drop (RAII)
-RelayContext::ProcessRelayRequest	MATCH	ported	crates/core-postoffice/src/relay_context.rs:557
-RelayContext::ProcessRelayResponse	MATCH	ported	crates/core-postoffice/src/relay_context.rs:767
-RelayContext::ProcessRelayTimeout	MATCH	ported	crates/core-postoffice/src/relay_context.rs:741
+RelayContext::ProcessRelayRequest	MATCH	ported	crates/core-postoffice/src/relay_context.rs:582
+RelayContext::ProcessRelayResponse	MATCH	ported	crates/core-postoffice/src/relay_context.rs:837
+RelayContext::ProcessRelayTimeout	MATCH	ported	crates/core-postoffice/src/relay_context.rs:805
 RelayContext::~RelayContext	MATCH	replaced	Drop (RAII)
 RelayContextManager::AddContext	MATCH	ported	crates/economy/src/relay_context.rs:55
 RelayContextManager::GetContext	MATCH	ported	crates/economy/src/relay_context.rs:58
 RelayContextManager::RemoveContext	MATCH	ported	crates/economy/src/relay_context.rs:172
-RelayContextManager::initContextManager	MATCH	todo	
-RelayTimeContextManager::AddContext	MATCH	todo	
-RelayTimeContextManager::RemoveContext	MATCH	todo	
-RelayTimeContextManager::initContextManager	MATCH	todo	
-RelayTimeoutChecker::HandleEvent	MATCH	todo	
-RelayTimeoutChecker::checkRelayTimeout	MATCH	todo	
-RelayTimeoutChecker::occurTimeoutEvent	MATCH	todo	
-RelayTimeoutEvent::EventId	MATCH	todo	
-RelayTimeoutEvent::HandleEvent	MATCH	todo	
+RelayContextManager::initContextManager	MATCH	ported	0x1c780: `RelayContextManager::new` (crates/economy/src/relay_context.rs:103); the C++ bucket arrays are one map
+RelayTimeContextManager::AddContext	MATCH	ported	0xb2a0: `RelayContextManager::add_context` with a limit (crates/economy/src/relay_context.rs:135)
+RelayTimeContextManager::RemoveContext	MATCH	ported	0xb550: `RelayContextManager::remove_context`, `take_waiting` and `take_expired` (crates/economy/src/relay_context.rs:173)
+RelayTimeContextManager::initContextManager	MATCH	ported	0xb110: `RelayContextManager::new` (crates/economy/src/relay_context.rs:103); the time list is in the same manager
+RelayTimeoutChecker::HandleEvent	MATCH	ported	crates/core-postoffice/src/post_office_daemon.rs:583
+RelayTimeoutChecker::checkRelayTimeout	MATCH	ported	crates/core-postoffice/src/relay_context.rs:803
+RelayTimeoutChecker::occurTimeoutEvent	MATCH	ported	crates/core-postoffice/src/relay_context.rs:804
+RelayTimeoutEvent::EventId	MATCH	dropped	0x1dcf0 returns 129, the IOCP event id. The port has no IOCP event queue; check_relay_timeout runs the timeout at once
+RelayTimeoutEvent::HandleEvent	MATCH	ported	crates/core-postoffice/src/relay_context.rs:804
 ReleaseEvent::EventId	MATCH	replaced	ownership (Box/Arc), runtime
 ReleaseEvent::HandleEvent	MATCH	replaced	ownership (Box/Arc), runtime
-RepeatPacketComposer::Allocated	MATCH	todo	
-RepeatPacketComposer::CurrentFormat	MATCH	todo	
-RepeatPacketComposer::Forward	MATCH	todo	
+RepeatPacketComposer::Allocated	MATCH	replaced	proto::fragment::FragmentPacket keeps count offsets in one buffer; a new frame does not move them; test proto::cpp_lift_vectors::fragment_packet_frames (vector C)
+RepeatPacketComposer::CurrentFormat	MATCH	replaced	no runtime format string (proto::field::Repeat, FragmentPacket::start_repeat)
+RepeatPacketComposer::Forward	MATCH	replaced	no runtime format string (proto::field::Repeat)
 RepeatPacketComposer::PopRepeatCount	MATCH	ported	crates/proto/src/fragment.rs:201
 RepeatPacketComposer::PushRepeatCount	MATCH	ported	crates/proto/src/field.rs:168
-RepeatPacketComposer::Reset	MATCH	todo	
-RepeatPacketComposer::Rewind	MATCH	todo	
-RepeatPacketComposer::skipRepeatFormat	MATCH	todo	
-RepeatPacketDecomposer::PopRepeatCount	MATCH	todo	
+RepeatPacketComposer::Reset	MATCH	replaced	proto::fragment::FragmentPacket::reset (depth 0)
+RepeatPacketComposer::Rewind	MATCH	replaced	no runtime format string: proto::field::Repeat loops over items; test proto::cpp_lift_vectors::plain_packet_repeat (vector A2)
+RepeatPacketComposer::skipRepeatFormat	MATCH	replaced	no runtime format string: FragmentPacket::pop_repeat_count (vector C)
+RepeatPacketDecomposer::PopRepeatCount	MATCH	replaced	proto::field::Repeat::get and proto::fragment::repeat_count give the count; the caller loops (test proto::cpp_lift_vectors::plain_packet_repeat)
 RepeatPacketDecomposer::PushRepeatCount	MATCH	ported	crates/proto/src/fragment.rs:282
-RepeatPacketDecomposer::Reset	MATCH	todo	
-RetrieveCharacterInfoRelayContext::ComposeRequestPacket	MATCH	todo	
-RetrieveCharacterInfoRelayContext::ComposeResponsePacket	MATCH	ported	crates/core-postoffice/src/relay_context.rs:791
-RetrieveCharacterInfoRelayContext::MakeRelayHeader	MATCH	todo	
-RetrieveCharacterInfoRelayContext::RetrieveCharacterInfoRelayContext	MATCH	todo	
-RetrieveCharacterInfoRelayContext::convertFailReason	MATCH	ported	crates/core-postoffice/src/relay_context.rs:425
-RetrieveCharacterInfoRelayContext::initResponse	MATCH	todo	
-RetrieveCharacterInfoRelayContext::processRelayRequest	MATCH	todo	
-RetrieveCharacterInfoRelayContext::processRelayResponse	MATCH	todo	
-RetrieveCharacterInfoRelayContext::processRelayTimeout	MATCH	todo	
+RepeatPacketDecomposer::Reset	MATCH	replaced	a new contract::wire::Reader for each packet
+RetrieveCharacterInfoRelayContext::ComposeRequestPacket	MATCH	ported	crates/core-postoffice/src/relay_context.rs:655
+RetrieveCharacterInfoRelayContext::ComposeResponsePacket	MATCH	ported	crates/core-postoffice/src/relay_context.rs:863
+RetrieveCharacterInfoRelayContext::MakeRelayHeader	MATCH	ported	crates/core-postoffice/src/relay_context.rs:603
+RetrieveCharacterInfoRelayContext::RetrieveCharacterInfoRelayContext	MATCH	ported	crates/core-postoffice/src/relay_context.rs:647
+RetrieveCharacterInfoRelayContext::convertFailReason	MATCH	ported	crates/core-postoffice/src/relay_context.rs:439
+RetrieveCharacterInfoRelayContext::initResponse	MATCH	folded	0x1f770: the `response` argument of `process_relay_response` (crates/core-postoffice/src/relay_context.rs:815)
+RetrieveCharacterInfoRelayContext::processRelayRequest	MATCH	ported	crates/core-postoffice/src/relay_context.rs:584
+RetrieveCharacterInfoRelayContext::processRelayResponse	MATCH	ported	crates/core-postoffice/src/world_channel.rs:50
+RetrieveCharacterInfoRelayContext::processRelayTimeout	MATCH	ported	crates/core-postoffice/src/relay_context.rs:809
 Ripemd128::Digest	MATCH	ported	crates/crypto/src/ripemd128.rs:47
 Ripemd160::Digest	MATCH	ported	crates/crypto/src/ripemd160.rs:56
 Ripemd160::~Ripemd160	MATCH	replaced	Drop (RAII)
-Rsa::Rsa	MATCH	todo	
+Rsa::Rsa	MATCH	ported	crates/crypto/src/rsa.rs:23
 Rsa::decrypt	DIFF	ported	crates/crypto/src/rsa.rs:108
 Rsa::encrypt	MATCH	ported	crates/crypto/src/rsa.rs:75
 RsaPublic::Decrypt	MATCH	ported	crates/crypto/src/rsa.rs:184
@@ -573,10 +573,10 @@ TextConsole::controlHandler	MATCH	replaced	host-headless (service, config, signa
 TextConsole::setTitle	MATCH	replaced	host-headless (service, config, signals); host-gui later
 TextConsole::write	MATCH	replaced	host-headless (service, config, signals); host-gui later
 TextConsoleControlHandler	MATCH	replaced	host-headless
-TextStreamPacketBufferHandler::AllocSize	MATCH	todo	
-TextStreamPacketBufferHandler::Clone	MATCH	todo	
-TextStreamPacketBufferHandler::Destroy	MATCH	todo	
-TextStreamPacketBufferHandler::Initialize	MATCH	todo	
+TextStreamPacketBufferHandler::AllocSize	MATCH	replaced	BloodLib 0x2C3E0 returns 64. TextStreamPacketCrypt (crates/crypto/src/packet_buffer_handler.rs) via host-headless crypt::text_stream; the port does not allocate handlers by size
+TextStreamPacketBufferHandler::Clone	MATCH	replaced	BloodLib 0x2C3F0. TextStreamPacketCrypt is Copy; host-headless crypt::text_stream makes one for each session (crates/host-headless/src/crypt.rs:27)
+TextStreamPacketBufferHandler::Destroy	MATCH	replaced	BloodLib 0x2C4A0. Rust drops TextStreamPacketCrypt (crates/crypto/src/packet_buffer_handler.rs)
+TextStreamPacketBufferHandler::Initialize	MATCH	replaced	BloodLib 0x2C560 sets the delimiter to "\n". TextStreamPacketCrypt::default has crlf false (crates/crypto/src/packet_buffer_handler.rs)
 TextStreamPacketBufferHandler::ToBuffer	MATCH	ported	crates/crypto/src/packet_buffer_handler.rs:154
 TextStreamPacketBufferHandler::ToPacket	MATCH	ported	crates/crypto/src/packet_buffer_handler.rs:192
 TextStreamPacketBufferHandler::~TextStreamPacketBufferHandler	MATCH	replaced	Drop (RAII)
@@ -609,20 +609,20 @@ TimerQueue::clearLongTermQueueSlot	MATCH	replaced	crates net + runtime (shard lo
 TimerQueue::clearShortTermQueueSlot	MATCH	replaced	crates net + runtime (shard loop, timers)
 TimerQueue::removeShortTermQueue	MATCH	replaced	crates net + runtime (shard loop, timers)
 TimerQueue::~TimerQueue	MATCH	replaced	Drop (RAII)
-TrustedPacketBufferHandler::Clone	MATCH	todo	
-TrustedPacketBufferHandler::Destroy	MATCH	todo	
+TrustedPacketBufferHandler::Clone	MATCH	replaced	net::config::CryptFactory makes a crypto TrustedPacketCrypt for each session
+TrustedPacketBufferHandler::Destroy	MATCH	replaced	Rust Drop of Box<dyn PacketCrypt>
 TrustedPacketBufferHandler::ToBuffer	MATCH	ported	crates/crypto/src/packet_buffer_handler.rs:59
 TrustedPacketBufferHandler::ToPacket	MATCH	ported	crates/crypto/src/packet_buffer_handler.rs:34
-UnsentPostChecker::HandleEvent	MATCH	todo	
-UnsentPostContextList::popUnsentPostContext	MATCH	todo	
-UnsentPostContextList::pushUnsentPostContext	MATCH	todo	
-UnsentPostContextManager::CheckUnsentPost	MATCH	todo	
-UnsentPostContextManager::RegisterUnsentPost	MATCH	ported	crates/core-postoffice/src/unsent_post_context.rs:28
-UnsentPostContextManager::addUnsentPostContextList	MATCH	todo	
-UnsentPostContextManager::deliverUnsentPost	MATCH	todo	
-UnsentPostContextManager::getUnsentPostContextList	MATCH	todo	
-UnsentPostContextManager::initContextManager	MATCH	todo	
-UnsentPostContextManager::updateWorldList	MATCH	todo	
+UnsentPostChecker::HandleEvent	MATCH	ported	crates/core-postoffice/src/post_office_daemon.rs:590
+UnsentPostContextList::popUnsentPostContext	MATCH	ported	crates/core-postoffice/src/unsent_post_context.rs:43
+UnsentPostContextList::pushUnsentPostContext	MATCH	ported	crates/core-postoffice/src/unsent_post_context.rs:30
+UnsentPostContextManager::CheckUnsentPost	MATCH	ported	crates/core-postoffice/src/post_office_daemon.rs:853
+UnsentPostContextManager::RegisterUnsentPost	MATCH	ported	crates/core-postoffice/src/unsent_post_context.rs:145
+UnsentPostContextManager::addUnsentPostContextList	MATCH	ported	crates/core-postoffice/src/unsent_post_context.rs:106
+UnsentPostContextManager::deliverUnsentPost	MATCH	ported	crates/core-postoffice/src/post_office_daemon.rs:872
+UnsentPostContextManager::getUnsentPostContextList	MATCH	ported	crates/core-postoffice/src/unsent_post_context.rs:123
+UnsentPostContextManager::initContextManager	MATCH	ported	crates/core-postoffice/src/unsent_post_context.rs:56
+UnsentPostContextManager::updateWorldList	MATCH	ported	crates/core-postoffice/src/unsent_post_context.rs:83
 WinMsgHandler::Name	MATCH	replaced	crates net + runtime (shard loop, timers)
 WinMsgHandler::WaitInit	MATCH	replaced	crates net + runtime (shard loop, timers)
 WinMsgHandler::run	MATCH	replaced	crates net + runtime (shard loop, timers)
@@ -651,29 +651,29 @@ WindowConsole::~WindowConsole	MATCH	replaced	Drop (RAII)
 WindowConsoleOnClose	MATCH	replaced	host-headless
 WindowConsoleOnReload	MATCH	replaced	host-headless
 WindowConsoleOnSafeShutdown	MATCH	replaced	host-headless
-WorldChannel::GetWid	MATCH	todo	
-WorldChannel::SendRelayResponse	MATCH	todo	
-WorldChannelManager::AddWorldChannel	MATCH	ported	crates/core-postoffice/src/world_packet_handler.rs:129
-WorldChannelManager::GetWorldChannel	MATCH	todo	
-WorldChannelManager::RemoveWorldChannel	MATCH	ported	crates/core-postoffice/src/world_packet_handler.rs:196
-WorldChannelManager::initChannelManager	MATCH	todo	
+WorldChannel::GetWid	MATCH	ported	crates/core-postoffice/src/post_office_daemon.rs:552
+WorldChannel::SendRelayResponse	MATCH	ported	crates/core-postoffice/src/world_channel.rs:25
+WorldChannelManager::AddWorldChannel	MATCH	ported	crates/core-postoffice/src/world_packet_handler.rs:151
+WorldChannelManager::GetWorldChannel	MATCH	ported	crates/core-postoffice/src/world_channel.rs:12
+WorldChannelManager::RemoveWorldChannel	MATCH	ported	crates/core-postoffice/src/world_packet_handler.rs:219
+WorldChannelManager::initChannelManager	MATCH	replaced	0x1e720 makes the 33 bucket locks and maps. `PostOfficeDaemon::new` makes the map `world_channels` once; the shard owns it, so it needs no lock (crates/core-postoffice)
 WorldConfigList::~WorldConfigList	MATCH	replaced	Drop (RAII)
-WorldConfigManager::CheckWorldConfig	MATCH	ported	crates/core-postoffice/src/world_config_manager.rs:149
-WorldConfigManager::addWorldConfig	MATCH	todo	
-WorldConfigManager::createWorldConfigFile	MATCH	todo	
-WorldConfigManager::getWorldConfig	MATCH	todo	
-WorldConfigManager::initConfigManager	MATCH	todo	
-WorldConfigManager::loadWorldConfigFile	DIFF	ported	crates/host-headless/src/bin/postoffice.rs:32
-WorldConfigManager::setWorldConfigFilePath	MATCH	ported	crates/host-headless/src/bin/postoffice.rs:27
-WorldConfigManager::setupWorldConfigList	DIFF	todo	
-WorldConfigManager::updateWorldConfig	MATCH	todo	
-WorldConfigManager::updateWorldList	DIFF	todo	
-WorldConfigManager::writeConfigString	MATCH	todo	
-WorldConfigManager::writeSampleConfigFormat	MATCH	todo	
-WorldSessionHandler::OnAccept	MATCH	todo	
-WorldSessionHandler::OnClose	MATCH	ported	crates/core-postoffice/src/world_packet_handler.rs:185
-WorldSessionHandler::OnConnect	MATCH	todo	
-WorldSessionHandler::PacketHandler	MATCH	ported	crates/core-postoffice/src/world_packet_handler.rs:31
+WorldConfigManager::CheckWorldConfig	MATCH	ported	crates/core-postoffice/src/world_config_manager.rs:450
+WorldConfigManager::addWorldConfig	MATCH	ported	crates/core-postoffice/src/world_config_manager.rs:385
+WorldConfigManager::createWorldConfigFile	MATCH	ported	crates/host-headless/src/bin/postoffice.rs:57
+WorldConfigManager::getWorldConfig	MATCH	ported	crates/core-postoffice/src/world_config_manager.rs:423
+WorldConfigManager::initConfigManager	MATCH	ported	crates/host-headless/src/bin/postoffice.rs:31
+WorldConfigManager::loadWorldConfigFile	DIFF	ported	crates/core-postoffice/src/world_config_manager.rs:252
+WorldConfigManager::setWorldConfigFilePath	MATCH	ported	crates/core-postoffice/src/world_config_manager.rs:24
+WorldConfigManager::setupWorldConfigList	DIFF	ported	crates/core-postoffice/src/world_config_manager.rs:251
+WorldConfigManager::updateWorldConfig	MATCH	ported	crates/core-postoffice/src/world_config_manager.rs:401
+WorldConfigManager::updateWorldList	DIFF	ported	crates/core-postoffice/src/world_config_manager.rs:355
+WorldConfigManager::writeConfigString	MATCH	ported	crates/host-headless/src/bin/postoffice.rs:59
+WorldConfigManager::writeSampleConfigFormat	MATCH	ported	crates/core-postoffice/src/world_config_manager.rs:330
+WorldSessionHandler::OnAccept	MATCH	ported	crates/core-postoffice/src/post_office_daemon.rs:516
+WorldSessionHandler::OnClose	MATCH	ported	crates/core-postoffice/src/world_packet_handler.rs:208
+WorldSessionHandler::OnConnect	MATCH	dropped	0x1f0c0 logs "cannot use ... OnConnect handler" and returns false. The world port only listens; the port never connects a world session, so the call can not occur
+WorldSessionHandler::PacketHandler	MATCH	ported	crates/core-postoffice/src/world_packet_handler.rs:30
 ZSTD_BtFindBestMatch	MATCH	replaced	zstd crate (third-party C code)
 ZSTD_BtFindBestMatch_extDict	MATCH	replaced	zstd crate (third-party C code)
 ZSTD_BtFindBestMatch_selectMLS	MATCH	replaced	zstd crate (third-party C code)
@@ -726,24 +726,24 @@ _ValidateImageBase	MATCH	replaced	Rust std / CRT
 _matherr	MATCH	replaced	Rust std / CRT
 _onexit	MATCH	replaced	Rust std / CRT
 _onexit$fin$0	MATCH	replaced	unwind funclet: Drop (RAII)
-aes128TableDecrypt	MATCH	ported	crates/crypto/src/aes128.rs:339
-aes128TableEncrypt	MATCH	ported	crates/crypto/src/aes128.rs:306
-aes128TableSetupDecKey	MATCH	todo	
-aes128TableSetupEncKey	DIFF	todo	
+aes128TableDecrypt	MATCH	ported	crates/crypto/src/aes128.rs:341
+aes128TableEncrypt	MATCH	ported	crates/crypto/src/aes128.rs:308
+aes128TableSetupDecKey	MATCH	ported	crates/crypto/src/aes128.rs:163
+aes128TableSetupEncKey	DIFF	ported	crates/crypto/src/aes128.rs:163
 atexit	MATCH	replaced	Rust std / CRT
 decrypt	MATCH	ported	crates/crypto/src/blowfish.rs:100
 encrypt	MATCH	ported	crates/crypto/src/blowfish.rs:90
 hash	MATCH	replaced	Rust std / CRT
-i2os	MATCH	todo	
-isHex	MATCH	todo	
+i2os	MATCH	ported	crates/crypto/src/oaep_encoder.rs:126
+isHex	MATCH	ported	BloodLib 0x2F7D0: the 0x prefix test in economy::text_packet::parse_i64 (crates/economy/src/text_packet.rs:35)
 makeConsole	MATCH	replaced	host-headless
 makeDirectory	MATCH	replaced	Rust std / CRT
 operator delete	MATCH	replaced	Rust allocator
 operator delete[]	MATCH	replaced	Rust allocator
-os2i	MATCH	todo	
-parseDecInt	DIFF	todo	
-parseHexInt	DIFF	todo	
-parseString	MATCH	todo	
+os2i	MATCH	ported	crates/crypto/src/oaep_encoder.rs:106
+parseDecInt	DIFF	ported	BloodLib 0x2F940: economy::text_packet::parse_i64 (crates/economy/src/text_packet.rs:35)
+parseHexInt	DIFF	ported	BloodLib 0x2F850: economy::text_packet::parse_i64 (crates/economy/src/text_packet.rs:35). ❓ DIFF: the C++ gives 0 for "0x" with no digits and wraps on overflow; parse_i64 refuses both
+parseString	MATCH	ported	BloodLib 0x2FA20: economy::text_packet::tokens (crates/economy/src/text_packet.rs:29). ❓ DIFF: the C++ accepts quoted strings; tokens splits at spaces only
 pre_c_init	MATCH	replaced	Rust std / CRT
 pre_cpp_init	MATCH	replaced	Rust std / CRT
 printUsage	MATCH	replaced	host-headless

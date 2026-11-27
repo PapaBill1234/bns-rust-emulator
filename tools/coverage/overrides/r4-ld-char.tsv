@@ -3,3 +3,4 @@
 CancelWaitCharacterDeletionJob::_vtbl	LobbyDaemon	folded	core_lobbydaemon::cancel_wait_character_deletion_job::CancelWaitCharacterDeletionJob
 RecoverPcJob::_vtbl	LobbyDaemon	folded	core_lobbydaemon::recover_pc_job::RecoverPcJob
 DeleteCharacterJob::_vtbl	LobbyDaemon	folded	core_lobbydaemon::delete_character_job::DeleteCharacterJob
+BannedWordFilterLoader::CreateFileBuffer	LobbyDaemon	replaced	std::fs::read on the host side; a core does no file I/O (R5). LoadNameFilter belongs to the filter card.

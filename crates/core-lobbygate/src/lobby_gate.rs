@@ -8,6 +8,20 @@ use crate::{Job, KIND_CLIENT_SESSION_TIMER_JOB, KIND_LOBBY_GATE_COOLDOWN_TIMER, 
 // and in `LobbyGateCooldownTimer::HandleEvent` (0x13bf0).
 const COOLDOWN_TIMER_INTERVAL_MS: u32 = 3000;
 
+/// PDB: `LobbyGate::ShortName` (LobbyGate 0x12690).
+pub const SHORT_NAME: &str = "lobbygate";
+/// PDB: `LobbyGate::Name` (LobbyGate 0x126a0).
+pub const NAME: &str = "LobbyGate";
+/// PDB: `LobbyGate::ServiceName` (LobbyGate 0x126b0).
+pub const SERVICE_NAME: &str = "BnS lobby gate";
+/// PDB: `LobbyGate::Descriptions` (LobbyGate 0x126c0).
+pub const DESCRIPTIONS: &str = "Blade&Soul Lobby Gate";
+/// The text after the version. The host writes it for `--version`.
+///
+/// PDB: `LobbyGate::PrintDependency` (LobbyGate 0x12b60).
+pub const PRINT_DEPENDENCY: &str = "packet lobbygate 58.0\npacket lobby-lobbygate 58.0\nlib xmlreader 15.0\n\
+security cert 6.0\nconfig bns-common-config 2\nconfig contents-rule-client 65.0\nconfig contents-rule-server 72.0\n";
+
 /// PDB: `LobbyGateCooldownTimer`. Each shard has its own timer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct LobbyGateCooldownTimer {
@@ -18,6 +32,36 @@ pub(crate) struct LobbyGateCooldownTimer {
 }
 
 impl LobbyGate {
+    /// PDB: `LobbyGate::initialize` (LobbyGate 0x12e70), the contents rule config part.
+    /// PDB: `LobbyGate::initNetwork` (LobbyGate 0x13220), the LobbyD part (`LobbyD::Hello`).
+    /// PDB: `LobbyGate::onStart` (LobbyGate 0x13550).
+    ///
+    /// The home shard loads the contents rule config and connects to LobbyD.
+    /// Another shard does nothing. The host does the rest of the C++ start:
+    /// the config, the certification file, the client port and the idle limit.
+    // PARITY: the C++ also loads `bns.common.config.xml`. No LobbyGate code reads a value of it,
+    // thus the port does not load it.
+    pub(crate) fn init_network(&mut self, cx: &mut Cx<'_, Msg, Job>) {
+        if self.home.is_none() {
+            return;
+        }
+        cx.job(Job::LoadContentsRuleConfig);
+        cx.out.push(Action::Connect {
+            link: self.lobby_d_link,
+        });
+        tracing::info!("[lobbygate], ready");
+    }
+
+    /// PDB: `LobbyGate::shutdown` (LobbyGate 0x13580).
+    ///
+    /// The C++ frees the managers and the LobbyD channel. Here `Drop` does that,
+    /// and the runtime closes the sessions.
+    pub(crate) fn shutdown(&mut self) {
+        if self.home.is_some() {
+            tracing::info!("[lobbygate], shutdown");
+        }
+    }
+
     /// PDB: `LobbyGate::AddJobTimer` (LobbyGate 0x12bf0).
     ///
     /// Starts the close timer of a client that LobbyD kicked or closed.

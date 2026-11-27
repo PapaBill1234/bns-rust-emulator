@@ -254,6 +254,7 @@ impl LobbyGate {
         }
         entry.cli_key = cli_key;
         self.post_client(cx, session, ClientEffect::AddClient { cli_key }, &[]);
+        // PDB: `LobbyD::SendStartSessionWithNPTokenReq` (LobbyGate 0xa280).
         // BUG(fixed): 0xa280: the C++ gives the client ip to `SendStartSessionWithNPTokenReq`, but the
         // format "hqoo" does not use it. Fix: the port has no such argument. Client sees: same.
         let req = LobbyLobbyGateStartSessionWithNPTokenReq {
@@ -422,6 +423,7 @@ impl LobbyGate {
         }
         entry.cli_key = cli_key;
         self.post_client(cx, session, ClientEffect::AddClient { cli_key }, &[]);
+        // PDB: `LobbyD::SendStartSessionWithLobbyTokenReq` (LobbyGate 0xa920).
         if self
             .lobby_d_send(
                 cx,
@@ -575,8 +577,8 @@ impl LobbyGate {
         Ok(())
     }
 
-    /// PDB: `HandleLobbyLobbyGate_GetCharacterInfoListOk` (LobbyGate 0x10ab0) and
-    /// `Client::SendGetCharacterInfoListOk` (0x4520).
+    /// PDB: `HandleLobbyLobbyGate_GetCharacterInfoListOk` (LobbyGate 0x10ab0).
+    /// PDB: `Client::SendGetCharacterInfoListOk` (LobbyGate 0x4500).
     ///
     /// LobbyD format `"qqhCqohsbqQQi;"`, client format `"qhCqohsbqQQi;"`.
     pub(crate) fn handle_lobby_lobby_gate_get_character_info_list_ok(
@@ -655,8 +657,8 @@ impl LobbyGate {
         self.lenient_list(cx, "TakeGoodsOk", cli_key, &msg)
     }
 
-    /// PDB: `HandleLobbyLobbyGate_ListLobbyServiceItemInfoOk` (LobbyGate 0x117a0) and
-    /// `Client::SendListLobbyServiceItemInfoOk` (0x4d60).
+    /// PDB: `HandleLobbyLobbyGate_ListLobbyServiceItemInfoOk` (LobbyGate 0x117a0).
+    /// PDB: `Client::SendListLobbyServiceItemInfoOk` (LobbyGate 0x5320).
     pub(crate) fn handle_lobby_lobby_gate_list_lobby_service_item_info_ok(
         &mut self,
         cx: &mut Cx<'_, Msg, Job>,
@@ -668,8 +670,8 @@ impl LobbyGate {
         self.lenient_list(cx, "ListLobbyServiceItemInfoOk", cli_key, &msg)
     }
 
-    /// PDB: `HandleLobbyLobbyGate_GetServiceEntryListOk` (LobbyGate 0x11b60) and
-    /// `Client::SendGetServiceEntryListOk` (0x4f90).
+    /// PDB: `HandleLobbyLobbyGate_GetServiceEntryListOk` (LobbyGate 0x11b60).
+    /// PDB: `Client::SendGetServiceEntryListOk` (LobbyGate 0x5760).
     pub(crate) fn handle_lobby_lobby_gate_get_service_entry_list_ok(
         &mut self,
         cx: &mut Cx<'_, Msg, Job>,

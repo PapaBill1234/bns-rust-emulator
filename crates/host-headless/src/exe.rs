@@ -66,6 +66,9 @@ pub trait Exe: 'static {
     const DESCRIPTIONS: &'static str;
     /// The C++ config file name (the first argument of `DaemonConfig::Load`). For the docs only.
     const CPP_CONFIG_FILE: &'static str;
+    /// PDB: `Daemon::PrintDependency`. The lines that `--version` prints after the version
+    /// (`BloodDaemonMain`). The default is no line.
+    const PRINT_DEPENDENCY: &'static str = "";
     /// The `[daemon]` section type.
     type Daemon: DeserializeOwned + Serialize + Default + Send + Sync + 'static;
     /// The core of the exe.
@@ -139,9 +142,10 @@ pub struct LobbyGate;
 
 impl Exe for LobbyGate {
     const BIN: &'static str = "lobbygate";
-    const SHORT_NAME: &'static str = "lobbygate";
-    const NAME: &'static str = "LobbyGate";
-    const DESCRIPTIONS: &'static str = "Blade&Soul Lobby Gate";
+    const SHORT_NAME: &'static str = core_lobbygate::SHORT_NAME;
+    const NAME: &'static str = core_lobbygate::NAME;
+    const DESCRIPTIONS: &'static str = core_lobbygate::DESCRIPTIONS;
+    const PRINT_DEPENDENCY: &'static str = core_lobbygate::PRINT_DEPENDENCY;
     const CPP_CONFIG_FILE: &'static str = "lobbygate.config.xml";
     type Daemon = LobbyGateSection;
     type Core = core_lobbygate::LobbyGate;
@@ -151,7 +155,7 @@ impl Exe for LobbyGate {
     }
 
     fn listeners(d: &Self::Daemon) -> Result<Vec<ListenerPlan>, Error> {
-        // PDB: `LobbyGate::init` (0x12d90) has two `Network::OpenPort` calls: port 2 (the LobbyD
+        // PDB: `LobbyGate::initNetwork` (0x13220) has two `Network::OpenPort` calls: port 2 (the LobbyD
         // link, no listen socket) and port 1 (`_clientPort`). No call opens `internal-port`: the
         // value only goes to LobbyD in the hello (`LobbyDChannel.cpp`, `LobbyD::hello`).
         Ok(vec![listener(
@@ -249,10 +253,11 @@ pub struct CacheGate;
 
 impl Exe for CacheGate {
     const BIN: &'static str = "cachegate";
-    const SHORT_NAME: &'static str = "cacheGate";
-    const NAME: &'static str = "CacheGate";
-    const DESCRIPTIONS: &'static str = "Blade&Soul OuterWorld CacheGate";
+    const SHORT_NAME: &'static str = core_cachegate::CacheGate::SHORT_NAME;
+    const NAME: &'static str = core_cachegate::CacheGate::NAME;
+    const DESCRIPTIONS: &'static str = core_cachegate::CacheGate::DESCRIPTIONS;
     const CPP_CONFIG_FILE: &'static str = "cachegate.config.xml";
+    const PRINT_DEPENDENCY: &'static str = core_cachegate::CacheGate::PRINT_DEPENDENCY;
     type Daemon = CacheGateSection;
     type Core = core_cachegate::CacheGate;
 
@@ -339,9 +344,10 @@ pub struct SmartCoupon;
 
 impl Exe for SmartCoupon {
     const BIN: &'static str = "smartcoupon";
-    const SHORT_NAME: &'static str = "smartcoupond";
-    const NAME: &'static str = "SmartCouponDaemon";
-    const DESCRIPTIONS: &'static str = "Blade&Soul SmartCoupon Daemon";
+    const SHORT_NAME: &'static str = core_smartcoupon::smart_coupon_daemon::SHORT_NAME;
+    const NAME: &'static str = core_smartcoupon::smart_coupon_daemon::NAME;
+    const DESCRIPTIONS: &'static str = core_smartcoupon::smart_coupon_daemon::DESCRIPTIONS;
+    const PRINT_DEPENDENCY: &'static str = core_smartcoupon::smart_coupon_daemon::PRINT_DEPENDENCY;
     const CPP_CONFIG_FILE: &'static str = "smartcoupond.config.xml";
     type Daemon = SmartCouponSection;
     type Core = core_smartcoupon::smart_coupon_daemon::SmartCouponDaemon;
@@ -387,10 +393,10 @@ pub struct PostOffice;
 
 impl Exe for PostOffice {
     const BIN: &'static str = "postoffice";
-    const SHORT_NAME: &'static str = "postofficed";
-    const NAME: &'static str = "PostOfficeDaemon";
-    const DESCRIPTIONS: &'static str = "Blade&Soul PostOffice Daemon";
-    const CPP_CONFIG_FILE: &'static str = "postofficed.config.xml";
+    const SHORT_NAME: &'static str = core_postoffice::post_office_daemon::SHORT_NAME;
+    const NAME: &'static str = core_postoffice::post_office_daemon::NAME;
+    const DESCRIPTIONS: &'static str = core_postoffice::post_office_daemon::DESCRIPTIONS;
+    const CPP_CONFIG_FILE: &'static str = core_postoffice::post_office_daemon::CONFIG_FILE;
     type Daemon = PostOfficeSection;
     type Core = core_postoffice::PostOfficeDaemon;
 

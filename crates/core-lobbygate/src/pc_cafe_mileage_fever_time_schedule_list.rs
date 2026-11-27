@@ -30,7 +30,11 @@ pub(crate) struct PcCafeMileageFeverTimeScheduleListManager {
 }
 
 impl PcCafeMileageFeverTimeScheduleListManager {
-    /// PDB: `PcCafeMileageFeverTimeScheduleListManager::SetScheduleList`.
+    /// PDB: `PcCafeMileageFeverTimeScheduleListManager::SetPcCafeMileageFeverTimeScheduleList` (LobbyGate 0x16080).
+    ///
+    /// The new list takes the place of the old list. The C++ fail branches
+    /// (a bad count, a `Set` fail) are in `handle_lobby_lobby_gate_hello_ok`: a
+    /// decode or encode error gives no list.
     pub(crate) fn set_schedule_list(&mut self, list: Arc<[u8]>) {
         self.schedule_list = Some(list);
     }

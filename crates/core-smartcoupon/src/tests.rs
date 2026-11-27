@@ -1825,3 +1825,64 @@ fn config_from_xml_bad_file() {
     );
     assert!(Config::from_xml(texts, "", fake_sts).is_ok());
 }
+
+// ---- R-4 sync (card r4-cglg) ----
+
+#[test]
+fn np_session_handler_on_connect_no_channel_aborts() {
+    let mut rig = Rig::started(false);
+    let actions = rig.np_connect(true);
+    assert_eq!(
+        actions,
+        [Recorded::Close {
+            session: session(NP),
+            mode: CloseMode::Abort
+        }]
+    );
+}
+
+#[test]
+fn on_connect_unknown_link_aborts() {
+    let mut rig = Rig::started(true);
+    let actions = rig.feed(Event::Connected {
+        session: session(GAMED),
+        link: LinkId(9),
+        first: true,
+    });
+    assert_eq!(
+        actions,
+        [Recorded::Close {
+            session: session(GAMED),
+            mode: CloseMode::Abort
+        }]
+    );
+}
+
+#[test]
+fn event_ids_are_the_cpp_values() {
+    use crate::game_event_worker::{
+        GameEventLogEvent, RetryCouponPublicationEvent, SendPublicationEvent,
+        SendRetryCouponPublicationFailEvent, SendRetryCouponPublicationOkEvent,
+    };
+    assert_eq!(GameEventLogEvent::EVENT_ID, 128);
+    assert_eq!(SendPublicationEvent::EVENT_ID, 129);
+    assert_eq!(RetryCouponPublicationEvent::EVENT_ID, 130);
+    assert_eq!(SendRetryCouponPublicationOkEvent::EVENT_ID, 131);
+    assert_eq!(SendRetryCouponPublicationFailEvent::EVENT_ID, 132);
+}
+
+#[test]
+fn print_dependency_has_one_line_for_each_cpp_wprintf() {
+    let lines: Vec<&str> = crate::smart_coupon_daemon::PRINT_DEPENDENCY.lines().collect();
+    assert_eq!(
+        lines,
+        [
+            "packet smartcoupon-game 1.0",
+            "packet smartcouponmanager 2.0",
+            "lib xmlreader 15.0",
+            "lib stsmsglib 119.0",
+            "security cert 6.0",
+            "config bns-common-config 2",
+        ]
+    );
+}

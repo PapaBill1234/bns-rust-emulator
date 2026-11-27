@@ -15,7 +15,7 @@ use proto::post_office_service::{
     PostOfficeServiceRegisterPostReq, PostOfficeServiceRetrieveCharacterInfoFail,
     PostOfficeServiceRetrieveCharacterInfoReq,
 };
-use tracing::{error, info};
+use tracing::{debug, error, info};
 
 use crate::error::HandlerError;
 use crate::post_context::{PostInfo, RegisterPostError, decompose_register_post};
@@ -25,10 +25,9 @@ use crate::post_office_daemon::{
 };
 use crate::post_office_db::{DB_RET_DUPLICATED_INVOICE_ID, DbRetValue, Job};
 use crate::relay_context::{CharacterName, RelayRequest, RelayRequestKind};
-use crate::world_config_manager::check_world_config;
 
 impl PostOfficeDaemon {
-    /// PDB: `WorldSessionHandler::PacketHandler` (0x1f270).
+    /// PDB: `WorldSessionHandler::PacketHandler` (PostOfficeDaemon 0x1f270).
     pub(crate) fn world_packet_handler(
         &mut self,
         cx: &mut PoCx<'_>,
@@ -75,13 +74,14 @@ impl PostOfficeDaemon {
         }
     }
 
-    /// PDB: `HandlePostOfficeService_HelloReq` (0x1f890).
+    /// PDB: `HandlePostOfficeServiceHelloReq` (PostOfficeDaemon 0x1f890).
     fn handle_post_office_service_hello_req(
         &mut self,
         cx: &mut PoCx<'_>,
         session: SessionId,
         body: &[u8],
     ) -> Result<(), HandlerError> {
+        debug!("[world-packet], HandlePostOfficeServiceHelloReq; <BEGIN PACKET HANDLER>");
         let (reason, wid) = match PostOfficeServiceHelloReq::decode(&mut Reader::new(body)) {
             Err(_) => {
                 error!("[world-packet], failed to decompose packet");
@@ -94,18 +94,39 @@ impl PostOfficeDaemon {
                     req.ip_address.cast_unsigned(),
                     req.port_no.cast_unsigned(),
                 );
-                let reason = if req.postoffice_service_packet_version <= 0
-                    || req.economy_common_packet_version <= 0
+                let (service_version, economy_version) = (
+                    req.postoffice_service_packet_version,
+                    req.economy_common_packet_version,
+                );
+                let address = std::net::Ipv4Addr::from(ip_address.to_le_bytes());
+                debug!(
+                    "[world-packet], decomposed packet, postoffice-service-packet-version:{service_version}, economy-common-packet-version:{economy_version}, wid:{wid}, ipAddress:{address}, portNo:{port_no}"
+                );
+                let reason = if service_version <= 0
+                    || economy_version <= 0
                     || wid == 0
                     || ip_address == 0
                     || port_no == 0
                 {
+                    error!(
+                        "[world-packet], invalid parameter, postoffice-service-packet-version:{service_version}, economy-common-packet-version:{economy_version}, wid:{wid}, ipAddress:{}, portNo:{port_no}",
+                        ip_address.cast_signed()
+                    );
                     Reason::POSTOFFICESERVICE_HELLOFAIL_INVALID_PARAMETER
-                } else if req.postoffice_service_packet_version != POSTOFFICE_SERVICE_PACKET_VERSION {
+                } else if service_version != POSTOFFICE_SERVICE_PACKET_VERSION {
+                    error!(
+                        "[world-packet], postoffice service packet version is not same, request version:{service_version}, my version:{POSTOFFICE_SERVICE_PACKET_VERSION}"
+                    );
                     Reason::POSTOFFICESERVICE_HELLOFAIL_POSTOFFICE_SERVICE_PACKET_VERSION_MISMATCH
-                } else if req.economy_common_packet_version != ECONOMY_COMMON_PACKET_VERSION {
+                } else if economy_version != ECONOMY_COMMON_PACKET_VERSION {
+                    error!(
+                        "[world-packet], economy common packet version is not same, request version:{economy_version}, my version:{ECONOMY_COMMON_PACKET_VERSION}"
+                    );
                     Reason::POSTOFFICESERVICE_HELLOFAIL_ECONOMY_COMMON_PACKET_VERSION_MISMATCH
-                } else if !check_world_config(&self.cfg.worlds, wid, ip_address, port_no) {
+                } else if !self.world_configs.check_world_config(wid, ip_address, port_no) {
+                    error!(
+                        "[world-packet], world config mismatch, wid:{wid}, ipAddress:{address}, port:{port_no}"
+                    );
                     Reason::POSTOFFICESERVICE_HELLOFAIL_WORLD_CONFIG_MISMATCH
                 } else {
                     Reason::POSTOFFICESERVICE_NO_ERROR
@@ -114,11 +135,12 @@ impl PostOfficeDaemon {
             }
         };
         if reason != Reason::POSTOFFICESERVICE_NO_ERROR {
-            error!(
-                "[world-packet], hello failure, wid:{wid}, failReason:{}",
+            cx.send(session, &PostOfficeServiceHelloFail { fail_reason: reason })?;
+            info!(
+                "[world-packet], sent hello failure ack, wid:{wid}, failReason:{}",
                 reason.0
             );
-            cx.send(session, &PostOfficeServiceHelloFail { fail_reason: reason })?;
+            debug!("[world-packet], HandlePostOfficeServiceHelloReq; <END PACKET HANDLER>");
             return Err(HandlerError::Refused(reason.0));
         }
         let owner = Self::owner_of(cx, wid);
@@ -126,10 +148,10 @@ impl PostOfficeDaemon {
         Ok(())
     }
 
-    /// PDB: `WorldChannelManager::AddWorldChannel`, on `owner_of(wid)`.
+    /// PDB: `WorldChannelManager::AddWorldChannel`, on `owner_of(wid)`. A second hello on the
+    /// same session also finds the old channel: the C++ closes that channel, so the session closes.
     pub(crate) fn add_world_channel(&mut self, cx: &mut PoCx<'_>, wid: u16, session: SessionId) {
         let fail_reason = match self.world_channels.get(&wid).copied() {
-            Some(old) if old == session => Reason::POSTOFFICESERVICE_NO_ERROR,
             Some(old) => {
                 error!("[world-packet], world channel duplication; kick old world channel, wid:{wid}");
                 self.world_channels.remove(&wid);
@@ -167,10 +189,9 @@ impl PostOfficeDaemon {
         };
         if fail_reason == 0 {
             state.kind = SessionKind::World { wid: Some(wid) };
-            info!("[world-packet], hello success, wid:{wid}");
             self.send_to(cx, session, &PostOfficeServiceHelloOk {});
+            info!("[world-packet], sent hello success ack, wid:{wid}");
         } else {
-            error!("[world-packet], hello failure, wid:{wid}, failReason:{fail_reason}");
             self.send_to(
                 cx,
                 session,
@@ -178,8 +199,10 @@ impl PostOfficeDaemon {
                     fail_reason: Reason(fail_reason),
                 },
             );
+            info!("[world-packet], sent hello failure ack, wid:{wid}, failReason:{fail_reason}");
             cx.close(session, contract::CloseMode::Graceful);
         }
+        debug!("[world-packet], HandlePostOfficeServiceHelloReq; <END PACKET HANDLER>");
     }
 
     /// PDB: `WorldSessionHandler::OnClose`.
@@ -202,7 +225,8 @@ impl PostOfficeDaemon {
         }
     }
 
-    /// PDB: `HandlePostOfficeService_RetrieveCharacterInfoReq` (0x1fdd0).
+    /// PDB: `HandlePostOfficeServiceRetrieveCharacterInfoReq` (PostOfficeDaemon 0x1fdd0). The
+    /// caller gives `request_wid` (`WorldChannel::GetWid`); a session with no wid gets no call.
     fn handle_post_office_service_retrieve_character_info_req(
         &mut self,
         cx: &mut PoCx<'_>,
@@ -210,44 +234,59 @@ impl PostOfficeDaemon {
         request_wid: u16,
         body: &[u8],
     ) {
-        let (game_tid, reason) =
-            match PostOfficeServiceRetrieveCharacterInfoReq::decode(&mut Reader::new(body)) {
-                Err(_) => {
-                    error!("[world-packet], failed to decompose packet");
-                    (0, Reason::POSTOFFICESERVICE_SYSTEM_ERROR)
-                }
-                Ok(req)
-                    if req.game_tid == 0 || req.target_wid == 0 || req.target_character_name.is_empty() =>
-                {
-                    (
-                        req.game_tid.cast_unsigned(),
-                        Reason::POSTOFFICESERVICE_RETRIEVECHARACTERINFOFAILREASON_INVALID_PARAMETER,
-                    )
-                }
-                Ok(req) if request_wid == req.target_wid.cast_unsigned() => (
+        debug!("[world-packet], HandlePostOfficeServiceRetrieveCharacterInfoReq; <BEGIN PACKET HANDLER>");
+        let decoded = PostOfficeServiceRetrieveCharacterInfoReq::decode(&mut Reader::new(body));
+        if let Ok(req) = &decoded {
+            debug!(
+                "[world-packet], decomposed packet, requestWid:{request_wid}, gameTid:0x{:X}, targetWid:{}, targetCharacterName:{}",
+                req.game_tid,
+                req.target_wid,
+                req.target_character_name.to_string_lossy()
+            );
+        }
+        let (game_tid, reason) = match decoded {
+            Err(_) => {
+                error!("[world-packet], failed to decompose packet");
+                (0, Reason::POSTOFFICESERVICE_SYSTEM_ERROR)
+            }
+            Ok(req) if req.game_tid == 0 || req.target_wid == 0 || req.target_character_name.is_empty() => {
+                error!(
+                    "[world-packet], invalid parameter, requestWid:{request_wid}, gameTid:0x{:X}, targetWid:{}, targetCharacterName:{}",
+                    req.game_tid,
+                    req.target_wid,
+                    req.target_character_name.to_string_lossy()
+                );
+                (
+                    req.game_tid.cast_unsigned(),
+                    Reason::POSTOFFICESERVICE_RETRIEVECHARACTERINFOFAILREASON_INVALID_PARAMETER,
+                )
+            }
+            Ok(req) if request_wid == req.target_wid.cast_unsigned() => {
+                error!(
+                    "[world-packet], from-wid and to-wid are same, gameTid:0x{:X}, fromWid:{request_wid}, toWid:{}",
+                    req.game_tid, req.target_wid
+                );
+                (
                     req.game_tid.cast_unsigned(),
                     Reason::POSTOFFICESERVICE_RETRIEVECHARACTERINFOFAILREASON_SAME_WORLD,
-                ),
-                Ok(req) => {
-                    let target_wid = req.target_wid.cast_unsigned();
-                    let request = RelayRequest {
-                        session,
-                        request_wid,
-                        game_tid: req.game_tid.cast_unsigned(),
-                        target_wid,
-                        kind: RelayRequestKind::RetrieveCharacterInfo {
-                            target_character_name: CharacterName::new(req.target_character_name),
-                        },
-                    };
-                    let owner = Self::owner_of(cx, target_wid);
-                    self.route(cx, owner, Msg::RelayRequest(request));
-                    return;
-                }
-            };
-        error!(
-            "[world-packet], retrieve character info failure, gameTid:0x{game_tid:X}, failReason:{}",
-            reason.0
-        );
+                )
+            }
+            Ok(req) => {
+                let target_wid = req.target_wid.cast_unsigned();
+                let request = RelayRequest {
+                    session,
+                    request_wid,
+                    game_tid: req.game_tid.cast_unsigned(),
+                    target_wid,
+                    kind: RelayRequestKind::RetrieveCharacterInfo {
+                        target_character_name: CharacterName::new(req.target_character_name),
+                    },
+                };
+                let owner = Self::owner_of(cx, target_wid);
+                self.route(cx, owner, Msg::RelayRequest(request));
+                return;
+            }
+        };
         self.send_to(
             cx,
             session,
@@ -256,9 +295,15 @@ impl PostOfficeDaemon {
                 fail_reason: reason,
             },
         );
+        info!(
+            "[world-packet], sent retrieve character info failure ack, requestWid:{request_wid}, gameTid:0x{game_tid:X}, failReason:{}",
+            reason.0
+        );
+        debug!("[world-packet], HandlePostOfficeServiceRetrieveCharacterInfoReq; <END PACKET HANDLER>");
     }
 
-    /// PDB: `HandlePostOfficeService_CheckPostCapacityReq` (0x20250).
+    /// PDB: `HandlePostOfficeServiceCheckPostCapacityReq` (PostOfficeDaemon 0x20250). The caller
+    /// gives `request_wid` (`WorldChannel::GetWid`); a session with no wid gets no call.
     fn handle_post_office_service_check_post_capacity_req(
         &mut self,
         cx: &mut PoCx<'_>,
@@ -266,19 +311,39 @@ impl PostOfficeDaemon {
         request_wid: u16,
         body: &[u8],
     ) {
-        let (game_tid, reason) = match PostOfficeServiceCheckPostCapacityReq::decode(&mut Reader::new(body)) {
+        debug!("[world-packet], HandlePostOfficeServiceCheckPostCapacityReq; <BEGIN PACKET HANDLER>");
+        let decoded = PostOfficeServiceCheckPostCapacityReq::decode(&mut Reader::new(body));
+        if let Ok(req) = &decoded {
+            debug!(
+                "[world-packet], decomposed packet, requestWid:{request_wid}, gameTid:0x{:X}, targetWid:{}, targetPcId:0x{:X}",
+                req.game_tid, req.target_wid, req.target_pc_id
+            );
+        }
+        let (game_tid, reason) = match decoded {
             Err(_) => {
                 error!("[world-packet], failed to decompose packet");
                 (0, Reason::POSTOFFICESERVICE_SYSTEM_ERROR)
             }
-            Ok(req) if req.game_tid == 0 || req.target_wid == 0 || req.target_pc_id == 0 => (
-                req.game_tid.cast_unsigned(),
-                Reason::POSTOFFICESERVICE_CHECKPOSTCAPACITYFAILREASON_INVALID_PARAMETER,
-            ),
-            Ok(req) if request_wid == req.target_wid.cast_unsigned() => (
-                req.game_tid.cast_unsigned(),
-                Reason::POSTOFFICESERVICE_CHECKPOSTCAPACITYFAILREASON_SAME_WORLD,
-            ),
+            Ok(req) if req.game_tid == 0 || req.target_wid == 0 || req.target_pc_id == 0 => {
+                error!(
+                    "[world-packet], invalid parameter, requestWid:{request_wid}, gameTid:0x{:X}, targetWid:{}, targetPcId:0x{:X}",
+                    req.game_tid, req.target_wid, req.target_pc_id
+                );
+                (
+                    req.game_tid.cast_unsigned(),
+                    Reason::POSTOFFICESERVICE_CHECKPOSTCAPACITYFAILREASON_INVALID_PARAMETER,
+                )
+            }
+            Ok(req) if request_wid == req.target_wid.cast_unsigned() => {
+                error!(
+                    "[world-packet], from-wid and to-wid are same, gameTid:0x{:X}, fromWid:{request_wid}, toWid:{}",
+                    req.game_tid, req.target_wid
+                );
+                (
+                    req.game_tid.cast_unsigned(),
+                    Reason::POSTOFFICESERVICE_CHECKPOSTCAPACITYFAILREASON_SAME_WORLD,
+                )
+            }
             Ok(req) => {
                 let target_wid = req.target_wid.cast_unsigned();
                 let request = RelayRequest {
@@ -295,10 +360,6 @@ impl PostOfficeDaemon {
                 return;
             }
         };
-        error!(
-            "[world-packet], check post capacity failure, gameTid:0x{game_tid:X}, failReason:{}",
-            reason.0
-        );
         self.send_to(
             cx,
             session,
@@ -307,11 +368,18 @@ impl PostOfficeDaemon {
                 fail_reason: reason,
             },
         );
+        info!(
+            "[world-packet], sent check post capacity failure ack, requestWid:{request_wid}, gameTid:0x{game_tid:X}, failReason:{}",
+            reason.0
+        );
+        debug!("[world-packet], HandlePostOfficeServiceCheckPostCapacityReq; <END PACKET HANDLER>");
     }
 
-    /// The register handler of both ports, after the fragments are joined.
+    /// The register handler of both ports, after the fragments are joined. The two C++ bodies
+    /// differ only in the packets and the fail reason values.
     ///
-    /// PDB: `HandlePostOfficeService_RegisterPostReq` (0x20720), `HandlePostOffice_RegisterPostReq`.
+    /// PDB: `HandlePostOfficeServiceRegisterPostReq` (PostOfficeDaemon 0x20720).
+    /// PDB: `HandlePostOfficeRegisterPostReq` (PostOfficeDaemon 0x1aaa0).
     pub(crate) fn handle_register_post_req(
         &mut self,
         cx: &mut PoCx<'_>,
@@ -320,19 +388,49 @@ impl PostOfficeDaemon {
         tid: u64,
         parsed: Result<Box<PostInfo>, RegisterPostError>,
     ) {
+        let (tag, name) = register_post_log_names(source);
+        debug!("[{tag}], {name}; <BEGIN PACKET HANDLER>");
         let origin = PostOrigin { session, source, tid };
         match parsed {
-            // The C++ calls `usp_RegisterPost` here and waits. The reply goes out in `register_post_done`.
-            Ok(post) => cx.job(Job::RegisterPost { origin, post }),
+            Ok(post) => {
+                debug!(
+                    "[{tag}], decomposed post data packet, tid:0x{tid:X}, invoiceId:0x{:X}, postType:{}, recipientWid:{}, recipientPcId:0x{:X}, attachedItemCount:{}",
+                    post.invoice_id,
+                    post.post_type,
+                    post.recipient_wid,
+                    post.recipient_pc_id,
+                    post.items.len()
+                );
+                // The C++ calls `usp_RegisterPost` here and waits. The reply goes out in `register_post_done`.
+                cx.job(Job::RegisterPost { origin, post });
+            }
             Err(e) => {
-                error!("[register-post], register post failure, tid:0x{tid:X}, error:{e:?}");
+                let text = match e {
+                    RegisterPostError::Decompose => "failed to decompose packet",
+                    RegisterPostError::PostData => "invalid post data",
+                    RegisterPostError::ItemCount => "invalid attached item count",
+                    RegisterPostError::Item(1) => "invalid item data",
+                    RegisterPostError::Item(2) => "invalid money item data",
+                    RegisterPostError::Item(3) => "invalid default item data",
+                    RegisterPostError::Item(4) => "invalid custom item data",
+                    RegisterPostError::Item(5) => "unknown item type",
+                    RegisterPostError::Item(_) => "unknown error",
+                };
+                error!("[{tag}], {name}; {text}, tid:0x{tid:X}");
                 self.send_register_post_fail(cx, origin, register_post_fail_reason(source, e));
             }
         }
     }
 
+    /// Sends the fail reply. The `$_ERROR` tail of the two C++ handlers.
     fn send_register_post_fail(&self, cx: &mut PoCx<'_>, origin: PostOrigin, fail_reason: u16) {
         let PostOrigin { session, source, tid } = origin;
+        let (tag, name) = register_post_log_names(source);
+        // The C++ sends `postInfo._postId`. It is 0 on each fail path.
+        info!(
+            "[{tag}], {name}; sent post registration failure ack, tid:0x{tid:X}, postId:0x0, failReason:{fail_reason}"
+        );
+        debug!("[{tag}], {name}; <END PACKET HANDLER>");
         match source {
             PostSource::Agent => {
                 self.send_to(
@@ -365,10 +463,14 @@ impl PostOfficeDaemon {
         result: Result<i64, DbRetValue>,
     ) {
         let PostOrigin { session, source, tid } = origin;
+        let (tag, name) = register_post_log_names(source);
         let post_id = match result {
             Ok(post_id) => post_id,
             Err(db_ret_value) => {
-                error!("[register-post], failed to register post, dbRetValue:{db_ret_value}, tid:0x{tid:X}");
+                error!(
+                    "[{tag}], {name}; failed to register post, dbRetValue:{db_ret_value}, tid:0x{tid:X}, invoiceId:0x{:X}",
+                    post.invoice_id
+                );
                 let duplicated = db_ret_value == DB_RET_DUPLICATED_INVOICE_ID;
                 let reason = match (source, duplicated) {
                     (PostSource::Agent, true) => {
@@ -403,8 +505,23 @@ impl PostOfficeDaemon {
                 },
             ),
         }
+        info!(
+            "[{tag}], {name}; sent post registration success ack, tid:0x{tid:X}, invoiceId:0x{:X}, postId:0x{post_id:X}",
+            post.invoice_id
+        );
+        // LIFT: the C++ delivers the post in the handler. The port routes it to the shard that owns
+        // the recipient world (`deliver_new_post`).
         let owner = Self::owner_of(cx, post.recipient_wid);
         self.route(cx, owner, Msg::DeliverNewPost { post });
+        debug!("[{tag}], {name}; <END PACKET HANDLER>");
+    }
+}
+
+/// The log tag and the handler name of each port.
+fn register_post_log_names(source: PostSource) -> (&'static str, &'static str) {
+    match source {
+        PostSource::Agent => ("agent-packet", "HandlePostOfficeRegisterPostReq"),
+        PostSource::World => ("world-packet", "HandlePostOfficeServiceRegisterPostReq"),
     }
 }
 
