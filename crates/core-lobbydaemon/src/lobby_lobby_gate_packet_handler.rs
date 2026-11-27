@@ -61,6 +61,10 @@ pub enum GateRequest {
     GetCharacterInfo(LobbyLobbyGateGetCharacterInfoReq),
     /// Command 79.
     GetServiceEntryList(LobbyLobbyGateGetServiceEntryListReq),
+    /// Command 100.
+    ExtendJumpingCharacterCreationQuotaWithAccountInventoryItem(
+        proto::lobby_lobby_gate::LobbyLobbyGateExtendJumpingCharacterCreationQuotaWithAccountInventoryItemReq,
+    ),
 }
 
 impl GateRequest {
@@ -75,6 +79,7 @@ impl GateRequest {
             Self::GetCharacterInfoList(p) => p.cli_key,
             Self::GetCharacterInfo(p) => p.cli_key,
             Self::GetServiceEntryList(p) => p.cli_key,
+            Self::ExtendJumpingCharacterCreationQuotaWithAccountInventoryItem(p) => p.cli_key,
         }
     }
 }
@@ -157,6 +162,16 @@ impl LobbyDaemon {
                 decompose(frame, lgate, "handle get service-entry list req")
                     .map(GateRequest::GetServiceEntryList)
             }
+            proto::lobby_lobby_gate::LobbyLobbyGateExtendJumpingCharacterCreationQuotaWithAccountInventoryItemReq::CMD => {
+                // PDB: the step 1 of `HandleLobbyLobbyGate_ExtendJumpingCharacterCreationQuotaWithAccountInventoryItemReq`
+                // (LobbyDaemon 0x8fb00).
+                decompose(
+                    frame,
+                    lgate,
+                    "handle extend-jumping-character-creation-quota-with-account-inventory-item req",
+                )
+                .map(GateRequest::ExtendJumpingCharacterCreationQuotaWithAccountInventoryItem)
+            }
             CMD_CHECK_CHARACTER_NAME_REQ => {
                 // PDB: `HandleLobbyLobbyGate_CheckCharacterNameReq` (LobbyDaemon 0xc5ae0). This is the full C++.
                 tracing::error!("[lobby-gate], check character name req fail; N/A");
@@ -211,6 +226,11 @@ impl LobbyDaemon {
             }
             GateRequest::GetServiceEntryList(p) => {
                 self.handle_lobby_lobby_gate_get_service_entry_list_req(cx, lgate, p);
+            }
+            GateRequest::ExtendJumpingCharacterCreationQuotaWithAccountInventoryItem(p) => {
+                self.handle_lobby_lobby_gate_extend_jumping_character_creation_quota_with_account_inventory_item_req(
+                    cx, lgate, p,
+                );
             }
         }
     }

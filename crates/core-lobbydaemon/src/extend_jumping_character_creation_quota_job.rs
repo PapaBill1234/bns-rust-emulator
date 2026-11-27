@@ -196,13 +196,6 @@ impl ExtendJumpingCharacterCreationQuotaJob {
 
     /// PDB: `ExtendJumpingCharacterCreationQuotaJob::ExtendJumpingCharacterCreationQuotaJob` (LobbyDaemon
     /// 0x2a440).
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "caller HandleLobbyLobbyGate_ExtendJumpingCharacterCreationQuotaWithAccountInventoryItemReq not dispatched"
-        )
-    )]
     pub(crate) const fn new(seam: CharacterSeam) -> Self {
         Self {
             seam,
@@ -1084,9 +1077,8 @@ impl LobbyDaemon {
     /// PDB: `HandleLobbyLobbyGate_ExtendJumpingCharacterCreationQuotaWithAccountInventoryItemReq` (LobbyDaemon
     /// 0x8fb00). Step 2 of the handler.
     ///
-    /// LIFT: the handler is in this module. The card ld-session edits `lobby_lobby_gate_packet_handler.rs`. The
-    /// dispatch of `LobbyDaemon::packet_handler` needs a new `GateRequest` variant (more than one line), so it
-    /// does not call this function yet. The "decompose fail" branch belongs to step 1 and is not here.
+    /// LIFT: the handler is in this module. `LobbyDaemon::packet_handler` decodes the packet (step 1, with the
+    /// "decompose fail" branch) and `LobbyDaemon::handle_gate_request` calls this function on the owner shard.
     ///
     /// LIFT: the C++ branch "start job fail" (reason 2) runs when `LobbyJobManager::Register` gets a null job
     /// (the job pool is empty). Rust has no job pool, so the branch has no Rust form.
@@ -1094,13 +1086,6 @@ impl LobbyDaemon {
     /// LIFT: the C++ job reads the live daemon. The Rust job gets [`CharacterSeam::DEFAULT`], so it has no account
     /// inventory channel. `init` then sends the reason `SERVICE_NOT_AVAILABLE`, as the C++ does with a null
     /// `_accountInventoryChannel`.
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "caller LobbyGateChannelManager::PacketHandler does not dispatch the command (card ld-session)"
-        )
-    )]
     pub(crate) fn handle_lobby_lobby_gate_extend_jumping_character_creation_quota_with_account_inventory_item_req(
         &mut self,
         cx: &mut Cx<'_, Msg, Job>,
