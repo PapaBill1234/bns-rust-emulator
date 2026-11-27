@@ -38,22 +38,25 @@ impl LobbyDaemon {
     ///
     /// LIFT: the C++ waits for the first connect in `onStart`. The core sets [`NP_START_TIMER`] and goes on in
     /// [`Self::on_np_initial_connect`] or in [`Self::on_np_timer`].
-    // ❓ The other steps of `onStart` (game-time scheduler, `setupNpScheduleInfo` (`LIFT_STUB` 0x9f130), account
-    // inventory, post office) are not in this function.
-    pub(crate) fn on_start_np(&mut self, cx: &mut Cx<'_, Msg, Job>) {
+    // LIFT: `LobbyDaemon::on_start` (in `lobby_daemon_start`) calls it. The other steps of `onStart` are there.
+    ///
+    /// Returns false (and pushes `Action::Shutdown`) when the start fails.
+    pub(crate) fn on_start_np(&mut self, cx: &mut Cx<'_, Msg, Job>) -> bool {
         if self.shard.id != ShardId(0) {
-            return;
+            return true;
         }
         if self.config.np.is_none() {
             // LIFT: the C++ always has the NP channel. A config with no NP part is for the tests and the hosts
             // with no STS codec.
             tracing::warn!("[lobby], np channel off; no np config");
-            return;
+            return true;
         }
         if !self.start_np_channel(cx) {
             tracing::error!("[lobby], start np fail");
             cx.out.push(Action::Shutdown);
+            return false;
         }
+        true
     }
 
     /// PDB: `LobbyDaemon::startNPChannel` (LobbyDaemon 0x9f010).
@@ -107,6 +110,9 @@ impl LobbyDaemon {
         self.npservchmgr.start_wait = false;
         cx.out.cancel_timer(NP_START_TIMER);
         tracing::info!("[lobby], start np channel ok");
+        if !self.on_start_after_np(cx) {
+            cx.out.push(Action::Shutdown);
+        }
     }
 
     /// The timers of the NP part. Returns false for a timer of another part.

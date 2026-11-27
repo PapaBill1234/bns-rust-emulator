@@ -18,6 +18,7 @@ pub mod init_cli_session_wlobby_token_job;
 pub mod init_cli_session_wnp_token_job;
 pub mod kick_job;
 pub mod lobby_daemon_np;
+pub mod lobby_daemon_start;
 pub mod lobby_db;
 pub mod lobby_gate_channel;
 pub mod lobby_gate_channel_send;
@@ -272,7 +273,9 @@ impl Service for LobbyDaemon {
             Event::Timer { token } if token.0 >> 56 == KIND_COOL_DOWN >> 56 => {
                 self.cool_down_handle_event(cx)
             }
-            Event::Start => self.on_start_np(cx),
+            Event::Start => {
+                let _ = self.on_start(cx);
+            }
             Event::Stop => {}
             Event::Timer { token } => {
                 if !self.on_np_timer(cx, token) {
