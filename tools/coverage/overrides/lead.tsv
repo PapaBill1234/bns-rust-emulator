@@ -4,3 +4,4 @@
 #         folded  (merged into the Rust item in the note)
 #         ported  (Rust has it under another name; give file:line)
 #         replaced (modern internals replace it; name the Rust crate or module)
+CacheGateSessionHandler::OnAccept	PostOfficeDaemon	dropped	logs "cannot use ... OnAccept handler" and returns false (CacheGateChannel.cpp:235). The CacheGate link only connects out; the port never accepts a CacheGate session

@@ -86,7 +86,7 @@ CacheGateChannel::composeRelayHeader [?composeRelayHeader@CacheGateChannel@@AEAA
 CacheGateChannel::composeRelayHeader [?composeRelayHeader@CacheGateChannel@@AEAA_NAEAVPacket@@AEBVRelayHeader@@@Z]	MATCH	ported	crates/core-postoffice/src/relay_context.rs:477
 CacheGateChannelManager::SetCacheGateChannel	MATCH	ported	crates/core-postoffice/src/cache_gate_packet_handler.rs:36
 CacheGateChannelManager::initChannelManager	MATCH	replaced	0x7740 checks that _cachegateChannel is null. `PostOfficeDaemon::new` sets `cachegate_session` to None once (crates/core-postoffice)
-CacheGateSessionHandler::OnAccept	MATCH	todo	
+CacheGateSessionHandler::OnAccept	MATCH	dropped	logs "cannot use ... OnAccept handler" and returns false (CacheGateChannel.cpp:235). The CacheGate link only connects out; the port never accepts a CacheGate session
 CacheGateSessionHandler::OnClose	MATCH	ported	crates/core-postoffice/src/cache_gate_packet_handler.rs:49
 CacheGateSessionHandler::OnConnect	MATCH	ported	crates/core-postoffice/src/cache_gate_packet_handler.rs:18
 CacheGateSessionHandler::PacketHandler	MATCH	ported	crates/core-postoffice/src/cache_gate_packet_handler.rs:81
