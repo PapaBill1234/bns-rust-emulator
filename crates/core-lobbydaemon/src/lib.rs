@@ -6,6 +6,7 @@
 #![forbid(unsafe_code)]
 
 pub mod account_inventory;
+pub mod bl_daemon_info;
 pub mod character;
 pub mod cli_session;
 pub mod cli_session_ext;
