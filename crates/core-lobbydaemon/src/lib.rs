@@ -26,6 +26,7 @@ pub mod create_character_job;
 pub mod delete_character_job;
 pub mod extend_jumping_character_creation_quota_job;
 pub mod fsd_showcase_record;
+pub mod game_time_schedule;
 pub mod game_world;
 pub mod gamed_channel;
 pub mod gamed_channel_stub;
@@ -392,6 +393,9 @@ pub struct LobbyDaemon {
     /// PDB: `LobbyDaemon::_currentRandomStoreInitSchedule`.
     pub(crate) current_random_store_init_schedule:
         lobby_game_packet_handler::RandomStoreInitializationSchedule,
+    /// PDB: `LobbyDaemon::_gameTimeScheduler`. ❓ Always `None`: the C++ makes it when
+    /// `LobbyConfig::_enableGameTimeSchedule` is set, but that flag is not in the core config.
+    pub(crate) game_time_scheduler: Option<game_time_schedule::GameTimeScheduler>,
     /// LIFT: the result of the world part of `LobbyDaemon::init`. On false, `on_start` stops the daemon.
     pub(crate) init_ok: bool,
 }
@@ -428,6 +432,7 @@ impl Service for LobbyDaemon {
                 time_based_play_season_schedule::TimeBasedPlaySeasonSchedule::new(),
             current_random_store_init_schedule:
                 lobby_game_packet_handler::RandomStoreInitializationSchedule::default(),
+            game_time_scheduler: None,
             init_ok: true,
         };
         this.init_ok = this.setup_game_worlds() && this.setup_gamed() && this.setup_info_gate();
@@ -445,6 +450,9 @@ impl Service for LobbyDaemon {
             Event::Stop => {}
             Event::Timer { token } if token == game_world::GAME_WORLD_REPORTER_TIMER => {
                 self.game_world_reporter_handle_event(cx);
+            }
+            Event::Timer { token } if token == game_time_schedule::GAME_TIME_SCHEDULER_TIMER => {
+                let _ = self.game_time_scheduler_handle_event(cx);
             }
             Event::Timer { token } => {
                 if !self.on_np_timer(cx, token) && !self.on_account_inventory_timer(cx, token) {

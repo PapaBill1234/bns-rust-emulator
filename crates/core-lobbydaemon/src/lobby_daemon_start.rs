@@ -32,7 +32,7 @@ impl LobbyDaemon {
             return false;
         }
         // PARITY: `ObjPoolTimer::Start(1000)` and `_tick->Start()` are the host clock. The core has no pool timer.
-        // ❓ `_gameTimeScheduler` is not ported (`LobbyDaemon::_gameTimeSchedule` is omitted). The C++ step is
+        // ❓ `GameTimeScheduler::Start` is not ported (see `game_time_schedule`). The C++ step is
         // `"[lobby], start game-time-scheduler fail"`.
         if !self.on_start_np(cx) {
             return false;

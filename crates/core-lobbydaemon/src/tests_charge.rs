@@ -5,7 +5,7 @@
 //! post of [`Msg::NpSend`] to shard 0. The tests with no NP use [`config`] (the link is `None`).
 
 use contract::testing::{Harness, Recorded};
-use contract::{Address, Command, Event, ShardId, ShardInfo};
+use contract::{Address, Command, Event, ShardId, ShardInfo, UnixTime};
 use proto::lobby_lobby_gate::{
     LobbyLobbyGateChangedGradeLevelNotify, LobbyLobbyGateChangedGradeNotify, LobbyLobbyGateGetChargeInfoFail,
     LobbyLobbyGateHelloReq,
@@ -2075,4 +2075,138 @@ fn np_dispatch_knows_charge_commands() {
     ] {
         assert!(dispatch_np_lobby_message_handler(cmd).is_some());
     }
+}
+
+// ---- GameTimeQueue / GameTimeScheduler ----
+
+/// A daemon with a scheduler. Queue `index` holds `keys`.
+fn with_scheduler(h: &mut H, index: usize, keys: &[u64]) {
+    let mut s = crate::game_time_schedule::GameTimeScheduler::new();
+    assert!(s.initialize());
+    s.queues[index].queue.extend_from_slice(keys);
+    h.service.game_time_scheduler = Some(s);
+}
+
+fn scheduler(h: &H) -> &crate::game_time_schedule::GameTimeScheduler {
+    h.service.game_time_scheduler.as_ref().unwrap()
+}
+
+#[test]
+fn game_time_queue_block_stops_play() {
+    let mut h = remote();
+    let key = seed_world(&mut h);
+    let _ = take_sent();
+    with_scheduler(&mut h, 5, &[key, 0xDEAD]);
+    let ((), rec) = h.with_cx(|d, cx| d.game_time_queue_block(cx, 5));
+    assert_eq!(rec, vec![]);
+    let q = &scheduler(&h).queues[5];
+    assert!(q.block);
+    assert!(q.queue.is_empty());
+    assert_eq!(q.index, 5);
+    // The session in the world gets the stop play with logout, stop reason 6 and kick reason 12.
+    let reserved = StopPlayTimerEvent {
+        clikey: key,
+        kick_reason: 12,
+        seq: 1,
+    };
+    assert_eq!(sess(&mut h, key).reserved_stop_play, Some(reserved));
+    assert_eq!(
+        take_sent(),
+        vec![(
+            WORLD,
+            GamedSend::StopPlayNotify {
+                pcid: PCID,
+                reason: 6
+            }
+        )]
+    );
+    // A second block of the queue, with the stop play reserved: the session does not change.
+    let s = h.service.game_time_scheduler.as_mut().unwrap();
+    s.queues[5].release();
+    s.queues[5].queue.push(key);
+    let ((), rec) = h.with_cx(|d, cx| d.game_time_queue_block(cx, 5));
+    assert_eq!(rec, vec![]);
+    assert_eq!(sess(&mut h, key).reserved_stop_play, Some(reserved));
+    assert_eq!(take_sent(), vec![]);
+}
+
+#[test]
+fn game_time_queue_block_kicks_on_other_error() {
+    let mut a = remote();
+    let key = seed(&mut a, CliState::S2_0, at_gate());
+    let mut b = remote();
+    assert_eq!(seed(&mut b, CliState::S2_0, at_gate()), key);
+    with_scheduler(&mut a, 0, &[key]);
+    let ((), got) = a.with_cx(|d, cx| d.game_time_queue_block(cx, 0));
+    let ((), want) = b.with_cx(|d, cx| d.kick(cx, key, 12, None));
+    assert_eq!(got, want);
+    assert_eq!(a.service.job_mgr.len(), b.service.job_mgr.len());
+    assert!(scheduler(&a).queues[0].block);
+}
+
+#[test]
+fn game_time_queue_block_twice_and_release() {
+    let mut q = crate::game_time_schedule::GameTimeQueue::new();
+    assert_eq!(q.index, -1);
+    q.queue.push(7);
+    assert_eq!(q.block(), vec![7]);
+    q.queue.push(8);
+    // Already blocked: the C++ logs a crash and leaves the queue.
+    assert_eq!(q.block(), Vec::<u64>::new());
+    assert_eq!(q.queue, vec![8]);
+    q.release();
+    assert!(!q.block);
+    // Not blocked: the C++ logs a crash.
+    q.release();
+    assert!(!q.block);
+}
+
+#[test]
+fn game_time_scheduler_handle_event_moves_to_next_hour() {
+    let mut h = remote();
+    with_scheduler(&mut h, 0, &[]);
+    let wall = UnixTime::after(h.start_wall, h.now).0;
+    {
+        let s = h.service.game_time_scheduler.as_mut().unwrap();
+        s.run = true;
+        s.current_queue = 167;
+        s.current_queue_time = wall - 600;
+        s.queues[167].block = true;
+    }
+    let rec = h.feed(Event::Timer {
+        token: crate::game_time_schedule::GAME_TIME_SCHEDULER_TIMER,
+    });
+    // The next hour starts at wall + 3000 s. The timer is at the end of that hour.
+    assert_eq!(
+        rec,
+        vec![Recorded::SetTimer {
+            token: crate::game_time_schedule::GAME_TIME_SCHEDULER_TIMER,
+            at: h.now + 6_600_000,
+        }]
+    );
+    let s = scheduler(&h);
+    assert!(!s.queues[167].block);
+    assert!(s.queues[0].block);
+    assert_eq!(s.current_queue, 0);
+    assert_eq!(s.current_queue_time, wall + 3000);
+}
+
+#[test]
+fn game_time_scheduler_handle_event_not_run() {
+    let mut h = remote();
+    assert_eq!(
+        h.feed(Event::Timer {
+            token: crate::game_time_schedule::GAME_TIME_SCHEDULER_TIMER,
+        }),
+        vec![]
+    );
+    with_scheduler(&mut h, 0, &[]);
+    assert_eq!(
+        h.feed(Event::Timer {
+            token: crate::game_time_schedule::GAME_TIME_SCHEDULER_TIMER,
+        }),
+        vec![]
+    );
+    assert_eq!(scheduler(&h).current_queue, 0);
+    assert!(!scheduler(&h).queues[0].block);
 }
