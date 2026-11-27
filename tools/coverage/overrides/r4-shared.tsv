@@ -1,0 +1,24 @@
+# symbol	exe (or *)	status	note
+# Card r4-shared (Rust R-4 sync, library symbols that 2 or more exes use).
+BigInteger::BigInteger	*	folded	crypto::big_integer::BigInteger::ZERO (LobbyGate 0x46580: sign 1, bits 1, digits zero)
+BigInteger::Add	*	folded	crypto::big_integer::Modulus::shift_in / add_limbs (0x4b3d0): only ExpMod and Divide call it
+BigInteger::Sub	*	folded	crypto::big_integer::Modulus::shift_in / sub_masked (0x4b500): only ExpMod and Divide call it
+BigInteger::Mul	*	folded	crypto::big_integer::Modulus::mont_mul (0x4b640): only ExpMod calls it
+BigInteger::Sqr	*	folded	crypto::big_integer::Modulus::mont_mul (0x4c650): only ExpMod calls it
+BigInteger::add	*	folded	crypto::big_integer::Modulus::shift_in (0x4c7b0): magnitude add of Add
+BigInteger::sub	*	folded	crypto::big_integer::Modulus::shift_in / sub_masked (0x4c900): magnitude sub of Sub
+BigInteger::mul	*	folded	crypto::big_integer::Modulus::mont_mul (0x4fb10): digit product of Mul
+BigInteger::sqr	*	folded	crypto::big_integer::Modulus::mont_mul (0x4f750): digit square of Sqr
+BigInteger::montgomeryReduce	*	folded	crypto::big_integer::Modulus::mont_mul (0x4f550, CIOS reduction)
+BigInteger::montgomeryNormalize	*	folded	crypto::big_integer::Modulus::new rr and crypto::big_integer::Modulus::pow2_parity_factor (0x4f3e0)
+BigInteger::leftShiftDigit	*	folded	crypto::big_integer::Modulus::pow2_parity_factor (0x4ca80): the keep-digit-0 BUG is the PARITY path
+BigInteger::LeftShift	*	folded	crypto::big_integer::Modulus::double_mod (0x4c270)
+BigInteger::RightShift	*	folded	crypto::big_integer::Modulus::reduce_le_bytes (0x4c3e0): digit_mask BUG has no effect, the bits shift out
+BigInteger::Pow2	*	folded	crypto::big_integer::Modulus::new and crypto::big_integer::Modulus::pow2_parity_factor (0x4c5d0)
+BigInteger::setBit	*	folded	crypto::big_integer::Modulus::pow2_parity_factor (0x48c70)
+BigInteger::absCompare	*	folded	crypto::big_integer::lt and le_cmp (0x48eb0)
+BigInteger::Divide	*	folded	crypto::big_integer::Modulus::reduce_le_bytes (0x4b7e0; Divide(uint) LobbyGate 0x59ab0 uses w = 1 only): ExpMod uses only the remainder
+BigInteger::InvMod	*	dropped	only ExpMod with a negative exponent calls it (0x48f10); the result t is not used (BUG 0x570F4) and no caller has a negative sign
+BigInteger::invMod	*	dropped	only InvMod calls it (0x49db0); see BigInteger::InvMod
+CryptoKey::Initialize	*	replaced	crypto::prng::Prng::from_entropy (host Entropy, no rand/time seed) + crypto::aes128 CPU test (0x526e0; init count is global state that Rust does not need)
+Crypto::Destroy	*	replaced	Rust Drop of each crypto type (Aes128, Blowfish, RsaPublic, RsaPrivate) (0x35be0): type switch + dtor + free

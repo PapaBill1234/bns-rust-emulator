@@ -127,6 +127,24 @@ fn big_integer_exp_mod_cpp_vectors() {
 }
 
 #[test]
+fn big_integer_exp_mod_pow2_parity_cpp_vectors() {
+    // Modulus of 32 j + 1 bits: the C++ result has the Pow2 factor in it (PARITY).
+    let kat = Kat::load();
+    for i in 0..6 {
+        let n = BigInteger::from_le_bytes(kat.get(&format!("p32k1_{i}_n"))).unwrap();
+        let e = BigInteger::from_le_bytes(kat.get(&format!("p32k1_{i}_e"))).unwrap();
+        let r = Modulus::new(&n)
+            .unwrap()
+            .exp_mod(kat.get(&format!("p32k1_{i}_a")), &e);
+        let want = kat.get(&format!("p32k1_{i}_r"));
+        let mut got = vec![0u8; want.len()];
+        r.write_le_bytes(&mut got);
+        assert_eq!(got, want, "vector {i}");
+        assert_eq!(r.byte_len(), want.len(), "vector {i}");
+    }
+}
+
+#[test]
 fn blowfish_encrypt_cpp_vectors() {
     let kat = Kat::load();
     for (name, round) in [("bf8", 8), ("bf16", 16), ("bf7", 0)] {

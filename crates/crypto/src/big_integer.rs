@@ -9,7 +9,8 @@
 //! // BUG(fixed): BigInteger.cpp, biArithmetic.cpp, biMontgomery.cpp (many
 //! // marks in the lift): wrong digit masks, lost carries and reads past the
 //! // digit array. Fix: new code with fixed-size limbs and checked sizes.
-//! // Client sees: same (the results agree with the C++ known answers).
+//! // Client sees: same for a valid key (the results agree with the C++ known
+//! // answers). The table below gives the cases that differ.
 //!
 //! Differences that a caller can see:
 //!
@@ -18,6 +19,9 @@
 //! | Capacity | 4096 bits (`Set` refuses more than 0x200 bytes) | 2048 bits. `ExpMod` callers refuse a larger modulus, so no result changes. |
 //! | Secret exponent | Sliding window (leaks the exponent bits through time) | Fixed 4-bit window, constant-time table read. |
 //! | Even modulus | The Montgomery path gives zero | [`Modulus::new`] gives `None`. The caller writes zero. |
+//! | Modulus of `32 j + 1` bits | Wrong `R mod n` (Pow2 BUG) | Same number (PARITY path in [`Modulus::exp_mod`]). |
+//! | Modulus of 2017..=2048 bits | Number depends on the memory layout | Correct number (`// ❓`). |
+//! | Zero result | 0 bytes, endless loop or crash | Zero (`byte_len` 1). |
 #![allow(clippy::cast_possible_truncation)] // Reason: limb arithmetic cuts u128 products to u64 limbs on purpose.
 
 /// The number of 64-bit limbs. 32 limbs hold 2048 bits.
@@ -187,6 +191,18 @@ fn lt(a: &[u64], b: &[u64]) -> u64 {
     borrow
 }
 
+/// Adds `b` to `a` and gives the carry out of the top limb.
+fn add_limbs(a: &mut [u64; LIMBS], b: &[u64; LIMBS]) -> u64 {
+    let mut carry = 0u64;
+    for (x, y) in a.iter_mut().zip(b) {
+        let (s1, c1) = x.overflowing_add(*y);
+        let (s2, c2) = s1.overflowing_add(carry);
+        *x = s2;
+        carry = u64::from(c1) | u64::from(c2);
+    }
+    carry
+}
+
 impl Modulus {
     /// Makes the Montgomery constants for `n`.
     ///
@@ -318,13 +334,103 @@ impl Modulus {
     /// The time depends on the bit count of `exp`, not on its bits. Use it
     /// for a secret exponent (the RSA `d`, the DH `x`).
     ///
-    /// PDB: `BigInteger::ExpMod`.
+    /// PDB: `BigInteger::ExpMod` (LobbyGate 0x570d0), `BigInteger::expMod` (0x4ae30).
+    ///
+    /// // PARITY: a modulus of `32 j + 1` bits (`1 <= j <= 62`). C++ `Pow2(32 j)`
+    /// // calls `LeftShift` with 0 extra bits, and `leftShiftDigit(.., false)`
+    /// // keeps digit 0. Thus the Montgomery `R mod n` is made from
+    /// // `2^(32 j) + 1`, and each result has the factor `c = 1 + 2^(-32 j) mod n`
+    /// // in it: `(base c)^exp c^(2^bits(exp)) mod n`. The Rust code gives the
+    /// // same number. The fixed vectors come from the lift (`kat.txt`, `p32k1_*`).
+    ///
+    /// // ❓ a modulus of 2017..=2048 bits (64 digits). C++ `montgomeryReduce`
+    /// // reads `digits[128]` (BUG 0x4F610) and `mul` caps the digit count at 127.
+    /// // The result depends on the memory layout (the lift gives 2 different
+    /// // numbers on 2 builds, see `exp5_cpp_r`). Only the original exe can tell.
+    /// // The Rust code gives the correct number. No caller can get there: RSA
+    /// // keys have at most 1024 bits and the DH prime has at most 128 bytes.
+    ///
+    /// // BUG(fixed): a zero result (`base mod n == 0` with `exp > 0`, or the
+    /// // PARITY factor `c == 0` for `n == 2^(32 j) + 1`). C++ `montgomeryReduce`
+    /// // clears memory before `digits[0]` (BUG 0x4F6A0). The lift gives 0 bytes,
+    /// // loops for ever or crashes, by the memory layout. Fix: the Rust code
+    /// // gives zero. Client sees: no change for a valid key (a valid base is
+    /// // not a multiple of the modulus).
     pub fn exp_mod(&self, base: &[u8], exp: &BigInteger) -> BigInteger {
         let k = self.k;
         if k == 0 || (k == 1 && self.n[0] == 1) {
             return BigInteger::ZERO;
         }
         let base = self.reduce_le_bytes(base);
+        let Some(c) = self.pow2_parity_factor() else {
+            return self.exp_mod_reduced(&base, exp);
+        };
+        // (base c)^exp c^(2^bits(exp)) mod n.
+        let base = BigInteger {
+            limbs: self.mul_mod(&base.limbs, &c),
+        };
+        let mut r = self.exp_mod_reduced(&base, exp).limbs;
+        let mut f = c;
+        for _ in 0..exp.bit_len() {
+            f = self.mul_mod(&f, &f);
+        }
+        r = self.mul_mod(&r, &f);
+        BigInteger { limbs: r }
+    }
+
+    /// Gives the factor `c = 1 + 2^(-32 j) mod n` that C++ `ExpMod` puts in each
+    /// result for a modulus of `32 j + 1` bits (`1 <= j <= 62`). Gives `None` for
+    /// each other modulus. See the PARITY note on [`Self::exp_mod`].
+    // LIFT: no PDB function. The factor comes from BigInteger::Pow2 (0x4c5d0) and
+    // BigInteger::leftShiftDigit (0x4ca80) in BigInteger::montgomeryNormalize (0x4f3e0).
+    fn pow2_parity_factor(&self) -> Option<[u64; LIMBS]> {
+        let bits = self.bit_len();
+        if bits % 32 != 1 || !(33..=32 * 62 + 1).contains(&bits) {
+            return None;
+        }
+        let mut h = [0u64; LIMBS];
+        h[0] = 1;
+        for _ in 0..(bits - 1) {
+            self.halve_mod(&mut h);
+        }
+        // c = h + 1 mod n. h < n and 1 < n, so one subtraction is enough.
+        let mut one = [0u64; LIMBS];
+        one[0] = 1;
+        let carry = add_limbs(&mut h, &one);
+        let (Some(lo), Some(n)) = (h.get_mut(..self.k), self.n.get(..self.k)) else {
+            return None;
+        };
+        let mask = (carry | (1 ^ lt(lo, n))).wrapping_neg();
+        sub_masked(lo, n, mask);
+        Some(h)
+    }
+
+    /// `r = r / 2 mod n` for `r < n`. The modulus is odd.
+    fn halve_mod(&self, r: &mut [u64; LIMBS]) {
+        let mask = (r[0] & 1).wrapping_neg();
+        let mut addend = [0u64; LIMBS];
+        for (a, n) in addend.iter_mut().zip(&self.n) {
+            *a = *n & mask;
+        }
+        let mut carry = add_limbs(r, &addend);
+        for x in r.iter_mut().rev() {
+            let low = *x & 1;
+            *x = (*x >> 1) | (carry << 63);
+            carry = low;
+        }
+    }
+
+    /// Gives `a b mod n` for `a, b < n`.
+    fn mul_mod(&self, a: &[u64; LIMBS], b: &[u64; LIMBS]) -> [u64; LIMBS] {
+        self.mont_mul(&self.mont_mul(a, b), &self.rr)
+    }
+
+    /// Gives `base^exp mod n` for `base < n`. Constant time in the bits of `exp`.
+    fn exp_mod_reduced(&self, base: &BigInteger, exp: &BigInteger) -> BigInteger {
+        let k = self.k;
+        if k == 0 || (k == 1 && self.n[0] == 1) {
+            return BigInteger::ZERO;
+        }
         // table[i] = base^i in Montgomery form.
         let mut one = [0u64; LIMBS];
         one[0] = 1;
@@ -372,6 +478,63 @@ mod tests {
         assert_eq!(r, BigInteger::from_u64(1));
         let r = n.exp_mod(&[5], &BigInteger::ZERO);
         assert_eq!(r, BigInteger::from_u64(1));
+    }
+
+    #[test]
+    fn exp_mod_33_bit_modulus_has_pow2_factor() {
+        // PARITY: n has 33 bits (j = 1). Values from Python with c = 1 + 2^-32 mod n.
+        let n = Modulus::new(&BigInteger::from_u64(0x1_0000_1235)).unwrap();
+        assert_eq!(n.pow2_parity_factor().unwrap()[0], 2_738_609_024);
+        let r = n.exp_mod(&[7], &BigInteger::from_u64(10));
+        assert_eq!(r, BigInteger::from_u64(1_894_089_262));
+        // 7^10 mod n = 282475249 is the correct number. The C++ does not give it.
+        assert_ne!(r, BigInteger::from_u64(282_475_249));
+    }
+
+    #[test]
+    fn exp_mod_2_pow_32_plus_1_gives_zero() {
+        // c = 1 + 2^-32 = 0 mod (2^32 + 1). The C++ gives zero or crashes.
+        let n = Modulus::new(&BigInteger::from_u64(0x1_0000_0001)).unwrap();
+        assert!(n.exp_mod(&[7], &BigInteger::from_u64(3)).is_zero());
+    }
+
+    #[test]
+    fn pow2_parity_factor_only_for_32j_plus_1_bits() {
+        for (v, has) in [
+            (3u64, false),
+            (0x1_0000_0001, true),
+            (0xFFFF_FFFF, false),
+            (0x3_0000_0001, false),
+        ] {
+            let n = Modulus::new(&BigInteger::from_u64(v)).unwrap();
+            assert_eq!(n.pow2_parity_factor().is_some(), has, "{v:#x}");
+        }
+        // 2017 bits (j = 63): no PARITY path, the Rust code gives the correct number.
+        let mut bytes = [0u8; 253];
+        bytes[0] = 0x45;
+        bytes[252] = 0x01;
+        let n = Modulus::new(&BigInteger::from_le_bytes(&bytes).unwrap()).unwrap();
+        assert_eq!(n.bit_len(), 2017);
+        assert!(n.pow2_parity_factor().is_none());
+        assert_eq!(n.exp_mod(&[3], &BigInteger::from_u64(2)), BigInteger::from_u64(9));
+        // 1985 bits (j = 62): the PARITY path is on.
+        let mut bytes = [0u8; 249];
+        bytes[0] = 0x45;
+        bytes[248] = 0x01;
+        let n = Modulus::new(&BigInteger::from_le_bytes(&bytes).unwrap()).unwrap();
+        assert_eq!(n.bit_len(), 1985);
+        assert!(n.pow2_parity_factor().is_some());
+    }
+
+    #[test]
+    fn exp_mod_zero_base_gives_zero() {
+        // BUG(fixed): the C++ gives 0 bytes, loops or crashes. Rust gives zero.
+        let n = Modulus::new(&BigInteger::from_u64(1_000_000_007)).unwrap();
+        assert!(
+            n.exp_mod(&1_000_000_007u64.to_le_bytes(), &BigInteger::from_u64(5))
+                .is_zero()
+        );
+        assert!(n.exp_mod(&[], &BigInteger::from_u64(5)).is_zero());
     }
 
     #[test]
