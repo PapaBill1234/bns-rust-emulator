@@ -6,6 +6,7 @@
 #![forbid(unsafe_code)]
 
 pub mod character;
+pub mod character_ops;
 pub mod cli_session;
 pub mod cli_session_table;
 pub mod init_cli_session_wlobby_token_job;

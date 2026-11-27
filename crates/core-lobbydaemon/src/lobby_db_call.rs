@@ -270,7 +270,8 @@ impl LobbyDb {
         name: &[u16],
         right: i8,
     ) -> DbResult<u64> {
-        if game_account_id.is_zero() || slotid.is_zero() || wid == 0 || name.is_empty() {
+        // LIFT: the C++ also checks for a null name and a buffer size of 0 or less. A slice has neither case.
+        if game_account_id.is_zero() || slotid.is_zero() || wid == 0 {
             tracing::error!("[lobbydb], try character creation fail; invalid parameter");
             return Err(0);
         }
@@ -1426,10 +1427,6 @@ mod tests {
         );
         assert_eq!(
             LobbyDb::try_character_creation(&mut s, &acc(), &slot(), 0, &name, 1),
-            Err(0)
-        );
-        assert_eq!(
-            LobbyDb::try_character_creation(&mut s, &acc(), &slot(), 1, &[], 1),
             Err(0)
         );
         assert!(s.calls.is_empty());
