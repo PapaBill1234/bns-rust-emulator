@@ -52,7 +52,7 @@ use proto::client::{ClientDialect, EncodeScratch, dialect};
 pub use proto::client::{ClientListener, DialectId};
 
 pub use crate::client::ClientEffect;
-pub use crate::contents_rule_config_definition::{CONTENTS_RULE_CONFIG_FILENAME, ContentsRuleConfigError};
+pub use crate::contents_rule_config_definition::CONTENTS_RULE_CONFIG_FILENAME;
 pub use crate::error::HandlerError;
 pub use crate::lobby_gate::{DESCRIPTIONS, NAME, PRINT_DEPENDENCY, SERVICE_NAME, SHORT_NAME};
 pub use crate::lobby_gate_config::LobbyGateConfig;
@@ -60,9 +60,7 @@ pub use crate::lobby_gate_packet_handler::{Handshake, HandshakeCrypts, Handshake
 pub use crate::store::{Job, MemoryStore, Store, StoreRunner};
 
 use crate::client::ClientTable;
-use crate::contents_rule_config_definition::{
-    ContentsRuleConfig, load_contents_rule_config, make_list_packet,
-};
+use crate::contents_rule_config_definition::{ContentsRuleConfig, make_list_packet};
 use crate::lobby_d_channel::Home;
 use crate::lobby_gate::LobbyGateCooldownTimer;
 use crate::pc_cafe_mileage_fever_time_schedule_list::PcCafeMileageFeverTimeScheduleListManager;
@@ -435,12 +433,22 @@ impl LobbyGate {
             cx.out.push(Action::Shutdown);
             return;
         };
-        let list = load_contents_rule_config(text)
-            .map_err(|e| e.to_string())
-            .and_then(|v| {
-                make_list_packet(self.dialect, &v, self.contents_rule.config_reload_count)
-                    .map_err(|e| e.to_string())
-            });
+        // PDB: `ContentsRuleConfig::LoadContentsRuleConfig` (LobbyGate 0x82c0). The shared reader logs the load
+        // and boundary fails. `LobbyGate::initialize` then calls `ContentsRuleConfig::Dump`.
+        let list = shared::contents_rule_config_definition::ContentsRuleConfig::load_contents_rule_config(
+            shared::contents_rule_config_definition::LOBBY_GATE,
+            text,
+        )
+        .map_err(|e| e.to_string())
+        .and_then(|config| {
+            let list = make_list_packet(self.dialect, &config, self.contents_rule.config_reload_count)
+                .map_err(|e| {
+                    tracing::error!("[ContentsRuleConfig::LoadContentsRuleConfig], packet make failed");
+                    e.to_string()
+                })?;
+            config.dump(self.contents_rule.config_reload_count);
+            Ok(list)
+        });
         match list {
             Ok(list) => self.broadcast(cx, Msg::SetContentsRuleConfig(list)),
             Err(error) => {

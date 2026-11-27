@@ -515,7 +515,9 @@ fn contents_rule_config_load_bad_value_stops_the_daemon() {
 fn load_contents_rule(h: &mut H) {
     let recs = h.feed(Event::Message {
         from: Origin::Job,
-        msg: Msg::ContentsRuleConfigLoaded(Some("<config></config>".into())),
+        msg: Msg::ContentsRuleConfigLoaded(Some(
+            shared::contents_rule_config_definition::LOBBY_GATE.default_text(),
+        )),
     });
     assert_eq!(recs, []);
 }

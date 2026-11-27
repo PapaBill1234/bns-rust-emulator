@@ -243,6 +243,7 @@ dependencies = [
  "contract",
  "crypto",
  "proto",
+ "shared",
  "thiserror",
  "tracing",
 ]
@@ -502,6 +503,7 @@ dependencies = [
  "proto",
  "serde",
  "serde_json",
+ "shared",
  "thiserror",
 ]
 

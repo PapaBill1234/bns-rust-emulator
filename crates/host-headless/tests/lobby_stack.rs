@@ -167,21 +167,7 @@ fn lobbydaemon_bin_answers_hello_req() {
     // PDB: `LobbyDaemon::initialize` loads `ContentsRule.lobbyd.config.xml` from `config-path`. Each row is
     // required.
     let rule = shared::contents_rule_config_definition::LOBBY_DAEMON;
-    let rows = [
-        ("dummy-data", "123"),
-        ("use-bot-priority-queue", "no"),
-        ("min-bot-score-to-apply-bot-priority-queue", "2147483647"),
-        ("use-time-based-play-schedule", "no"),
-        ("enable-play-warrior", "yes"),
-        ("enable-account-contents", "no"),
-        ("enable-guild-join-renewal", "no"),
-    ];
-    let mut text = format!("<config module='{}'>", rule.module_name);
-    for (name, value) in rows {
-        text.push_str(&format!("<option name='{name}' value='{value}'/>"));
-    }
-    text.push_str("</config>");
-    std::fs::write(dir.join(rule.file_name), text).unwrap();
+    std::fs::write(dir.join(rule.file_name), rule.default_text()).unwrap();
     file.daemon.config_path = dir.clone();
     let _bin = start(env!("CARGO_BIN_EXE_lobbydaemon"), &dir, file);
 
@@ -228,7 +214,7 @@ fn lobbygate_bin_sends_hello_req() {
     std::fs::write(&cert, test_key_blob()).unwrap();
     std::fs::write(
         dir.join(core_lobbygate::CONTENTS_RULE_CONFIG_FILENAME),
-        "<config></config>",
+        shared::contents_rule_config_definition::LOBBY_GATE.default_text(),
     )
     .unwrap();
 

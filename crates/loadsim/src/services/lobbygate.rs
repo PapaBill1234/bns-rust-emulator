@@ -165,8 +165,10 @@ pub fn spec(
         .with_broadcast()
         .with_jobs(|_| {
             Box::new(StoreRunner(MemoryStore {
-                // An empty config: the core uses the default of each rule.
-                contents_rule_config: Some("<config></config>".to_owned()),
+                // Each rule at its C++ default.
+                contents_rule_config: Some(
+                    shared::contents_rule_config_definition::LOBBY_GATE.default_text(),
+                ),
             }))
         })
         .with_wire(move || {
