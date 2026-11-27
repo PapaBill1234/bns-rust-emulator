@@ -727,6 +727,201 @@ impl LobbyDb {
             store.finish_extend_jumping_character_creation_quota(service_id, game_account_id),
         )
     }
+
+    /// PDB: `LobbyDB::TryChangeCharacterSexService` (LobbyDaemon 0xabdc0). `usp_TryChangeCharacterSexService`. It gives the new service id.
+    // ❓ The C++ body is a LIFT_STUB. The procedure name, the parameter checks and the log text are not known.
+    pub fn try_change_character_sex_service(
+        store: &mut impl LobbyStore,
+        game_account_id: &Id128,
+        pcid: u64,
+        item_instance_id: u64,
+        item_data_id: u32,
+        new_sex: i8,
+        new_appearance_data: &[u8],
+    ) -> DbResult<u64> {
+        finish(
+            "[lobbydb], try change character sex service fail; ",
+            store.try_change_character_sex_service(
+                game_account_id,
+                pcid,
+                item_instance_id,
+                item_data_id,
+                new_sex,
+                new_appearance_data,
+            ),
+        )
+    }
+
+    /// PDB: `LobbyDB::UpdateLobbyServiceStateToItemConsumptionTryState_ChangeCharacterSexService` (LobbyDaemon 0xac5c0). `usp_UpdateLobbyServiceStateToItemConsumptionTryState_ChangeCharacterSexService`.
+    // ❓ The C++ body is a LIFT_STUB. The procedure name, the parameter checks and the log text are not known.
+    pub fn update_lobby_service_state_to_item_consumption_try_state_change_character_sex_service(
+        store: &mut impl LobbyStore,
+        service_id: u64,
+        game_account_id: &Id128,
+    ) -> DbResult<()> {
+        finish(
+            "[lobbydb], update lobby service state to item consumption try state change character sex service fail; ",
+            store.update_lobby_service_state_to_item_consumption_try_state_change_character_sex_service(
+                service_id,
+                game_account_id,
+            ),
+        )
+    }
+
+    /// PDB: `LobbyDB::UpdateLobbyServiceStateToTaskDoneState_ChangeCharacterSexService` (LobbyDaemon 0xac880). `usp_UpdateLobbyServiceStateToTaskDoneState_ChangeCharacterSexService`.
+    // ❓ The C++ body is a LIFT_STUB. The procedure name, the parameter checks and the log text are not known.
+    pub fn update_lobby_service_state_to_task_done_state_change_character_sex_service(
+        store: &mut impl LobbyStore,
+        service_id: u64,
+        game_account_id: &Id128,
+    ) -> DbResult<()> {
+        finish(
+            "[lobbydb], update lobby service state to task done state change character sex service fail; ",
+            store.update_lobby_service_state_to_task_done_state_change_character_sex_service(
+                service_id,
+                game_account_id,
+            ),
+        )
+    }
+
+    /// PDB: `LobbyDB::UpdateLobbyServiceStateToItemConsumptionFinishState_ChangeCharacterSexService` (LobbyDaemon 0xacb40). `usp_UpdateLobbyServiceStateToItemConsumptionFinishState_ChangeCharacterSexService`.
+    // ❓ The C++ body is a LIFT_STUB. The procedure name, the parameter checks and the log text are not known.
+    pub fn update_lobby_service_state_to_item_consumption_finish_state_change_character_sex_service(
+        store: &mut impl LobbyStore,
+        service_id: u64,
+        game_account_id: &Id128,
+    ) -> DbResult<()> {
+        finish(
+            "[lobbydb], update lobby service state to item consumption finish state change character sex service fail; ",
+            store.update_lobby_service_state_to_item_consumption_finish_state_change_character_sex_service(
+                service_id,
+                game_account_id,
+            ),
+        )
+    }
+
+    /// PDB: `LobbyDB::FinishChangeCharacterSexService` (LobbyDaemon 0xace00). `usp_FinishChangeCharacterSexService`.
+    // ❓ The C++ body is a LIFT_STUB. The procedure name, the parameter checks and the log text are not known.
+    pub fn finish_change_character_sex_service(
+        store: &mut impl LobbyStore,
+        service_id: u64,
+        game_account_id: &Id128,
+    ) -> DbResult<()> {
+        finish(
+            "[lobbydb], finish change character sex service fail; ",
+            store.finish_change_character_sex_service(service_id, game_account_id),
+        )
+    }
+
+    /// PDB: `LobbyDB::TryChangeCharacterRaceService` (LobbyDaemon 0xad650). `usp_TryChangeCharacterRaceService`. It gives the new service id.
+    // ❓ The C++ body is a LIFT_STUB. The procedure name, the parameter checks and the log text are not known.
+    #[expect(clippy::too_many_arguments, reason = "the C++ signature")]
+    pub fn try_change_character_race_service(
+        store: &mut impl LobbyStore,
+        game_account_id: &Id128,
+        pcid: u64,
+        item_instance_id: u64,
+        item_data_id: u32,
+        new_race: i8,
+        new_sex: i8,
+        new_appearance_data: &[u8],
+    ) -> DbResult<u64> {
+        finish(
+            "[lobbydb], try change character race service fail; ",
+            store.try_change_character_race_service(
+                game_account_id,
+                pcid,
+                item_instance_id,
+                item_data_id,
+                new_race,
+                new_sex,
+                new_appearance_data,
+            ),
+        )
+    }
+
+    /// PDB: `LobbyDB::UpdateLobbyServiceStateToItemConsumptionTryState_ChangeCharacterRaceService` (LobbyDaemon 0xadf10). `usp_UpdateLobbyServiceStateToItemConsumptionTryState_ChangeCharacterRaceService`.
+    // ❓ The C++ body is a LIFT_STUB. The procedure name, the parameter checks and the log text are not known.
+    pub fn update_lobby_service_state_to_item_consumption_try_state_change_character_race_service(
+        store: &mut impl LobbyStore,
+        service_id: u64,
+        game_account_id: &Id128,
+    ) -> DbResult<()> {
+        finish(
+            "[lobbydb], update lobby service state to item consumption try state change character race service fail; ",
+            store.update_lobby_service_state_to_item_consumption_try_state_change_character_race_service(
+                service_id,
+                game_account_id,
+            ),
+        )
+    }
+
+    /// PDB: `LobbyDB::UpdateLobbyServiceStateToTaskDoneState_ChangeCharacterRaceService` (LobbyDaemon 0xae1d0). `usp_UpdateLobbyServiceStateToTaskDoneState_ChangeCharacterRaceService`.
+    // ❓ The C++ body is a LIFT_STUB. The procedure name, the parameter checks and the log text are not known.
+    pub fn update_lobby_service_state_to_task_done_state_change_character_race_service(
+        store: &mut impl LobbyStore,
+        service_id: u64,
+        game_account_id: &Id128,
+    ) -> DbResult<()> {
+        finish(
+            "[lobbydb], update lobby service state to task done state change character race service fail; ",
+            store.update_lobby_service_state_to_task_done_state_change_character_race_service(
+                service_id,
+                game_account_id,
+            ),
+        )
+    }
+
+    /// PDB: `LobbyDB::UpdateLobbyServiceStateToItemConsumptionFinishState_ChangeCharacterRaceService` (LobbyDaemon 0xae490). `usp_UpdateLobbyServiceStateToItemConsumptionFinishState_ChangeCharacterRaceService`.
+    // ❓ The C++ body is a LIFT_STUB. The procedure name, the parameter checks and the log text are not known.
+    pub fn update_lobby_service_state_to_item_consumption_finish_state_change_character_race_service(
+        store: &mut impl LobbyStore,
+        service_id: u64,
+        game_account_id: &Id128,
+    ) -> DbResult<()> {
+        finish(
+            "[lobbydb], update lobby service state to item consumption finish state change character race service fail; ",
+            store.update_lobby_service_state_to_item_consumption_finish_state_change_character_race_service(
+                service_id,
+                game_account_id,
+            ),
+        )
+    }
+
+    /// PDB: `LobbyDB::FinishChangeCharacterRaceService` (LobbyDaemon 0xae750). `usp_FinishChangeCharacterRaceService`.
+    // ❓ The C++ body is a LIFT_STUB. The procedure name, the parameter checks and the log text are not known.
+    pub fn finish_change_character_race_service(
+        store: &mut impl LobbyStore,
+        service_id: u64,
+        game_account_id: &Id128,
+    ) -> DbResult<()> {
+        finish(
+            "[lobbydb], finish change character race service fail; ",
+            store.finish_change_character_race_service(service_id, game_account_id),
+        )
+    }
+
+    /// PDB: `LobbyDB::WriteUserRenameServiceLog` (LobbyDaemon 0xb2750). `usp_WriteUserRenameServiceLog`.
+    // ❓ The C++ body is a LIFT_STUB. The procedure name, the parameter checks and the log text are not known.
+    pub fn write_user_rename_service_log(
+        store: &mut impl LobbyStore,
+        game_account_id: &Id128,
+        item_instance_id: u64,
+        item_data_id: u32,
+        old_user_name: &[u16],
+        new_user_name: &[u16],
+    ) -> DbResult<()> {
+        finish(
+            "[lobbydb], write user rename service log fail; ",
+            store.write_user_rename_service_log(
+                game_account_id,
+                item_instance_id,
+                item_data_id,
+                old_user_name,
+                new_user_name,
+            ),
+        )
+    }
 }
 
 /// The value that a scalar call gives back to the job.
@@ -958,6 +1153,107 @@ pub enum LobbyDbCall {
         /// The account.
         game_account_id: Id128,
     },
+    /// `LobbyDB::TryChangeCharacterSexService` (`usp_TryChangeCharacterSexService`).
+    TryChangeCharacterSexService {
+        /// The account.
+        game_account_id: Id128,
+        /// The character.
+        pcid: u64,
+        /// The item instance.
+        item_instance_id: u64,
+        /// The item data id.
+        item_data_id: u32,
+        /// The new sex.
+        new_sex: i8,
+        /// The new appearance data.
+        new_appearance_data: Vec<u8>,
+    },
+    /// `LobbyDB::UpdateLobbyServiceStateToItemConsumptionTryState_ChangeCharacterSexService` (`usp_UpdateLobbyServiceStateToItemConsumptionTryState_ChangeCharacterSexService`).
+    UpdateLobbyServiceStateToItemConsumptionTryStateChangeCharacterSexService {
+        /// The service id of the try call.
+        service_id: u64,
+        /// The account.
+        game_account_id: Id128,
+    },
+    /// `LobbyDB::UpdateLobbyServiceStateToTaskDoneState_ChangeCharacterSexService` (`usp_UpdateLobbyServiceStateToTaskDoneState_ChangeCharacterSexService`).
+    UpdateLobbyServiceStateToTaskDoneStateChangeCharacterSexService {
+        /// The service id of the try call.
+        service_id: u64,
+        /// The account.
+        game_account_id: Id128,
+    },
+    /// `LobbyDB::UpdateLobbyServiceStateToItemConsumptionFinishState_ChangeCharacterSexService` (`usp_UpdateLobbyServiceStateToItemConsumptionFinishState_ChangeCharacterSexService`).
+    UpdateLobbyServiceStateToItemConsumptionFinishStateChangeCharacterSexService {
+        /// The service id of the try call.
+        service_id: u64,
+        /// The account.
+        game_account_id: Id128,
+    },
+    /// `LobbyDB::FinishChangeCharacterSexService` (`usp_FinishChangeCharacterSexService`).
+    FinishChangeCharacterSexService {
+        /// The service id of the try call.
+        service_id: u64,
+        /// The account.
+        game_account_id: Id128,
+    },
+    /// `LobbyDB::TryChangeCharacterRaceService` (`usp_TryChangeCharacterRaceService`).
+    TryChangeCharacterRaceService {
+        /// The account.
+        game_account_id: Id128,
+        /// The character.
+        pcid: u64,
+        /// The item instance.
+        item_instance_id: u64,
+        /// The item data id.
+        item_data_id: u32,
+        /// The new race.
+        new_race: i8,
+        /// The new sex.
+        new_sex: i8,
+        /// The new appearance data.
+        new_appearance_data: Vec<u8>,
+    },
+    /// `LobbyDB::UpdateLobbyServiceStateToItemConsumptionTryState_ChangeCharacterRaceService` (`usp_UpdateLobbyServiceStateToItemConsumptionTryState_ChangeCharacterRaceService`).
+    UpdateLobbyServiceStateToItemConsumptionTryStateChangeCharacterRaceService {
+        /// The service id of the try call.
+        service_id: u64,
+        /// The account.
+        game_account_id: Id128,
+    },
+    /// `LobbyDB::UpdateLobbyServiceStateToTaskDoneState_ChangeCharacterRaceService` (`usp_UpdateLobbyServiceStateToTaskDoneState_ChangeCharacterRaceService`).
+    UpdateLobbyServiceStateToTaskDoneStateChangeCharacterRaceService {
+        /// The service id of the try call.
+        service_id: u64,
+        /// The account.
+        game_account_id: Id128,
+    },
+    /// `LobbyDB::UpdateLobbyServiceStateToItemConsumptionFinishState_ChangeCharacterRaceService` (`usp_UpdateLobbyServiceStateToItemConsumptionFinishState_ChangeCharacterRaceService`).
+    UpdateLobbyServiceStateToItemConsumptionFinishStateChangeCharacterRaceService {
+        /// The service id of the try call.
+        service_id: u64,
+        /// The account.
+        game_account_id: Id128,
+    },
+    /// `LobbyDB::FinishChangeCharacterRaceService` (`usp_FinishChangeCharacterRaceService`).
+    FinishChangeCharacterRaceService {
+        /// The service id of the try call.
+        service_id: u64,
+        /// The account.
+        game_account_id: Id128,
+    },
+    /// `LobbyDB::WriteUserRenameServiceLog` (`usp_WriteUserRenameServiceLog`).
+    WriteUserRenameServiceLog {
+        /// The account.
+        game_account_id: Id128,
+        /// The item instance.
+        item_instance_id: u64,
+        /// The item data id.
+        item_data_id: u32,
+        /// The old user name.
+        old_user_name: Vec<u16>,
+        /// The new user name.
+        new_user_name: Vec<u16>,
+    },
 }
 
 impl LobbyDbCall {
@@ -1069,6 +1365,17 @@ impl LobbyDbCall {
             Self::UpdateLobbyServiceStateToTaskDoneStateExtendJumpingCharacterCreationQuota { service_id, game_account_id } => none(LobbyDb::update_lobby_service_state_to_task_done_state_extend_jumping_character_creation_quota(store, *service_id, game_account_id)),
             Self::UpdateLobbyServiceStateToItemConsumptionFinishStateExtendJumpingCharacterCreationQuota { service_id, game_account_id } => none(LobbyDb::update_lobby_service_state_to_item_consumption_finish_state_extend_jumping_character_creation_quota(store, *service_id, game_account_id)),
             Self::FinishExtendJumpingCharacterCreationQuota { service_id, game_account_id } => none(LobbyDb::finish_extend_jumping_character_creation_quota(store, *service_id, game_account_id)),
+            Self::TryChangeCharacterSexService { game_account_id, pcid, item_instance_id, item_data_id, new_sex, new_appearance_data } => LobbyDb::try_change_character_sex_service(store, game_account_id, *pcid, *item_instance_id, *item_data_id, *new_sex, new_appearance_data).map(DbOut::Id),
+            Self::UpdateLobbyServiceStateToItemConsumptionTryStateChangeCharacterSexService { service_id, game_account_id } => none(LobbyDb::update_lobby_service_state_to_item_consumption_try_state_change_character_sex_service(store, *service_id, game_account_id)),
+            Self::UpdateLobbyServiceStateToTaskDoneStateChangeCharacterSexService { service_id, game_account_id } => none(LobbyDb::update_lobby_service_state_to_task_done_state_change_character_sex_service(store, *service_id, game_account_id)),
+            Self::UpdateLobbyServiceStateToItemConsumptionFinishStateChangeCharacterSexService { service_id, game_account_id } => none(LobbyDb::update_lobby_service_state_to_item_consumption_finish_state_change_character_sex_service(store, *service_id, game_account_id)),
+            Self::FinishChangeCharacterSexService { service_id, game_account_id } => none(LobbyDb::finish_change_character_sex_service(store, *service_id, game_account_id)),
+            Self::TryChangeCharacterRaceService { game_account_id, pcid, item_instance_id, item_data_id, new_race, new_sex, new_appearance_data } => LobbyDb::try_change_character_race_service(store, game_account_id, *pcid, *item_instance_id, *item_data_id, *new_race, *new_sex, new_appearance_data).map(DbOut::Id),
+            Self::UpdateLobbyServiceStateToItemConsumptionTryStateChangeCharacterRaceService { service_id, game_account_id } => none(LobbyDb::update_lobby_service_state_to_item_consumption_try_state_change_character_race_service(store, *service_id, game_account_id)),
+            Self::UpdateLobbyServiceStateToTaskDoneStateChangeCharacterRaceService { service_id, game_account_id } => none(LobbyDb::update_lobby_service_state_to_task_done_state_change_character_race_service(store, *service_id, game_account_id)),
+            Self::UpdateLobbyServiceStateToItemConsumptionFinishStateChangeCharacterRaceService { service_id, game_account_id } => none(LobbyDb::update_lobby_service_state_to_item_consumption_finish_state_change_character_race_service(store, *service_id, game_account_id)),
+            Self::FinishChangeCharacterRaceService { service_id, game_account_id } => none(LobbyDb::finish_change_character_race_service(store, *service_id, game_account_id)),
+            Self::WriteUserRenameServiceLog { game_account_id, item_instance_id, item_data_id, old_user_name, new_user_name } => none(LobbyDb::write_user_rename_service_log(store, game_account_id, *item_instance_id, *item_data_id, old_user_name, new_user_name)),
         }
     }
 }
@@ -1450,6 +1757,145 @@ impl LobbyStore for MemoryCharacterStore {
         self.enter(
             "usp_FinishExtendJumpingCharacterCreationQuota",
             format!("{service_id:#x}, {game_account_id}"),
+        )
+    }
+
+    fn try_change_character_sex_service(
+        &mut self,
+        game_account_id: &Id128,
+        pcid: u64,
+        item_instance_id: u64,
+        item_data_id: u32,
+        new_sex: i8,
+        new_appearance_data: &[u8],
+    ) -> Result<u64, StoreError> {
+        self.enter(
+            "usp_TryChangeCharacterSexService",
+            format!(
+                "{game_account_id}, {pcid:#x}, {item_instance_id:#x}, {item_data_id}, {new_sex}, {}",
+                new_appearance_data.len()
+            ),
+        )?;
+        Ok(self.next_id)
+    }
+
+    fn update_lobby_service_state_to_item_consumption_try_state_change_character_sex_service(
+        &mut self,
+        service_id: u64,
+        game_account_id: &Id128,
+    ) -> Result<(), StoreError> {
+        self.enter(
+            "usp_UpdateLobbyServiceStateToItemConsumptionTryState_ChangeCharacterSexService",
+            format!("{service_id:#x}, {game_account_id}"),
+        )
+    }
+
+    fn update_lobby_service_state_to_task_done_state_change_character_sex_service(
+        &mut self,
+        service_id: u64,
+        game_account_id: &Id128,
+    ) -> Result<(), StoreError> {
+        self.enter(
+            "usp_UpdateLobbyServiceStateToTaskDoneState_ChangeCharacterSexService",
+            format!("{service_id:#x}, {game_account_id}"),
+        )
+    }
+
+    fn update_lobby_service_state_to_item_consumption_finish_state_change_character_sex_service(
+        &mut self,
+        service_id: u64,
+        game_account_id: &Id128,
+    ) -> Result<(), StoreError> {
+        self.enter(
+            "usp_UpdateLobbyServiceStateToItemConsumptionFinishState_ChangeCharacterSexService",
+            format!("{service_id:#x}, {game_account_id}"),
+        )
+    }
+
+    fn finish_change_character_sex_service(
+        &mut self,
+        service_id: u64,
+        game_account_id: &Id128,
+    ) -> Result<(), StoreError> {
+        self.enter(
+            "usp_FinishChangeCharacterSexService",
+            format!("{service_id:#x}, {game_account_id}"),
+        )
+    }
+
+    fn try_change_character_race_service(
+        &mut self,
+        game_account_id: &Id128,
+        pcid: u64,
+        item_instance_id: u64,
+        item_data_id: u32,
+        new_race: i8,
+        new_sex: i8,
+        new_appearance_data: &[u8],
+    ) -> Result<u64, StoreError> {
+        self.enter("usp_TryChangeCharacterRaceService", format!("{game_account_id}, {pcid:#x}, {item_instance_id:#x}, {item_data_id}, {new_race}, {new_sex}, {}", new_appearance_data.len()))?;
+        Ok(self.next_id)
+    }
+
+    fn update_lobby_service_state_to_item_consumption_try_state_change_character_race_service(
+        &mut self,
+        service_id: u64,
+        game_account_id: &Id128,
+    ) -> Result<(), StoreError> {
+        self.enter(
+            "usp_UpdateLobbyServiceStateToItemConsumptionTryState_ChangeCharacterRaceService",
+            format!("{service_id:#x}, {game_account_id}"),
+        )
+    }
+
+    fn update_lobby_service_state_to_task_done_state_change_character_race_service(
+        &mut self,
+        service_id: u64,
+        game_account_id: &Id128,
+    ) -> Result<(), StoreError> {
+        self.enter(
+            "usp_UpdateLobbyServiceStateToTaskDoneState_ChangeCharacterRaceService",
+            format!("{service_id:#x}, {game_account_id}"),
+        )
+    }
+
+    fn update_lobby_service_state_to_item_consumption_finish_state_change_character_race_service(
+        &mut self,
+        service_id: u64,
+        game_account_id: &Id128,
+    ) -> Result<(), StoreError> {
+        self.enter(
+            "usp_UpdateLobbyServiceStateToItemConsumptionFinishState_ChangeCharacterRaceService",
+            format!("{service_id:#x}, {game_account_id}"),
+        )
+    }
+
+    fn finish_change_character_race_service(
+        &mut self,
+        service_id: u64,
+        game_account_id: &Id128,
+    ) -> Result<(), StoreError> {
+        self.enter(
+            "usp_FinishChangeCharacterRaceService",
+            format!("{service_id:#x}, {game_account_id}"),
+        )
+    }
+
+    fn write_user_rename_service_log(
+        &mut self,
+        game_account_id: &Id128,
+        item_instance_id: u64,
+        item_data_id: u32,
+        old_user_name: &[u16],
+        new_user_name: &[u16],
+    ) -> Result<(), StoreError> {
+        self.enter(
+            "usp_WriteUserRenameServiceLog",
+            format!(
+                "{game_account_id}, {item_instance_id:#x}, {item_data_id}, {}, {}",
+                String::from_utf16_lossy(old_user_name),
+                String::from_utf16_lossy(new_user_name)
+            ),
         )
     }
 }
@@ -1877,5 +2323,115 @@ mod tests {
         assert_eq!(steps[3].run(&mut s), Err(4));
         let mut s = failing("usp_TryExtendJumpingCharacterCreationQuota", StoreError::Call);
         assert_eq!(call.run(&mut s), Err(0));
+    }
+
+    #[test]
+    fn change_character_sex_and_race_calls_run() {
+        let mut s = MemoryCharacterStore {
+            next_id: 0x66,
+            ..Default::default()
+        };
+        let sex = LobbyDbCall::TryChangeCharacterSexService {
+            game_account_id: acc(),
+            pcid: 7,
+            item_instance_id: 2,
+            item_data_id: 3,
+            new_sex: 1,
+            new_appearance_data: vec![1, 2, 3],
+        };
+        let race = LobbyDbCall::TryChangeCharacterRaceService {
+            game_account_id: acc(),
+            pcid: 7,
+            item_instance_id: 2,
+            item_data_id: 3,
+            new_race: 4,
+            new_sex: 1,
+            new_appearance_data: vec![1, 2],
+        };
+        assert_eq!(sex.run(&mut s), Ok(DbOut::Id(0x66)));
+        assert_eq!(race.run(&mut s), Ok(DbOut::Id(0x66)));
+        let steps = [
+            LobbyDbCall::UpdateLobbyServiceStateToItemConsumptionTryStateChangeCharacterSexService {
+                service_id: 0x66,
+                game_account_id: acc(),
+            },
+            LobbyDbCall::UpdateLobbyServiceStateToTaskDoneStateChangeCharacterSexService {
+                service_id: 0x66,
+                game_account_id: acc(),
+            },
+            LobbyDbCall::UpdateLobbyServiceStateToItemConsumptionFinishStateChangeCharacterSexService {
+                service_id: 0x66,
+                game_account_id: acc(),
+            },
+            LobbyDbCall::FinishChangeCharacterSexService {
+                service_id: 0x66,
+                game_account_id: acc(),
+            },
+            LobbyDbCall::UpdateLobbyServiceStateToItemConsumptionTryStateChangeCharacterRaceService {
+                service_id: 0x66,
+                game_account_id: acc(),
+            },
+            LobbyDbCall::UpdateLobbyServiceStateToTaskDoneStateChangeCharacterRaceService {
+                service_id: 0x66,
+                game_account_id: acc(),
+            },
+            LobbyDbCall::UpdateLobbyServiceStateToItemConsumptionFinishStateChangeCharacterRaceService {
+                service_id: 0x66,
+                game_account_id: acc(),
+            },
+            LobbyDbCall::FinishChangeCharacterRaceService {
+                service_id: 0x66,
+                game_account_id: acc(),
+            },
+        ];
+        for step in &steps {
+            assert_eq!(step.run(&mut s), Ok(DbOut::None));
+        }
+        assert_eq!(s.calls.len(), 10);
+        assert_eq!(
+            s.calls[0],
+            format!("usp_TryChangeCharacterSexService({}, 0x7, 0x2, 3, 1, 3)", acc())
+        );
+        assert_eq!(
+            s.calls[1],
+            format!(
+                "usp_TryChangeCharacterRaceService({}, 0x7, 0x2, 3, 4, 1, 2)",
+                acc()
+            )
+        );
+        assert_eq!(
+            s.calls[5],
+            format!("usp_FinishChangeCharacterSexService(0x66, {})", acc())
+        );
+        assert_eq!(
+            s.calls[9],
+            format!("usp_FinishChangeCharacterRaceService(0x66, {})", acc())
+        );
+        let mut s = failing("usp_TryChangeCharacterSexService", StoreError::Call);
+        assert_eq!(sex.run(&mut s), Err(0));
+        let mut s = failing("usp_FinishChangeCharacterRaceService", StoreError::Dbrtn(4));
+        assert_eq!(steps[7].run(&mut s), Err(4));
+    }
+
+    #[test]
+    fn write_user_rename_service_log_runs() {
+        let call = LobbyDbCall::WriteUserRenameServiceLog {
+            game_account_id: acc(),
+            item_instance_id: 2,
+            item_data_id: 3,
+            old_user_name: "old".encode_utf16().collect(),
+            new_user_name: "new".encode_utf16().collect(),
+        };
+        let mut s = MemoryCharacterStore::default();
+        assert_eq!(call.run(&mut s), Ok(DbOut::None));
+        assert_eq!(
+            s.calls,
+            [format!(
+                "usp_WriteUserRenameServiceLog({}, 0x2, 3, old, new)",
+                acc()
+            )]
+        );
+        let mut s = failing("usp_WriteUserRenameServiceLog", StoreError::Dbrtn(5));
+        assert_eq!(call.run(&mut s), Err(5));
     }
 }

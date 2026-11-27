@@ -360,6 +360,140 @@ pub trait LobbyStore: Send + 'static {
     ) -> Result<(), StoreError> {
         Err(StoreError::Call)
     }
+
+    /// The SQL call of [`crate::lobby_db_call::LobbyDb::try_change_character_sex_service`]: `usp_TryChangeCharacterSexService`. It gives the new service id. The
+    /// default gives [`StoreError::Call`] (no database).
+    // ❓ The C++ `LobbyDB` function is a LIFT_STUB (0xabdc0). The procedure name is a guess from the function name.
+    fn try_change_character_sex_service(
+        &mut self,
+        _game_account_id: &Id128,
+        _pcid: u64,
+        _item_instance_id: u64,
+        _item_data_id: u32,
+        _new_sex: i8,
+        _new_appearance_data: &[u8],
+    ) -> Result<u64, StoreError> {
+        Err(StoreError::Call)
+    }
+
+    /// The SQL call of [`crate::lobby_db_call::LobbyDb::update_lobby_service_state_to_item_consumption_try_state_change_character_sex_service`]: `usp_UpdateLobbyServiceStateToItemConsumptionTryState_ChangeCharacterSexService`. The
+    /// default gives [`StoreError::Call`] (no database).
+    // ❓ The C++ `LobbyDB` function is a LIFT_STUB (0xac5c0). The procedure name is a guess from the function name.
+    fn update_lobby_service_state_to_item_consumption_try_state_change_character_sex_service(
+        &mut self,
+        _service_id: u64,
+        _game_account_id: &Id128,
+    ) -> Result<(), StoreError> {
+        Err(StoreError::Call)
+    }
+
+    /// The SQL call of [`crate::lobby_db_call::LobbyDb::update_lobby_service_state_to_task_done_state_change_character_sex_service`]: `usp_UpdateLobbyServiceStateToTaskDoneState_ChangeCharacterSexService`. The
+    /// default gives [`StoreError::Call`] (no database).
+    // ❓ The C++ `LobbyDB` function is a LIFT_STUB (0xac880). The procedure name is a guess from the function name.
+    fn update_lobby_service_state_to_task_done_state_change_character_sex_service(
+        &mut self,
+        _service_id: u64,
+        _game_account_id: &Id128,
+    ) -> Result<(), StoreError> {
+        Err(StoreError::Call)
+    }
+
+    /// The SQL call of [`crate::lobby_db_call::LobbyDb::update_lobby_service_state_to_item_consumption_finish_state_change_character_sex_service`]: `usp_UpdateLobbyServiceStateToItemConsumptionFinishState_ChangeCharacterSexService`. The
+    /// default gives [`StoreError::Call`] (no database).
+    // ❓ The C++ `LobbyDB` function is a LIFT_STUB (0xacb40). The procedure name is a guess from the function name.
+    fn update_lobby_service_state_to_item_consumption_finish_state_change_character_sex_service(
+        &mut self,
+        _service_id: u64,
+        _game_account_id: &Id128,
+    ) -> Result<(), StoreError> {
+        Err(StoreError::Call)
+    }
+
+    /// The SQL call of [`crate::lobby_db_call::LobbyDb::finish_change_character_sex_service`]: `usp_FinishChangeCharacterSexService`. The
+    /// default gives [`StoreError::Call`] (no database).
+    // ❓ The C++ `LobbyDB` function is a LIFT_STUB (0xace00). The procedure name is a guess from the function name.
+    fn finish_change_character_sex_service(
+        &mut self,
+        _service_id: u64,
+        _game_account_id: &Id128,
+    ) -> Result<(), StoreError> {
+        Err(StoreError::Call)
+    }
+
+    /// The SQL call of [`crate::lobby_db_call::LobbyDb::try_change_character_race_service`]: `usp_TryChangeCharacterRaceService`. It gives the new service id. The
+    /// default gives [`StoreError::Call`] (no database).
+    // ❓ The C++ `LobbyDB` function is a LIFT_STUB (0xad650). The procedure name is a guess from the function name.
+    #[expect(clippy::too_many_arguments, reason = "the C++ signature")]
+    fn try_change_character_race_service(
+        &mut self,
+        _game_account_id: &Id128,
+        _pcid: u64,
+        _item_instance_id: u64,
+        _item_data_id: u32,
+        _new_race: i8,
+        _new_sex: i8,
+        _new_appearance_data: &[u8],
+    ) -> Result<u64, StoreError> {
+        Err(StoreError::Call)
+    }
+
+    /// The SQL call of [`crate::lobby_db_call::LobbyDb::update_lobby_service_state_to_item_consumption_try_state_change_character_race_service`]: `usp_UpdateLobbyServiceStateToItemConsumptionTryState_ChangeCharacterRaceService`. The
+    /// default gives [`StoreError::Call`] (no database).
+    // ❓ The C++ `LobbyDB` function is a LIFT_STUB (0xadf10). The procedure name is a guess from the function name.
+    fn update_lobby_service_state_to_item_consumption_try_state_change_character_race_service(
+        &mut self,
+        _service_id: u64,
+        _game_account_id: &Id128,
+    ) -> Result<(), StoreError> {
+        Err(StoreError::Call)
+    }
+
+    /// The SQL call of [`crate::lobby_db_call::LobbyDb::update_lobby_service_state_to_task_done_state_change_character_race_service`]: `usp_UpdateLobbyServiceStateToTaskDoneState_ChangeCharacterRaceService`. The
+    /// default gives [`StoreError::Call`] (no database).
+    // ❓ The C++ `LobbyDB` function is a LIFT_STUB (0xae1d0). The procedure name is a guess from the function name.
+    fn update_lobby_service_state_to_task_done_state_change_character_race_service(
+        &mut self,
+        _service_id: u64,
+        _game_account_id: &Id128,
+    ) -> Result<(), StoreError> {
+        Err(StoreError::Call)
+    }
+
+    /// The SQL call of [`crate::lobby_db_call::LobbyDb::update_lobby_service_state_to_item_consumption_finish_state_change_character_race_service`]: `usp_UpdateLobbyServiceStateToItemConsumptionFinishState_ChangeCharacterRaceService`. The
+    /// default gives [`StoreError::Call`] (no database).
+    // ❓ The C++ `LobbyDB` function is a LIFT_STUB (0xae490). The procedure name is a guess from the function name.
+    fn update_lobby_service_state_to_item_consumption_finish_state_change_character_race_service(
+        &mut self,
+        _service_id: u64,
+        _game_account_id: &Id128,
+    ) -> Result<(), StoreError> {
+        Err(StoreError::Call)
+    }
+
+    /// The SQL call of [`crate::lobby_db_call::LobbyDb::finish_change_character_race_service`]: `usp_FinishChangeCharacterRaceService`. The
+    /// default gives [`StoreError::Call`] (no database).
+    // ❓ The C++ `LobbyDB` function is a LIFT_STUB (0xae750). The procedure name is a guess from the function name.
+    fn finish_change_character_race_service(
+        &mut self,
+        _service_id: u64,
+        _game_account_id: &Id128,
+    ) -> Result<(), StoreError> {
+        Err(StoreError::Call)
+    }
+
+    /// The SQL call of [`crate::lobby_db_call::LobbyDb::write_user_rename_service_log`]: `usp_WriteUserRenameServiceLog`. The
+    /// default gives [`StoreError::Call`] (no database).
+    // ❓ The C++ `LobbyDB` function is a LIFT_STUB (0xb2750). The procedure name is a guess from the function name.
+    fn write_user_rename_service_log(
+        &mut self,
+        _game_account_id: &Id128,
+        _item_instance_id: u64,
+        _item_data_id: u32,
+        _old_user_name: &[u16],
+        _new_user_name: &[u16],
+    ) -> Result<(), StoreError> {
+        Err(StoreError::Call)
+    }
 }
 
 /// Runs the jobs of the LobbyDaemon on one store.
