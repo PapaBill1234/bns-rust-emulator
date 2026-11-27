@@ -271,7 +271,7 @@ fn on_accept_lobby_gate_listener_keeps_session() {
 fn on_accept_other_listener_closes_session() {
     let mut h = H::new(&config());
     let peer = "10.0.0.5:4000".parse().unwrap_or_else(|_| unreachable!());
-    for listener in [ListenerId(2), ListenerId(3), ListenerId(4), ListenerId(77)] {
+    for listener in [ListenerId(2), ListenerId(3), ListenerId(77)] {
         assert_eq!(
             h.feed(Event::Accepted {
                 session: session(9),

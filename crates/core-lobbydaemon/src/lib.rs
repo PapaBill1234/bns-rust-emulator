@@ -6,10 +6,14 @@
 #![forbid(unsafe_code)]
 
 pub mod account_inventory;
+pub mod auction_escrow;
+pub mod banned_word;
+pub mod bl_daemon_info;
 pub mod character;
 pub mod cli_session;
 pub mod cli_session_ext;
 pub mod cli_session_table;
+pub mod cool_down;
 pub mod init_cli_session_wlobby_token_job;
 pub mod kick_job;
 pub mod lobby_daemon_np;
@@ -21,15 +25,19 @@ pub mod lobby_lobby_gate_packet_handler;
 pub mod lobby_predefine;
 pub mod lobby_token;
 pub mod logout_job;
+pub mod manage_channel;
+pub mod membership_mileage;
 pub mod np_lobby_message_handler;
 pub mod np_service_channel;
 pub mod start_cli_session_wlobby_token_job;
+pub mod transaction_channel;
 
 use contract::service::{CloseReason, Origin};
 use contract::{Address, CloseMode, Cx, Event, LinkId, ListenerId, Service, SessionId, ShardId, ShardInfo};
 
 use crate::cli_session::{CliSession, Presence};
 use crate::cli_session_table::{CliSessionIndex, CliSessionTable};
+use crate::cool_down::{CoolDown, CoolDownMsg, KIND_COOL_DOWN};
 use crate::kick_job::{Demander, KickJob};
 use crate::lobby_gate_channel::{LobbyGateChannel, LobbyGateChannelManager};
 use crate::lobby_job::{
@@ -37,6 +45,7 @@ use crate::lobby_job::{
 };
 use crate::lobby_lobby_gate_packet_handler::GateRequest;
 use crate::lobby_token::{Kind, LobbyTokenDesk};
+use crate::manage_channel::{ManageMsg, ManageSessions};
 use crate::np_service_channel::{
     NpConfig, NpLink, NpLobbyJobTransaction, NpMessage, NpSend, NpServiceChannelManager,
 };
@@ -69,7 +78,7 @@ pub struct Config {
     pub gamed_listener: ListenerId,
     /// The listener for the lobby info gates. The side is not ported: the core closes each session.
     pub lobby_info_gate_listener: ListenerId,
-    /// The listener for the manage tool. The side is not ported: the core closes each session.
+    /// The listener for the manage tool. PDB: `LobbyConfig::_managePort`.
     pub manage_listener: ListenerId,
     /// The link to the account inventory daemon. Not ported: the core closes the session.
     pub account_inventory_link: LinkId,
@@ -155,6 +164,10 @@ pub enum Msg {
     NpExpire(NpLobbyJobTransaction),
     /// LIFT: an NP message for an account of the receiver shard.
     NpHandle(Box<NpMessage>),
+    /// The manage work of another shard. See `manage_channel`.
+    Manage(ManageMsg),
+    /// The cooldown work. See `cool_down`.
+    CoolDown(CoolDownMsg),
 }
 
 /// Blocking work for the job pool. `lobby_db` runs it.
@@ -216,6 +229,10 @@ pub struct LobbyDaemon {
     pub(crate) npservchmgr: NpServiceChannelManager,
     /// PDB: the static counter of `GenerateClikey` (LobbyDaemon 0x993c0).
     clikey_seed: u64,
+    /// The manage sessions of this shard. PDB: `LobbyDaemon::_manageSessionHandler` and the session channels.
+    pub(crate) manage: ManageSessions,
+    /// PDB: `GCoolDown`. Only the home shard uses it.
+    pub(crate) cool_down: CoolDown,
 }
 
 impl Service for LobbyDaemon {
@@ -238,11 +255,16 @@ impl Service for LobbyDaemon {
             token_desk: LobbyTokenDesk::new(config.lobby_token_life_time, shard.id),
             npservchmgr: NpServiceChannelManager::default(),
             clikey_seed: 0,
+            manage: ManageSessions::default(),
+            cool_down: CoolDown::default(),
         }
     }
 
     fn handle(&mut self, cx: &mut Cx<'_, Msg, Job>, event: Event<'_, Msg>) {
         match event {
+            Event::Timer { token } if token.0 >> 56 == KIND_COOL_DOWN >> 56 => {
+                self.cool_down_handle_event(cx)
+            }
             Event::Start => self.on_start_np(cx),
             Event::Stop => {}
             Event::Timer { token } => {
@@ -265,6 +287,8 @@ impl Service for LobbyDaemon {
                         port = peer.port(),
                         "[lobby-gate], accept session"
                     );
+                } else if listener == self.config.manage_listener {
+                    self.manage_session_handler_on_accept(session);
                 } else {
                     // LIFT: this side is not ported. A session that stays open would look like a service.
                     tracing::error!(
@@ -300,7 +324,12 @@ impl Service for LobbyDaemon {
                 self.np_packet(cx, frame.body);
             }
             Event::Packet { session, frame } => {
-                if !self.packet_handler(cx, session, frame) {
+                let result = if self.manage.contains(session) {
+                    self.manage_session_handler_packet_handler(cx, session, frame)
+                } else {
+                    self.packet_handler(cx, session, frame)
+                };
+                if !result {
                     // PARITY: BloodLib `Session` stops the read when the handler gives false. The session then
                     // closes. ❓ The close mode is not sure; the core drops the session at once.
                     tracing::error!(session_id = session.raw(), "[session], packet handler failed");
@@ -308,7 +337,7 @@ impl Service for LobbyDaemon {
                 }
             }
             Event::Closed { session, reason } => {
-                if !self.on_np_closed(cx, session) {
+                if !self.on_np_closed(cx, session) && !self.manage_session_handler_on_close(session) {
                     self.on_close(cx, session, reason);
                 }
             }
@@ -504,6 +533,8 @@ impl LobbyDaemon {
             } => self.on_np_execute(cx, jobid, task, &msg, what),
             Msg::NpExpire(t) => self.np_lobby_job_transaction_expire(cx, t),
             Msg::NpHandle(msg) => self.on_np_handle(cx, &msg),
+            Msg::Manage(msg) => self.on_manage_message(cx, msg),
+            Msg::CoolDown(msg) => self.on_cool_down_message(cx, msg),
         }
     }
 
@@ -562,6 +593,10 @@ impl LobbyDaemon {
 
 #[cfg(test)]
 pub(crate) mod tests;
+#[cfg(test)]
+mod tests_manage;
+#[cfg(test)]
+mod tests_misc;
 #[cfg(test)]
 mod tests_np;
 #[cfg(test)]
