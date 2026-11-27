@@ -153,14 +153,19 @@ pub struct LobbyDaemonSection {
     #[serde(rename = "store-game-account-name")]
     pub store_game_account_name: bool,
     /// PDB: `LobbyConfig::_enableFriendMessageNotification`. C++ text: "whether enable friend message notification or not".
-    #[serde(rename = "enable-friend-message-notification")]
-    pub enable_friend_message_notification: bool,
+    /// Required key with no C++ default: `None` = not in the file, and the start fails.
+    #[serde(
+        rename = "enable-friend-message-notification",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub enable_friend_message_notification: Option<bool>,
     /// PDB: `LobbyConfig::_friendMessageRecipientAppIdListString`. C++ text: "GUID. recipient app-id list for broadcasting message to friends. seperate by ';'. bnsclient:B0D42105-0CB6-BC9F-3CB2-BE28A0662340, bnstestclient:2F12DCE2-A63E-DF2C-1944-F2BF61049C05, plaync:206A130F-BF96-667A-4E4B-FE1A62583117, ncmessenger:452EB954-F453-3690-7C37-A810D2CC1BE5.".
     #[serde(rename = "friend-message-recipient-app-id-list")]
     pub friend_message_recipient_app_id_list_string: String,
     /// PDB: `LobbyConfig::_enableSecondPassword`. C++ text: "whether enable second-password or not".
-    #[serde(rename = "enable-second-password")]
-    pub enable_second_password: bool,
+    /// Required key with no C++ default: `None` = not in the file, and the start fails.
+    #[serde(rename = "enable-second-password", skip_serializing_if = "Option::is_none")]
+    pub enable_second_password: Option<bool>,
     /// PDB: `LobbyConfig::_secondPasswordType`. C++ text: "type of second-password for lobby.".
     #[serde(rename = "second-password-type")]
     pub second_password_type: i32,
@@ -205,8 +210,9 @@ pub struct LobbyDaemonSection {
     #[serde(rename = "character-name-reuse-limit-duration")]
     pub character_name_reuse_limit_duration: i32,
     /// PDB: `LobbyConfig::_waitCharacterDeletion`. C++ text: "yes:wait deletion, no:direct deletion".
-    #[serde(rename = "wait-character-deletion")]
-    pub wait_character_deletion: bool,
+    /// Required key with no C++ default: `None` = not in the file, and the start fails.
+    #[serde(rename = "wait-character-deletion", skip_serializing_if = "Option::is_none")]
+    pub wait_character_deletion: Option<bool>,
     /// PDB: `LobbyConfig::_shortTermWaitCharacterDeletionTime`. C++ text: "sec. short term wait character deletion time. below level criteria".
     #[serde(rename = "short-term-character-deletion-time")]
     pub short_term_wait_character_deletion_time: i32,
@@ -229,11 +235,19 @@ pub struct LobbyDaemonSection {
     #[serde(rename = "max-slot-count")]
     pub max_slot_count: i32,
     /// PDB: `LobbyConfig::_enableNumericForCharacterName`. C++ text: "enable/disable numeric characters for name of character.".
-    #[serde(rename = "enable-numeric-for-character-name")]
-    pub enable_numeric_for_character_name: bool,
+    /// Required key with no C++ default: `None` = not in the file, and the start fails.
+    #[serde(
+        rename = "enable-numeric-for-character-name",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub enable_numeric_for_character_name: Option<bool>,
     /// PDB: `LobbyConfig::_forceSentenceCaseForCharacterName`. C++ text: "force sentence case for name of character.".
-    #[serde(rename = "force-sentence-case-for-character-name")]
-    pub force_sentence_case_for_character_name: bool,
+    /// Required key with no C++ default: `None` = not in the file, and the start fails.
+    #[serde(
+        rename = "force-sentence-case-for-character-name",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub force_sentence_case_for_character_name: Option<bool>,
     /// PDB: `LobbyConfig::_enableMultilingualCharacterName`. C++ text: "enable/disable multilingual for name of character.".
     #[serde(rename = "enable-multilingual-for-character-name")]
     pub enable_multilingual_character_name: bool,
@@ -263,11 +277,19 @@ pub struct LobbyDaemonSection {
     #[serde(rename = "guild-name-reuse-limit-duration")]
     pub guild_name_reuse_limit_duration: i32,
     /// PDB: `LobbyConfig::_enableNumericForGuildName`. C++ text: "enable/disable numeric characters for name of guild name.".
-    #[serde(rename = "enable-numeric-for-guild-name")]
-    pub enable_numeric_for_guild_name: bool,
+    /// Required key with no C++ default: `None` = not in the file, and the start fails.
+    #[serde(
+        rename = "enable-numeric-for-guild-name",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub enable_numeric_for_guild_name: Option<bool>,
     /// PDB: `LobbyConfig::_forceSentenceCaseForGuildName`. C++ text: "force sentence case for name of guild name.".
-    #[serde(rename = "force-sentence-case-for-guild-name")]
-    pub force_sentence_case_for_guild_name: bool,
+    /// Required key with no C++ default: `None` = not in the file, and the start fails.
+    #[serde(
+        rename = "force-sentence-case-for-guild-name",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub force_sentence_case_for_guild_name: Option<bool>,
     /// PDB: `LobbyConfig::_enableMultilingualGuildName`. C++ text: "enable/disable multilingual for name of guild name.".
     #[serde(rename = "enable-multilingual-for-guild-name")]
     pub enable_multilingual_guild_name: bool,
@@ -295,8 +317,9 @@ pub struct LobbyDaemonSection {
     pub enable_multilingual_user_name: bool,
     // ---- account inventory configuration ----
     /// PDB: `LobbyConfig::_useAccountInventory`. C++ text: "whether use account inventory or not".
-    #[serde(rename = "use-account-inventory")]
-    pub use_account_inventory: bool,
+    /// Required key with no C++ default: `None` = not in the file, and the start fails.
+    #[serde(rename = "use-account-inventory", skip_serializing_if = "Option::is_none")]
+    pub use_account_inventory: Option<bool>,
     /// PDB: `LobbyConfig::_accountInventoryAddr`. C++ text: "account inventory ip address".
     #[serde(rename = "account-inventory-adress")]
     pub account_inventory_addr: Ipv4Addr,
@@ -321,8 +344,9 @@ pub struct LobbyDaemonSection {
     pub info_gate_pub_port: i32,
     // ---- charge configuration ----
     /// PDB: `LobbyConfig::_applyCharge`. C++ text: "whether apply charge process or not".
-    #[serde(rename = "apply-charge")]
-    pub apply_charge: bool,
+    /// Required key with no C++ default: `None` = not in the file, and the start fails.
+    #[serde(rename = "apply-charge", skip_serializing_if = "Option::is_none")]
+    pub apply_charge: Option<bool>,
     /// PDB: `LobbyConfig::_freePlayType`. C++ text: "free play type. 0:none, 1:trial, 2:F2P".
     #[serde(rename = "free-play-type")]
     pub free_play_type: i32,
@@ -476,6 +500,21 @@ pub struct LobbyDaemonSection {
     pub allow_client_ip_address_in_logs: bool,
 }
 
+impl LobbyDaemonSection {
+    /// LIFT: a helper for the tests and the sample. Sets each required key with no C++ default to `value`.
+    pub fn set_required_keys(&mut self, value: bool) {
+        self.enable_friend_message_notification = Some(value);
+        self.enable_second_password = Some(value);
+        self.wait_character_deletion = Some(value);
+        self.enable_numeric_for_character_name = Some(value);
+        self.force_sentence_case_for_character_name = Some(value);
+        self.enable_numeric_for_guild_name = Some(value);
+        self.force_sentence_case_for_guild_name = Some(value);
+        self.use_account_inventory = Some(value);
+        self.apply_charge = Some(value);
+    }
+}
+
 impl Default for LobbyDaemonSection {
     fn default() -> Self {
         Self {
@@ -523,9 +562,9 @@ impl Default for LobbyDaemonSection {
             check_ip_mismatch: false,
             store_user_ip_address: false,
             store_game_account_name: false,
-            enable_friend_message_notification: false,
+            enable_friend_message_notification: None,
             friend_message_recipient_app_id_list_string: String::new(),
-            enable_second_password: false,
+            enable_second_password: None,
             second_password_type: 3,
             enable_activity_status: false,
             activity_resting_status_period: 2_592_000,
@@ -540,7 +579,7 @@ impl Default for LobbyDaemonSection {
             allowed_character_name_len_max: 12,
             allowed_character_name_space_amount: 2,
             character_name_reuse_limit_duration: 31_536_000,
-            wait_character_deletion: false,
+            wait_character_deletion: None,
             short_term_wait_character_deletion_time: 600,
             long_term_wait_character_deletion_time: 86_400,
             long_term_wait_character_deletion_criteria_level: 10,
@@ -548,8 +587,8 @@ impl Default for LobbyDaemonSection {
             character_deletion_scheduler_concurrent_processing_count: 50,
             check_character_goods_for_character_deletion: false,
             max_slot_count: 7,
-            enable_numeric_for_character_name: false,
-            force_sentence_case_for_character_name: false,
+            enable_numeric_for_character_name: None,
+            force_sentence_case_for_character_name: None,
             enable_multilingual_character_name: true,
             forbidden_characters_for_character_name: String::new(),
             enable_jumping_character_creation: true,
@@ -559,8 +598,8 @@ impl Default for LobbyDaemonSection {
             allowed_guild_name_len_max: 32,
             allowed_guild_name_space_amount: 2,
             guild_name_reuse_limit_duration: 604_800,
-            enable_numeric_for_guild_name: false,
-            force_sentence_case_for_guild_name: false,
+            enable_numeric_for_guild_name: None,
+            force_sentence_case_for_guild_name: None,
             enable_multilingual_guild_name: true,
             forbidden_characters_for_guild_name: String::new(),
             enable_initial_user_name: false,
@@ -569,7 +608,7 @@ impl Default for LobbyDaemonSection {
             allowed_user_name_len_max: 10,
             force_sentence_case_for_user_name: false,
             enable_multilingual_user_name: true,
-            use_account_inventory: false,
+            use_account_inventory: None,
             account_inventory_addr: Ipv4Addr::LOCALHOST,
             account_inventory_port: 21_700,
             account_inventory_max_session_count: 0,
@@ -577,7 +616,7 @@ impl Default for LobbyDaemonSection {
             info_gate_port: 21_802,
             info_gate_pub_addr: Ipv4Addr::LOCALHOST,
             info_gate_pub_port: 12_100,
-            apply_charge: false,
+            apply_charge: None,
             free_play_type: 0,
             trial_play_limit_lv: 0,
             limit_no_charge_in_pc_cafe: false,

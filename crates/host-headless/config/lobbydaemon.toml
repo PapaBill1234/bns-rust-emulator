@@ -1,6 +1,7 @@
 # lobbydaemon.toml: the config of the LobbyDaemon exe.
 # C++ file: lobbyd.config.xml (name not verified). The [daemon] keys and values are the C++ keys and defaults.
-# Each key is optional. A key that is not known is an error.
+# Each key is optional, except the keys marked "required" (C++ required keys with no default).
+# A key that is not known is an error.
 # Never write a key, a password or a certificate in this file. Write a path. This sample uses "keyhere".
 
 [host]
@@ -151,10 +152,12 @@ store-user-ip-address = false
 # 사용자의 계정명을 D/B에 수집할지 여부. yes이면, 수집한다. 한국의 경우 '정보통신망법 시행령 개정에 따른 개인정보 유효기간 단축'으로 수집하지 않도록 설정(no)하여야 한다.
 store-game-account-name = false
 # whether enable friend message notification or not
+# required
 enable-friend-message-notification = false
 # GUID. recipient app-id list for broadcasting message to friends. seperate by ';'. bnsclient:B0D42105-0CB6-BC9F-3CB2-BE28A0662340, bnstestclient:2F12DCE2-A63E-DF2C-1944-F2BF61049C05, plaync:206A130F-BF96-667A-4E4B-FE1A62583117, ncmessenger:452EB954-F453-3690-7C37-A810D2CC1BE5.
 friend-message-recipient-app-id-list = ""
 # whether enable second-password or not
+# required
 enable-second-password = false
 # type of second-password for lobby.
 second-password-type = 3
@@ -187,6 +190,7 @@ allowed-character-name-space-amount = 2
 # sec. duration of forbiding recycle renamed character name
 character-name-reuse-limit-duration = 31536000
 # yes:wait deletion, no:direct deletion
+# required
 wait-character-deletion = false
 # sec. short term wait character deletion time. below level criteria
 short-term-character-deletion-time = 600
@@ -203,8 +207,10 @@ check-character-goods-for-character-deletion = false
 # max slot count.
 max-slot-count = 7
 # enable/disable numeric characters for name of character.
+# required
 enable-numeric-for-character-name = false
 # force sentence case for name of character.
+# required
 force-sentence-case-for-character-name = false
 # enable/disable multilingual for name of character.
 enable-multilingual-for-character-name = true
@@ -227,8 +233,10 @@ allowed-guild-name-space-amount = 2
 # sec. duration of forbiding recycle renamed guild name
 guild-name-reuse-limit-duration = 604800
 # enable/disable numeric characters for name of guild name.
+# required
 enable-numeric-for-guild-name = false
 # force sentence case for name of guild name.
+# required
 force-sentence-case-for-guild-name = false
 # enable/disable multilingual for name of guild name.
 enable-multilingual-for-guild-name = true
@@ -251,6 +259,7 @@ enable-multilingual-for-user-name = true
 
 # ---- account inventory configuration ----
 # whether use account inventory or not
+# required
 use-account-inventory = false
 # account inventory ip address
 account-inventory-adress = "127.0.0.1"
@@ -271,6 +280,7 @@ info-gate-public-port = 12100
 
 # ---- charge configuration ----
 # whether apply charge process or not
+# required
 apply-charge = false
 # free play type. 0:none, 1:trial, 2:F2P
 free-play-type = 0

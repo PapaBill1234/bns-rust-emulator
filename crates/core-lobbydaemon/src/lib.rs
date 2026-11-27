@@ -44,6 +44,7 @@ pub mod kick_job;
 pub mod leave_game_world_job;
 pub mod list_goods_job;
 pub mod list_lobby_service_item_job;
+pub mod lobby_config;
 pub mod lobby_daemon_np;
 pub mod lobby_daemon_start;
 pub mod lobby_db;
@@ -178,8 +179,6 @@ pub struct Config {
     pub lobby_token_life_time: u64,
     /// The NP part. `None` = no NP channel.
     pub np: Option<NpConfig>,
-    /// PDB: `LobbyConfig::_useAccountInventory`.
-    pub use_account_inventory: bool,
     /// PDB: `LobbyConfig::_lobbyJobTransactionLifeTime`. Milliseconds.
     pub lobby_job_transaction_life_time: i32,
     /// PDB: `LobbyConfig::_worldId`. The account inventory hello sends it.
@@ -194,6 +193,20 @@ pub struct Config {
     /// PDB: `LobbyConfig::_gameMileageEffectiveDurationInDays` (`"game-mileage-effective-duration-in-days"`). The
     /// gamed hello ok sends it. 0 = no limit.
     pub game_mileage_effective_duration_in_days: i32,
+    /// The keys of the character jobs, with `use-account-inventory`. See [`character_seam::CharacterConfig`].
+    pub character: character_seam::CharacterConfig,
+    /// The guild name keys. See [`lobby_game_data_handler::GuildNameConfig`].
+    pub guild_name: lobby_game_data_handler::GuildNameConfig,
+    /// PDB: `LobbyConfig::_applyCharge` (`apply-charge`).
+    pub apply_charge: bool,
+    /// PDB: `LobbyConfig::_permitEnterWorldInChangeCharacterAppearance`
+    /// (`permit-enter-world-in-change-character-appearance`).
+    pub permit_enter_world_in_change_character_appearance: bool,
+    /// PDB: `LobbyConfig::_enableFriendMessageNotification` (`enable-friend-message-notification`).
+    pub enable_friend_message_notification: bool,
+    /// PDB: `LobbyConfig::_friendMessageRecipientAppIdList` (`friend-message-recipient-app-id-list`). The host
+    /// parses the text in `LobbyConfig::Check`.
+    pub friend_message_recipient_app_ids: Vec<Id128>,
 }
 
 /// A message between shards, or from the host.
@@ -545,8 +558,8 @@ impl Service for LobbyDaemon {
             game_time_scheduler: None,
             postoffice: None,
             init_ok: true,
-            gamed_seam: lobby_game_data_handler::GamedSeam::DEFAULT,
-            try_enter_seam: try_enter_game_world_job::TryEnterGameWorldSeam::DEFAULT,
+            gamed_seam: lobby_game_data_handler::GamedSeam::from_config(config),
+            try_enter_seam: try_enter_game_world_job::TryEnterGameWorldSeam::from_config(config),
         };
         this.init_ok = this.setup_game_worlds() && this.setup_gamed() && this.setup_info_gate();
         this
@@ -809,7 +822,7 @@ impl LobbyDaemon {
             np: NpLink::new(&mut self.npservchmgr, self.config.np.is_some(), self.shard.id),
             acciv: account_inventory_channel::AccountInventoryLink::new(
                 &mut self.acciv,
-                self.config.use_account_inventory,
+                self.config.character.use_account_inventory,
                 self.shard.id,
             ),
         };
@@ -834,7 +847,7 @@ impl LobbyDaemon {
             np: NpLink::new(&mut self.npservchmgr, self.config.np.is_some(), self.shard.id),
             acciv: account_inventory_channel::AccountInventoryLink::new(
                 &mut self.acciv,
-                self.config.use_account_inventory,
+                self.config.character.use_account_inventory,
                 self.shard.id,
             ),
         };
@@ -854,7 +867,7 @@ impl LobbyDaemon {
             np: NpLink::new(&mut self.npservchmgr, self.config.np.is_some(), self.shard.id),
             acciv: account_inventory_channel::AccountInventoryLink::new(
                 &mut self.acciv,
-                self.config.use_account_inventory,
+                self.config.character.use_account_inventory,
                 self.shard.id,
             ),
         };

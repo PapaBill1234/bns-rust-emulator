@@ -57,13 +57,13 @@ pub(crate) fn config() -> Config {
         game_grade_key_for_get_level: 0,
         lobby_token_life_time: 60_000,
         np: None,
-        use_account_inventory: false,
         lobby_job_transaction_life_time: 30_000,
         world_id: 0,
         timer_interval: 500,
         game_worlds: None,
         world_info_list_update_period: 5_000,
         game_mileage_effective_duration_in_days: 0,
+        ..Config::default()
     }
 }
 

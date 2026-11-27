@@ -29,6 +29,13 @@ pub enum Error {
         /// The value in the file.
         value: i64,
     },
+    /// A required `[daemon]` key with no C++ default is not in the file. PDB: the C++ `XmlCfgDef` row has
+    /// `CFG_REQUIRED` and no default.
+    #[error("[config], required key missing, key: {key}")]
+    ConfigMissing {
+        /// The TOML key.
+        key: &'static str,
+    },
     /// The log output cannot start.
     #[error("log initialize failed: {0}")]
     Log(String),

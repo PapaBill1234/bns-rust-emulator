@@ -534,7 +534,7 @@ impl LobbyDaemon {
     /// PARITY: the C++ start waits here. The port starts a timer: when no hello ok comes in 5000 ms, the daemon
     /// stops.
     pub(crate) fn on_start_account_inventory(&mut self, cx: &mut Cx<'_, Msg, Job>) -> bool {
-        if !self.config.use_account_inventory || self.shard.id != ShardId(0) {
+        if !self.config.character.use_account_inventory || self.shard.id != ShardId(0) {
             return true;
         }
         let mut ch = AccountInventoryChannel::default();

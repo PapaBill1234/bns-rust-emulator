@@ -14,7 +14,7 @@ use contract::{Cx, Reader};
 
 use proto::lobby_game::LobbyGameFailReason as R;
 
-use crate::character_seam::{BannedWordFilter, CharacterConfig, filter_banned_word};
+use crate::character_seam::{BannedWordFilter, filter_banned_word};
 use crate::cli_session::{CliSession, LobbyError};
 use crate::gamed_channel::GamedChannel;
 use crate::lobby_db_call::{DbOut, DbOutcome, LobbyDbCall};
@@ -31,9 +31,10 @@ pub const GUILD_NAME_MAX: usize = 32;
 /// PDB: the `char[512]` showcase buffer of `HandleLobbyGame_UpdateCharacterDataReq` (format `b`).
 pub const SHOWCASE_MAX: usize = 512;
 
-/// PDB: `LobbyConfig`, the guild name keys (`LobbyConfigDef.cpp`).
+/// PDB: `LobbyConfig`, the guild name keys (`LobbyConfigDef.cpp`, `crate::Config::guild_name`).
 ///
-/// LIFT: the host does not read these keys yet. Each field has the C++ default.
+/// LIFT: the C++ has one `LobbyConfig`. The host reads each key (`bin/lobbydaemon.rs`).
+/// [`GuildNameConfig::DEFAULT`] has the C++ defaults.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GuildNameConfig {
     /// PDB: `LobbyConfig::_allowedGuildNameLenMin` (`allowed-min-guild-name-length`).
@@ -50,6 +51,8 @@ pub struct GuildNameConfig {
     pub enable_multilingual_guild_name: bool,
     /// PDB: `LobbyConfig::_forbiddenCharactersForGuildName` (`forbidden-characters-for-guild-name`).
     pub forbidden_characters_for_guild_name: Vec<u16>,
+    /// PDB: `LobbyConfig::_guildNameReuseLimitDuration` (`guild-name-reuse-limit-duration`). Seconds.
+    pub guild_name_reuse_limit_duration: i32,
 }
 
 impl GuildNameConfig {
@@ -58,17 +61,19 @@ impl GuildNameConfig {
         allowed_guild_name_len_min: 1,
         allowed_guild_name_len_max: 32,
         allowed_guild_name_space_amount: 2,
-        // ❓ A required key with no default in `LobbyConfigDef.cpp`. The value is a guess.
+        // Required key, no default (`LobbyConfigDef.cpp`): the host refuses a file without it. Test value.
         enable_numeric_for_guild_name: false,
-        // ❓ A required key with no default in `LobbyConfigDef.cpp`. The value is a guess.
+        // Required key, no default (`LobbyConfigDef.cpp`): the host refuses a file without it. Test value.
         force_sentence_case_for_guild_name: false,
         enable_multilingual_guild_name: true,
         forbidden_characters_for_guild_name: Vec::new(),
+        guild_name_reuse_limit_duration: 604_800,
     };
 }
 
-/// LIFT: the parts of the daemon that the gamed data handlers read and that the daemon does not hold yet. The
-/// tests change them. No PDB name.
+/// LIFT: the parts of the daemon that the gamed data handlers read. [`GamedSeam::from_config`] copies the config
+/// keys. The parts that the daemon does not hold yet keep the [`GamedSeam::DEFAULT`] value. The tests change them.
+/// No PDB name.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GamedSeam {
     /// The guild name keys of `LobbyConfig`.
@@ -93,8 +98,8 @@ pub struct GamedSeam {
 }
 
 impl GamedSeam {
-    /// The production value: C++ config defaults, no locale and no filter. As in
-    /// [`crate::character_seam::CharacterSeam::DEFAULT`], each name check then fails.
+    /// The C++ config defaults, no locale and no filter. As in [`crate::character_seam::CharacterSeam::DEFAULT`],
+    /// each name check then fails.
     pub const DEFAULT: Self = Self {
         guild_name: GuildNameConfig::DEFAULT,
         localeset: LobbyLocaleSet {
@@ -102,7 +107,7 @@ impl GamedSeam {
             languages: [false; LanguageType::LANGUAGE_MAX],
         },
         banned_word_filter: None,
-        // ❓ A required key with no default in `LobbyConfigDef.cpp`. The value is a guess.
+        // Required key, no default (`LobbyConfigDef.cpp`): the host refuses a file without it. Test value.
         enable_friend_message_notification: false,
         // The default of `LobbyConfigDef.cpp` is an empty text: no recipient.
         friend_message_recipient_app_ids: Vec::new(),
@@ -113,6 +118,17 @@ impl GamedSeam {
         use_time_based_play_schedule: false,
         enable_account_contents: false,
     };
+
+    /// The production value: [`GamedSeam::DEFAULT`] with the config keys of `config`.
+    #[must_use]
+    pub fn from_config(config: &crate::Config) -> Self {
+        Self {
+            guild_name: config.guild_name.clone(),
+            enable_friend_message_notification: config.enable_friend_message_notification,
+            friend_message_recipient_app_ids: config.friend_message_recipient_app_ids.clone(),
+            ..Self::DEFAULT
+        }
+    }
 
     /// PDB: the `RuleSet::CheckName` call of the two guild handlers, with the guild name keys.
     ///
@@ -501,8 +517,6 @@ impl LobbyDaemon {
     ///
     /// ❓ `LobbyDB::TryRenameGuild` has an unnamed `int` parameter. The lift gives 0. Only IDA can give the value.
     ///
-    /// LIFT: the daemon holds no `LobbyConfig::_guildNameReuseLimitDuration`. The port uses the C++ default
-    /// ([`CharacterConfig::DEFAULT`]), as `HandleLobbyGame_DeleteGuildNotify` does.
     pub(crate) fn handle_lobby_game_try_rename_guild_req(
         &mut self,
         cx: &mut Cx<'_, Msg, Job>,
@@ -552,7 +566,7 @@ impl LobbyDaemon {
             guildid: guild_id,
             rename_guild_type: i32::from(rename_guild_type),
             new_guildname: req.new_guild_name.clone(),
-            reuse_limit_duration: CharacterConfig::DEFAULT.guild_name_reuse_limit_duration,
+            reuse_limit_duration: self.config.guild_name.guild_name_reuse_limit_duration,
         };
         cx.job(Job::GamedDbReply {
             call,

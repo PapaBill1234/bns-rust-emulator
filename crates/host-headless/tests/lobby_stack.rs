@@ -119,7 +119,7 @@ fn lobby_plan_ids_are_the_core_consts() {
 
     let d = LobbyDaemonSection {
         use_info_gate: true,
-        use_account_inventory: true,
+        use_account_inventory: Some(true),
         ..LobbyDaemonSection::default()
     };
     assert_eq!(
@@ -162,6 +162,8 @@ fn lobbydaemon_bin_answers_hello_req() {
     file.daemon.reserved_max_game_world_wid_range = 1100;
     file.daemon.reserved_min_info_gate_wid_range = 5000;
     file.daemon.reserved_max_info_gate_wid_range = 5100;
+    // The C++ refuses a file without the required keys that have no default.
+    file.daemon.set_required_keys(false);
     let _bin = start(env!("CARGO_BIN_EXE_lobbydaemon"), &dir, file);
 
     let mut gate = None;

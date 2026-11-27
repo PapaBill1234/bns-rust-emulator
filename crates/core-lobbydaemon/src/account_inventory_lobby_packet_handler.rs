@@ -1313,7 +1313,7 @@ impl LobbyDaemon {
             ),
             acciv: crate::account_inventory_channel::AccountInventoryLink::new(
                 &mut self.acciv,
-                self.config.use_account_inventory,
+                self.config.character.use_account_inventory,
                 self.shard.id,
             ),
         };

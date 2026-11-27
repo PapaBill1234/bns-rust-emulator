@@ -8,7 +8,6 @@
 
 use contract::Cx;
 
-use crate::character_seam::CharacterConfig;
 use crate::gamed_channel::GamedChannel;
 use crate::lobby_db_call::{DbOutcome, LobbyDbCall};
 use crate::lobby_game_job_handler::Fields;
@@ -344,8 +343,6 @@ impl LobbyDaemon {
 
     /// PDB: `HandleLobbyGame_DeleteGuildNotify` (LobbyDaemon 0x8e390). The result is always true.
     ///
-    /// LIFT: the daemon holds no `LobbyConfig::_guildNameReuseLimitDuration`. The host does not read the key, so
-    /// the port uses the C++ default ([`CharacterConfig::DEFAULT`]).
     pub(crate) fn handle_lobby_game_delete_guild_notify(
         &mut self,
         cx: &mut Cx<'_, Msg, Job>,
@@ -374,7 +371,7 @@ impl LobbyDaemon {
             cx,
             LobbyDbCall::DeleteGuild {
                 guildid,
-                reuse_limit_duration: CharacterConfig::DEFAULT.guild_name_reuse_limit_duration,
+                reuse_limit_duration: self.config.guild_name.guild_name_reuse_limit_duration,
             },
             log,
         );

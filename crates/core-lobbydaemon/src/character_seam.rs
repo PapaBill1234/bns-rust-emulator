@@ -1,10 +1,9 @@
-//! LIFT: the parts of the daemon that the character jobs and services read: copies of the game world registry and
-//! the gamed channel directory, the service item lists, and stand-ins for the config keys that the host does not
-//! read. No C++ file.
+//! LIFT: the parts of the daemon that the character jobs and services read: the character config keys, copies of
+//! the game world registry and the gamed channel directory, and the service item lists. No C++ file.
 //!
-//! A job gets a copy of [`CharacterSeam`] in its constructor. The production value ([`CharacterSeam::DEFAULT`])
-//! does what the C++ does when the part is missing: no world, no gamed channel, no service item lists. The gate
-//! handler of the extend job adds the service item lists of the config key
+//! A job gets a copy of [`CharacterSeam`] in its constructor. [`CharacterSeam::DEFAULT`] does what the C++ does
+//! when the part is missing: no world, no gamed channel, no service item lists. The gate handler of the extend
+//! job adds the daemon config keys (`Config::character`) and the service item lists of the config key
 //! ([`CharacterConfig::service_items`]). A test gives other values to reach the later branches. The NP and account inventory steps of the jobs go through the
 //! real links ([`crate::np_service_channel::NpLink`] and
 //! [`crate::account_inventory_channel::AccountInventoryLink`]).
@@ -22,9 +21,11 @@ use crate::lobby_locale::LobbyLocaleSet;
 use crate::rule_set::banned_word_filter_result::{SWF_ERROR, SWF_FORBIDDEN, SWF_INVALID_PARAMETER, SWF_OK};
 use crate::service_items::{ServiceItemType, ServiceItems};
 
-/// PDB: `LobbyConfig`, the keys of the character jobs that [`crate::Config`] does not have.
+/// PDB: `LobbyConfig`, the keys of the character jobs (`crate::Config::character`).
 ///
-/// LIFT: the host does not read these keys yet. Each field has the C++ default of `LobbyConfigDef.cpp`.
+/// LIFT: the C++ has one `LobbyConfig`. The port puts these keys in one struct, so that a job can hold a copy.
+/// The host reads each key (`bin/lobbydaemon.rs`). [`CharacterConfig::DEFAULT`] has the C++ defaults of
+/// `LobbyConfigDef.cpp`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CharacterConfig {
     /// PDB: `LobbyConfig::_enableContentBan` (`enable-content-ban`).
@@ -77,8 +78,6 @@ pub struct CharacterConfig {
     ///
     /// A string with ids and `;`. [`CharacterConfig::service_items`] parses it.
     pub item_data_ids_for_extend_jumping_character_creation_quota: Cow<'static, str>,
-    /// PDB: `LobbyConfig::_guildNameReuseLimitDuration` (`guild-name-reuse-limit-duration`). Seconds.
-    pub guild_name_reuse_limit_duration: i32,
 }
 
 impl CharacterConfig {
@@ -89,9 +88,9 @@ impl CharacterConfig {
         allowed_character_name_len_min: 1,
         allowed_character_name_len_max: 12,
         allowed_character_name_space_amount: 2,
-        // ❓ A required key with no default in `LobbyConfigDef.cpp`. The value is a guess.
+        // Required key, no default (`LobbyConfigDef.cpp`): the host refuses a file without it. Test value.
         enable_numeric_for_character_name: false,
-        // ❓ A required key with no default in `LobbyConfigDef.cpp`. The value is a guess.
+        // Required key, no default (`LobbyConfigDef.cpp`): the host refuses a file without it. Test value.
         force_sentence_case_for_character_name: false,
         enable_multilingual_character_name: true,
         forbidden_characters_for_character_name: Vec::new(),
@@ -99,19 +98,18 @@ impl CharacterConfig {
         use_jumping_character_creation_quota: false,
         use_jumping_character_creation_quota_in_world: false,
         tencent_uic_enable: false,
-        // ❓ A required key with no default in `LobbyConfigDef.cpp`. The value is a guess.
+        // Required key, no default (`LobbyConfigDef.cpp`): the host refuses a file without it. Test value.
         enable_second_password: false,
         second_password_type: 3,
-        // ❓ A required key with no default in `LobbyConfigDef.cpp`. The value is a guess.
+        // Required key, no default (`LobbyConfigDef.cpp`): the host refuses a file without it. Test value.
         use_account_inventory: false,
         check_character_goods_for_character_deletion: false,
-        // ❓ A required key with no default in `LobbyConfigDef.cpp`. The value is a guess.
+        // Required key, no default (`LobbyConfigDef.cpp`): the host refuses a file without it. Test value.
         wait_character_deletion: true,
         short_term_wait_character_deletion_time: 600,
         long_term_wait_character_deletion_time: 86400,
         long_term_wait_character_deletion_criteria_level: 10,
         item_data_ids_for_extend_jumping_character_creation_quota: Cow::Borrowed("111"),
-        guild_name_reuse_limit_duration: 604_800,
     };
 
     /// LIFT: the test `_useJumpingCharacterCreationQuota && !_useJumpingCharacterCreationQuotaInWorld`. The C++
@@ -433,11 +431,11 @@ pub(crate) mod testing {
     /// connected channel. `acciv` is the same for the account inventory channel. A connected account inventory
     /// channel did its hello.
     pub(crate) fn link_daemon(np: Option<bool>, acciv: Option<bool>) -> H {
-        let c = crate::Config {
+        let mut c = crate::Config {
             np: np.and_then(|_| np_config(false).np),
-            use_account_inventory: acciv.is_some(),
             ..config()
         };
+        c.character.use_account_inventory = acciv.is_some();
         let mut h = daemon(&c);
         if np == Some(true) {
             let rec = h.feed(Event::Connected {
@@ -522,7 +520,11 @@ pub(crate) mod testing {
     ) -> (u64, Vec<Rec>) {
         drive(h, |d, cx| {
             let mut jc = JobCx {
-                acciv: AccountInventoryLink::new(&mut d.acciv, d.config.use_account_inventory, d.shard.id),
+                acciv: AccountInventoryLink::new(
+                    &mut d.acciv,
+                    d.config.character.use_account_inventory,
+                    d.shard.id,
+                ),
                 cx,
                 config: &d.config,
                 table: &mut d.clisessions,
