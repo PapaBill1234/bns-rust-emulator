@@ -24,6 +24,8 @@ pub mod cli_session_table;
 pub mod cool_down;
 pub mod create_character_job;
 pub mod delete_character_job;
+pub mod end_wait_game_world_job;
+pub mod enter_game_world_job;
 pub mod extend_jumping_character_creation_quota_job;
 pub mod fsd_showcase_record;
 pub mod game_time_schedule;
@@ -33,21 +35,27 @@ pub mod gamed_channel_stub;
 pub mod get_charge_info_job;
 pub mod get_goods_count_job;
 pub mod get_lobby_service_item_job;
+pub mod giveup_wait_game_world_job;
 pub mod grade_service;
 pub mod info_gate_channel;
 pub mod init_cli_session_wlobby_token_job;
 pub mod init_cli_session_wnp_token_job;
 pub mod kick_job;
+pub mod leave_game_world_job;
 pub mod list_goods_job;
 pub mod list_lobby_service_item_job;
 pub mod lobby_daemon_np;
 pub mod lobby_daemon_start;
 pub mod lobby_db;
 pub mod lobby_db_call;
+pub mod lobby_game_account_data_handler;
+pub mod lobby_game_data_handler;
 pub mod lobby_game_guild_handler;
 pub mod lobby_game_job_handler;
+pub mod lobby_game_other_handler;
 pub mod lobby_game_packet_handler;
 pub mod lobby_game_pcid_handler;
+pub mod lobby_game_world_handler;
 pub mod lobby_gate_channel;
 pub mod lobby_gate_channel_send;
 pub mod lobby_job;
@@ -56,6 +64,7 @@ pub mod lobby_locale;
 pub mod lobby_predefine;
 pub mod lobby_service;
 pub mod lobby_token;
+pub mod logout_in_game_world_job;
 pub mod logout_job;
 pub mod manage_channel;
 pub mod membership_mileage;
@@ -77,6 +86,7 @@ pub mod stop_charge_job;
 pub mod take_goods_job;
 pub mod time_based_play_season_schedule;
 pub mod transaction_channel;
+pub mod try_enter_game_world_job;
 pub mod wait_queue;
 
 use contract::service::{CloseReason, Origin};
@@ -289,6 +299,16 @@ pub enum Msg {
         /// The work after the look-up.
         req: lobby_game_pcid_handler::GamedPcidReq,
     },
+    /// LIFT: a gamed enter world request for the shard of the token key. See
+    /// `LobbyDaemon::gamed_enter_world`.
+    GamedEnterWorld(lobby_game_world_handler::EnterWorldReq),
+    /// LIFT: the result of a [`Job::GamedDbReply`]. See `lobby_game_data_handler`.
+    GamedDbDone {
+        /// The reply step of the handler.
+        reply: Box<lobby_game_data_handler::GamedDbReply>,
+        /// The result of the call.
+        outcome: lobby_db_call::DbOutcome,
+    },
     /// LIFT: an account inventory response for a job of this shard.
     AccountInventoryExecute {
         /// The job id.
@@ -373,6 +393,14 @@ pub enum Job {
         /// The log fields of the handler.
         log: lobby_game_guild_handler::GamedDbLog,
     },
+    /// LIFT: the `LobbyDB` call of a gamed handler that sends a reply. The job pool gives the result back as
+    /// [`Msg::GamedDbDone`]. See [`lobby_game_data_handler`].
+    GamedDbReply {
+        /// The call.
+        call: lobby_db_call::LobbyDbCall,
+        /// The reply step of the handler.
+        reply: Box<lobby_game_data_handler::GamedDbReply>,
+    },
 }
 
 /// LIFT: the parts of the daemon that the session code and the job code use. The C++ reads them from
@@ -390,6 +418,35 @@ pub struct Env<'a, 'c> {
     pub np: NpLink<'a>,
     /// The way to the account inventory channel.
     pub acciv: account_inventory_channel::AccountInventoryLink<'a>,
+    /// The token desk and the gamed directory of the shard.
+    pub world: WorldLink<'a>,
+}
+
+/// LIFT: the game world parts that the world jobs use: `LobbyDaemon::_tokenDesk` and `LobbyDaemon::_gamedchmgr`.
+/// No PDB name.
+pub struct WorldLink<'a> {
+    /// PDB: `LobbyDaemon::_tokenDesk`. The tokens of the sessions of this shard.
+    pub tokens: &'a mut LobbyTokenDesk,
+    /// PDB: `LobbyDaemon::_gamedchmgr`.
+    pub gamedchmgr: &'a gamed_channel::GamedChannelManager,
+}
+
+impl<'a> WorldLink<'a> {
+    /// Makes the link.
+    pub const fn new(
+        tokens: &'a mut LobbyTokenDesk,
+        gamedchmgr: &'a gamed_channel::GamedChannelManager,
+    ) -> Self {
+        Self { tokens, gamedchmgr }
+    }
+
+    /// A shorter borrow of the same link.
+    pub const fn reborrow(&mut self) -> WorldLink<'_> {
+        WorldLink {
+            tokens: &mut *self.tokens,
+            gamedchmgr: self.gamedchmgr,
+        }
+    }
 }
 
 impl Env<'_, '_> {
@@ -447,6 +504,10 @@ pub struct LobbyDaemon {
     pub(crate) postoffice: Option<post_office_channel::PostOfficeChannel>,
     /// LIFT: the result of the world part of `LobbyDaemon::init`. On false, `on_start` stops the daemon.
     pub(crate) init_ok: bool,
+    /// LIFT: the config and the parts that the gamed data handlers read. See `lobby_game_data_handler`.
+    pub(crate) gamed_seam: lobby_game_data_handler::GamedSeam,
+    /// LIFT: the config keys that `TryEnterGameWorldJob` reads. See `try_enter_game_world_job`.
+    pub(crate) try_enter_seam: try_enter_game_world_job::TryEnterGameWorldSeam,
 }
 
 impl Service for LobbyDaemon {
@@ -484,6 +545,8 @@ impl Service for LobbyDaemon {
             game_time_scheduler: None,
             postoffice: None,
             init_ok: true,
+            gamed_seam: lobby_game_data_handler::GamedSeam::DEFAULT,
+            try_enter_seam: try_enter_game_world_job::TryEnterGameWorldSeam::DEFAULT,
         };
         this.init_ok = this.setup_game_worlds() && this.setup_gamed() && this.setup_info_gate();
         this
@@ -711,7 +774,8 @@ impl LobbyDaemon {
     }
 
     /// LIFT: issues the token that lets a client come back from a game world. PDB: the `LeaveGameWorldToken`
-    /// part of `LeaveGameWorldJob::leaveGameWorld` (LobbyDaemon 0x87e90); the job is not ported.
+    /// part of `LeaveGameWorldJob::leaveGameWorld` (LobbyDaemon 0x87e90). The job uses the desk directly; the
+    /// tests use this function to make a token.
     pub fn issue_leave_game_world_token(&mut self, clikey: u64, now: contract::Millis) -> Option<u64> {
         self.token_desk.issue(Kind::TOKEN_LEAVE_GAME_WORLD, clikey, now)
     }
@@ -741,6 +805,7 @@ impl LobbyDaemon {
             config: &self.config,
             table: &mut self.clisessions,
             gates: &self.lgatechmgr,
+            world: WorldLink::new(&mut self.token_desk, &self.gamedchmgr),
             np: NpLink::new(&mut self.npservchmgr, self.config.np.is_some(), self.shard.id),
             acciv: account_inventory_channel::AccountInventoryLink::new(
                 &mut self.acciv,
@@ -765,6 +830,7 @@ impl LobbyDaemon {
             config: &self.config,
             table: &mut self.clisessions,
             gates: &self.lgatechmgr,
+            world: WorldLink::new(&mut self.token_desk, &self.gamedchmgr),
             np: NpLink::new(&mut self.npservchmgr, self.config.np.is_some(), self.shard.id),
             acciv: account_inventory_channel::AccountInventoryLink::new(
                 &mut self.acciv,
@@ -784,6 +850,7 @@ impl LobbyDaemon {
             config: &self.config,
             table: &mut self.clisessions,
             gates: &self.lgatechmgr,
+            world: WorldLink::new(&mut self.token_desk, &self.gamedchmgr),
             np: NpLink::new(&mut self.npservchmgr, self.config.np.is_some(), self.shard.id),
             acciv: account_inventory_channel::AccountInventoryLink::new(
                 &mut self.acciv,
@@ -856,6 +923,8 @@ impl LobbyDaemon {
             Msg::PostOfficeExecute { tid, task, ack } => self.on_post_office_execute(cx, tid, task, ack),
             Msg::GamedExecute { tid, task, ack } => self.on_gamed_execute(cx, tid, task, &ack),
             Msg::GamedPcid { wid, pcid, hops, req } => self.gamed_pcid_route(cx, wid, pcid, hops, req),
+            Msg::GamedEnterWorld(req) => self.gamed_enter_world(cx, req),
+            Msg::GamedDbDone { reply, outcome } => self.gamed_db_done(cx, *reply, outcome),
             Msg::AccountInventoryExecute { tid, task, ack } => {
                 self.on_account_inventory_execute(cx, tid, task, &ack);
             }
@@ -947,3 +1016,15 @@ mod tests_np;
 mod tests_post_office;
 #[cfg(test)]
 mod tests_session;
+#[cfg(test)]
+mod tests_world;
+#[cfg(test)]
+mod tests_world_account;
+#[cfg(test)]
+mod tests_world_data;
+#[cfg(test)]
+mod tests_world_enter;
+#[cfg(test)]
+mod tests_world_handler;
+#[cfg(test)]
+mod tests_world_other;

@@ -31,7 +31,22 @@ fn handle_lobby_lobby_gate_get_enter_world_token_req_no_such_session() {
 }
 
 #[test]
-fn handle_lobby_lobby_gate_get_enter_world_token_req_job_not_ported_is_initialize_fail() {
+fn handle_lobby_lobby_gate_get_enter_world_token_req_zero_slot_is_initialize_fail() {
+    let mut h = daemon(&config());
+    let clikey = seed(&mut h, CliState::S2_0, at_gate());
+    let req = LobbyLobbyGateGetEnterWorldTokenReq {
+        cli_key: clikey,
+        slotid: [0; 16],
+    };
+    assert_eq!(
+        feed_packet(&mut h, gate(), &req),
+        fail(clikey, LobbyLobbyGateFailReason::LOBBYLOBBYGATE_INVALID_PARAMETER)
+    );
+}
+
+#[test]
+fn handle_lobby_lobby_gate_get_enter_world_token_req_starts_job() {
+    // The job runs task 13 at once. The slot has no character, so `init` sends NO_SUCH_CHARACTER.
     let mut h = daemon(&config());
     let clikey = seed(&mut h, CliState::S2_0, at_gate());
     let req = LobbyLobbyGateGetEnterWorldTokenReq {
@@ -40,7 +55,10 @@ fn handle_lobby_lobby_gate_get_enter_world_token_req_job_not_ported_is_initializ
     };
     assert_eq!(
         feed_packet(&mut h, gate(), &req),
-        fail(clikey, LobbyLobbyGateFailReason::LOBBYLOBBYGATE_INVALID_PARAMETER)
+        fail(
+            clikey,
+            LobbyLobbyGateFailReason::LOBBYLOBBYGATE_GETENTERWORLDTOKENFAILREASON_NO_SUCH_CHARACTER
+        )
     );
 }
 

@@ -472,6 +472,20 @@ packet! {
 }
 
 packet! {
+    /// Site: `LobbyDaemon/LobbyGamePacketHandler.cpp`, `HandleLobbyGame_NPPresenceKickReq` (send). The C++ gives
+    /// `int` values; `Q` writes the low byte.
+    pub struct LobbyGameNpPresenceKickNotify: "LobbyGame_NPPresenceKickNotifyCmd"
+        = LobbyGameMainPacketCommand::LOBBY_GAME_NP_PRESENCE_KICK_NOTIFY_CMD, "hqQQ" {
+        /// C++: `pcdbid`.
+        pub pcdbid: u64,
+        /// C++: `targetApp`.
+        pub target_app: i8,
+        /// C++: `force`.
+        pub force: i8,
+    }
+}
+
+packet! {
     /// Site: `LobbyDaemon/GamedChannel.cpp`, `GamedChannel::SendUpdateJumpingCharacterStateOk` (send).
     pub struct LobbyGameUpdateJumpingCharacterStateOk: "LobbyGame_UpdateJumpingCharacterStateOkCmd"
         = LobbyGameMainPacketCommand::LOBBY_GAME_UPDATE_JUMPING_CHARACTER_STATE_OK_CMD, "hqQ" {
@@ -1402,6 +1416,19 @@ mod tests {
             &LobbyGameUpgradeJumpingCharacterStateWithCreationQuotaFail {
                 tid: 0x1817161514131211,
                 reason: LobbyGameFailReason(0x1A19),
+            },
+            &[0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A],
+        );
+    }
+
+    #[test]
+    fn lobby_game_np_presence_kick_notify_bytes() {
+        check(
+            command_name,
+            &LobbyGameNpPresenceKickNotify {
+                pcdbid: 0x1817161514131211,
+                target_app: 0x19,
+                force: 0x1A,
             },
             &[0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A],
         );

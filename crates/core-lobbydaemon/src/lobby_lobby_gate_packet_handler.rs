@@ -22,6 +22,7 @@ use crate::lobby_job::{CliSessionJobKind, shard_of_key};
 use crate::lobby_token::Kind;
 use crate::logout_job::LogoutJob;
 use crate::start_cli_session_wlobby_token_job::StartCliSessionWlobbyTokenJob;
+use crate::try_enter_game_world_job::TryEnterGameWorldJob;
 use crate::{Job, LobbyDaemon, Msg};
 use bloodlib::string_util::Id128;
 
@@ -538,12 +539,11 @@ impl LobbyDaemon {
 
     /// PDB: `HandleLobbyLobbyGate_GetEnterWorldTokenReq` (LobbyDaemon 0xc48b0).
     ///
-    /// The C++ starts a `TryEnterGameWorldJob` (job task 13). // ❓ That job belongs to the game world part
-    /// (card ld-world) and is not ported. Until then, the function takes the C++ branch for
-    /// `TryEnterGameWorldJob::Initialize` fail: it logs and sends `GetEnterWorldTokenFail` with
-    /// `LOBBYLOBBYGATE_INVALID_PARAMETER`.
+    /// The handler starts a `TryEnterGameWorldJob` with job task 13.
+    ///
+    /// LIFT: the C++ gets the job from `_pool` and calls `Register` and `Execute`. Register cannot fail in Rust.
     fn handle_lobby_lobby_gate_get_enter_world_token_req(
-        &self,
+        &mut self,
         cx: &mut Cx<'_, Msg, Job>,
         lgate: LobbyGateChannel,
         p: LobbyLobbyGateGetEnterWorldTokenReq,
@@ -558,12 +558,19 @@ impl LobbyDaemon {
             );
             return;
         }
-        tracing::error!(gate_wid, cli_key, slot_id = ?slotid, "[lobby-gate], handle get enter world token fail; initialize job fail");
-        lgate.send_get_enter_world_token_fail(
-            cx,
-            p.cli_key,
-            LobbyLobbyGateFailReason::LOBBYLOBBYGATE_INVALID_PARAMETER,
-        );
+        let mut job = TryEnterGameWorldJob::new(self.try_enter_seam);
+        if !job.initialize(Some(lgate), slotid) {
+            tracing::error!(gate_wid, cli_key, slot_id = ?slotid, "[lobby-gate], handle get enter world token fail; initialize job fail");
+            lgate.send_get_enter_world_token_fail(
+                cx,
+                p.cli_key,
+                LobbyLobbyGateFailReason::LOBBYLOBBYGATE_INVALID_PARAMETER,
+            );
+            return;
+        }
+        let kind = CliSessionJobKind::TryEnterGameWorld(Box::new(job));
+        self.start_job(cx, p.cli_key, kind, TryEnterGameWorldJob::TASK_INIT);
+        tracing::debug!(gate_wid, cli_key, slot_id = ?slotid, "[lobby-gate], handle get enter world token ok");
     }
 
     /// PDB: `HandleLobbyLobbyGate_GetCharacterInfoReq` (LobbyDaemon 0xc5630).

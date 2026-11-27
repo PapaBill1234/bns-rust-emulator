@@ -1051,6 +1051,27 @@ pub enum LobbyDbCall {
         /// The level.
         level: i16,
     },
+    /// `LobbyDB::UpdateGameAccountTimeBasedPlayInfo` (`usp_UpdateGameAccountTimeBasedPlayInfo`).
+    UpdateGameAccountTimeBasedPlayInfo {
+        /// The game account.
+        game_account_id: Id128,
+        /// The play info of the session.
+        info: TimeBasedPlayInfoList,
+    },
+    /// `LobbyDB::UpdateGameAccountExpInfo` (`usp_UpdateGameAccountExp`).
+    UpdateGameAccountExpInfo {
+        /// The game account.
+        game_account_id: Id128,
+        /// The account exp.
+        info: ExpInfo,
+    },
+    /// `LobbyDB::UpdateGameAccountContentQuota` (`usp_UpdateGameAccountContentQuota`).
+    UpdateGameAccountContentQuota {
+        /// The game account.
+        game_account_id: Id128,
+        /// The quota list.
+        quota_list: Vec<AccountContentQuota>,
+    },
     /// `LobbyDB::TryGuildRegistration` (`usp_TryGuildRegistration`).
     TryGuildRegistration {
         /// The cluster.
@@ -1315,6 +1336,20 @@ impl LobbyDbCall {
             Self::UpdateCharacterLevel { pcid, level } => {
                 none(LobbyDb::update_character_level(store, *pcid, *level))
             }
+            Self::UpdateGameAccountTimeBasedPlayInfo { game_account_id, info } => none(
+                LobbyDb::update_game_account_time_based_play_info(store, game_account_id, info),
+            ),
+            Self::UpdateGameAccountExpInfo { game_account_id, info } => {
+                none(LobbyDb::update_game_account_exp_info(store, game_account_id, info))
+            }
+            Self::UpdateGameAccountContentQuota {
+                game_account_id,
+                quota_list,
+            } => none(LobbyDb::update_game_account_content_quota(
+                store,
+                game_account_id,
+                quota_list,
+            )),
             Self::TryGuildRegistration {
                 cluster_id,
                 wid,

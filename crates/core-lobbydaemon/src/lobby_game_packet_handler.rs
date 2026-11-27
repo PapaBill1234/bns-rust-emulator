@@ -118,6 +118,24 @@ fn other_handler(cmd: u16) -> Option<crate::lobby_game_job_handler::Handler> {
             LobbyDaemon::handle_lobby_game_cancel_rename_guild_notify
         }
         C::LOBBY_GAME_DELETE_GUILD_NOTIFY_CMD => LobbyDaemon::handle_lobby_game_delete_guild_notify,
+        C::LOBBY_GAME_ENTER_WORLD_REQ_CMD => LobbyDaemon::handle_lobby_game_enter_world_req,
+        C::LOBBY_GAME_LEAVE_WORLD_REQ_CMD => LobbyDaemon::handle_lobby_game_leave_world_req,
+        C::LOBBY_GAME_LOGOUT_NOTIFY_CMD => LobbyDaemon::handle_lobby_game_logout_notify,
+        C::LOBBY_GAME_TRY_REGISTER_GUILD_REQ_CMD => LobbyDaemon::handle_lobby_game_try_register_guild_req,
+        C::LOBBY_GAME_TRY_RENAME_GUILD_REQ_CMD => LobbyDaemon::handle_lobby_game_try_rename_guild_req,
+        C::LOBBY_GAME_UPDATE_CHARACTER_DATA_REQ_CMD => {
+            LobbyDaemon::handle_lobby_game_update_character_data_req
+        }
+        C::LOBBY_GAME_NP_PRESENCE_KICK_REQ_CMD => LobbyDaemon::handle_lobby_game_np_presence_kick_req,
+        C::LOBBY_GAME_UPGRADE_JUMPING_CHARACTER_STATE_WITH_CREATION_QUOTA_REQ_CMD => {
+            LobbyDaemon::handle_lobby_game_upgrade_jumping_character_state_with_creation_quota_req
+        }
+        C::LOBBY_GAME_UPDATE_JUMPING_CHARACTER_STATE_REQ_CMD => {
+            LobbyDaemon::handle_lobby_game_update_jumping_character_state_req
+        }
+        C::LOBBY_GAME_SET_APP_DATA_NOTIFY_CMD => LobbyDaemon::handle_lobby_game_set_app_data_notify,
+        C::LOBBY_GAME_FRIEND_MESSAGE_NOTIFY_CMD => LobbyDaemon::handle_lobby_game_friend_message_notify,
+        C::LOBBY_GAME_UPDATE_ACCOUNT_DATA_REQ_CMD => LobbyDaemon::handle_lobby_game_update_account_data_req,
         _ => return None,
     };
     Some(h)

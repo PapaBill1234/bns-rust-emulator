@@ -100,6 +100,7 @@ fn start_at(
             config: &d.config,
             table: &mut d.clisessions,
             gates: &d.lgatechmgr,
+            world: crate::WorldLink::new(&mut d.token_desk, &d.gamedchmgr),
             np: NpLink::new(&mut d.npservchmgr, d.config.np.is_some(), d.shard.id),
         };
         d.job_mgr.start(job, &mut jc, task, param)

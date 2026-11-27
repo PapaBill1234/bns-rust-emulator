@@ -324,13 +324,6 @@ impl CliSession {
     ///
     /// # Errors
     /// `LOBERR_INVALID_PARAMETER` or `LOBERR_NO_SUCH_CHARACTER`.
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "caller HandleLobbyGame_UpdateCharacterDataNotify not ported"
-        )
-    )]
     pub(crate) fn update_character_data(
         &self,
         pcid: u64,
@@ -368,13 +361,6 @@ impl CliSession {
     /// # Errors
     /// `LOBERR_DB_FAIL` (the call fails with a `dbrtn` other than 0), `LOBERR_SYSTEM` (the call fails with
     /// `dbrtn` 0) or `LOBERR_NO_SUCH_CHARACTER` (PARITY, see the module doc).
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "caller HandleLobbyGame_UpdateCharacterDataNotify not ported"
-        )
-    )]
     pub(crate) fn update_character_data_done(
         &mut self,
         pcid: u64,
@@ -407,10 +393,6 @@ impl CliSession {
     ///
     /// # Errors
     /// `LOBERR_INVALID_PARAMETER` or `LOBERR_NO_SUCH_CHARACTER`.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "caller of CliSession::UpdateCharacterLevel not ported")
-    )]
     pub(crate) fn update_character_level(&self, pcid: u64, level: i16) -> Result<LobbyDbCall, LobbyError> {
         if pcid == 0 || level <= 0 {
             tracing::error!(
@@ -432,10 +414,6 @@ impl CliSession {
     /// # Errors
     /// `LOBERR_DB_FAIL` (the call fails with a `dbrtn` other than 0), `LOBERR_SYSTEM` (the call fails with
     /// `dbrtn` 0) or `LOBERR_NO_SUCH_CHARACTER` (PARITY, see the module doc).
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "caller of CliSession::UpdateCharacterLevel not ported")
-    )]
     pub(crate) fn update_character_level_done(
         &mut self,
         pcid: u64,

@@ -198,6 +198,18 @@ pub enum NpRequestBody {
         /// PDB: `pUserId`.
         user_id: Id128,
     },
+    /// PDB: `_StsMsgRequestPresenceSetAppData`.
+    ///
+    /// LIFT: `AppData::Field` has the same members as `_StsMsgRequestFriendSendMessage::Contents::Field`. The port
+    /// uses [`FriendMessageField`] for both.
+    PresenceSetAppData {
+        /// PDB: `pUserId`.
+        user_id: Id128,
+        /// PDB: `pAppId`.
+        app_id: Id128,
+        /// PDB: `appData.pFields`, `appData.nFieldCount`.
+        fields: Vec<FriendMessageField>,
+    },
     /// PDB: `_StsMsgRequestPresenceKick`.
     PresenceKick {
         /// PDB: `pUserId`.

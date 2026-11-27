@@ -1640,6 +1640,7 @@ mod tests {
                 config: &d.config,
                 index,
                 gates: &d.lgatechmgr,
+                world: crate::WorldLink::new(&mut d.token_desk, &d.gamedchmgr),
                 np: NpLink::new(&mut d.npservchmgr, d.config.np.is_some(), d.shard.id),
             };
             let owner = sessions

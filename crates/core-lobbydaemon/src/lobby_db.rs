@@ -532,6 +532,10 @@ impl<S: LobbyStore> JobRunner<LobbyDaemon> for LobbyDbRunner<S> {
                 log.done(&call.run(&mut self.store));
                 None
             }
+            Job::GamedDbReply { call, reply } => Some(Msg::GamedDbDone {
+                reply,
+                outcome: call.run(&mut self.store),
+            }),
         }
     }
 }

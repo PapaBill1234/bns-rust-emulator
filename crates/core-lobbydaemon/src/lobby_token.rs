@@ -19,7 +19,8 @@ impl Kind {
 
 /// PDB: `LobbyToken`.
 ///
-/// LIFT: the kind is a field, not a class. The target fields of `EnterGameWorldToken` are not ported.
+/// LIFT: the kind is a field, not a class. The two target fields of `EnterGameWorldToken` are in the one struct.
+/// They are 0 in a token of another kind.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LobbyToken {
     /// PDB: `GetKind`.
@@ -28,6 +29,20 @@ pub struct LobbyToken {
     pub clikey: u64,
     /// PDB: `_expire`.
     pub expire: Millis,
+    /// PDB: `EnterGameWorldToken::_targetGameWorld`.
+    pub target_game_world: i16,
+    /// PDB: `EnterGameWorldToken::_targetPcid`.
+    pub target_pcid: u64,
+}
+
+/// LIFT: the fail result of [`LobbyTokenDesk::verify_token`]. PDB: the `expired` out parameter of
+/// `LobbyTokenDesk::Verify` (true = `Expired`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum VerifyFail {
+    /// The key is not known, or the kind or the cli-key does not agree.
+    Fail,
+    /// The token is too old.
+    Expired,
 }
 
 /// PDB: `LobbyTokenDesk`.
@@ -68,6 +83,12 @@ impl LobbyTokenDesk {
         shard_key(self.shard, self.seed)
     }
 
+    /// LIFT: a test hook. The next key is the last key again, so the next issue fails. No PDB name.
+    #[cfg(test)]
+    pub(crate) const fn rewind(&mut self) {
+        self.seed = self.seed.wrapping_sub(1);
+    }
+
     /// The number of tokens.
     #[must_use]
     pub fn len(&self) -> usize {
@@ -85,6 +106,17 @@ impl LobbyTokenDesk {
     /// LIFT: `LobbyTokenDesk::Tick` (0x97240) is not lifted. To keep the map small, this function first removes
     /// the tokens that are too old. It does not call `LobbyToken::Expire` (0x96b00, not lifted).
     pub fn issue(&mut self, kind: Kind, clikey: u64, now: Millis) -> Option<u64> {
+        self.issue_token(kind, clikey, 0, 0, now)
+    }
+
+    /// PDB: `LobbyTokenDesk::Issue` (LobbyDaemon 0x96e20) with an `EnterGameWorldToken(owner, wid, pcid)`.
+    /// Returns the token key.
+    pub fn issue_enter_game_world(&mut self, clikey: u64, wid: i16, pcid: u64, now: Millis) -> Option<u64> {
+        self.issue_token(Kind::TOKEN_ENTER_GAME_WORLD, clikey, wid, pcid, now)
+    }
+
+    // LIFT: the body of `LobbyTokenDesk::Issue` (0x96e20) for each token class. No PDB name.
+    fn issue_token(&mut self, kind: Kind, clikey: u64, wid: i16, pcid: u64, now: Millis) -> Option<u64> {
         while let Some(entry) = self.tokenmap.first_entry() {
             if entry.get().expire.0 > now.0 {
                 break;
@@ -95,7 +127,16 @@ impl LobbyTokenDesk {
         let expire = Millis(now.0.saturating_add(self.token_life_time));
         if self
             .tokenmap
-            .insert(tokenkey, LobbyToken { kind, clikey, expire })
+            .insert(
+                tokenkey,
+                LobbyToken {
+                    kind,
+                    clikey,
+                    expire,
+                    target_game_world: wid,
+                    target_pcid: pcid,
+                },
+            )
             .is_some()
         {
             tracing::error!(
@@ -121,14 +162,30 @@ impl LobbyTokenDesk {
     /// cli-key must agree, and the token must not be too old. A token that agrees is used one time only. The
     /// C++ also gets an IP address; this function does not compare it. The log texts are not from the C++.
     pub fn verify(&mut self, kind: Kind, tokenkey: u64, clikey: u64, now: Millis) -> bool {
-        let Some(token) = self.tokenmap.get(&tokenkey) else {
+        self.verify_token(kind, tokenkey, clikey, now).is_ok()
+    }
+
+    /// PDB: `LobbyTokenDesk::Verify` (LobbyDaemon 0x96fb0) with the token and the `expired` result.
+    ///
+    /// ❓ The C++ body is not lifted. See [`Self::verify`] for the checks.
+    ///
+    /// # Errors
+    /// [`VerifyFail::Expired`] if the token is too old, else [`VerifyFail::Fail`].
+    pub fn verify_token(
+        &mut self,
+        kind: Kind,
+        tokenkey: u64,
+        clikey: u64,
+        now: Millis,
+    ) -> Result<LobbyToken, VerifyFail> {
+        let Some(token) = self.tokenmap.get(&tokenkey).copied() else {
             tracing::error!(
                 kind = kind.0,
                 token_key = tokenkey,
                 cli_key = clikey,
                 "verify token fail; no such token"
             );
-            return false;
+            return Err(VerifyFail::Fail);
         };
         if token.kind != kind || token.clikey != clikey {
             tracing::error!(
@@ -137,7 +194,7 @@ impl LobbyTokenDesk {
                 cli_key = clikey,
                 "verify token fail; mismatch"
             );
-            return false;
+            return Err(VerifyFail::Fail);
         }
         let expired = token.expire.0 <= now.0;
         self.tokenmap.remove(&tokenkey);
@@ -148,9 +205,9 @@ impl LobbyTokenDesk {
                 cli_key = clikey,
                 "verify token fail; expired"
             );
-            return false;
+            return Err(VerifyFail::Expired);
         }
-        true
+        Ok(token)
     }
 }
 
@@ -185,6 +242,28 @@ mod tests {
         let key = desk.issue(KIND, 7, Millis(0)).unwrap_or(0);
         assert!(!desk.verify(KIND, key, 7, Millis(1000)));
         assert!(desk.is_empty());
+    }
+
+    #[test]
+    fn verify_token_gives_the_targets_and_the_fail_kind() {
+        let mut desk = LobbyTokenDesk::new(1000, ShardId(0));
+        let enter = Kind::TOKEN_ENTER_GAME_WORLD;
+        let key = desk
+            .issue_enter_game_world(7, 1101, 0x100, Millis(0))
+            .unwrap_or(0);
+        assert_eq!(desk.verify_token(enter, key, 8, Millis(1)), Err(VerifyFail::Fail));
+        let token = desk.verify_token(enter, key, 7, Millis(1));
+        assert_eq!(
+            token.map(|t| (t.target_game_world, t.target_pcid)),
+            Ok((1101, 0x100))
+        );
+        let key = desk
+            .issue_enter_game_world(7, 1101, 0x100, Millis(0))
+            .unwrap_or(0);
+        assert_eq!(
+            desk.verify_token(enter, key, 7, Millis(1000)),
+            Err(VerifyFail::Expired)
+        );
     }
 
     #[test]
