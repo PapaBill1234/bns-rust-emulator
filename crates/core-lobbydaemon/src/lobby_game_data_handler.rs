@@ -14,7 +14,7 @@ use contract::{Cx, Reader};
 
 use proto::lobby_game::LobbyGameFailReason as R;
 
-use crate::character_seam::{BannedWordFilter, filter_banned_word};
+use crate::banned_word::{SharedBannedWordFilter, filter_banned_word};
 use crate::cli_session::{CliSession, LobbyError};
 use crate::gamed_channel::GamedChannel;
 use crate::lobby_db_call::{DbOut, DbOutcome, LobbyDbCall};
@@ -81,7 +81,7 @@ pub struct GamedSeam {
     /// PDB: `LobbyDaemon::_localeset`.
     pub localeset: LobbyLocaleSet,
     /// PDB: `LobbyDaemon::_bannedWordFilter`.
-    pub banned_word_filter: Option<BannedWordFilter>,
+    pub banned_word_filter: Option<SharedBannedWordFilter>,
     /// PDB: `LobbyConfig::_enableFriendMessageNotification` (`enable-friend-message-notification`).
     pub enable_friend_message_notification: bool,
     /// PDB: `LobbyConfig::_friendMessageRecipientAppIdList` and `_friendMessageRecipientAppIdCount`
@@ -124,6 +124,7 @@ impl GamedSeam {
     pub fn from_config(config: &crate::Config) -> Self {
         Self {
             guild_name: config.guild_name.clone(),
+            banned_word_filter: config.banned_word_filter.clone(),
             enable_friend_message_notification: config.enable_friend_message_notification,
             friend_message_recipient_app_ids: config.friend_message_recipient_app_ids.clone(),
             use_time_based_play_schedule: config.contents_rule.use_time_based_play_schedule,
@@ -150,7 +151,7 @@ impl GamedSeam {
             c.force_sentence_case_for_guild_name,
             c.enable_multilingual_guild_name,
             (!forbidden.is_empty()).then_some(forbidden.as_slice()),
-            |word| filter_banned_word(self.banned_word_filter.as_ref(), word),
+            |word| filter_banned_word(self.banned_word_filter.as_deref(), word).code(),
         )
     }
 }

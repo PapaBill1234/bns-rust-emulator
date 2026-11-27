@@ -209,6 +209,9 @@ pub struct Config {
     pub friend_message_recipient_app_ids: Vec<Id128>,
     /// The rows of `ContentsRule.lobbyd.config.xml`. See [`lobby_config::ContentsRuleValues`].
     pub contents_rule: lobby_config::ContentsRuleValues,
+    /// PDB: `LobbyDaemon::_bannedWordFilter`. The host loads `BnSFilterName.txt` from `data-path`. `None` = null:
+    /// each name check then fails with `SWF_ERROR`.
+    pub banned_word_filter: Option<banned_word::SharedBannedWordFilter>,
 }
 
 /// A message between shards, or from the host.

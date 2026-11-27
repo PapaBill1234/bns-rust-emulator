@@ -54,6 +54,7 @@ impl Default for Config {
             enable_friend_message_notification: false,
             friend_message_recipient_app_ids: Vec::new(),
             contents_rule: ContentsRuleValues::DEFAULT,
+            banned_word_filter: None,
         }
     }
 }
@@ -170,6 +171,25 @@ mod tests {
         assert_eq!(g.friend_message_recipient_app_ids.len(), 1);
         assert_eq!(g.guild_name.allowed_guild_name_len_max, 20);
         assert!(g.use_time_based_play_schedule && g.enable_account_contents);
+    }
+
+    #[test]
+    fn seams_share_the_banned_word_filter() {
+        use crate::banned_word::{BannedWordFilterResult, filter_banned_word, test_filter};
+        use crate::character_seam::CharacterSeam;
+        let c = Config {
+            banned_word_filter: Some(test_filter(Some("bad"))),
+            ..Config::default()
+        };
+        let g = GamedSeam::from_config(&c);
+        let s = CharacterSeam::from_config(&c);
+        assert_eq!(g.banned_word_filter, c.banned_word_filter);
+        assert_eq!(s.banned_word_filter, c.banned_word_filter);
+        let bad: Vec<u16> = "bad".encode_utf16().collect();
+        assert_eq!(
+            filter_banned_word(s.banned_word_filter.as_deref(), &bad),
+            BannedWordFilterResult::Forbidden
+        );
     }
 
     #[test]

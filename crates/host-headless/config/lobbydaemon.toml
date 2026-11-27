@@ -60,6 +60,8 @@ log-path = ""
 # directory. A missing or bad file stops the start.
 config-path = ""
 # full data path
+# The daemon loads BnSFilterName.txt (the banned word filter) from this directory at start. An empty value is the
+# current directory. A missing file stops the start.
 data-path = ""
 
 # ---- certification ----

@@ -19,7 +19,7 @@ use crate::Env;
 use crate::character::{Character, CharacterDb, CharacterState, Status};
 use crate::character_ops::ErrCode;
 use crate::character_seam::{
-    CharacterSeam, GamedChannel, call_lobby_db, filter_banned_word, find_character, get_character_in_slot,
+    CharacterSeam, GamedChannel, call_lobby_db, find_character, get_character_in_slot,
     get_lobby_service_by_type, remove_character,
 };
 use crate::cli_session::{CliSession, LobbyError};
@@ -427,7 +427,9 @@ impl CreateCharacterJob {
             config.force_sentence_case_for_character_name,
             config.enable_multilingual_character_name,
             (!forbidden.is_empty()).then_some(forbidden.as_slice()),
-            |word| filter_banned_word(self.seam.banned_word_filter.as_ref(), word),
+            |word| {
+                crate::banned_word::filter_banned_word(self.seam.banned_word_filter.as_deref(), word).code()
+            },
         );
         if check_name != CheckNameResult::CHECKNAME_OK {
             req_log!(
@@ -1158,7 +1160,7 @@ mod tests {
     use crate::character_seam::testing::{
         assert_gamed_sent, db, deny_world, exec, np_daemon, np_request, owner, seam, start,
     };
-    use crate::character_seam::{BannedWordFilter, GameWorldRegistry, GamedChannelManager};
+    use crate::character_seam::{GameWorldRegistry, GamedChannelManager};
     use crate::cli_session::ContentBan;
     use crate::lobby_db_call::DbOut;
     use crate::lobby_job::CliSessionJobKind;
@@ -1670,9 +1672,7 @@ mod tests {
         let mut too_long = req();
         too_long.character_name = w("ABCDEFGHIJKLM");
         let mut bad_word = seam();
-        bad_word.banned_word_filter = Some(BannedWordFilter {
-            words: vec![w("Hong")],
-        });
+        bad_word.banned_word_filter = Some(crate::banned_word::test_filter(Some("Hong")));
         let mut no_filter = seam();
         no_filter.banned_word_filter = None;
         let mut forbidden_char = seam();

@@ -169,6 +169,9 @@ fn lobbydaemon_bin_answers_hello_req() {
     let rule = shared::contents_rule_config_definition::LOBBY_DAEMON;
     std::fs::write(dir.join(rule.file_name), rule.default_text()).unwrap();
     file.daemon.config_path = dir.clone();
+    // PDB: `LobbyDaemon::initialize` loads `BnSFilterName.txt` from `data-path`. This file has no word.
+    std::fs::write(dir.join("BnSFilterName.txt"), "0 1 0 N\n").unwrap();
+    file.daemon.data_path = dir.clone();
     let _bin = start(env!("CARGO_BIN_EXE_lobbydaemon"), &dir, file);
 
     let mut gate = None;

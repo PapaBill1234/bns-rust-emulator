@@ -21,6 +21,8 @@ use std::io;
 use std::path::Path;
 use std::process::ExitCode;
 
+use bloodlib::banned_word_filter_lib::BannedWordFilterLib;
+use core_lobbydaemon::banned_word::SharedBannedWordFilter;
 use core_lobbydaemon::character_seam::CharacterConfig;
 use core_lobbydaemon::lobby_config::ContentsRuleValues;
 use core_lobbydaemon::lobby_db::LobbyDbRunner;
@@ -147,22 +149,24 @@ fn guild_name_config(d: &LobbyDaemonSection, r: &RequiredKeys) -> GuildNameConfi
 /// PARITY: the C++ waits 3 s (`Sleep(3000)`) before it returns false. The host does not wait.
 fn load_contents_rule_config(
     config_path: &Path,
-    read: impl FnOnce(&Path) -> io::Result<String>,
+    read: impl FnOnce(&Path) -> io::Result<Vec<u8>>,
 ) -> Result<ContentsRuleConfig, Error> {
     let failed = || {
         tracing::error!("[lobbydaemon], initialize, failed to initialize contents rule config");
         Error::Launch("failed to initialize contents rule config".into())
     };
     let path = config_path.join(LOBBY_DAEMON.file_name);
-    let text = read(&path).map_err(|e| {
-        // PDB: `DaemonConfig::Load` (0xc600) logs the read fail, then `LoadContentsRuleConfig` logs its step.
-        tracing::error!(
-            "[config], cannot load config, file: {}, error: {e}",
-            path.display()
-        );
-        tracing::error!("[ContentsRuleConfig::LoadContentsRuleConfig], config file load failed");
-        failed()
-    })?;
+    let text = read(&path)
+        .and_then(|b| String::from_utf8(b).map_err(io::Error::other))
+        .map_err(|e| {
+            // PDB: `DaemonConfig::Load` (0xc600) logs the read fail, then `LoadContentsRuleConfig` logs its step.
+            tracing::error!(
+                "[config], cannot load config, file: {}, error: {e}",
+                path.display()
+            );
+            tracing::error!("[ContentsRuleConfig::LoadContentsRuleConfig], config file load failed");
+            failed()
+        })?;
     ContentsRuleConfig::load_contents_rule_config(LOBBY_DAEMON, &text).map_err(|e| {
         tracing::error!(
             "[config], cannot load config, file: {}, error: {e}",
@@ -172,23 +176,61 @@ fn load_contents_rule_config(
     })
 }
 
-/// Makes the core config from the `[daemon]` section and the contents rule file.
+/// The banned word file in the `data-path` directory. PDB: the literal in `LobbyDaemon::initialize` (0x9b300).
+const BANNED_WORD_FILTER_FILE_NAME: &str = "BnSFilterName.txt";
+
+/// Loads `BnSFilterName.txt` from the `data-path` directory.
+///
+/// PDB: the banned word step of `LobbyDaemon::initialize` (0x9b300): `BannedWordFilterLib::Initialize`, then
+/// `_wmakepath_s(nullptr, _dataPath, L"BnSFilterName.txt")` and `BannedWordFilterLib::LoadNameFilterFile`. A load
+/// fail stops the start.
+///
+/// LIFT: `BannedWordFilterLib::Initialize` cannot fail in Rust, so the "[lobby], init banned-word-filter fail" and
+/// "[lobby], failed to make banned word filter file path" branches do not occur. `Path::join` has no 260-character
+/// limit.
+/// PARITY: the C++ loads the filter after the database and world setup of `LobbyDaemon::initialize`. The host
+/// loads it when it makes the config, before each socket opens.
+fn load_banned_word_filter(
+    data_path: &Path,
+    read: impl FnOnce(&Path) -> io::Result<Vec<u8>>,
+) -> Result<SharedBannedWordFilter, Error> {
+    let mut filter = BannedWordFilterLib::initialize();
+    tracing::info!("[lobby], init banned-word-filter ok");
+    let path = data_path.join(BANNED_WORD_FILTER_FILE_NAME);
+    // PDB: `LoadNameFilterFile` fails when it cannot read the file.
+    if !filter.load_name_filter_buffer(read(&path).ok().as_deref()) {
+        tracing::error!(
+            "[lobby], load banned-word-filter resource fail, path:{}",
+            path.display()
+        );
+        return Err(Error::Launch(
+            format!("load banned-word-filter resource fail, path:{}", path.display()).into(),
+        ));
+    }
+    tracing::info!(
+        "[lobby], load banned-word-filter resource ok, path:{}",
+        path.display()
+    );
+    Ok(SharedBannedWordFilter::new(filter))
+}
+
+/// Makes the core config from the `[daemon]` section, the contents rule file and the banned word file.
 ///
 /// The function starts from `Config::default()` and sets each key that the core reads. `read` reads a file
-/// (`std::fs::read_to_string` in production).
+/// (`std::fs::read` in production).
 #[expect(
     clippy::field_reassign_with_default,
     reason = "a struct literal needs each field: a new core field must not need a host change"
 )]
 fn make_config(
     file: &LobbyDaemonSection,
-    read: impl FnOnce(&Path) -> io::Result<String>,
+    mut read: impl FnMut(&Path) -> io::Result<Vec<u8>>,
 ) -> Result<Config, Error> {
     // PDB: `DaemonConfig::Load` of `LobbyConfig::_Def`. A missing required key fails the load.
     let r = RequiredKeys::read(file)?;
     // LIFT: `BnsCommonConfig::LoadBnsCommonConfig` comes first in `LobbyDaemon::initialize`. The host does not
     // load `bns.common.config.xml` for the LobbyDaemon yet.
-    let contents_rule = load_contents_rule_config(&file.config_path, read)?;
+    let contents_rule = load_contents_rule_config(&file.config_path, &mut read)?;
     // PDB: `ContentsRuleConfig::Dump` (0x29c30) with `ConfigReloadCount` 0.
     // PARITY: the C++ dumps the contents rule after `LobbyConfig::Dump` and `BnsCommonConfig::Dump`. The host
     // has no `LobbyConfig::Dump`, so the contents rule dump comes first.
@@ -202,6 +244,7 @@ fn make_config(
         .check(contents_rule.use_bot_priority_queue)
         .map_err(|reason| Error::Launch(reason.into()))?;
     let d = &d;
+    let banned_word_filter = load_banned_word_filter(&d.data_path, &mut read)?;
     // LIFT: one warning for each host seam.
     tracing::warn!("[lobbyd], no database in this host: each db call gives the fail result");
     // LIFT: host seam. PDB: `LobbyDaemon::SetTimeZoneBias` reads `GetTimeZoneInformation`.
@@ -259,6 +302,7 @@ fn make_config(
     c.enable_friend_message_notification = r.enable_friend_message_notification;
     c.friend_message_recipient_app_ids = lists.friend_message_recipient_app_id_list;
     c.contents_rule = contents_rule;
+    c.banned_word_filter = Some(banned_word_filter);
     Ok(c)
 }
 
@@ -274,7 +318,7 @@ fn main() -> ExitCode {
         // not connect this link and closes each session on it.
         .link_crypt(NP_GAME_SERVICE_LINK, raw());
     host_headless::run::<LobbyDaemon, _>(
-        |file| make_config(&file.daemon, |path| std::fs::read_to_string(path)),
+        |file| make_config(&file.daemon, |path| std::fs::read(path)),
         |_, _| Ok(launcher),
     )
 }
@@ -318,10 +362,26 @@ mod tests {
         text
     }
 
-    /// Reads the contents rule file with the C++ defaults.
-    fn rules(path: &Path) -> io::Result<String> {
-        assert_eq!(path, Path::new(LOBBY_DAEMON.file_name));
-        Ok(rule_text(&[]))
+    /// A `BnSFilterName.txt` text that bans the word "bad".
+    const FILTER_TEXT: &str = "0 2 0 N\n98 2 1 N\n97 3 1 N\n100 0 0 AD\n";
+
+    /// Reads the files of `make_config`: `rule` is the contents rule text. The banned word file bans "bad".
+    fn files(rule: String) -> impl FnMut(&Path) -> io::Result<Vec<u8>> {
+        move |path: &Path| match path.file_name().and_then(|n| n.to_str()) {
+            Some(n) if n == LOBBY_DAEMON.file_name => Ok(rule.clone().into_bytes()),
+            Some(BANNED_WORD_FILTER_FILE_NAME) => Ok(FILTER_TEXT.as_bytes().to_vec()),
+            _ => Err(io::Error::from(io::ErrorKind::NotFound)),
+        }
+    }
+
+    /// Reads the contents rule file with the C++ defaults and the banned word file.
+    fn rules(path: &Path) -> io::Result<Vec<u8>> {
+        assert!(
+            path == Path::new(LOBBY_DAEMON.file_name) || path == Path::new(BANNED_WORD_FILTER_FILE_NAME),
+            "{}",
+            path.display()
+        );
+        files(rule_text(&[]))(path)
     }
 
     #[test]
@@ -333,9 +393,12 @@ mod tests {
         ]);
         let mut d = section();
         d.config_path = "conf".into();
+        let mut read = files(text);
         let c = make_config(&d, |path| {
-            assert_eq!(path, Path::new("conf").join(LOBBY_DAEMON.file_name));
-            Ok(text)
+            if path.file_name() == Some(LOBBY_DAEMON.file_name.as_ref()) {
+                assert_eq!(path, Path::new("conf").join(LOBBY_DAEMON.file_name));
+            }
+            read(path)
         })
         .unwrap_or_else(|e| unreachable!("{e}"));
         assert!(c.contents_rule.use_time_based_play_schedule);
@@ -348,9 +411,9 @@ mod tests {
     fn a_bad_contents_rule_file_fails_the_start() {
         let missing = |_: &Path| Err(io::Error::from(io::ErrorKind::NotFound));
         assert!(matches!(make_config(&section(), missing), Err(Error::Launch(_))));
-        let no_row = |_: &Path| Ok(format!("<config module='{}'></config>", LOBBY_DAEMON.module_name));
+        let no_row = files(format!("<config module='{}'></config>", LOBBY_DAEMON.module_name));
         assert!(matches!(make_config(&section(), no_row), Err(Error::Launch(_))));
-        let out_of_range = |_: &Path| Ok(rule_text(&[("dummy-data", "5000")]));
+        let out_of_range = files(rule_text(&[("dummy-data", "5000")]));
         assert!(matches!(
             make_config(&section(), out_of_range),
             Err(Error::Launch(_))
@@ -365,10 +428,48 @@ mod tests {
         d.use_grade_priority_queue = true;
         d.grade_priority_queue_game_grade_key = 7;
         assert!(make_config(&d, rules).is_ok());
-        let bot = |_: &Path| Ok(rule_text(&[("use-bot-priority-queue", "yes")]));
-        assert!(matches!(make_config(&d, bot), Err(Error::Launch(_))));
-        let c = make_config(&section(), bot).unwrap_or_else(|e| unreachable!("{e}"));
+        let bot = || files(rule_text(&[("use-bot-priority-queue", "yes")]));
+        assert!(matches!(make_config(&d, bot()), Err(Error::Launch(_))));
+        let c = make_config(&section(), bot()).unwrap_or_else(|e| unreachable!("{e}"));
         assert!(c.contents_rule.use_bot_priority_queue);
+    }
+
+    #[test]
+    fn the_banned_word_file_reaches_the_core_config() {
+        use core_lobbydaemon::banned_word::{BannedWordFilterResult, filter_banned_word};
+        let mut d = section();
+        d.data_path = "data".into();
+        let mut read = files(rule_text(&[]));
+        let c = make_config(&d, |path| {
+            if path.file_name() == Some(BANNED_WORD_FILTER_FILE_NAME.as_ref()) {
+                assert_eq!(path, Path::new("data").join(BANNED_WORD_FILTER_FILE_NAME));
+            }
+            read(path)
+        })
+        .unwrap_or_else(|e| unreachable!("{e}"));
+        let check = |name: &str| {
+            let word: Vec<u16> = name.encode_utf16().collect();
+            filter_banned_word(c.banned_word_filter.as_deref(), &word)
+        };
+        // The filter lowercases the name before the check.
+        assert_eq!(check("Bad"), BannedWordFilterResult::Forbidden);
+        assert_eq!(check("Hong"), BannedWordFilterResult::Ok);
+    }
+
+    #[test]
+    fn a_missing_banned_word_file_fails_the_start() {
+        let rule = rule_text(&[]);
+        let no_filter = move |path: &Path| {
+            if path.file_name() == Some(LOBBY_DAEMON.file_name.as_ref()) {
+                Ok(rule.clone().into_bytes())
+            } else {
+                Err(io::Error::from(io::ErrorKind::NotFound))
+            }
+        };
+        assert!(matches!(
+            make_config(&section(), no_filter),
+            Err(Error::Launch(_))
+        ));
     }
 
     type Clear = fn(&mut LobbyDaemonSection);

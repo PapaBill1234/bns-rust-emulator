@@ -13,12 +13,12 @@ use std::borrow::Cow;
 use bloodlib::string_util::Id128;
 
 use crate::Env;
+use crate::banned_word::SharedBannedWordFilter;
 use crate::character::{Character, ClientState};
 use crate::cli_session::CliSession;
 use crate::lobby_db_call::{DbReply, LobbyDbCall};
 use crate::lobby_job::LobbyJob;
 use crate::lobby_locale::LobbyLocaleSet;
-use crate::rule_set::banned_word_filter_result::{SWF_ERROR, SWF_FORBIDDEN, SWF_INVALID_PARAMETER, SWF_OK};
 use crate::service_items::{ServiceItemType, ServiceItems};
 
 /// PDB: `LobbyConfig`, the keys of the character jobs (`crate::Config::character`).
@@ -170,37 +170,6 @@ impl TencentUic {
     }
 }
 
-/// LIFT: stand-in for the `BannedWordFilter` of `LobbyDaemon::_bannedWordFilter`. `None` = not ready (the
-/// production value). The real filter is `bloodlib::banned_word_filter_lib::BannedWordFilterLib`, but
-/// `LobbyDaemon::initialize` (0x9b300), which loads it, is not ported. The library type has no `PartialEq`, and
-/// the jobs that hold this seam need it. Replace this stand-in when the daemon loads the filter.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct BannedWordFilter {
-    /// The words that the filter finds.
-    pub words: Vec<Vec<u16>>,
-}
-
-/// LIFT: stand-in for `LobbyDaemon::FilterBannedWord` (LobbyDaemon 0x9f240) on the stand-in filter. The port is
-/// [`crate::banned_word::filter_banned_word`]. This copy keeps the same branches.
-#[must_use]
-pub fn filter_banned_word(filter: Option<&BannedWordFilter>, word: &[u16]) -> i32 {
-    if word.is_empty() {
-        return SWF_INVALID_PARAMETER;
-    }
-    let Some(filter) = filter else {
-        tracing::error!(
-            word = %String::from_utf16_lossy(word),
-            "[lobby], filter word fail;not ready"
-        );
-        return SWF_ERROR;
-    };
-    if filter.words.iter().any(|w| w == word) {
-        tracing::debug!(name = %String::from_utf16_lossy(word), "[lobby], forbidden word");
-        return SWF_FORBIDDEN;
-    }
-    SWF_OK
-}
-
 /// LIFT: the parts of the daemon that the character jobs read and that are not ported. A job holds a copy.
 ///
 /// PARITY: the C++ reads the live config and the live registries at each step. The job reads the copy that it
@@ -211,8 +180,8 @@ pub struct CharacterSeam {
     pub config: CharacterConfig,
     /// PDB: `LobbyDaemon::_localeset`.
     pub localeset: LobbyLocaleSet,
-    /// PDB: `LobbyDaemon::_bannedWordFilter`.
-    pub banned_word_filter: Option<BannedWordFilter>,
+    /// PDB: `LobbyDaemon::_bannedWordFilter`. `None` = null.
+    pub banned_word_filter: Option<SharedBannedWordFilter>,
     /// PDB: `LobbyDaemon::_tencentUIC`.
     pub tencent_uic: TencentUic,
     /// PDB: `LobbyDaemon::_gameWorldRegistry`.
@@ -241,6 +210,17 @@ impl CharacterSeam {
         gamedchmgr: GamedChannelManager::new(),
         service_items: None,
     };
+
+    /// The production value: [`CharacterSeam::DEFAULT`] with the config keys and the banned word filter of
+    /// `config`.
+    #[must_use]
+    pub fn from_config(config: &crate::Config) -> Self {
+        Self {
+            config: config.character.clone(),
+            banned_word_filter: config.banned_word_filter.clone(),
+            ..Self::DEFAULT
+        }
+    }
 }
 
 /// LIFT: `CliSession::getCharacterInSlot` is inline in the PDB (no body). The C++ finds the first character with
@@ -364,7 +344,7 @@ pub(crate) mod testing {
             .locales
             .push(LobbyLocale::create_locale(LanguageType::LANGUAGE_KOREAN));
         seam.localeset.languages[usize::try_from(LanguageType::LANGUAGE_KOREAN.0).unwrap_or(0)] = true;
-        seam.banned_word_filter = Some(BannedWordFilter::default());
+        seam.banned_word_filter = Some(crate::banned_word::test_filter(None));
         assert!(seam.game_world_registry.insert_for_test(world_db(1101)));
         assert!(seam.gamedchmgr.initialize(1, i16::MAX));
         assert!(seam.gamedchmgr.add(gamed_channel()));
@@ -569,21 +549,6 @@ mod tests {
     use super::*;
     use crate::character::CharacterState;
     use crate::character::tests::character;
-
-    fn w(s: &str) -> Vec<u16> {
-        s.encode_utf16().collect()
-    }
-
-    #[test]
-    fn filter_banned_word_keeps_each_branch() {
-        let filter = BannedWordFilter {
-            words: vec![w("bad")],
-        };
-        assert_eq!(filter_banned_word(Some(&filter), &[]), SWF_INVALID_PARAMETER);
-        assert_eq!(filter_banned_word(None, &w("ok")), SWF_ERROR);
-        assert_eq!(filter_banned_word(Some(&filter), &w("bad")), SWF_FORBIDDEN);
-        assert_eq!(filter_banned_word(Some(&filter), &w("ok")), SWF_OK);
-    }
 
     #[test]
     fn get_character_in_slot_ignores_zero_slot() {

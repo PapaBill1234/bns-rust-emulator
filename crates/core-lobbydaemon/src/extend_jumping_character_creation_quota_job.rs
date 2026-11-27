@@ -1109,8 +1109,8 @@ impl LobbyDaemon {
     /// LIFT: the C++ branch "start job fail" (reason 2) runs when `LobbyJobManager::Register` gets a null job
     /// (the job pool is empty). Rust has no job pool, so the branch has no Rust form.
     ///
-    /// LIFT: the C++ job reads the live daemon. The Rust job gets [`CharacterSeam::DEFAULT`] with the daemon
-    /// config keys (`Config::character`) and the service item lists of the config key
+    /// LIFT: the C++ job reads the live daemon. The Rust job gets [`CharacterSeam::from_config`] (the daemon
+    /// config keys and the banned word filter) and the service item lists of the config key
     /// ([`crate::character_seam::CharacterConfig::service_items`]). The account inventory and NP steps use the
     /// real links.
     pub(crate) fn handle_lobby_lobby_gate_extend_jumping_character_creation_quota_with_account_inventory_item_req(
@@ -1150,8 +1150,7 @@ impl LobbyDaemon {
             item_instance_id,
             item_data_id,
         };
-        let mut seam = CharacterSeam::DEFAULT;
-        seam.config = self.config.character.clone();
+        let mut seam = CharacterSeam::from_config(&self.config);
         seam.service_items = seam.config.service_items();
         let kind = CliSessionJobKind::ExtendJumpingCharacterCreationQuota(Box::new(
             ExtendJumpingCharacterCreationQuotaJob::new(seam),

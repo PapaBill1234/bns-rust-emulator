@@ -12,7 +12,7 @@ use proto::lobby_game::{
     LobbyGameUpdateCharacterDataOk,
 };
 
-use crate::character_seam::BannedWordFilter;
+use crate::banned_word::test_filter;
 use crate::game_world::GameWorldRows;
 use crate::gamed_channel::GamedChannel;
 use crate::lobby_db::{LobbyDbRunner, MemoryLobbyStore};
@@ -66,7 +66,7 @@ fn korean(h: &mut H) {
         .locales
         .push(LobbyLocale::create_locale(LanguageType::LANGUAGE_KOREAN));
     seam.localeset.languages[usize::try_from(LanguageType::LANGUAGE_KOREAN.0).unwrap()] = true;
-    seam.banned_word_filter = Some(BannedWordFilter::default());
+    seam.banned_word_filter = Some(test_filter(None));
 }
 
 /// Feeds the result of a gamed database job.
@@ -251,16 +251,14 @@ fn try_register_guild_req_check_name_fails() {
         register(&mut h, "abc"),
         vec![register_fail(G::LOBBYGAME_SYSTEM_ERROR)]
     );
-    h.service.gamed_seam.banned_word_filter = Some(BannedWordFilter::default());
+    h.service.gamed_seam.banned_word_filter = Some(test_filter(None));
     assert_eq!(
         register(&mut h, "ab1"),
         vec![register_fail(
             G::LOBBYGAME_TRYREGISTERGUILDFAILREASON_NOT_ALLOWED_NAME
         )]
     );
-    h.service.gamed_seam.banned_word_filter = Some(BannedWordFilter {
-        words: vec![w("abc")],
-    });
+    h.service.gamed_seam.banned_word_filter = Some(test_filter(Some("abc")));
     assert_eq!(
         register(&mut h, "abc"),
         vec![register_fail(
@@ -400,7 +398,7 @@ fn try_rename_guild_req_fails() {
         rename(&mut h, GUILD, "abc"),
         vec![rename_fail(GUILD, G::LOBBYGAME_SYSTEM_ERROR)]
     );
-    h.service.gamed_seam.banned_word_filter = Some(BannedWordFilter::default());
+    h.service.gamed_seam.banned_word_filter = Some(test_filter(None));
     assert_eq!(
         rename(&mut h, GUILD, "ab1"),
         vec![rename_fail(
