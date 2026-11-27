@@ -114,6 +114,10 @@ impl AttachedItemInfo {
 }
 
 /// One post with its items. PDB: `PostInfo` and `PostContext`.
+///
+/// `Default` gives the zero post with no item:
+/// PDB: `PostInfo::PostInfo` (PostOfficeDaemon 0x11140).
+/// PDB: `PostContext::PostContext` (PostOfficeDaemon 0x11510).
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub struct PostInfo {
     /// PDB: `_postId`.

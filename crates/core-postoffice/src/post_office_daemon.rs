@@ -40,6 +40,40 @@ use crate::relay_context::{RelayContext, RelayReply, RelayRequest};
 use crate::unsent_post_context::{UnsentPostContext, UnsentPostContextManager};
 use crate::world_config_manager::{WorldConfig, WorldConfigManager};
 
+/// PDB: `PostOfficeDaemon::ShortName` (PostOfficeDaemon 0x12bb0). The module name of the config file too.
+pub const SHORT_NAME: &str = "postofficed";
+/// PDB: `PostOfficeDaemon::Name` (PostOfficeDaemon 0x12bc0).
+pub const NAME: &str = "PostOfficeDaemon";
+/// PDB: `PostOfficeDaemon::ServiceName` (PostOfficeDaemon 0x12bd0).
+pub const SERVICE_NAME: &str = "BnS postofficed";
+/// PDB: `PostOfficeDaemon::Descriptions` (PostOfficeDaemon 0x12be0).
+pub const DESCRIPTIONS: &str = "Blade&Soul PostOffice Daemon";
+/// The name of the option file. PDB: the string in `PostOfficeDaemon::initLog` (0x130c0).
+pub const CONFIG_FILE: &str = "postofficed.config.xml";
+/// PDB: `PostOfficeDaemon::GetTimerInterval` (PostOfficeDaemon 0x12bf0). Host value, in ms.
+pub const TIMER_INTERVAL: u32 = 1000;
+/// PDB: `PostOfficeDaemon::GetTimerMaxTime` (PostOfficeDaemon 0x12c00). Host value.
+pub const TIMER_MAX_TIME: u32 = 20;
+
+/// The text that `--version` prints after the version lines.
+///
+/// PDB: `PostOfficeDaemon::PrintDependency` (PostOfficeDaemon 0x12f50). One `wprintf` for each line.
+// LIFT: the host `--version` (launch.rs) prints the clap version only. It does not print this text.
+#[must_use]
+pub fn print_dependency() -> String {
+    format!(
+        "packet postoffice {POSTOFFICE_PACKET_VERSION}.0\n\
+         packet postoffice-service {POSTOFFICE_SERVICE_PACKET_VERSION}.0\n\
+         packet cachegate {CACHEGATE_PACKET_VERSION}.0\n\
+         packet cache-economy {CACHE_ECONOMY_PACKET_VERSION}.0\n\
+         packet economy-common {ECONOMY_COMMON_PACKET_VERSION}.0\n\
+         lib xmlreader 15.0\n\
+         config bns-common-config 2\n"
+    )
+}
+
+/// PDB: `CACHE_ECONOMY_PACKET_VERSION`. The text of `PrintDependency` gives it.
+pub const CACHE_ECONOMY_PACKET_VERSION: i16 = 15;
 /// PDB: `POSTOFFICE_PACKET_VERSION`.
 pub const POSTOFFICE_PACKET_VERSION: i16 = 15;
 /// PDB: `POSTOFFICE_SERVICE_PACKET_VERSION`.
@@ -393,7 +427,7 @@ impl PostOfficeDaemon {
         true
     }
 
-    /// PDB: `PostOfficeDaemon::onStart`.
+    /// PDB: `PostOfficeDaemon::onStart` (PostOfficeDaemon 0x13ca0).
     fn on_start(&mut self, cx: &mut PoCx<'_>) {
         if !self.cfg.check_validity() {
             error!("[postoffice], invalid configuration");
@@ -410,8 +444,11 @@ impl PostOfficeDaemon {
         // PARITY: the C++ loads the unsent posts before it opens the ports.
         // The port loads them with a job on shard 0; the host opens the ports.
         if cx.shard.id == ShardId(0) {
+            // PDB: `PostOfficeDaemon::loadAllUnsentPostFromDB` (PostOfficeDaemon 0x14460), the call.
             cx.job(Job::LoadPostList);
         }
+        // PDB: `PostOfficeDaemon::startTimer` (PostOfficeDaemon 0x14660). The relay timeout checker
+        // runs only with a positive interval. `AddTimer` cannot fail in the port.
         if self.cfg.relay_timeout_interval > 0 {
             cx.set_timer_in(TIMER_RELAY_TIMEOUT_CHECKER, 1000);
         }
@@ -601,9 +638,15 @@ impl PostOfficeDaemon {
                 self.add_loaded_post(post);
             }
             Msg::ManagementCheck(request) => self.management_check(cx, request),
+            // PDB: `PostOfficeDaemon::loadAllUnsentPostFromDB` (0x14460), the result. A failure
+            // stops the start (`onStart` returns false).
+            // LIFT: the C++ logs the "database loading time". The job gives no time, so the port does not log it.
             Msg::PostListLoaded { result } => match result {
                 Ok(posts) => self.route_loaded_posts(cx, posts),
-                Err(v) => error!("[postoffice], failed to load unsent post list, dbRetValue:{v}"),
+                Err(v) => {
+                    error!("[postoffice], failed to load unsent post list, dbRetValue:{v}");
+                    cx.out.push(Action::Shutdown);
+                }
             },
             Msg::SinglePostLoaded {
                 post_id,

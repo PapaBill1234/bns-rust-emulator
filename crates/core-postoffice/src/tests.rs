@@ -596,6 +596,49 @@ fn post_office_daemon_load_post_list_fills_unsent_list() {
     assert_eq!(relay.header.to_wid, WID_A);
 }
 
+#[test]
+fn post_office_daemon_load_all_unsent_post_from_db_failure_stops_start() {
+    let mut t = T::new();
+    t.db.0.fail = Some(9);
+    let recs = t.run_jobs(vec![Recorded::Job {
+        job: Job::LoadPostList,
+    }]);
+    assert_eq!(recs, vec![Recorded::Shutdown]);
+}
+
+#[test]
+fn post_office_daemon_names_and_print_dependency() {
+    use crate::post_office_daemon as d;
+    assert_eq!(
+        (d::SHORT_NAME, d::NAME, d::SERVICE_NAME, d::DESCRIPTIONS),
+        (
+            "postofficed",
+            "PostOfficeDaemon",
+            "BnS postofficed",
+            "Blade&Soul PostOffice Daemon"
+        )
+    );
+    assert_eq!((d::TIMER_INTERVAL, d::TIMER_MAX_TIME), (1000, 20));
+    assert_eq!(
+        d::print_dependency(),
+        "packet postoffice 15.0\npacket postoffice-service 16.0\npacket cachegate 4.0\n\
+         packet cache-economy 15.0\npacket economy-common 10.0\nlib xmlreader 15.0\n\
+         config bns-common-config 2\n"
+    );
+}
+
+#[test]
+fn post_info_post_info_and_post_context_post_context_give_zero_post() {
+    let post = PostInfo::default();
+    assert_eq!(
+        (post.post_id, post.invoice_id, post.post_type, post.recipient_wid),
+        (0, 0, 0, 0)
+    );
+    assert!(post.sender_name.is_empty() && post.post_title.is_empty() && post.post_message.is_empty());
+    assert_eq!(post.post_status, PostStatus(0));
+    assert!(post.items.is_empty());
+}
+
 /// The recipient wid of each deliver post request, in send order.
 fn deliver_order(recs: &[Rec]) -> Vec<u16> {
     recs.iter()

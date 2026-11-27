@@ -65,8 +65,24 @@ fn create_world_config_file(path: &Path) -> std::io::Result<()> {
     file.write_all(write_sample_config_format().as_bytes())
 }
 
+/// The checks of `PostOfficeDaemon::initLog` (PostOfficeDaemon 0x130c0) on the host fields: the
+/// dump type, then the worker and session counts. `PostOfficeConfig::check_validity` checks the
+/// core fields.
+// LIFT: the C++ returns false for a bad dump type before it logs. The port gives one error for both.
+fn check_init_log(d: &PostOfficeSection) -> bool {
+    (0..=2).contains(&d.dump_type)
+        && d.worker_thread_count >= 0
+        && d.max_agent_session_count >= 0
+        && d.max_world_session_count >= 0
+}
+
 fn make_config(file: &ExeConfig<PostOfficeSection>) -> Result<Config, Error> {
     let d = &file.daemon;
+    if !check_init_log(d) {
+        return Err(Error::Unsupported(
+            "postoffice config: dump-type or a thread or session count is not valid",
+        ));
+    }
     let worlds = load_worlds(&d.config_path)?;
     let config = PostOfficeConfig {
         relay_timeout_interval: d.relay_timeout_interval,
@@ -92,6 +108,9 @@ fn launcher(
     _: &ExeConfig<PostOfficeSection>,
     _: &Config,
 ) -> Result<StackLauncher<Core, NoPostOfficeDb>, Error> {
+    // PDB: `PostOfficeDaemon::initNetwork` (PostOfficeDaemon 0x135e0): the buffer handler of each
+    // port. `PostOffice::listeners` and `PostOffice::links` (exe.rs) give the ports. The host opens
+    // all ports at the launch.
     // PDB: `TrustedPacketBufferHandler` and `TextStreamPacketBufferHandler` (0x136ff).
     tracing::warn!(
         "[postofficed], no SQL store: the start load gives no posts and each other database call fails"
@@ -111,4 +130,39 @@ fn launcher(
 // so a service manager can see a failed start. The client sees no difference.
 fn main() -> ExitCode {
     host_headless::run::<PostOffice, _>(make_config, launcher)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn check_init_log_branches() {
+        let ok = PostOfficeSection::default();
+        assert!(check_init_log(&ok));
+        for dump_type in [0, 1, 2] {
+            assert!(check_init_log(&PostOfficeSection {
+                dump_type,
+                ..ok.clone()
+            }));
+        }
+        for dump_type in [-1, 3] {
+            assert!(!check_init_log(&PostOfficeSection {
+                dump_type,
+                ..ok.clone()
+            }));
+        }
+        assert!(!check_init_log(&PostOfficeSection {
+            worker_thread_count: -1,
+            ..ok.clone()
+        }));
+        assert!(!check_init_log(&PostOfficeSection {
+            max_agent_session_count: -1,
+            ..ok.clone()
+        }));
+        assert!(!check_init_log(&PostOfficeSection {
+            max_world_session_count: -1,
+            ..ok
+        }));
+    }
 }

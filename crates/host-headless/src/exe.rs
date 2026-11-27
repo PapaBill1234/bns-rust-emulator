@@ -387,10 +387,10 @@ pub struct PostOffice;
 
 impl Exe for PostOffice {
     const BIN: &'static str = "postoffice";
-    const SHORT_NAME: &'static str = "postofficed";
-    const NAME: &'static str = "PostOfficeDaemon";
-    const DESCRIPTIONS: &'static str = "Blade&Soul PostOffice Daemon";
-    const CPP_CONFIG_FILE: &'static str = "postofficed.config.xml";
+    const SHORT_NAME: &'static str = core_postoffice::post_office_daemon::SHORT_NAME;
+    const NAME: &'static str = core_postoffice::post_office_daemon::NAME;
+    const DESCRIPTIONS: &'static str = core_postoffice::post_office_daemon::DESCRIPTIONS;
+    const CPP_CONFIG_FILE: &'static str = core_postoffice::post_office_daemon::CONFIG_FILE;
     type Daemon = PostOfficeSection;
     type Core = core_postoffice::PostOfficeDaemon;
 
