@@ -33,6 +33,8 @@ impl PostOfficeDaemon {
                 fpc: FragmentPacketConcatenater::new(),
             },
         );
+        // PDB: `CacheGateChannelManager::SetCacheGateChannel` (PostOfficeDaemon 0x77e0). The link has
+        // one session, and `cache_gate_on_close` clears it, so "already set" can not occur.
         self.cachegate_session = Some(session);
         log_send(cx.send(
             session,

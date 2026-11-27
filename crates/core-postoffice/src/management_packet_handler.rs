@@ -8,6 +8,7 @@ use std::fmt::Write as _;
 
 use contract::{Address, SessionId, ShardId};
 use economy::text_packet::{compose_text, decompose_text, parse_i64, text_units, tokens};
+use tracing::{debug, error, info};
 
 use crate::error::HandlerError;
 use crate::post_context::PostInfo;
@@ -27,6 +28,24 @@ impl ManagementCommand {
         match self {
             Self::ResetPostStatus => RESET_POST_STATUS,
             Self::LoadRetryReadySinglePost => LOAD_RETRY_READY_SINGLE_POST,
+        }
+    }
+
+    /// The text of the notice log after the reply. `ok` = the success reply.
+    const fn ack_text(self, ok: bool) -> &'static str {
+        match (self, ok) {
+            (Self::ResetPostStatus, true) => "sent post status update success ack [retry ready status]",
+            (Self::ResetPostStatus, false) => "sent post status update failure ack [retry ready status]",
+            (Self::LoadRetryReadySinglePost, true) => "sent retry ready single post load success ack",
+            (Self::LoadRetryReadySinglePost, false) => "sent retry ready single post load failure ack",
+        }
+    }
+
+    /// The C++ handler name.
+    const fn handler(self) -> &'static str {
+        match self {
+            Self::ResetPostStatus => "HandlePostOfficeManagementResetPostStatusReq",
+            Self::LoadRetryReadySinglePost => "HandlePostOfficeManagementLoadRetryReadySinglePostReq",
         }
     }
 }
@@ -69,7 +88,8 @@ impl PostOfficeDaemon {
         self.text = text;
     }
 
-    /// PDB: `ManagementSessionHandler::PacketHandler` (0x10d00).
+    /// PDB: `ManagementSessionHandler::PacketHandler` (PostOfficeDaemon 0x10d00). A text that does
+    /// not decompose and an unknown command get a reply, then the session closes (`return false`).
     pub(crate) fn management_packet_handler(
         &mut self,
         cx: &mut PoCx<'_>,
@@ -78,31 +98,39 @@ impl PostOfficeDaemon {
         body: &[u8],
     ) -> Result<(), HandlerError> {
         let mut text = String::new();
-        // ❓ The C++ result of a text that does not decode: the port replies and keeps the session.
-        if !decompose_text(units, body, &mut text) {
-            self.reply_text(cx, session, "", format_args!("failed to decompose command"));
-            return Ok(());
-        }
+        let decomposed = decompose_text(units, body, &mut text);
         let mut args = tokens(&text);
-        let Some(command) = args.next() else {
+        let Some(command) = args.next().filter(|_| decomposed) else {
+            error!("[management-session], failed to decompose command, session:{session}");
             self.reply_text(cx, session, "", format_args!("failed to decompose command"));
-            return Ok(());
+            return Err(HandlerError::Text);
         };
         let is = |name: &str| command.eq_ignore_ascii_case(name);
         if is(HELLO) {
+            // PDB: `HandlePostOfficeManagementHelloReq` (PostOfficeDaemon 0x97d0).
+            debug!("[management-packet], HandlePostOfficeManagementHelloReq; <BEGIN PACKET HANDLER>");
             self.reply_text(cx, session, "Hello,", format_args!("How are you?"));
+            info!("[management-packet], sent hello success ask");
+            debug!("[management-packet], HandlePostOfficeManagementHelloReq; <END PACKET HANDLER>");
         } else if is(RESET_POST_STATUS) {
             self.handle_post_command(cx, session, ManagementCommand::ResetPostStatus, args);
         } else if is(LOAD_RETRY_READY_SINGLE_POST) {
             self.handle_post_command(cx, session, ManagementCommand::LoadRetryReadySinglePost, args);
         } else if is(RESET_ALL_POST_STATUS) {
-            // PDB: `HandlePostOfficeManagement_ResetAllPostStatus`.
+            // PDB: `HandlePostOfficeManagementResetAllPostStatusReq` (PostOfficeDaemon 0xa3d0).
+            debug!("[management-packet], HandlePostOfficeManagementResetAllPostStatusReq; decomposed packet");
             cx.job(Job::ResetAllDeliveryFailurePost { session });
         } else if is(LOAD_RETRY_READY_POST_LIST) {
-            // PDB: `HandlePostOfficeManagement_LoadRetryReadyPostList`.
+            // PDB: `HandlePostOfficeManagementLoadRetryReadyPostListReq` (PostOfficeDaemon 0xa750).
+            debug!(
+                "[management-packet], HandlePostOfficeManagementLoadRetryReadyPostListReq; decomposed packet"
+            );
             cx.job(Job::LoadRetryReadyPostList { session });
         } else {
             // The Ok and Fail names of the list have no handler either.
+            error!(
+                "[management-session], invalid packet command of management session, command:{command}, session:{session}"
+            );
             let command = command.to_owned();
             self.reply_text(cx, session, &command, format_args!("invalid packet command"));
             return Err(HandlerError::InvalidCommand(units));
@@ -110,8 +138,9 @@ impl PostOfficeDaemon {
         Ok(())
     }
 
-    /// PDB: `HandlePostOfficeManagement_ResetPostStatus`,
-    /// `HandlePostOfficeManagement_LoadRetryReadySinglePost`. Format `"sqqq"`.
+    /// PDB: `HandlePostOfficeManagementResetPostStatusReq` (PostOfficeDaemon 0x9950).
+    /// PDB: `HandlePostOfficeManagementLoadRetryReadySinglePostReq` (PostOfficeDaemon 0x9e90).
+    /// The format is `"sqqq"`.
     fn handle_post_command<'a>(
         &mut self,
         cx: &mut PoCx<'_>,
@@ -119,17 +148,28 @@ impl PostOfficeDaemon {
         command: ManagementCommand,
         mut args: impl Iterator<Item = &'a str>,
     ) {
+        let handler = command.handler();
+        debug!("[management-packet], {handler}; <BEGIN PACKET HANDLER>");
         let mut next = || args.next().and_then(parse_i64);
         let (Some(post_id), Some(invoice_id), Some(recipient_pc_id)) = (next(), next(), next()) else {
+            error!("[management-packet], {handler}; failed to decompose packet");
             self.reply_text(
                 cx,
                 session,
                 command.name(),
                 format_args!("failed to decompose packet"),
             );
+            info!("[management-packet], {}", command.ack_text(false));
+            debug!("[management-packet], {handler}; <END PACKET HANDLER>");
             return;
         };
+        debug!(
+            "[management-packet], {handler}; decomposed packet, postId:0x{post_id:X}, invoiceId:0x{invoice_id:X}, recipientPcId:0x{recipient_pc_id:X}"
+        );
         if post_id <= 0 || recipient_pc_id <= 0 {
+            error!(
+                "[management-packet], {handler}; invalid parameter, postId:0x{post_id:X}, invoiceId:0x{invoice_id:X}, recipientPcId:0x{recipient_pc_id:X}"
+            );
             self.reply_text(
                 cx,
                 session,
@@ -138,8 +178,12 @@ impl PostOfficeDaemon {
                     "invalid parameter, postId:0x{post_id:X}, invoiceId:0x{invoice_id:X}, recipientPcId:0x{recipient_pc_id:X}"
                 ),
             );
+            info!("[management-packet], {}", command.ack_text(false));
+            debug!("[management-packet], {handler}; <END PACKET HANDLER>");
             return;
         }
+        // LIFT: the database call is a job. The END log comes when the job starts.
+        debug!("[management-packet], {handler}; <END PACKET HANDLER>");
         let request = ManagementRequest {
             session,
             command,
@@ -157,12 +201,17 @@ impl PostOfficeDaemon {
     pub(crate) fn management_check(&mut self, cx: &mut PoCx<'_>, request: ManagementRequest) {
         let post_id = request.post_id;
         if self.posts.contains(post_id) {
+            error!(
+                "[management-packet], {}; post context is exists on memory, postId:0x{post_id:X}",
+                request.command.handler()
+            );
             self.reply_text(
                 cx,
                 request.session,
                 request.command.name(),
                 format_args!("post context is exists on memory, postId:0x{post_id:X}"),
             );
+            info!("[management-packet], {}", request.command.ack_text(false));
             return;
         }
         let next = cx.shard.id.0 + 1;
@@ -197,15 +246,24 @@ impl PostOfficeDaemon {
                 RESET_POST_STATUS,
                 format_args!("succeeded to update post status [retry ready status], postId:0x{post_id:X}"),
             ),
-            Err(v) => self.reply_text(
-                cx,
-                session,
-                RESET_POST_STATUS,
-                format_args!(
-                    "failed to update post status [retry ready status], dbRetValue:{v}, postId:0x{post_id:X}, invoiceId:0x{invoice_id:X}, recipientPcId:0x{recipient_pc_id:X}"
-                ),
-            ),
+            Err(v) => {
+                error!(
+                    "[management-packet], failed to update post status [retry ready status], dbRetValue:{v}, postId:0x{post_id:X}, invoiceId:0x{invoice_id:X}, recipientPcId:0x{recipient_pc_id:X}"
+                );
+                self.reply_text(
+                    cx,
+                    session,
+                    RESET_POST_STATUS,
+                    format_args!(
+                        "failed to update post status [retry ready status], dbRetValue:{v}, postId:0x{post_id:X}, invoiceId:0x{invoice_id:X}, recipientPcId:0x{recipient_pc_id:X}"
+                    ),
+                );
+            }
         }
+        info!(
+            "[management-packet], {}",
+            ManagementCommand::ResetPostStatus.ack_text(result.is_ok())
+        );
     }
 
     /// The tail of `LoadRetryReadySinglePost` after the database call.
@@ -230,6 +288,7 @@ impl PostOfficeDaemon {
                 Err(0)
             }
         });
+        let ok = result.is_ok();
         match result {
             Ok(post) => {
                 let owner = Self::owner_of(cx, post.recipient_wid);
@@ -241,18 +300,27 @@ impl PostOfficeDaemon {
                     format_args!("succeeded to load retry ready single post, postId:0x{post_id:X}"),
                 );
             }
-            Err(v) => self.reply_text(
-                cx,
-                session,
-                LOAD_RETRY_READY_SINGLE_POST,
-                format_args!(
-                    "failed to load retry ready single post, dbRetValue:{v}, postId:0x{post_id:X}, invoiceId:0x{invoice_id:X}, recipientPcId:0x{recipient_pc_id:X}"
-                ),
-            ),
+            Err(v) => {
+                error!(
+                    "[management-packet], failed to load retry ready single post, dbRetValue:{v}, postId:0x{post_id:X}, invoiceId:0x{invoice_id:X}, recipientPcId:0x{recipient_pc_id:X}"
+                );
+                self.reply_text(
+                    cx,
+                    session,
+                    LOAD_RETRY_READY_SINGLE_POST,
+                    format_args!(
+                        "failed to load retry ready single post, dbRetValue:{v}, postId:0x{post_id:X}, invoiceId:0x{invoice_id:X}, recipientPcId:0x{recipient_pc_id:X}"
+                    ),
+                );
+            }
         }
+        info!(
+            "[management-packet], {}",
+            ManagementCommand::LoadRetryReadySinglePost.ack_text(ok)
+        );
     }
 
-    /// The tail of `LoadRetryReadyPostList` after the database call.
+    /// The tail of `HandlePostOfficeManagementLoadRetryReadyPostListReq` after the database call.
     pub(crate) fn retry_ready_post_list_loaded(
         &mut self,
         cx: &mut PoCx<'_>,
@@ -272,16 +340,22 @@ impl PostOfficeDaemon {
                     format_args!("succeeded to load retry ready post list"),
                 );
             }
-            Err(v) => self.reply_text(
-                cx,
-                session,
-                LOAD_RETRY_READY_POST_LIST,
-                format_args!("failed to load retry ready post list, dbRetValue:{v}"),
-            ),
+            Err(v) => {
+                error!("[management-packet], failed to load retry ready post list, dbRetValue:{v}");
+                self.reply_text(
+                    cx,
+                    session,
+                    LOAD_RETRY_READY_POST_LIST,
+                    format_args!("failed to load retry ready post list, dbRetValue:{v}"),
+                );
+                info!("[management-packet], sent retry ready post list load failure ack");
+                return;
+            }
         }
+        info!("[management-packet], sent retry ready post list load success ack");
     }
 
-    /// The tail of `ResetAllPostStatus` after `ResetAllDeliveryFailurePost`.
+    /// The tail of `HandlePostOfficeManagementResetAllPostStatusReq` after `ResetAllDeliveryFailurePost`.
     pub(crate) fn all_delivery_failure_reset(
         &mut self,
         cx: &mut PoCx<'_>,
@@ -295,14 +369,24 @@ impl PostOfficeDaemon {
                 RESET_ALL_POST_STATUS,
                 format_args!("succeeded to reset all delivery failure post [retry ready status]"),
             ),
-            Err(v) => self.reply_text(
-                cx,
-                session,
-                RESET_ALL_POST_STATUS,
-                format_args!(
-                    "failed to reset all delivery failure post [retry ready status], dbRetValue:{v}"
-                ),
-            ),
+            Err(v) => {
+                error!(
+                    "[management-packet], failed to reset all delivery failure post [retry ready status], dbRetValue:{v}"
+                );
+                self.reply_text(
+                    cx,
+                    session,
+                    RESET_ALL_POST_STATUS,
+                    format_args!(
+                        "failed to reset all delivery failure post [retry ready status], dbRetValue:{v}"
+                    ),
+                );
+                info!(
+                    "[management-packet], sent all delivery failure post reset failure ack [retry ready status]"
+                );
+                return;
+            }
         }
+        info!("[management-packet], sent all delivery failure post reset success ack [retry ready status]");
     }
 }

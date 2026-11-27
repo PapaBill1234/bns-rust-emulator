@@ -13,6 +13,9 @@ pub enum HandlerError {
     /// A reply did not fit the frame.
     #[error("failed to compose packet: {0}")]
     Encode(#[from] EncodeError),
+    /// A text packet did not decompose (`TextPacket::DecomposeText` returned 0).
+    #[error("failed to decompose command")]
+    Text,
     /// The command has no handler for this session.
     #[error("invalid packet command, command:{0}")]
     InvalidCommand(u16),

@@ -1756,8 +1756,11 @@ fn management_session_handler_packet_handler_invalid_command() {
     // A text that is shorter than its unit count, and a text with no token.
     let recs = t.packet(s, 4, &[b'a', 0]);
     assert_eq!(text(&recs, s), "failed to decompose command");
-    assert!(!closed(&recs, s));
-    assert_eq!(text(&t.management(s, "  "), s), "failed to decompose command");
+    assert!(closed(&recs, s));
+    let s = t.accept(MANAGEMENT_LISTENER);
+    let recs = t.management(s, "  ");
+    assert_eq!(text(&recs, s), "failed to decompose command");
+    assert!(closed(&recs, s));
 }
 
 #[test]

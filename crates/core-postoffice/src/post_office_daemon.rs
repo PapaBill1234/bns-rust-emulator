@@ -471,15 +471,21 @@ impl PostOfficeDaemon {
 
     fn on_accept(&mut self, cx: &mut PoCx<'_>, session: SessionId, listener: ListenerId) {
         let kind = match listener {
+            // PDB: `AgentSessionHandler::OnAccept` (PostOfficeDaemon 0x3760).
             AGENT_LISTENER => {
-                info!("[agent-channel], accepted agent session");
+                info!("[agent-channel], accepted agent session, sessionId:{session}");
                 SessionKind::Agent { authorized: false }
             }
+            // PDB: `WorldSessionHandler::OnAccept` (PostOfficeDaemon 0x1f060).
             WORLD_LISTENER => {
-                info!("[world-channel], accepted world session");
+                info!("[world-channel], accepted world session, sessionId:{session}");
                 SessionKind::World { wid: None }
             }
-            MANAGEMENT_LISTENER => SessionKind::Management,
+            // PDB: `ManagementSessionHandler::OnAccept` (PostOfficeDaemon 0x10be0).
+            MANAGEMENT_LISTENER => {
+                info!("[management-session], accepted management session, sessionId:{session}");
+                SessionKind::Management
+            }
             _ => {
                 // LIFT: the C++ has one handler object for each port. An unknown listener is a host error.
                 error!("[postoffice], unknown listener, listener:{}", listener.0);
@@ -506,6 +512,7 @@ impl PostOfficeDaemon {
             SessionKind::Agent { authorized } => {
                 self.agent_packet_handler(cx, session, authorized, cmd, body)
             }
+            // PDB: `WorldChannel::GetWid` (PostOfficeDaemon 0x1e490) reads the wid of the session channel.
             SessionKind::World { wid } => self.world_packet_handler(cx, session, wid, cmd, body),
             SessionKind::Management => self.management_packet_handler(cx, session, cmd, body),
             SessionKind::CacheGate => self.cache_gate_packet_handler(cx, session, cmd, body),
@@ -526,7 +533,10 @@ impl PostOfficeDaemon {
         match state.kind {
             SessionKind::Agent { .. } => self.agent_on_close(),
             SessionKind::World { wid } => self.world_on_close(cx, session, wid),
-            SessionKind::Management => {}
+            // PDB: `ManagementSessionHandler::OnClose` (PostOfficeDaemon 0x10ca0).
+            SessionKind::Management => {
+                info!("[management-session], closed management session, sessionId:{session}");
+            }
             SessionKind::CacheGate => self.cache_gate_on_close(cx, session),
         }
     }
