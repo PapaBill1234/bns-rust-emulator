@@ -30,7 +30,7 @@ BigInteger::Divide [?Divide@BigInteger@@SAXPEBV1@0PEAV1@1@Z]	DIFF	todo
 BigInteger::Divide [?Divide@BigInteger@@SAXPEBV1@IPEAV1@PEAI@Z]	MATCH	todo	
 BigInteger::ExpMod	MATCH	ported	crates/crypto/src/big_integer.rs:147
 BigInteger::InvMod	DIFF	todo	
-BigInteger::IsPrime	MATCH	todo	
+BigInteger::IsPrime	MATCH	dropped	only Prng::GeneratePrime calls it. The server never starts a DH exchange: the client starts it (crypto::crypto_key module doc). No prime test in the port (LobbyGate, NumberTheory.cpp).
 BigInteger::LeftShift	MATCH	todo	
 BigInteger::Mul	MATCH	todo	
 BigInteger::Pow2	MATCH	todo	
@@ -44,7 +44,7 @@ BigInteger::absCompare	MATCH	todo
 BigInteger::add	MATCH	todo	
 BigInteger::expMod	MATCH	todo	
 BigInteger::invMod	DIFF	todo	
-BigInteger::isPrimeMR	DIFF	todo	
+BigInteger::isPrimeMR	DIFF	dropped	only BigInteger::IsPrime calls it. See BigInteger::IsPrime.
 BigInteger::leftShiftDigit	MATCH	todo	
 BigInteger::montgomeryNormalize	MATCH	todo	
 BigInteger::montgomeryReduce	MATCH	todo	
@@ -54,7 +54,7 @@ BigInteger::setBit	MATCH	todo
 BigInteger::sqr	MATCH	todo	
 BigInteger::sub	MATCH	todo	
 BigInteger::~BigInteger	MATCH	replaced	Drop (RAII)
-BloodDaemonMain	MATCH	todo	
+BloodDaemonMain	MATCH	ported	crates/host-headless/src/launch.rs:312
 Blowfish::BlockSize	MATCH	ported	crates/crypto/src/blowfish.rs:14
 Blowfish::Cleanup	MATCH	replaced	crypto trait boilerplate
 Blowfish::Decrypt	MATCH	ported	crates/crypto/src/blowfish.rs:138
@@ -73,7 +73,7 @@ BnsCommonConfig::UpdateReloadedVariable	MATCH	todo
 BnsCommonConfigLoad::Load	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:125
 BnsCommonConfigReload::Load	MATCH	ported	crates/shared/src/bns_common_config_definition.rs:152
 BroadcastCrypt::Initialize	DIFF	ported	crates/crypto/src/broadcast_packet_crypt.rs:74
-BroadcastCrypt::clear	MATCH	todo	
+BroadcastCrypt::clear	MATCH	replaced	ownership: Drop. The broadcast key is an Arc<[u8]> in core_lobbygate::Config; the host drops the BroadcastPacketCrypt after it makes the key (LobbyGate 0x232F0).
 BroadcastCrypt::~BroadcastCrypt	MATCH	replaced	Drop (RAII)
 Channel::GetSession	MATCH	ported	crates/shared/src/shared_channel.rs:25
 Channel::MakeSession	MATCH	ported	crates/contract/src/action.rs:67
@@ -84,31 +84,31 @@ Channel::SetSession	MATCH	todo
 Channel::removeSession	MATCH	todo	
 Channel::~Channel	MATCH	replaced	Drop (RAII)
 Client::GetId	MATCH	ported	crates/core-lobbygate/src/client.rs:26
-Client::SendGetCharacterInfoListOk	DIFF	todo	
-Client::SendGetServiceEntryListOk	MATCH	todo	
+Client::SendGetCharacterInfoListOk	DIFF	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:581
+Client::SendGetServiceEntryListOk	MATCH	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:674
 Client::SendListGoodsOk	MATCH	ported	crates/proto/src/client/r2019.rs:699
-Client::SendListLobbyServiceItemInfoOk	MATCH	todo	
+Client::SendListLobbyServiceItemInfoOk	MATCH	ported	crates/core-lobbygate/src/tests.rs:1598
 Client::SendTakeGoodsOk	MATCH	ported	crates/proto/src/client/r2019.rs:712
 ClientManager::AcquireClient	MATCH	ported	crates/core-lobbygate/src/client.rs:195
 ClientManager::AddClient	MATCH	ported	crates/core-lobbygate/src/client.rs:181
-ClientManager::BroadcastAnnounceNotify	MATCH	ported	crates/core-lobbygate/src/lib.rs:186
+ClientManager::BroadcastAnnounceNotify	MATCH	ported	crates/core-lobbygate/src/lib.rs:187
 ClientManager::DisconnectAll	MATCH	ported	crates/core-lobbygate/src/client.rs:456
-ClientManager::Finalize	DIFF	todo	
+ClientManager::Finalize	DIFF	replaced	ownership: core_lobbygate::client::ClientManager Drop. The runtime closes each session at stop (LobbyGate 0x5cf0).
 ClientManager::Initialize	MATCH	todo	
 ClientManager::RemoveClient	MATCH	ported	crates/core-lobbygate/src/client.rs:190
 ClientManager::broadcast	MATCH	ported	crates/core-lobbygate/src/client.rs:468
-ClientPacketBufferHandler::Clone	MATCH	todo	
-ClientPacketBufferHandler::Destroy	MATCH	todo	
-ClientPacketBufferHandler::MinimalPacketSize	MATCH	todo	
-ClientPacketBufferHandler::ToBuffer	MATCH	todo	
+ClientPacketBufferHandler::Clone	MATCH	replaced	host_headless::crypt::handshake gives a new crypt for each session (crypt factory). No placement buffer (LobbyGate 0x21920).
+ClientPacketBufferHandler::Destroy	MATCH	replaced	ownership: the session crypt is a Box; Drop (LobbyGate 0x21970).
+ClientPacketBufferHandler::MinimalPacketSize	MATCH	folded	contract::crypt::MINIMAL_PACKET_SIZE (2), the default of PacketCrypt::minimal_packet_size for the handshake and session crypts (LobbyGate 0x21830).
+ClientPacketBufferHandler::ToBuffer	MATCH	replaced	the session crypt encrypt writes the full frame (crypto::packet_crypt enc_header: 2 + 4 * 12-bit size); net writes the bytes as they are (LobbyGate 0x21CB0).
 ClientPacketBufferHandler::ToPacket	MATCH	ported	crates/crypto/src/packet_crypt.rs:387
 ClientSessionHandler::OnAccept	MATCH	ported	crates/core-lobbygate/src/client.rs:42
 ClientSessionHandler::OnClose	MATCH	ported	crates/core-lobbygate/src/client.rs:263
-ClientSessionHandler::OnConnect	MATCH	todo	
+ClientSessionHandler::OnConnect	MATCH	folded	core_lobbygate LobbyGate::handle, Event::Connected: a link that is not LOBBY_D_LINK closes (Abort). The client port has no link, so the C++ "== CRASH ==" log cannot occur (LobbyGate 0x6870). Test lobby_d_session_handler_on_connect_other_link_closes.
 ClientSessionHandler::PacketHandler	MATCH	ported	crates/proto/src/client/r2019.rs:91
 ClientSessionHandler::SwitchCmdLobbyGateToLobbyDaemon	MATCH	ported	crates/proto/src/client/r2019.rs:230
 ClientSessionTimerJob::HandleEvent	MATCH	ported	crates/core-lobbygate/src/client.rs:432
-ClientSessionTimerJob::TimerClass	MATCH	todo	
+ClientSessionTimerJob::TimerClass	MATCH	folded	timer token kind core_lobbygate::KIND_CLIENT_SESSION_TIMER_JOB names the timer. The C++ value is 0 (LobbyGate 0x27FC0).
 Connection::Accept	MATCH	replaced	crates net + runtime (shard loop, timers)
 Connection::AsyncConnect	MATCH	replaced	crates net + runtime (shard loop, timers)
 Connection::AsyncRecv	MATCH	replaced	crates net + runtime (shard loop, timers)
@@ -121,7 +121,7 @@ Console::SetTitle	MATCH	replaced	host-headless (service, config, signals); host-
 Console::~Console	MATCH	replaced	Drop (RAII)
 ContentsRuleConfig::CheckMinMaxBoundary	DIFF	todo	
 ContentsRuleConfig::ConvPacketElement	MATCH	ported	crates/proto/src/client/r2019.rs:400
-ContentsRuleConfig::DestroyContentsRuleConfig	MATCH	todo	
+ContentsRuleConfig::DestroyContentsRuleConfig	MATCH	replaced	ownership: Drop of the ContentsRuleConfig field of each shard (core_lobbygate::contents_rule_config_definition). No global (LobbyGate 0x84d0).
 ContentsRuleConfig::Dump	DIFF	todo	
 ContentsRuleConfig::LoadContentsRuleConfig	MATCH	todo	
 ContentsRuleConfig::MakeListPacket	MATCH	ported	crates/proto/src/client.rs:187
@@ -136,13 +136,13 @@ CrashHandler::SetMailInfo	MATCH	replaced	Rust panic handler
 CrashHandler::handleCrash	MATCH	replaced	Rust panic handler
 CriticalSection::CriticalSection	MATCH	replaced	crates net + runtime (shard loop, timers)
 CriticalSection::~CriticalSection	MATCH	replaced	Drop (RAII)
-Crypto::Create	DIFF	todo	
+Crypto::Create	DIFF	replaced	typed Rust values (crypto::aes128, crypto::blowfish, crypto::rsa). No placement buffer and no type switch (LobbyGate 0x55200).
 Crypto::Destroy	MATCH	todo	
 Crypto::Initialize	MATCH	ported	crates/crypto/src/aes128.rs:146
-Crypto::InstanceSize	DIFF	todo	
+Crypto::InstanceSize	DIFF	replaced	size_of of each typed crypto value. No placement buffer, so no caller needs the size (LobbyGate 0x55150).
 CryptoKey::Initialize	MATCH	todo	
 CryptoKey::generateBigNumber	MATCH	ported	crates/crypto/src/crypto_key.rs:21
-CryptoKey::generatePrimeNumber	MATCH	todo	
+CryptoKey::generatePrimeNumber	MATCH	dropped	the start side of the DH exchange. No code in the lift calls it: the client starts the exchange (crypto::crypto_key module doc) (LobbyGate 0x52820).
 Ctr::Decrypt	MATCH	ported	crates/crypto/src/ctr.rs:52
 Ctr::Encrypt	MATCH	ported	crates/crypto/src/ctr.rs:52
 Ctr::Setup	MATCH	ported	crates/crypto/src/ctr.rs:33
@@ -166,12 +166,12 @@ DelayedRelease::Cleanup	MATCH	replaced	ownership (Box/Arc), runtime
 DelayedRelease::Release	MATCH	replaced	ownership (Box/Arc), runtime
 DelayedRelease::releaseNode	MATCH	replaced	ownership (Box/Arc), runtime
 Dh::Cleanup	MATCH	replaced	crypto trait boilerplate
-Dh::Dh	MATCH	todo	
+Dh::Dh	MATCH	folded	crypto::crypto_key::Dh::setup makes the value. The C++ ctor only calls clear.
 Dh::GetKey	MATCH	ported	crates/crypto/src/handshake_client.rs:150
 Dh::Process	MATCH	ported	crates/crypto/src/crypto_key.rs:95
 Dh::Setup	MATCH	ported	crates/crypto/src/crypto_key.rs:76
-Dh::Start	MATCH	todo	
-Dh::clear	MATCH	todo	
+Dh::Start	MATCH	dropped	the start side of the DH exchange. The client starts the exchange (crypto::crypto_key module doc) (LobbyGate 0x556f0).
+Dh::clear	MATCH	replaced	ownership: Drop. crypto::big_integer::BigInteger clears its digits on Drop (the C++ setZero) (LobbyGate 0x55640).
 Dh::getValue	DIFF	ported	crates/crypto/src/crypto_key.rs:154
 Dh::setupFactors	MATCH	ported	crates/crypto/src/crypto_key.rs:111
 Dh::~Dh	MATCH	replaced	Drop (RAII)
@@ -206,13 +206,13 @@ FragmentPacketConcatenater::~FragmentPacketConcatenater	MATCH	replaced	Drop (RAI
 FragmentPacketSplitter::AddBuffer	MATCH	todo	
 FragmentPacketSplitter::Clear	MATCH	todo	
 FragmentPacketSplitter::Finalize	MATCH	ported	crates/proto/src/fragment.rs:207
-GateKeyManager::Finalize	MATCH	todo	
+GateKeyManager::Finalize	MATCH	replaced	ownership: core_lobbygate::client::GateKeyManager Drop. The C++ debug log "[GateKeyManager], finalized," is not kept (LobbyGate 0x3b10).
 GateKeyManager::GetGKEntry	MATCH	ported	crates/core-lobbygate/src/client.rs:161
-GateKeyManager::GetGateKey	MATCH	todo	
-GateKeyManager::Initialize	MATCH	todo	
+GateKeyManager::GetGateKey	MATCH	folded	core_lobbygate::client::Client::gate_key: the client of each session keeps its gate key, so no session map (LobbyGate 0x4400).
+GateKeyManager::Initialize	MATCH	replaced	core_lobbygate::client::GateKeyManager::default: one map, no hash buckets. cli-session-hash-count is a host value only (LobbyGate 0x3910).
 GateKeyManager::MakeGateKey	DIFF	ported	crates/core-lobbygate/src/client.rs:228
 GateKeyManager::RemoveGateKey	MATCH	ported	crates/core-lobbygate/src/client.rs:153
-Goods::Cleanup	MATCH	todo	
+Goods::Cleanup	MATCH	replaced	no Goods struct: the client dialect writes the client packet from the LobbyD bytes (ServerMsg::ListGoodsOk). Nothing to free (LobbyGate 0x15810).
 Goods::Fetch	MATCH	ported	crates/proto/src/client/r2019.rs:674
 Goods::Setup	MATCH	ported	crates/proto/src/client/r2019.rs:674
 GoodsItem::Fetch	MATCH	ported	crates/proto/src/client/r2019.rs:663
@@ -237,21 +237,21 @@ HandleLobbyGate_LoginWithNPTokenReq	MATCH	ported	crates/core-lobbygate/src/lobby
 HandleLobbyGate_PingReq	MATCH	ported	crates/core-lobbygate/src/lobby_gate_packet_handler.rs:116
 HandleLobbyLobbyGate_AnnounceNotify	MATCH	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:190
 HandleLobbyLobbyGate_BypassPacket	MATCH	ported	crates/proto/src/client.rs:292
-HandleLobbyLobbyGate_CloseAnonymousSessionNotify	MATCH	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:525
-HandleLobbyLobbyGate_CloseSessionNotify	DIFF	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:541
+HandleLobbyLobbyGate_CloseAnonymousSessionNotify	MATCH	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:527
+HandleLobbyLobbyGate_CloseSessionNotify	DIFF	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:543
 HandleLobbyLobbyGate_GetCharacterInfoListOk	MATCH	ported	crates/proto/src/client/r2019.rs:634
-HandleLobbyLobbyGate_GetEnterWorldTokenOk	DIFF	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:684
+HandleLobbyLobbyGate_GetEnterWorldTokenOk	DIFF	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:686
 HandleLobbyLobbyGate_GetServiceEntryListOk	MATCH	ported	crates/proto/src/client/r2019.rs:736
 HandleLobbyLobbyGate_HelloFail	MATCH	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:158
 HandleLobbyLobbyGate_HelloOk	DIFF	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:128
 HandleLobbyLobbyGate_InitSessionWithLobbyTokenFail	MATCH	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:43
-HandleLobbyLobbyGate_InitSessionWithLobbyTokenOk	MATCH	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:375
-HandleLobbyLobbyGate_InitSessionWithNPTokenFail	MATCH	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:275
+HandleLobbyLobbyGate_InitSessionWithLobbyTokenOk	MATCH	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:376
+HandleLobbyLobbyGate_InitSessionWithNPTokenFail	MATCH	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:276
 HandleLobbyLobbyGate_InitSessionWithNPTokenOk	MATCH	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:216
-HandleLobbyLobbyGate_KickNotify	MATCH	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:558
+HandleLobbyLobbyGate_KickNotify	MATCH	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:560
 HandleLobbyLobbyGate_ListGoodsOk	MATCH	ported	crates/proto/src/client/r2019.rs:699
 HandleLobbyLobbyGate_ListLobbyServiceItemInfoOk	MATCH	ported	crates/proto/src/client/r2019.rs:723
-HandleLobbyLobbyGate_StartSessionWithLobbyTokenFail	MATCH	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:500
+HandleLobbyLobbyGate_StartSessionWithLobbyTokenFail	MATCH	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:502
 HandleLobbyLobbyGate_StartSessionWithLobbyTokenOk	DIFF	ported	crates/proto/src/client/r2019.rs:608
 HandleLobbyLobbyGate_StartSessionWithNPTokenFail	MATCH	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:32
 HandleLobbyLobbyGate_StartSessionWithNPTokenOk	DIFF	ported	crates/proto/src/client/r2019.rs:573
@@ -263,7 +263,7 @@ HeapMemoryManager::Free	MATCH	replaced	Vec / Rust allocator
 HeapMemoryManager::Initialize	MATCH	replaced	Vec / Rust allocator
 HeapMemoryManager::Realloc	MATCH	replaced	Vec / Rust allocator
 HeapMemoryManager::ReallocZero	MATCH	replaced	Vec / Rust allocator
-IdleStateTable::Create	MATCH	todo	
+IdleStateTable::Create	MATCH	replaced	net::idle_watcher: each net session has its idle_state field. No table to allocate, so no size limit (LobbyGate 0x24CD0).
 IdleStateTable::scan	MATCH	ported	crates/net/src/idle_watcher.rs:30
 IdleWatcher::Name	MATCH	replaced	crates net + runtime (shard loop, timers)
 IdleWatcher::run	MATCH	ported	crates/net/src/idle_watcher.rs:56
@@ -273,45 +273,45 @@ IoWorker::Name	MATCH	replaced	crates net + runtime (shard loop, timers)
 IoWorker::run	DIFF	replaced	crates net + runtime (shard loop, timers)
 IoWorker::stop	MATCH	replaced	crates net + runtime (shard loop, timers)
 IoWorker::yield	MATCH	replaced	crates net + runtime (shard loop, timers)
-LobbyD::GetId	MATCH	todo	
-LobbyD::Hello	MATCH	ported	crates/core-lobbygate/src/lib.rs:87
-LobbyD::SendInitSessionWithLobbyTokenReq	MATCH	ported	crates/core-lobbygate/src/lib.rs:127
-LobbyD::SendInitSessionWithNPTokenReq	MATCH	ported	crates/core-lobbygate/src/lib.rs:114
-LobbyD::SendLostAnonymousConnectionNotify	MATCH	todo	
-LobbyD::SendLostConnectionNotify	MATCH	todo	
-LobbyD::SendStartSessionWithLobbyTokenReq	MATCH	todo	
-LobbyD::SendStartSessionWithNPTokenReq	MATCH	todo	
+LobbyD::GetId	MATCH	folded	the port has one LobbyD link (LOBBY_D_LINK). LobbyD::_wid is always 0 (initNetwork sets it), and the one caller drops the value (LobbyGate 0x12700).
+LobbyD::Hello	MATCH	ported	crates/core-lobbygate/src/lib.rs:88
+LobbyD::SendInitSessionWithLobbyTokenReq	MATCH	ported	crates/core-lobbygate/src/lib.rs:128
+LobbyD::SendInitSessionWithNPTokenReq	MATCH	ported	crates/core-lobbygate/src/lib.rs:115
+LobbyD::SendLostAnonymousConnectionNotify	MATCH	ported	crates/core-lobbygate/src/lobby_d_channel.rs:393
+LobbyD::SendLostConnectionNotify	MATCH	ported	crates/core-lobbygate/src/tests.rs:721
+LobbyD::SendStartSessionWithLobbyTokenReq	MATCH	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:426
+LobbyD::SendStartSessionWithNPTokenReq	MATCH	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:257
 LobbyD::hello	MATCH	ported	crates/core-lobbygate/src/tests.rs:274
-LobbyDSessionHandler::OnAccept	MATCH	todo	
-LobbyDSessionHandler::OnClose	MATCH	ported	crates/core-lobbygate/src/lobby_d_channel.rs:200
-LobbyDSessionHandler::OnConnect	MATCH	ported	crates/core-lobbygate/src/lobby_d_channel.rs:169
-LobbyDSessionHandler::PacketHandler	MATCH	ported	crates/core-lobbygate/src/lobby_d_channel.rs:210
+LobbyDSessionHandler::OnAccept	MATCH	folded	core_lobbygate LobbyGate::handle, Event::Accepted: a listener that is not CLIENT_LISTENER closes (Abort). The LobbyD port has no listener (LobbyGate 0x92a0). Test client_session_handler_on_accept_other_listener_closes.
+LobbyDSessionHandler::OnClose	MATCH	ported	crates/core-lobbygate/src/lobby_d_channel.rs:202
+LobbyDSessionHandler::OnConnect	MATCH	ported	crates/core-lobbygate/src/lobby_d_channel.rs:171
+LobbyDSessionHandler::PacketHandler	MATCH	ported	crates/core-lobbygate/src/lobby_d_channel.rs:212
 LobbyDSessionHandler::SwitchCmdLobbyDaemonToLobbyGate	MATCH	ported	crates/proto/src/client/r2019.rs:304
 LobbyDSessionHandler::isBypassPacket	MATCH	ported	crates/core-lobbygate/src/lobby_d_channel.rs:39
 LobbyGate::AddJobTimer	MATCH	ported	crates/core-lobbygate/src/client.rs:218
-LobbyGate::Descriptions	MATCH	todo	
-LobbyGate::FailedEventObjectHandler	MATCH	todo	
-LobbyGate::GetTimerInterval	MATCH	todo	
-LobbyGate::GetTimerMaxTime	MATCH	todo	
-LobbyGate::Name	MATCH	todo	
-LobbyGate::PrintDependency	MATCH	todo	
-LobbyGate::ServiceName	MATCH	todo	
-LobbyGate::ShortName	MATCH	todo	
-LobbyGate::cooldown	MATCH	ported	crates/core-lobbygate/src/lib.rs:192
-LobbyGate::initLog	MATCH	todo	
-LobbyGate::initNetwork	MATCH	todo	
-LobbyGate::initialize	DIFF	todo	
-LobbyGate::onStart	MATCH	todo	
-LobbyGate::reload	DIFF	todo	
-LobbyGate::setArgument	MATCH	todo	
-LobbyGate::shutdown	MATCH	todo	
+LobbyGate::Descriptions	MATCH	ported	crates/core-lobbygate/src/lobby_gate.rs:17
+LobbyGate::FailedEventObjectHandler	MATCH	replaced	runtime: a message is a typed Msg in a bounded queue. No EventObject can fail to post, so no handler logs it (LobbyGate 0x12cf0).
+LobbyGate::GetTimerInterval	MATCH	replaced	runtime timer wheel. The host config keeps timer-interval (host_headless::config::lobbygate::LobbyGateSection) for config::dump only (LobbyGate 0x12cd0).
+LobbyGate::GetTimerMaxTime	MATCH	replaced	runtime timer wheel. The host config keeps timer-max-time (host_headless::config::lobbygate::LobbyGateSection) for config::dump only (LobbyGate 0x12ce0).
+LobbyGate::Name	MATCH	ported	crates/core-lobbygate/src/lobby_gate.rs:13
+LobbyGate::PrintDependency	MATCH	ported	crates/core-lobbygate/src/tests.rs:467
+LobbyGate::ServiceName	MATCH	ported	crates/core-lobbygate/src/lobby_gate.rs:15
+LobbyGate::ShortName	MATCH	ported	crates/core-lobbygate/src/lobby_gate.rs:11
+LobbyGate::cooldown	MATCH	ported	crates/core-lobbygate/src/lib.rs:193
+LobbyGate::initLog	MATCH	replaced	host_headless::launch::load_config (lobbygate.toml) + host_headless::log::init (log path; dump type has no Rust form) (LobbyGate 0x12d40).
+LobbyGate::initNetwork	MATCH	ported	crates/core-lobbygate/src/lobby_gate.rs:36
+LobbyGate::initialize	DIFF	ported	crates/core-lobbygate/src/lobby_gate.rs:35
+LobbyGate::onStart	MATCH	ported	crates/core-lobbygate/src/lobby_gate.rs:37
+LobbyGate::reload	DIFF	dropped	no reload command in the host. The C++ reload only reloads bns.common.config.xml (no LobbyGate code reads a value of it); the contents rule part only logs "not changed" (LobbyGate 0x13770).
+LobbyGate::setArgument	MATCH	replaced	host_headless::launch::Args. The C++ returns false and reads no argument (LobbyGate 0x12e60).
+LobbyGate::shutdown	MATCH	ported	crates/core-lobbygate/src/tests.rs:444
 LobbyGate::~LobbyGate	MATCH	replaced	Drop (RAII)
-LobbyGateConfig::Dump	MATCH	todo	
-LobbyGateCooldownTimer::EventId	MATCH	todo	
-LobbyGateCooldownTimer::HandleEvent	MATCH	ported	crates/core-lobbygate/src/lobby_gate.rs:62
-LobbyGateReloadInvalidRestoreTimer::EventId	MATCH	todo	
-LobbyGateReloadInvalidRestoreTimer::HandleEvent	MATCH	todo	
-LobbyGateReloadInvalidRestoreTimer::restoreInvalid	DIFF	todo	
+LobbyGateConfig::Dump	MATCH	replaced	host_headless::config::dump logs each key of the [daemon] section (launch.rs) (LobbyGate 0x13e20).
+LobbyGateCooldownTimer::EventId	MATCH	folded	timer token kind core_lobbygate::KIND_LOBBY_GATE_COOLDOWN_TIMER names the timer. The C++ value is 129 (LobbyGate 0x13ba0).
+LobbyGateCooldownTimer::HandleEvent	MATCH	ported	crates/core-lobbygate/src/lobby_gate.rs:106
+LobbyGateReloadInvalidRestoreTimer::EventId	MATCH	dropped	the timer of LobbyGate::reload (dropped). The C++ value is 130 (LobbyGate 0x12780).
+LobbyGateReloadInvalidRestoreTimer::HandleEvent	MATCH	dropped	the timer of LobbyGate::reload (dropped). No pipe console (LobbyGate 0x12790).
+LobbyGateReloadInvalidRestoreTimer::restoreInvalid	DIFF	dropped	removes the PipeConsole invalid info of a failed reload. No reload and no pipe console in the port (LobbyGate 0x127a0).
 Log::Add	MATCH	replaced	tracing
 Log::Close	MATCH	replaced	tracing
 Log::Flush	MATCH	replaced	tracing
@@ -354,9 +354,9 @@ Network::CloseSession	MATCH	ported	crates/net/src/network.rs:507
 Network::GetAddressStringW	MATCH	ported	crates/bloodlib/src/daemon_config.rs:219
 Network::Initialize	MATCH	replaced	crates net + runtime (shard loop, timers)
 Network::Network	MATCH	replaced	crates net + runtime (shard loop, timers)
-Network::OpenPort	DIFF	ported	crates/core-lobbygate/src/lib.rs:85
+Network::OpenPort	DIFF	ported	crates/core-lobbygate/src/lib.rs:86
 Network::ReconnectSession	MATCH	replaced	crates net + runtime (shard loop, timers)
-Network::SetMaxIdleTime	MATCH	ported	crates/host-headless/src/bin/lobbygate.rs:65
+Network::SetMaxIdleTime	MATCH	ported	crates/host-headless/src/bin/lobbygate.rs:66
 Network::initInstance	MATCH	replaced	crates net + runtime (shard loop, timers)
 Network::initWorkerThread	MATCH	replaced	crates net + runtime (shard loop, timers)
 Network::initializeSocketInterface	MATCH	replaced	crates net + runtime (shard loop, timers)
@@ -372,10 +372,10 @@ Packet::Allocate [?Allocate@Packet@@QEAAPEBDXZ]	MATCH	ported	crates/proto/src/fr
 Packet::Clear	MATCH	ported	crates/proto/src/fragment.rs:107
 Packet::Compose	MATCH	todo	
 Packet::ComposeV	MATCH	ported	crates/proto/src/fragment.rs:31
-Packet::Copy	MATCH	todo	
+Packet::Copy	MATCH	replaced	the frame list is an Arc<[u8]>; a send copies the bytes (proto::fragment::send_frames). No packet buffer chain (LobbyGate 0x16F60).
 Packet::Decompose	MATCH	todo	
-Packet::Encrypt	MATCH	todo	
-Packet::Finalize	MATCH	todo	
+Packet::Encrypt	MATCH	replaced	the host encrypts each frame with the session crypt (see the ❓ at core_lobbygate ClientManager::broadcast). No broadcast cipher text (LobbyGate 0x17170).
+Packet::Finalize	MATCH	replaced	proto::fragment writes the fragment markers when it encodes; the host encrypts each frame with the session crypt (see the ❓ at ClientManager::broadcast) (LobbyGate 0x17240).
 Packet::GetFreeBody	MATCH	todo	
 Packet::~Packet	MATCH	replaced	Drop (RAII)
 PacketBuffer::CheckCompose	MATCH	todo	
@@ -404,7 +404,7 @@ PagePoolMemoryManager::Alloc	MATCH	replaced	Vec / Rust allocator
 PagePoolMemoryManager::Initialize	MATCH	replaced	Vec / Rust allocator
 PagePoolMemoryManager::~PagePoolMemoryManager	MATCH	replaced	Drop (RAII)
 PcCafeMileageFeverTimeScheduleList::Set	MATCH	ported	crates/proto/src/client/r2019.rs:477
-PcCafeMileageFeverTimeScheduleListManager::SetPcCafeMileageFeverTimeScheduleList	MATCH	todo	
+PcCafeMileageFeverTimeScheduleListManager::SetPcCafeMileageFeverTimeScheduleList	MATCH	ported	crates/core-lobbygate/src/pc_cafe_mileage_fever_time_schedule_list.rs:33
 PipeCommandProcess::Name	MATCH	replaced	host-headless (service, config, signals); host-gui later
 PipeCommandProcess::PipeCommandProcess	MATCH	replaced	host-headless (service, config, signals); host-gui later
 PipeCommandProcess::addCommand	MATCH	replaced	host-headless (service, config, signals); host-gui later
@@ -447,7 +447,7 @@ PortListener::Initialize	MATCH	replaced	crates net + runtime (shard loop, timers
 PortListener::accept	MATCH	replaced	crates net + runtime (shard loop, timers)
 PortListener::asyncAccept	MATCH	replaced	crates net + runtime (shard loop, timers)
 Prng::Generate	MATCH	ported	crates/crypto/src/prng.rs:79
-Prng::GeneratePrime	MATCH	todo	
+Prng::GeneratePrime	MATCH	dropped	only CryptoKey::generatePrimeNumber calls it. The client starts the DH exchange (crypto::crypto_key module doc).
 Prng::Initialize	MATCH	ported	crates/crypto/src/prng.rs:41
 Prng::addEntropy	MATCH	ported	crates/crypto/src/prng.rs:54
 Prng::setSeed	MATCH	ported	crates/crypto/src/prng.rs:41
@@ -482,7 +482,7 @@ Rsa::encrypt	MATCH	ported	crates/crypto/src/rsa.rs:75
 RsaPrivate::Decrypt	MATCH	ported	crates/crypto/src/rsa.rs:235
 RsaPrivate::Encrypt	MATCH	ported	crates/crypto/src/rsa.rs:229
 RsaPrivate::GetType	MATCH	replaced	crypto trait boilerplate
-RsaPrivate::RsaPrivate	MATCH	todo	
+RsaPrivate::RsaPrivate	MATCH	folded	crypto::rsa::RsaPrivate::setup makes the value. The C++ ctor is empty (rsa.h).
 RsaPrivate::Setup	MATCH	ported	crates/crypto/src/rsa.rs:41
 RsaPrivate::~RsaPrivate	MATCH	replaced	Drop (RAII)
 RsaPublic::Decrypt	MATCH	ported	crates/crypto/src/rsa.rs:184
@@ -619,8 +619,8 @@ WindowConsoleOnReload	MATCH	replaced	host-headless
 WindowConsoleOnSafeShutdown	MATCH	replaced	host-headless
 WorldList::Set	MATCH	ported	crates/proto/src/client.rs:228
 WorldListManager::SetWorldList	MATCH	ported	crates/core-lobbygate/src/world_list_manager.rs:40
-XXH64_digest	MATCH	todo	
-XXH64_update	MATCH	todo	
+XXH64_digest	MATCH	dropped	zstd vendor code (the frame checksum). The port does not compress (see zstdPacketCompress).
+XXH64_update	MATCH	dropped	zstd vendor code (the frame checksum). The port does not compress (see zstdPacketCompress).
 ZSTD_BtFindBestMatch	MATCH	replaced	zstd crate (third-party C code)
 ZSTD_BtFindBestMatch_extDict	MATCH	replaced	zstd crate (third-party C code)
 ZSTD_BtFindBestMatch_selectMLS	MATCH	replaced	zstd crate (third-party C code)
@@ -736,4 +736,4 @@ swprintf_s<780>	MATCH	replaced	Rust std / CRT
 wmain	MATCH	ported	crates/host-headless/src/bin/smartcoupon.rs:42
 wmain$dtor$0	MATCH	replaced	unwind funclet: Drop (RAII)
 wmainCRTStartup	MATCH	replaced	Rust std / CRT
-zstdPacketCompress	MATCH	todo	
+zstdPacketCompress	MATCH	dropped	the compress function of the broadcast crypt. The host sends each list with the session crypt (see the ❓ at ClientManager::broadcast), so no frame is compressed (LobbyGate 0x22F50).

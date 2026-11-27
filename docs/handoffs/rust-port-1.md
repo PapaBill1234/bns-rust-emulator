@@ -257,7 +257,7 @@ Scope files and the common brief: `bns-wt/r4-scope/` (outside the repo). Worktre
 | Card | Wave | Scope | Symbols | State |
 | --- | --- | --- | ---: | --- |
 | shared | 1 | Library symbols that 2 or more exes use (BigInteger, Packet*, Daemon, Db*, configs) | 123 | running |
-| cglg | 1 | CacheGate, SmartCouponDaemon, LobbyGate | 120 | running |
+| cglg | 1 | CacheGate, SmartCouponDaemon, LobbyGate | 120 | merged 42e286a: 43 ported, 47 replaced, 18 folded, 12 dropped, 0 left (handoff `rust-r4-cglg.md`). Follow-up: `zstdPacketCompress` drop rests on the old broadcast ❓ (client wire); check it |
 | pod | 1 | PostOfficeDaemon (+ `link_send` timing follow-up) | 148 | running |
 | ld-session | 1 | LobbyDaemon login, CliSession, NP, account inventory, charge | 366 | running |
 | ld-char | 1 | LobbyDaemon characters, LobbyDB, services, locale | 166 | running |

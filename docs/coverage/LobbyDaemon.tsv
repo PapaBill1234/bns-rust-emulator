@@ -69,7 +69,7 @@ BannedWordFilterMemoryAllocator::Free	MATCH	replaced	Rust allocator
 BannedWordFilterMemoryAllocator::Realloc	MATCH	replaced	Rust allocator
 BaseRefCntObj::deallocate_me	MATCH	replaced	ownership (Box/Arc), runtime
 BaseRefCntObj::~BaseRefCntObj	MATCH	replaced	Drop (RAII)
-BloodDaemonMain	MATCH	todo	
+BloodDaemonMain	MATCH	ported	crates/host-headless/src/launch.rs:312
 Blowfish::BlockSize	MATCH	ported	crates/crypto/src/blowfish.rs:14
 Blowfish::Cleanup	MATCH	replaced	crypto trait boilerplate
 Blowfish::Decrypt	MATCH	ported	crates/crypto/src/blowfish.rs:138
@@ -953,10 +953,10 @@ NPMsgHelper::LocaleHourToUTCTime	MATCH	todo
 NPPing::HandleEvent	MATCH	todo	
 NPPing::TimerClass	MATCH	todo	
 NPPing::TimerId	MATCH	todo	
-NPServiceChannelManager::HandleMessage	MATCH	ported	crates/core-smartcoupon/src/np_service_channel.rs:379
+NPServiceChannelManager::HandleMessage	MATCH	ported	crates/core-smartcoupon/src/np_service_channel.rs:393
 NPServiceChannelManager::Initialize	DIFF	ported	crates/core-smartcoupon/src/np_service_channel.rs:259
-NPServiceChannelManager::OnClose	DIFF	ported	crates/core-smartcoupon/src/np_service_channel.rs:337
-NPServiceChannelManager::OnConnect	EXCLUDED	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:824
+NPServiceChannelManager::OnClose	DIFF	ported	crates/core-smartcoupon/src/np_service_channel.rs:351
+NPServiceChannelManager::OnConnect	EXCLUDED	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:827
 NPTransactionRegistry::Find	MATCH	ported	crates/shared/src/np_channel2.rs:193
 NPTransactionRegistry::NPTransactionRegistry	DIFF	todo	
 NPTransactionRegistry::Register	MATCH	ported	crates/shared/src/np_channel2.rs:201
@@ -964,8 +964,8 @@ NPTransactionRegistry::ReleaseAll	MATCH	ported	crates/shared/src/np_channel2.rs:
 Network::GetAddressStringW	MATCH	ported	crates/bloodlib/src/daemon_config.rs:219
 Network::Initialize	DIFF	replaced	crates net + runtime (shard loop, timers)
 Network::Network	MATCH	replaced	crates net + runtime (shard loop, timers)
-Network::OpenPort [?OpenPort@Network@@SA_NI@Z]	MATCH	ported	crates/core-lobbygate/src/lib.rs:85
-Network::OpenPort [?OpenPort@Network@@SA_NIGHPEBVSessionHandler@@PEBVPacketBufferHandler@@I_N22@Z]	DIFF	ported	crates/core-lobbygate/src/lib.rs:85
+Network::OpenPort [?OpenPort@Network@@SA_NI@Z]	MATCH	ported	crates/core-lobbygate/src/lib.rs:86
+Network::OpenPort [?OpenPort@Network@@SA_NIGHPEBVSessionHandler@@PEBVPacketBufferHandler@@I_N22@Z]	DIFF	ported	crates/core-lobbygate/src/lib.rs:86
 Network::ReconnectSession	MATCH	replaced	crates net + runtime (shard loop, timers)
 Network::initInstance	MATCH	replaced	crates net + runtime (shard loop, timers)
 Network::initWorkerThread	EXCLUDED	replaced	crates net + runtime (shard loop, timers)
@@ -1034,7 +1034,7 @@ PipeCommandProcess::run	MATCH	replaced	host-headless (service, config, signals);
 PipeCommandProcess::~PipeCommandProcess	MATCH	replaced	Drop (RAII)
 PipeConsole::Name	MATCH	replaced	host-headless (service, config, signals); host-gui later
 PipeConsole::PipeConsole	MATCH	replaced	host-headless (service, config, signals); host-gui later
-PipeConsole::SetInvalidInfo	DIFF	ported	crates/core-cachegate/src/cache_gate.rs:575
+PipeConsole::SetInvalidInfo	DIFF	ported	crates/core-cachegate/src/cache_gate.rs:634
 PipeConsole::addNode	DIFF	replaced	host-headless (service, config, signals); host-gui later
 PipeConsole::checkFrozenThread	DIFF	replaced	host-headless (service, config, signals); host-gui later
 PipeConsole::cleanup	DIFF	replaced	host-headless (service, config, signals); host-gui later

@@ -50,7 +50,7 @@ BigInteger::setBit	MATCH	todo
 BigInteger::sqr	MATCH	todo	
 BigInteger::sub	MATCH	todo	
 BigInteger::~BigInteger	MATCH	replaced	Drop (RAII)
-BloodDaemonMain	MATCH	todo	
+BloodDaemonMain	MATCH	ported	crates/host-headless/src/launch.rs:312
 Blowfish::BlockSize	MATCH	ported	crates/crypto/src/blowfish.rs:14
 Blowfish::Cleanup	MATCH	replaced	crypto trait boilerplate
 Blowfish::Decrypt	MATCH	ported	crates/crypto/src/blowfish.rs:138
@@ -87,7 +87,7 @@ Console::Flush	MATCH	replaced	host-headless (service, config, signals); host-gui
 Console::GetType	MATCH	replaced	host-headless (service, config, signals); host-gui later
 Console::SetTitle	MATCH	replaced	host-headless (service, config, signals); host-gui later
 Console::~Console	MATCH	replaced	Drop (RAII)
-CouponJob::dispatch_work	MATCH	todo	
+CouponJob::dispatch_work	MATCH	folded	core_smartcoupon SmartCouponDaemon::coupon_job_execute and coupon_job_resume call event_noti_job_work direct. One job class, so no virtual call (SmartCouponDaemon 0x98D0).
 CouponJob::execute	MATCH	ported	crates/core-smartcoupon/src/coupon_job.rs:137
 CouponJob::resume	MATCH	ported	crates/core-smartcoupon/src/coupon_job.rs:158
 CouponJob::transit	MATCH	ported	crates/core-smartcoupon/src/coupon_job.rs:34
@@ -110,17 +110,17 @@ Ctr::Setup	MATCH	ported	crates/crypto/src/ctr.rs:33
 DChannel::GetId	MATCH	ported	crates/core-smartcoupon/src/daemon_channel.rs:42
 DChannelMgr::AddDaemon	MATCH	ported	crates/core-smartcoupon/src/daemon_channel.rs:223
 DChannelMgr::CreateDaemonListXml	MATCH	ported	crates/host-headless/src/bin/smartcoupon.rs:87
-DChannelMgr::DChannelMgr	MATCH	todo	
+DChannelMgr::DChannelMgr	MATCH	folded	core_smartcoupon::daemon_channel::DChannelMgr: Default. The C++ body is empty (SmartCouponDaemon 0xC8C0).
 DChannelMgr::Finalize	MATCH	ported	crates/core-smartcoupon/src/daemon_channel.rs:170
 DChannelMgr::FindDaemon	MATCH	ported	crates/core-smartcoupon/src/daemon_channel.rs:257
 DChannelMgr::OnAccept	MATCH	ported	crates/core-smartcoupon/src/daemon_channel.rs:305
 DChannelMgr::OnClose	MATCH	ported	crates/core-smartcoupon/src/daemon_channel.rs:315
-DChannelMgr::OnConnect	MATCH	todo	
+DChannelMgr::OnConnect	MATCH	folded	core_smartcoupon SmartCouponDaemon::handle, Event::Connected: a link that is not the NP link closes (Abort). The core starts no daemon link, so the C++ "connect, invalid call" log cannot occur (SmartCouponDaemon 0xDE60). Test on_connect_unknown_link_aborts.
 DChannelMgr::PacketHandler	MATCH	ported	crates/core-smartcoupon/src/daemon_channel.rs:334
 DChannelMgr::ReplaceDaemon	MATCH	ported	crates/core-smartcoupon/src/daemon_channel.rs:271
 DChannelMgr::SetupDaemonList	MATCH	ported	crates/core-smartcoupon/src/daemon_channel.rs:192
 DChannelMgr::SetupDaemonListFromXml	MATCH	ported	crates/core-smartcoupon/src/daemon_channel.rs:115
-DChannelMgr::writeFileUtf8	MATCH	todo	
+DChannelMgr::writeFileUtf8	MATCH	folded	core_smartcoupon::daemon_channel::DAEMON_LIST_XML_TEMPLATE is the UTF-8 text. The host writes the file (SmartCouponDaemon 0xD8E0).
 DChannelMgr::~DChannelMgr	MATCH	replaced	Drop (RAII)
 Daemon::Cooldown	MATCH	todo	
 Daemon::Daemon	MATCH	todo	
@@ -167,9 +167,9 @@ DynamicEventObject::deallocate_me	MATCH	replaced	crates net + runtime (shard loo
 DynamicEventObject::~DynamicEventObject	MATCH	replaced	Drop (RAII)
 DynamicRefCntObj::~DynamicRefCntObj	MATCH	replaced	Drop (RAII)
 EventNotiJob::EventNotiJob	MATCH	ported	crates/core-smartcoupon/src/event_noti_job.rs:91
-EventNotiJob::GetDefinition	MATCH	todo	
+EventNotiJob::GetDefinition	MATCH	folded	core_smartcoupon::event_noti_job::EVENT_NOTI_JOB_DEF. The callers read the const (SmartCouponDaemon 0x9920).
 EventNotiJob::Initialize	MATCH	ported	crates/core-smartcoupon/src/event_noti_job.rs:114
-EventNotiJob::deallocate_me	MATCH	todo	
+EventNotiJob::deallocate_me	MATCH	replaced	ownership: core_smartcoupon::coupon_job::JobManager owns each EventNotiJob by value; Drop. No object pool (SmartCouponDaemon 0x9930).
 EventNotiJob::eventNotiExpire	MATCH	ported	crates/core-smartcoupon/src/event_noti_job.rs:330
 EventNotiJob::eventNotiReq	MATCH	ported	crates/core-smartcoupon/src/event_noti_job.rs:375
 EventNotiJob::eventNotiRes	MATCH	ported	crates/core-smartcoupon/src/event_noti_job.rs:223
@@ -185,19 +185,19 @@ GameEventConfig::Load	MATCH	ported	crates/shared/src/coupon_game_event_config.rs
 GameEventConfig::SetupGameEventListFromXml	DIFF	ported	crates/shared/src/coupon_game_event_config.rs:104
 GameEventConfig::addGameEventInfo	MATCH	ported	crates/shared/src/coupon_game_event_config.rs:165
 GameEventConfig::~GameEventConfig	MATCH	replaced	Drop (RAII)
-GameEventLogEvent::EventId	MATCH	todo	
-GameEventLogEvent::HandleEvent	MATCH	ported	crates/core-smartcoupon/src/game_event_worker.rs:141
-GameEventManager::Clear	MATCH	todo	
-GameEventManager::GameEventManager	MATCH	todo	
-GameEventManager::Initialize	MATCH	todo	
+GameEventLogEvent::EventId	MATCH	ported	crates/core-smartcoupon/src/game_event_worker.rs:64
+GameEventLogEvent::HandleEvent	MATCH	ported	crates/core-smartcoupon/src/game_event_worker.rs:166
+GameEventManager::Clear	MATCH	replaced	runtime: no game event worker threads. The shard runs each event at once; the host job runner does the database work (SmartCouponDaemon 0xAF40).
+GameEventManager::GameEventManager	MATCH	replaced	runtime: no game event IOCP and no end event object (SmartCouponDaemon 0xAAE0).
+GameEventManager::Initialize	MATCH	replaced	runtime: no game event IOCP. game-event-worker-thread is a host value (SmartCouponConfig::game_event_worker_thread_count) (SmartCouponDaemon 0xAC90).
 GameEventManager::PostGameEventLogList	MATCH	ported	crates/core-smartcoupon/src/game_event_worker.rs:41
-GameEventManager::initWorkerThread	MATCH	todo	
+GameEventManager::initWorkerThread	MATCH	replaced	runtime: the host job runner threads do the database work (SmartCouponDaemon 0xAE20).
 GameEventManager::~GameEventManager	MATCH	replaced	Drop (RAII)
-GameEventWorker::Initialize	MATCH	todo	
-GameEventWorker::Name	MATCH	todo	
-GameEventWorker::handleFailedEvent	MATCH	todo	
-GameEventWorker::run	MATCH	todo	
-GameEventWorker::stop	MATCH	todo	
+GameEventWorker::Initialize	MATCH	replaced	runtime: no game event worker thread (SmartCouponDaemon 0xB370).
+GameEventWorker::Name	MATCH	replaced	runtime: no game event worker thread; the thread name "GameEvent" has no use (SmartCouponDaemon 0xAA80).
+GameEventWorker::handleFailedEvent	MATCH	replaced	runtime: each HandleEvent of the C++ returns true, so no event fails. The core calls the handlers direct (SmartCouponDaemon 0xB650).
+GameEventWorker::run	MATCH	replaced	runtime: the shard loop gives Msg values to SmartCouponDaemon::on_message (SmartCouponDaemon 0xB410).
+GameEventWorker::stop	MATCH	replaced	runtime: the shard loop stops at Event::Stop (SmartCouponDaemon 0xB5F0).
 GenerateJobid	MATCH	ported	crates/core-smartcoupon/src/coupon_job.rs:74
 GrowingBuffer::grow	MATCH	replaced	Vec / Rust allocator
 HandleSmartCouponManager_HelloReq	MATCH	ported	crates/core-smartcoupon/src/manager_packet_handler.rs:24
@@ -221,7 +221,7 @@ IoWorker::yield	MATCH	replaced	crates net + runtime (shard loop, timers)
 JobManager::Clear	MATCH	ported	crates/core-smartcoupon/src/coupon_job.rs:128
 JobManager::Execute	MATCH	ported	crates/core-smartcoupon/src/coupon_job.rs:176
 JobManager::ExecuteW	MATCH	ported	crates/core-smartcoupon/src/coupon_job.rs:176
-JobManager::Initialize	MATCH	todo	
+JobManager::Initialize	MATCH	replaced	core_smartcoupon::coupon_job::JobManager::default: one BTreeMap, no hash buckets. The caller makes the hash count more than 0, so the fail branch cannot occur (SmartCouponDaemon 0x6E10).
 JobManager::Register	MATCH	ported	crates/core-smartcoupon/src/coupon_job.rs:83
 JobManager::ResumeW	MATCH	ported	crates/core-smartcoupon/src/coupon_job.rs:196
 JobManager::add	MATCH	ported	crates/core-smartcoupon/src/coupon_job.rs:83
@@ -269,7 +269,7 @@ ManagerChannel::SendRetryCouponPublicationFail	MATCH	ported	crates/core-smartcou
 ManagerChannel::SendRetryCouponPublicationOk	MATCH	ported	crates/core-smartcoupon/src/manager_channel.rs:33
 ManagerSessionHandler::OnAccept	MATCH	ported	crates/core-smartcoupon/src/manager_channel.rs:85
 ManagerSessionHandler::OnClose	MATCH	ported	crates/core-smartcoupon/src/manager_channel.rs:95
-ManagerSessionHandler::OnConnect	MATCH	todo	
+ManagerSessionHandler::OnConnect	MATCH	folded	core_smartcoupon SmartCouponDaemon::handle, Event::Connected: a link that is not the NP link closes (Abort). The core starts no manager link (SmartCouponDaemon 0xE7F0). Test on_connect_unknown_link_aborts.
 ManagerSessionHandler::PacketHandler	MATCH	ported	crates/core-smartcoupon/src/manager_channel.rs:121
 MaskGenerator::generate	MATCH	ported	crates/crypto/src/mgf.rs:21
 Memory::CreateManager	MATCH	replaced	Vec / Rust allocator
@@ -285,21 +285,21 @@ NPChannel::sendInitialConnectMessage	MATCH	ported	crates/shared/src/np_channel2.
 NPChannel::~NPChannel	MATCH	replaced	Drop (RAII)
 NPHandlerEventNoti	MATCH	ported	crates/core-smartcoupon/src/np_message_handler.rs:13
 NPJobTransaction::Expire	MATCH	ported	crates/core-smartcoupon/src/np_service_channel.rs:288
-NPMsgHandleEvent::HandleEvent	MATCH	todo	
+NPMsgHandleEvent::HandleEvent	MATCH	ported	crates/core-smartcoupon/src/np_service_channel.rs:394
 NPMsgHandleEvent::~NPMsgHandleEvent	MATCH	replaced	Drop (RAII)
 NPPing::HandleEvent	MATCH	todo	
 NPPing::TimerClass	MATCH	todo	
 NPPing::TimerId	MATCH	todo	
 NPServiceChannel::SendRequestEventNoti	MATCH	ported	crates/core-smartcoupon/src/np_service_channel.rs:148
 NPServiceChannelCmdDispatcher	MATCH	ported	crates/core-smartcoupon/src/np_service_channel.rs:136
-NPServiceChannelManager::HandleMessage	MATCH	ported	crates/core-smartcoupon/src/np_service_channel.rs:379
+NPServiceChannelManager::HandleMessage	MATCH	ported	crates/core-smartcoupon/src/np_service_channel.rs:393
 NPServiceChannelManager::Initialize	MATCH	ported	crates/core-smartcoupon/src/np_service_channel.rs:259
-NPServiceChannelManager::OnClose	MATCH	ported	crates/core-smartcoupon/src/np_service_channel.rs:337
-NPServiceChannelManager::OnConnect	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:824
-NPSessionHandler::OnAccept	MATCH	todo	
+NPServiceChannelManager::OnClose	MATCH	ported	crates/core-smartcoupon/src/np_service_channel.rs:351
+NPServiceChannelManager::OnConnect	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:827
+NPSessionHandler::OnAccept	MATCH	folded	core_smartcoupon SmartCouponDaemon::handle, Event::Accepted: a listener that is not the daemon or manage listener closes (Abort). The NP port has no listener (SmartCouponDaemon 0x4A60). Test on_accept_unknown_listener_aborts.
 NPSessionHandler::OnClose	MATCH	ported	crates/shared/src/np_channel2.rs:440
-NPSessionHandler::OnConnect	MATCH	todo	
-NPSessionHandler::PacketHandler	MATCH	ported	crates/core-smartcoupon/src/np_service_channel.rs:361
+NPSessionHandler::OnConnect	MATCH	ported	crates/core-smartcoupon/src/np_service_channel.rs:312
+NPSessionHandler::PacketHandler	MATCH	ported	crates/core-smartcoupon/src/np_service_channel.rs:375
 NPTransactionRegistry::Find	MATCH	ported	crates/shared/src/np_channel2.rs:193
 NPTransactionRegistry::NPTransactionRegistry	MATCH	todo	
 NPTransactionRegistry::Register	MATCH	ported	crates/shared/src/np_channel2.rs:201
@@ -310,8 +310,8 @@ Network::ClosePort	MATCH	ported	crates/contract/src/action.rs:108
 Network::GetAddressStringW	MATCH	ported	crates/bloodlib/src/daemon_config.rs:219
 Network::Initialize	MATCH	replaced	crates net + runtime (shard loop, timers)
 Network::Network	MATCH	replaced	crates net + runtime (shard loop, timers)
-Network::OpenPort [?OpenPort@Network@@SA_NI@Z]	MATCH	ported	crates/core-lobbygate/src/lib.rs:85
-Network::OpenPort [?OpenPort@Network@@SA_NIGHPEBVSessionHandler@@PEBVPacketBufferHandler@@I_N22@Z]	MATCH	ported	crates/core-lobbygate/src/lib.rs:85
+Network::OpenPort [?OpenPort@Network@@SA_NI@Z]	MATCH	ported	crates/core-lobbygate/src/lib.rs:86
+Network::OpenPort [?OpenPort@Network@@SA_NIGHPEBVSessionHandler@@PEBVPacketBufferHandler@@I_N22@Z]	MATCH	ported	crates/core-lobbygate/src/lib.rs:86
 Network::ReconnectSession	MATCH	replaced	crates net + runtime (shard loop, timers)
 Network::initInstance	MATCH	replaced	crates net + runtime (shard loop, timers)
 Network::initWorkerThread	MATCH	replaced	crates net + runtime (shard loop, timers)
@@ -360,7 +360,7 @@ PipeCommandProcess::~PipeCommandProcess	MATCH	replaced	Drop (RAII)
 PipeConsole::Name	MATCH	replaced	host-headless (service, config, signals); host-gui later
 PipeConsole::PipeConsole	MATCH	replaced	host-headless (service, config, signals); host-gui later
 PipeConsole::SetDetectFrozenThread	MATCH	replaced	host-headless (service, config, signals); host-gui later
-PipeConsole::SetInvalidInfo	MATCH	ported	crates/core-cachegate/src/cache_gate.rs:575
+PipeConsole::SetInvalidInfo	MATCH	ported	crates/core-cachegate/src/cache_gate.rs:634
 PipeConsole::addNode	MATCH	replaced	host-headless (service, config, signals); host-gui later
 PipeConsole::checkFrozenThread	MATCH	replaced	host-headless (service, config, signals); host-gui later
 PipeConsole::cleanup	MATCH	replaced	host-headless (service, config, signals); host-gui later
@@ -411,12 +411,12 @@ RefCntObject::removeReferenceCount	MATCH	replaced	ownership (Box/Arc), runtime
 RefCntObject::~RefCntObject	MATCH	replaced	Drop (RAII)
 ReleaseEvent::EventId	MATCH	replaced	ownership (Box/Arc), runtime
 ReleaseEvent::HandleEvent	MATCH	replaced	ownership (Box/Arc), runtime
-RetrieveEventLogContext::AddEventLogInfo	MATCH	todo	
+RetrieveEventLogContext::AddEventLogInfo	MATCH	replaced	Vec::push in the SmartCouponDb rows (core_smartcoupon::smart_coupon_db). No realloc fail (SmartCouponDaemon 0x10A00).
 RetrieveEventLogContext::~RetrieveEventLogContext	MATCH	replaced	Drop (RAII)
-RetrievePublicationContext::AddPublicationInfo	MATCH	todo	
+RetrievePublicationContext::AddPublicationInfo	MATCH	replaced	Vec::push in the SmartCouponDb rows (core_smartcoupon::smart_coupon_db). No realloc fail (SmartCouponDaemon 0x108E0).
 RetrievePublicationContext::~RetrievePublicationContext	MATCH	replaced	Drop (RAII)
-RetryCouponPublicationEvent::EventId	MATCH	todo	
-RetryCouponPublicationEvent::HandleEvent	DIFF	ported	crates/core-smartcoupon/src/game_event_worker.rs:293
+RetryCouponPublicationEvent::EventId	MATCH	ported	crates/core-smartcoupon/src/game_event_worker.rs:98
+RetryCouponPublicationEvent::HandleEvent	DIFF	ported	crates/core-smartcoupon/src/game_event_worker.rs:318
 Ripemd128::Digest	MATCH	ported	crates/crypto/src/ripemd128.rs:47
 Ripemd160::Digest	MATCH	ported	crates/crypto/src/ripemd160.rs:56
 Ripemd160::~Ripemd160	MATCH	replaced	Drop (RAII)
@@ -428,13 +428,13 @@ RsaPublic::Encrypt	MATCH	ported	crates/crypto/src/rsa.rs:178
 RsaPublic::GetType	MATCH	replaced	crypto trait boilerplate
 RsaPublic::Setup	MATCH	ported	crates/crypto/src/rsa.rs:41
 RsaPublic::~RsaPublic	MATCH	replaced	Drop (RAII)
-STSMSGLIB_CHECK_DLL_VERSION	MATCH	todo	
-SendPublicationEvent::EventId	MATCH	todo	
-SendPublicationEvent::HandleEvent	MATCH	ported	crates/core-smartcoupon/src/game_event_worker.rs:231
-SendRetryCouponPublicationFailEvent::EventId	MATCH	todo	
-SendRetryCouponPublicationFailEvent::HandleEvent	MATCH	todo	
-SendRetryCouponPublicationOkEvent::EventId	MATCH	todo	
-SendRetryCouponPublicationOkEvent::HandleEvent	MATCH	ported	crates/core-smartcoupon/src/game_event_worker.rs:370
+STSMSGLIB_CHECK_DLL_VERSION	MATCH	replaced	host STS codec (host_headless bin smartcoupon, StsCodec). No StsMsgLib DLL, so no DLL version check (SmartCouponDaemon 0x4350).
+SendPublicationEvent::EventId	MATCH	ported	crates/core-smartcoupon/src/game_event_worker.rs:82
+SendPublicationEvent::HandleEvent	MATCH	ported	crates/core-smartcoupon/src/game_event_worker.rs:256
+SendRetryCouponPublicationFailEvent::EventId	MATCH	ported	crates/core-smartcoupon/src/game_event_worker.rs:126
+SendRetryCouponPublicationFailEvent::HandleEvent	MATCH	ported	crates/core-smartcoupon/src/game_event_worker.rs:396
+SendRetryCouponPublicationOkEvent::EventId	MATCH	ported	crates/core-smartcoupon/src/game_event_worker.rs:112
+SendRetryCouponPublicationOkEvent::HandleEvent	MATCH	ported	crates/core-smartcoupon/src/game_event_worker.rs:395
 Session::Accept	MATCH	ported	crates/net/src/session.rs:15
 Session::Connect	DIFF	ported	crates/net/src/session.rs:17
 Session::GetChannel	MATCH	ported	crates/core-smartcoupon/src/manager_channel.rs:77
@@ -477,36 +477,36 @@ SharedChannel::IsConnected	MATCH	ported	crates/shared/src/np_channel2.rs:643
 SharedChannel::RawChannel::GetId	MATCH	ported	crates/shared/src/shared_channel.rs:34
 SharedChannel::StopReconnect	MATCH	ported	crates/shared/src/shared_channel.rs:175
 SharedChannel::~SharedChannel	MATCH	replaced	Drop (RAII)
-SmartCouponDB::LoadCouponPublicationList	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:494
-SmartCouponDB::LoadGameEventLogList	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:492
-SmartCouponDB::LoadRetryReadyGameEventLogList	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:450
-SmartCouponDB::LoadSingleCouponPublication	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:467
-SmartCouponDB::ProcessAccountGameEventLog	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:457
+SmartCouponDB::LoadCouponPublicationList	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:499
+SmartCouponDB::LoadGameEventLogList	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:497
+SmartCouponDB::LoadRetryReadyGameEventLogList	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:455
+SmartCouponDB::LoadSingleCouponPublication	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:472
+SmartCouponDB::ProcessAccountGameEventLog	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:462
 SmartCouponDB::ProcessCharacterGameEventLog	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_db.rs:57
-SmartCouponDB::RegisterGameEventLog	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:445
-SmartCouponDB::UpdateStatusToProcessFailure	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:462
+SmartCouponDB::RegisterGameEventLog	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:450
+SmartCouponDB::UpdateStatusToProcessFailure	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:467
 SmartCouponDB::UpdateStatusToPublicationFailure	MATCH	ported	crates/core-smartcoupon/src/event_noti_job.rs:56
 SmartCouponDB::UpdateStatusToPublicationSuccess	MATCH	ported	crates/core-smartcoupon/src/event_noti_job.rs:51
 SmartCouponDaemon::Descriptions	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:36
-SmartCouponDaemon::FailedEventObjectHandler	MATCH	todo	
+SmartCouponDaemon::FailedEventObjectHandler	MATCH	replaced	runtime: a message is a typed Msg in a bounded queue. No EventObject can fail, so no handler logs it (SmartCouponDaemon 0x14EB0).
 SmartCouponDaemon::GetTimerInterval	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:40
 SmartCouponDaemon::GetTimerMaxTime	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:42
 SmartCouponDaemon::Name	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:32
-SmartCouponDaemon::PrintDependency	MATCH	todo	
+SmartCouponDaemon::PrintDependency	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:46
 SmartCouponDaemon::ServiceName	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:34
-SmartCouponDaemon::SetManagerChannel	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:756
+SmartCouponDaemon::SetManagerChannel	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:759
 SmartCouponDaemon::ShortName	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:30
-SmartCouponDaemon::cooldown	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:579
+SmartCouponDaemon::cooldown	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:584
 SmartCouponDaemon::initLog	MATCH	ported	crates/host-headless/src/bin/smartcoupon.rs:60
-SmartCouponDaemon::initNetwork	MATCH	ported	crates/host-headless/src/exe.rs:354
-SmartCouponDaemon::initialize	DIFF	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:638
-SmartCouponDaemon::loadUnhandledCouponPublication	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:851
-SmartCouponDaemon::loadUnhandledGameEventLog	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:904
-SmartCouponDaemon::onStart	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:771
-SmartCouponDaemon::reload	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:572
-SmartCouponDaemon::setArgument	MATCH	todo	
-SmartCouponDaemon::shutdown	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:1017
-SmartCouponDaemon::startNPChannel	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:53
+SmartCouponDaemon::initNetwork	MATCH	ported	crates/host-headless/src/exe.rs:360
+SmartCouponDaemon::initialize	DIFF	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:643
+SmartCouponDaemon::loadUnhandledCouponPublication	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:854
+SmartCouponDaemon::loadUnhandledGameEventLog	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:907
+SmartCouponDaemon::onStart	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:774
+SmartCouponDaemon::reload	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:577
+SmartCouponDaemon::setArgument	MATCH	replaced	host_headless::launch::Args. The C++ returns false and reads no argument (SmartCouponDaemon 0x14A90).
+SmartCouponDaemon::shutdown	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:1020
+SmartCouponDaemon::startNPChannel	MATCH	ported	crates/core-smartcoupon/src/smart_coupon_daemon.rs:58
 SmartCouponDaemon::~SmartCouponDaemon	MATCH	replaced	Drop (RAII)
 SmartCouponObjPoolMemoryAllocator::Alloc	MATCH	replaced	Rust allocator
 StaticPageMemoryManager::Alloc	MATCH	replaced	Vec / Rust allocator

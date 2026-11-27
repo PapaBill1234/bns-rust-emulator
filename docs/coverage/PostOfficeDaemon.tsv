@@ -60,7 +60,7 @@ BigInteger::setBit	MATCH	todo
 BigInteger::sqr	MATCH	todo	
 BigInteger::sub	MATCH	todo	
 BigInteger::~BigInteger	MATCH	replaced	Drop (RAII)
-BloodDaemonMain	MATCH	todo	
+BloodDaemonMain	MATCH	ported	crates/host-headless/src/launch.rs:312
 Blowfish::BlockSize	MATCH	ported	crates/crypto/src/blowfish.rs:14
 Blowfish::Cleanup	MATCH	replaced	crypto trait boilerplate
 Blowfish::Decrypt	MATCH	ported	crates/crypto/src/blowfish.rs:138
@@ -86,7 +86,7 @@ CacheGateChannel::composeRelayHeader [?composeRelayHeader@CacheGateChannel@@AEAA
 CacheGateChannel::composeRelayHeader [?composeRelayHeader@CacheGateChannel@@AEAA_NAEAVPacket@@AEBVRelayHeader@@@Z]	MATCH	todo	
 CacheGateChannelManager::SetCacheGateChannel	MATCH	todo	
 CacheGateChannelManager::initChannelManager	MATCH	todo	
-CacheGateSessionHandler::OnAccept	MATCH	ported	crates/core-cachegate/src/cache_gate.rs:320
+CacheGateSessionHandler::OnAccept	MATCH	todo	
 CacheGateSessionHandler::OnClose	MATCH	ported	crates/core-postoffice/src/cache_gate_packet_handler.rs:47
 CacheGateSessionHandler::OnConnect	MATCH	ported	crates/core-postoffice/src/cache_gate_packet_handler.rs:18
 CacheGateSessionHandler::PacketHandler	MATCH	ported	crates/core-postoffice/src/cache_gate_packet_handler.rs:79
@@ -229,8 +229,8 @@ HandleCacheEconomyRetrieveCharacterInfoFail	MATCH	todo
 HandleCacheEconomyRetrieveCharacterInfoOk	MATCH	todo	
 HandleCacheGateFragmentRelay	MATCH	ported	crates/core-postoffice/src/relay_context.rs:243
 HandleCacheGateHello	MATCH	ported	crates/host-headless/tests/economy_bins.rs:160
-HandleCacheGateHelloFail	MATCH	ported	crates/core-cachegate/src/cache_gate_session_handler.rs:225
-HandleCacheGateHelloOk	MATCH	ported	crates/core-cachegate/src/cache_gate_session_handler.rs:187
+HandleCacheGateHelloFail	MATCH	ported	crates/core-cachegate/src/cache_gate_session_handler.rs:230
+HandleCacheGateHelloOk	MATCH	ported	crates/core-cachegate/src/cache_gate_session_handler.rs:192
 HandleCacheGateRelay	MATCH	ported	crates/core-postoffice/src/relay_context.rs:243
 HandleCacheGateRelayFail	MATCH	ported	crates/core-postoffice/src/relay_context.rs:366
 HandleCacheGateRelayInvalid	MATCH	ported	crates/core-postoffice/src/relay_context.rs:366
@@ -305,8 +305,8 @@ Network::ClosePort	MATCH	ported	crates/contract/src/action.rs:108
 Network::GetAddressStringW	MATCH	ported	crates/bloodlib/src/daemon_config.rs:219
 Network::Initialize	MATCH	replaced	crates net + runtime (shard loop, timers)
 Network::Network	MATCH	replaced	crates net + runtime (shard loop, timers)
-Network::OpenPort [?OpenPort@Network@@SA_NI@Z]	MATCH	ported	crates/core-lobbygate/src/lib.rs:85
-Network::OpenPort [?OpenPort@Network@@SA_NIGHPEBVSessionHandler@@PEBVPacketBufferHandler@@I_N22@Z]	DIFF	ported	crates/core-lobbygate/src/lib.rs:85
+Network::OpenPort [?OpenPort@Network@@SA_NI@Z]	MATCH	ported	crates/core-lobbygate/src/lib.rs:86
+Network::OpenPort [?OpenPort@Network@@SA_NIGHPEBVSessionHandler@@PEBVPacketBufferHandler@@I_N22@Z]	DIFF	ported	crates/core-lobbygate/src/lib.rs:86
 Network::ReconnectSession	MATCH	replaced	crates net + runtime (shard loop, timers)
 Network::StopPort	MATCH	replaced	crates net + runtime (shard loop, timers)
 Network::initInstance	MATCH	replaced	crates net + runtime (shard loop, timers)
@@ -373,7 +373,7 @@ PipeCommandProcess::run	MATCH	replaced	host-headless (service, config, signals);
 PipeCommandProcess::~PipeCommandProcess	MATCH	replaced	Drop (RAII)
 PipeConsole::Name	MATCH	replaced	host-headless (service, config, signals); host-gui later
 PipeConsole::PipeConsole	MATCH	replaced	host-headless (service, config, signals); host-gui later
-PipeConsole::SetInvalidInfo	MATCH	ported	crates/core-cachegate/src/cache_gate.rs:575
+PipeConsole::SetInvalidInfo	MATCH	ported	crates/core-cachegate/src/cache_gate.rs:634
 PipeConsole::addNode	MATCH	replaced	host-headless (service, config, signals); host-gui later
 PipeConsole::checkFrozenThread	MATCH	replaced	host-headless (service, config, signals); host-gui later
 PipeConsole::cleanup	MATCH	replaced	host-headless (service, config, signals); host-gui later
