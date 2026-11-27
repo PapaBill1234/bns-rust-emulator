@@ -10,6 +10,31 @@
 | Tests | 1 099 pass, 0 fail (after 1.6). fmt, clippy `-D warnings`, Windows check (`x86_64-pc-windows-gnu`) green. |
 | Rust step anchor | bns-lift `6824f3d` (`Docs/Parity/baseline/*.json`, progress row `lift-parity-cgscd-5`) |
 
+## 0. Lead resume (R-4 sync, updated 2026-11-27)
+
+Read this section, then section 5. Owner rule: lead context below 50k; after each step or agent batch, update this section and answer "ready for clear" (`private-project/handoffs/lead-context-rule.md`).
+
+| Item | Value |
+| --- | --- |
+| Main | `1ee1537` (pushed). Coverage: `docs/coverage/summary.md` |
+| Merged | cglg (`42e286a`, 120/120) |
+| Brief + scopes | `private-project/bns-wt/r4-scope/BRIEF.md`, `<card>.tsv` |
+| Merge | `/tmp/merge-crate.sh int/r4-<card> "<msg>"` (full gates), then `python3 tools/coverage/coverage.py --write`, commit docs, push, `git worktree remove ../bns-wt/r4-<card>`, `rm -rf /data/cargo-target/bns-rust-emulator/wt-r4-<card>` |
+| Review per card | author Claude; no non-text files; read the `dropped` lines of `tools/coverage/overrides/r4-<card>.tsv`; new IDA files vs `/tmp/r4/ida-before.txt` (9 files) |
+
+Running agents (background, started about 10:15; a notification comes on finish; SendMessage by id):
+
+| Card | Agent id | Output |
+| --- | --- | --- |
+| shared | `a5438ef197ef56b54` | `/tmp/claude-1000/-home-ubuntu-Documents-Codex-private-project-bns-lift/42e96ef4-be46-4263-adda-9be9fd075b78/tasks/a5438ef197ef56b54.output` |
+| pod | `a904a5879781324f9` | `/tmp/claude-1000/-home-ubuntu-Documents-Codex-private-project-bns-lift/42e96ef4-be46-4263-adda-9be9fd075b78/tasks/a904a5879781324f9.output` |
+| ld-session | `aab630e9b85c64227` | `/tmp/claude-1000/-home-ubuntu-Documents-Codex-private-project-bns-lift/42e96ef4-be46-4263-adda-9be9fd075b78/tasks/aab630e9b85c64227.output` |
+| ld-char | `a5cf782f13e25feed` | `/tmp/claude-1000/-home-ubuntu-Documents-Codex-private-project-bns-lift/42e96ef4-be46-4263-adda-9be9fd075b78/tasks/a5cf782f13e25feed.output` |
+
+Do not read an output file whole (it is the full transcript); use `tail -c 3000`. Branch progress: `git log --oneline main..int/r4-<card>`.
+
+Next: merge each card on its report. Then start wave 2 card `ld-world` (scope `r4-scope/ld-world.tsv`, 240; worktree first: `git worktree add -b int/r4-ld-world ../bns-wt/r4-ld-world main`). Then for each C++ land: `coverage.py --check`, port the new symbols. Follow-ups: `zstdPacketCompress` drop (cglg) rests on the broadcast ❓; LobbyGate addresses that differ from the lift (`rust-r4-cglg.md` 4). After each merge: set ROADMAP R-4 and section 5.3.
+
 ## 1. Done
 
 ### 1.1 Steps
