@@ -1,0 +1,6 @@
+# Card ld-world-2 (R-4). symbol<TAB>exe<TAB>status<TAB>note
+EndWaitGameWorldJob::_vtbl	LobbyDaemon	replaced	core_lobbydaemon::lobby_job::CliSessionJobKind (enum dispatch; no vtable pointer) (0x4b040)
+EnterGameWorldJob::_vtbl	LobbyDaemon	replaced	core_lobbydaemon::lobby_job::CliSessionJobKind (enum dispatch; no vtable pointer) (0x84e60)
+GiveupWaitGameWorldJob::_vtbl	LobbyDaemon	replaced	core_lobbydaemon::lobby_job::CliSessionJobKind (enum dispatch; no vtable pointer) (0x52d50)
+LeaveGameWorldJob::_vtbl	LobbyDaemon	replaced	core_lobbydaemon::lobby_job::CliSessionJobKind (enum dispatch; no vtable pointer) (0x87810)
+LogoutInGameWorldJob::_vtbl	LobbyDaemon	replaced	core_lobbydaemon::lobby_job::CliSessionJobKind (enum dispatch; no vtable pointer) (0x5aae0)

@@ -13,13 +13,18 @@ use crate::cli_session::CliSession;
 use crate::cli_session_table::CliSessionTable;
 use crate::create_character_job::CreateCharacterJob;
 use crate::delete_character_job::DeleteCharacterJob;
+use crate::end_wait_game_world_job::EndWaitGameWorldJob;
+use crate::enter_game_world_job::EnterGameWorldJob;
 use crate::extend_jumping_character_creation_quota_job::ExtendJumpingCharacterCreationQuotaJob;
 use crate::get_charge_info_job::GetChargeInfoJob;
+use crate::giveup_wait_game_world_job::GiveupWaitGameWorldJob;
 use crate::init_cli_session_wlobby_token_job::InitCliSessionWlobbyTokenJob;
 use crate::init_cli_session_wnp_token_job::InitCliSessionWnpTokenJob;
 use crate::kick_job::KickJob;
+use crate::leave_game_world_job::LeaveGameWorldJob;
 use crate::lobby_gate_channel::LobbyGateChannelManager;
 use crate::lobby_predefine::CliState;
+use crate::logout_in_game_world_job::LogoutInGameWorldJob;
 use crate::logout_job::LogoutJob;
 use crate::np_service_channel::{NpLink, NpMessage};
 use crate::recover_pc_job::RecoverPcJob;
@@ -246,6 +251,16 @@ pub enum CliSessionJobKind {
     ListLobbyServiceItem(ListLobbyServiceItemJob),
     /// PDB: `GetLobbyServiceItemJob`.
     GetLobbyServiceItem(GetLobbyServiceItemJob),
+    /// PDB: `LogoutInGameWorldJob`.
+    LogoutInGameWorld(LogoutInGameWorldJob),
+    /// PDB: `GiveupWaitGameWorldJob`.
+    GiveupWaitGameWorld(GiveupWaitGameWorldJob),
+    /// PDB: `EndWaitGameWorldJob`.
+    EndWaitGameWorld(EndWaitGameWorldJob),
+    /// PDB: `LeaveGameWorldJob`.
+    LeaveGameWorld(LeaveGameWorldJob),
+    /// PDB: `EnterGameWorldJob`.
+    EnterGameWorld(EnterGameWorldJob),
 }
 
 impl CliSessionJobKind {
@@ -273,6 +288,11 @@ impl CliSessionJobKind {
             Self::TakeGoods(_) => &TakeGoodsJob::DEF,
             Self::ListLobbyServiceItem(_) => &ListLobbyServiceItemJob::DEF,
             Self::GetLobbyServiceItem(_) => &GetLobbyServiceItemJob::DEF,
+            Self::LogoutInGameWorld(_) => &LogoutInGameWorldJob::DEF,
+            Self::GiveupWaitGameWorld(_) => &GiveupWaitGameWorldJob::DEF,
+            Self::EndWaitGameWorld(_) => &EndWaitGameWorldJob::DEF,
+            Self::LeaveGameWorld(_) => &LeaveGameWorldJob::DEF,
+            Self::EnterGameWorld(_) => &EnterGameWorldJob::DEF,
         }
     }
 }
@@ -341,6 +361,11 @@ impl CliSessionJob {
             CliSessionJobKind::TakeGoods(j) => j.work(base, owner, env, task, param),
             CliSessionJobKind::ListLobbyServiceItem(j) => j.work(base, owner, env, task, param),
             CliSessionJobKind::GetLobbyServiceItem(j) => j.work(base, owner, env, task, param),
+            CliSessionJobKind::LogoutInGameWorld(j) => j.work(base, owner, env, task),
+            CliSessionJobKind::GiveupWaitGameWorld(j) => j.work(base, owner, env, task),
+            CliSessionJobKind::EndWaitGameWorld(j) => j.work(base, owner, env, task),
+            CliSessionJobKind::LeaveGameWorld(j) => j.work(base, owner, env, task),
+            CliSessionJobKind::EnterGameWorld(j) => j.work(base, owner, env, task),
         }
     }
 
@@ -399,6 +424,8 @@ pub struct JobCx<'a, 'c> {
     pub np: NpLink<'a>,
     /// The way to the account inventory channel.
     pub acciv: AccountInventoryLink<'a>,
+    /// The token desk and the gamed directory of the shard.
+    pub world: crate::WorldLink<'a>,
 }
 
 /// PDB: `LobbyJobManager`. It holds the jobs that wait for an event.
@@ -482,6 +509,7 @@ impl LobbyJobManager {
             config: jc.config,
             index,
             gates: jc.gates,
+            world: jc.world.reborrow(),
             np: jc.np.reborrow(),
             acciv: jc.acciv.reborrow(),
         };

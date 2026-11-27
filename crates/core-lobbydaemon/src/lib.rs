@@ -24,6 +24,8 @@ pub mod cli_session_table;
 pub mod cool_down;
 pub mod create_character_job;
 pub mod delete_character_job;
+pub mod end_wait_game_world_job;
+pub mod enter_game_world_job;
 pub mod extend_jumping_character_creation_quota_job;
 pub mod fsd_showcase_record;
 pub mod game_time_schedule;
@@ -33,11 +35,13 @@ pub mod gamed_channel_stub;
 pub mod get_charge_info_job;
 pub mod get_goods_count_job;
 pub mod get_lobby_service_item_job;
+pub mod giveup_wait_game_world_job;
 pub mod grade_service;
 pub mod info_gate_channel;
 pub mod init_cli_session_wlobby_token_job;
 pub mod init_cli_session_wnp_token_job;
 pub mod kick_job;
+pub mod leave_game_world_job;
 pub mod list_goods_job;
 pub mod list_lobby_service_item_job;
 pub mod lobby_daemon_np;
@@ -56,6 +60,7 @@ pub mod lobby_locale;
 pub mod lobby_predefine;
 pub mod lobby_service;
 pub mod lobby_token;
+pub mod logout_in_game_world_job;
 pub mod logout_job;
 pub mod manage_channel;
 pub mod membership_mileage;
@@ -390,6 +395,35 @@ pub struct Env<'a, 'c> {
     pub np: NpLink<'a>,
     /// The way to the account inventory channel.
     pub acciv: account_inventory_channel::AccountInventoryLink<'a>,
+    /// The token desk and the gamed directory of the shard.
+    pub world: WorldLink<'a>,
+}
+
+/// LIFT: the game world parts that the world jobs use: `LobbyDaemon::_tokenDesk` and `LobbyDaemon::_gamedchmgr`.
+/// No PDB name.
+pub struct WorldLink<'a> {
+    /// PDB: `LobbyDaemon::_tokenDesk`. The tokens of the sessions of this shard.
+    pub tokens: &'a mut LobbyTokenDesk,
+    /// PDB: `LobbyDaemon::_gamedchmgr`.
+    pub gamedchmgr: &'a gamed_channel::GamedChannelManager,
+}
+
+impl<'a> WorldLink<'a> {
+    /// Makes the link.
+    pub const fn new(
+        tokens: &'a mut LobbyTokenDesk,
+        gamedchmgr: &'a gamed_channel::GamedChannelManager,
+    ) -> Self {
+        Self { tokens, gamedchmgr }
+    }
+
+    /// A shorter borrow of the same link.
+    pub const fn reborrow(&mut self) -> WorldLink<'_> {
+        WorldLink {
+            tokens: &mut *self.tokens,
+            gamedchmgr: self.gamedchmgr,
+        }
+    }
 }
 
 impl Env<'_, '_> {
@@ -711,7 +745,8 @@ impl LobbyDaemon {
     }
 
     /// LIFT: issues the token that lets a client come back from a game world. PDB: the `LeaveGameWorldToken`
-    /// part of `LeaveGameWorldJob::leaveGameWorld` (LobbyDaemon 0x87e90); the job is not ported.
+    /// part of `LeaveGameWorldJob::leaveGameWorld` (LobbyDaemon 0x87e90). The job uses the desk directly; the
+    /// tests use this function to make a token.
     pub fn issue_leave_game_world_token(&mut self, clikey: u64, now: contract::Millis) -> Option<u64> {
         self.token_desk.issue(Kind::TOKEN_LEAVE_GAME_WORLD, clikey, now)
     }
@@ -741,6 +776,7 @@ impl LobbyDaemon {
             config: &self.config,
             table: &mut self.clisessions,
             gates: &self.lgatechmgr,
+            world: WorldLink::new(&mut self.token_desk, &self.gamedchmgr),
             np: NpLink::new(&mut self.npservchmgr, self.config.np.is_some(), self.shard.id),
             acciv: account_inventory_channel::AccountInventoryLink::new(
                 &mut self.acciv,
@@ -765,6 +801,7 @@ impl LobbyDaemon {
             config: &self.config,
             table: &mut self.clisessions,
             gates: &self.lgatechmgr,
+            world: WorldLink::new(&mut self.token_desk, &self.gamedchmgr),
             np: NpLink::new(&mut self.npservchmgr, self.config.np.is_some(), self.shard.id),
             acciv: account_inventory_channel::AccountInventoryLink::new(
                 &mut self.acciv,
@@ -784,6 +821,7 @@ impl LobbyDaemon {
             config: &self.config,
             table: &mut self.clisessions,
             gates: &self.lgatechmgr,
+            world: WorldLink::new(&mut self.token_desk, &self.gamedchmgr),
             np: NpLink::new(&mut self.npservchmgr, self.config.np.is_some(), self.shard.id),
             acciv: account_inventory_channel::AccountInventoryLink::new(
                 &mut self.acciv,
@@ -947,3 +985,5 @@ mod tests_np;
 mod tests_post_office;
 #[cfg(test)]
 mod tests_session;
+#[cfg(test)]
+mod tests_world;

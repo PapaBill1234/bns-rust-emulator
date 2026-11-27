@@ -176,6 +176,7 @@ fn with_session<R>(
             config: &d.config,
             index: &mut d.clisessions.index,
             gates: &d.lgatechmgr,
+            world: crate::WorldLink::new(&mut d.token_desk, &d.gamedchmgr),
             np: NpLink::new(&mut d.npservchmgr, d.config.np.is_some(), d.shard.id),
         };
         f(s, &mut env)
