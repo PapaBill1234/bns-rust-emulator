@@ -304,6 +304,62 @@ pub trait LobbyStore: Send + 'static {
     ) -> Result<(), StoreError> {
         Err(StoreError::Call)
     }
+
+    /// The SQL call of [`crate::lobby_db_call::LobbyDb::try_extend_jumping_character_creation_quota`]: `usp_TryExtendJumpingCharacterCreationQuota`. It gives the new service id. The
+    /// default gives [`StoreError::Call`] (no database).
+    // ❓ The C++ `LobbyDB` function is a LIFT_STUB (0xb2e40). The procedure name is a guess from the function name.
+    fn try_extend_jumping_character_creation_quota(
+        &mut self,
+        _game_account_id: &Id128,
+        _item_instance_id: u64,
+        _item_data_id: u32,
+    ) -> Result<u64, StoreError> {
+        Err(StoreError::Call)
+    }
+
+    /// The SQL call of [`crate::lobby_db_call::LobbyDb::update_lobby_service_state_to_item_consumption_try_state_extend_jumping_character_creation_quota`]: `usp_UpdateLobbyServiceStateToItemConsumptionTryState_ExtendJumpingCharacterCreationQuota`. The
+    /// default gives [`StoreError::Call`] (no database).
+    // ❓ The C++ `LobbyDB` function is a LIFT_STUB (0xb33e0). The procedure name is a guess from the function name.
+    fn update_lobby_service_state_to_item_consumption_try_state_extend_jumping_character_creation_quota(
+        &mut self,
+        _service_id: u64,
+        _game_account_id: &Id128,
+    ) -> Result<(), StoreError> {
+        Err(StoreError::Call)
+    }
+
+    /// The SQL call of [`crate::lobby_db_call::LobbyDb::update_lobby_service_state_to_task_done_state_extend_jumping_character_creation_quota`]: `usp_UpdateLobbyServiceStateToTaskDoneState_ExtendJumpingCharacterCreationQuota`. The
+    /// default gives [`StoreError::Call`] (no database).
+    // ❓ The C++ `LobbyDB` function is a LIFT_STUB (0xb3910). The procedure name is a guess from the function name.
+    fn update_lobby_service_state_to_task_done_state_extend_jumping_character_creation_quota(
+        &mut self,
+        _service_id: u64,
+        _game_account_id: &Id128,
+    ) -> Result<(), StoreError> {
+        Err(StoreError::Call)
+    }
+
+    /// The SQL call of [`crate::lobby_db_call::LobbyDb::update_lobby_service_state_to_item_consumption_finish_state_extend_jumping_character_creation_quota`]: `usp_UpdateLobbyServiceStateToItemConsumptionFinishState_ExtendJumpingCharacterCreationQuota`. The
+    /// default gives [`StoreError::Call`] (no database).
+    // ❓ The C++ `LobbyDB` function is a LIFT_STUB (0xb3e40). The procedure name is a guess from the function name.
+    fn update_lobby_service_state_to_item_consumption_finish_state_extend_jumping_character_creation_quota(
+        &mut self,
+        _service_id: u64,
+        _game_account_id: &Id128,
+    ) -> Result<(), StoreError> {
+        Err(StoreError::Call)
+    }
+
+    /// The SQL call of [`crate::lobby_db_call::LobbyDb::finish_extend_jumping_character_creation_quota`]: `usp_FinishExtendJumpingCharacterCreationQuota`. The
+    /// default gives [`StoreError::Call`] (no database).
+    // ❓ The C++ `LobbyDB` function is a LIFT_STUB (0xb4370). The procedure name is a guess from the function name.
+    fn finish_extend_jumping_character_creation_quota(
+        &mut self,
+        _service_id: u64,
+        _game_account_id: &Id128,
+    ) -> Result<(), StoreError> {
+        Err(StoreError::Call)
+    }
 }
 
 /// Runs the jobs of the LobbyDaemon on one store.

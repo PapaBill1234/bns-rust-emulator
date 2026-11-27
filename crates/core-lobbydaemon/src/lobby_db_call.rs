@@ -654,6 +654,79 @@ impl LobbyDb {
         }
         Ok(())
     }
+
+    /// PDB: `LobbyDB::TryExtendJumpingCharacterCreationQuota` (LobbyDaemon 0xb2e40). `usp_TryExtendJumpingCharacterCreationQuota`. It gives the new service id.
+    // ❓ The C++ body is a LIFT_STUB. The procedure name, the parameter checks and the log text are not known.
+    pub fn try_extend_jumping_character_creation_quota(
+        store: &mut impl LobbyStore,
+        game_account_id: &Id128,
+        item_instance_id: u64,
+        item_data_id: u32,
+    ) -> DbResult<u64> {
+        finish(
+            "[lobbydb], try extend jumping character creation quota fail; ",
+            store.try_extend_jumping_character_creation_quota(
+                game_account_id,
+                item_instance_id,
+                item_data_id,
+            ),
+        )
+    }
+
+    /// PDB: `LobbyDB::UpdateLobbyServiceStateToItemConsumptionTryState_ExtendJumpingCharacterCreationQuota` (LobbyDaemon 0xb33e0). `usp_UpdateLobbyServiceStateToItemConsumptionTryState_ExtendJumpingCharacterCreationQuota`.
+    // ❓ The C++ body is a LIFT_STUB. The procedure name, the parameter checks and the log text are not known.
+    pub fn update_lobby_service_state_to_item_consumption_try_state_extend_jumping_character_creation_quota(
+        store: &mut impl LobbyStore,
+        service_id: u64,
+        game_account_id: &Id128,
+    ) -> DbResult<()> {
+        finish(
+            "[lobbydb], update lobby service state to item consumption try state extend jumping character creation quota fail; ",
+            store.update_lobby_service_state_to_item_consumption_try_state_extend_jumping_character_creation_quota(service_id, game_account_id),
+        )
+    }
+
+    /// PDB: `LobbyDB::UpdateLobbyServiceStateToTaskDoneState_ExtendJumpingCharacterCreationQuota` (LobbyDaemon 0xb3910). `usp_UpdateLobbyServiceStateToTaskDoneState_ExtendJumpingCharacterCreationQuota`.
+    // ❓ The C++ body is a LIFT_STUB. The procedure name, the parameter checks and the log text are not known.
+    pub fn update_lobby_service_state_to_task_done_state_extend_jumping_character_creation_quota(
+        store: &mut impl LobbyStore,
+        service_id: u64,
+        game_account_id: &Id128,
+    ) -> DbResult<()> {
+        finish(
+            "[lobbydb], update lobby service state to task done state extend jumping character creation quota fail; ",
+            store.update_lobby_service_state_to_task_done_state_extend_jumping_character_creation_quota(
+                service_id,
+                game_account_id,
+            ),
+        )
+    }
+
+    /// PDB: `LobbyDB::UpdateLobbyServiceStateToItemConsumptionFinishState_ExtendJumpingCharacterCreationQuota` (LobbyDaemon 0xb3e40). `usp_UpdateLobbyServiceStateToItemConsumptionFinishState_ExtendJumpingCharacterCreationQuota`.
+    // ❓ The C++ body is a LIFT_STUB. The procedure name, the parameter checks and the log text are not known.
+    pub fn update_lobby_service_state_to_item_consumption_finish_state_extend_jumping_character_creation_quota(
+        store: &mut impl LobbyStore,
+        service_id: u64,
+        game_account_id: &Id128,
+    ) -> DbResult<()> {
+        finish(
+            "[lobbydb], update lobby service state to item consumption finish state extend jumping character creation quota fail; ",
+            store.update_lobby_service_state_to_item_consumption_finish_state_extend_jumping_character_creation_quota(service_id, game_account_id),
+        )
+    }
+
+    /// PDB: `LobbyDB::FinishExtendJumpingCharacterCreationQuota` (LobbyDaemon 0xb4370). `usp_FinishExtendJumpingCharacterCreationQuota`.
+    // ❓ The C++ body is a LIFT_STUB. The procedure name, the parameter checks and the log text are not known.
+    pub fn finish_extend_jumping_character_creation_quota(
+        store: &mut impl LobbyStore,
+        service_id: u64,
+        game_account_id: &Id128,
+    ) -> DbResult<()> {
+        finish(
+            "[lobbydb], finish extend jumping character creation quota fail; ",
+            store.finish_extend_jumping_character_creation_quota(service_id, game_account_id),
+        )
+    }
 }
 
 /// The value that a scalar call gives back to the job.
@@ -848,6 +921,43 @@ pub enum LobbyDbCall {
         /// False selects the procedure without the quota.
         with_creation_quota: bool,
     },
+    /// `LobbyDB::TryExtendJumpingCharacterCreationQuota` (`usp_TryExtendJumpingCharacterCreationQuota`).
+    TryExtendJumpingCharacterCreationQuota {
+        /// The account.
+        game_account_id: Id128,
+        /// The item instance.
+        item_instance_id: u64,
+        /// The item data id.
+        item_data_id: u32,
+    },
+    /// `LobbyDB::UpdateLobbyServiceStateToItemConsumptionTryState_ExtendJumpingCharacterCreationQuota` (`usp_UpdateLobbyServiceStateToItemConsumptionTryState_ExtendJumpingCharacterCreationQuota`).
+    UpdateLobbyServiceStateToItemConsumptionTryStateExtendJumpingCharacterCreationQuota {
+        /// The service id of the try call.
+        service_id: u64,
+        /// The account.
+        game_account_id: Id128,
+    },
+    /// `LobbyDB::UpdateLobbyServiceStateToTaskDoneState_ExtendJumpingCharacterCreationQuota` (`usp_UpdateLobbyServiceStateToTaskDoneState_ExtendJumpingCharacterCreationQuota`).
+    UpdateLobbyServiceStateToTaskDoneStateExtendJumpingCharacterCreationQuota {
+        /// The service id of the try call.
+        service_id: u64,
+        /// The account.
+        game_account_id: Id128,
+    },
+    /// `LobbyDB::UpdateLobbyServiceStateToItemConsumptionFinishState_ExtendJumpingCharacterCreationQuota` (`usp_UpdateLobbyServiceStateToItemConsumptionFinishState_ExtendJumpingCharacterCreationQuota`).
+    UpdateLobbyServiceStateToItemConsumptionFinishStateExtendJumpingCharacterCreationQuota {
+        /// The service id of the try call.
+        service_id: u64,
+        /// The account.
+        game_account_id: Id128,
+    },
+    /// `LobbyDB::FinishExtendJumpingCharacterCreationQuota` (`usp_FinishExtendJumpingCharacterCreationQuota`).
+    FinishExtendJumpingCharacterCreationQuota {
+        /// The service id of the try call.
+        service_id: u64,
+        /// The account.
+        game_account_id: Id128,
+    },
 }
 
 impl LobbyDbCall {
@@ -954,6 +1064,11 @@ impl LobbyDbCall {
                 *pcid,
                 *with_creation_quota,
             )),
+            Self::TryExtendJumpingCharacterCreationQuota { game_account_id, item_instance_id, item_data_id } => LobbyDb::try_extend_jumping_character_creation_quota(store, game_account_id, *item_instance_id, *item_data_id).map(DbOut::Id),
+            Self::UpdateLobbyServiceStateToItemConsumptionTryStateExtendJumpingCharacterCreationQuota { service_id, game_account_id } => none(LobbyDb::update_lobby_service_state_to_item_consumption_try_state_extend_jumping_character_creation_quota(store, *service_id, game_account_id)),
+            Self::UpdateLobbyServiceStateToTaskDoneStateExtendJumpingCharacterCreationQuota { service_id, game_account_id } => none(LobbyDb::update_lobby_service_state_to_task_done_state_extend_jumping_character_creation_quota(store, *service_id, game_account_id)),
+            Self::UpdateLobbyServiceStateToItemConsumptionFinishStateExtendJumpingCharacterCreationQuota { service_id, game_account_id } => none(LobbyDb::update_lobby_service_state_to_item_consumption_finish_state_extend_jumping_character_creation_quota(store, *service_id, game_account_id)),
+            Self::FinishExtendJumpingCharacterCreationQuota { service_id, game_account_id } => none(LobbyDb::finish_extend_jumping_character_creation_quota(store, *service_id, game_account_id)),
         }
     }
 }
@@ -1278,6 +1393,63 @@ impl LobbyStore for MemoryCharacterStore {
                 "{game_account_id}, {}, {}, {}, {}",
                 quota.data_id, quota.version, quota.quantity, quota.last_update_time
             ),
+        )
+    }
+
+    fn try_extend_jumping_character_creation_quota(
+        &mut self,
+        game_account_id: &Id128,
+        item_instance_id: u64,
+        item_data_id: u32,
+    ) -> Result<u64, StoreError> {
+        self.enter(
+            "usp_TryExtendJumpingCharacterCreationQuota",
+            format!("{game_account_id}, {item_instance_id:#x}, {item_data_id}"),
+        )?;
+        Ok(self.next_id)
+    }
+
+    fn update_lobby_service_state_to_item_consumption_try_state_extend_jumping_character_creation_quota(
+        &mut self,
+        service_id: u64,
+        game_account_id: &Id128,
+    ) -> Result<(), StoreError> {
+        self.enter(
+            "usp_UpdateLobbyServiceStateToItemConsumptionTryState_ExtendJumpingCharacterCreationQuota",
+            format!("{service_id:#x}, {game_account_id}"),
+        )
+    }
+
+    fn update_lobby_service_state_to_task_done_state_extend_jumping_character_creation_quota(
+        &mut self,
+        service_id: u64,
+        game_account_id: &Id128,
+    ) -> Result<(), StoreError> {
+        self.enter(
+            "usp_UpdateLobbyServiceStateToTaskDoneState_ExtendJumpingCharacterCreationQuota",
+            format!("{service_id:#x}, {game_account_id}"),
+        )
+    }
+
+    fn update_lobby_service_state_to_item_consumption_finish_state_extend_jumping_character_creation_quota(
+        &mut self,
+        service_id: u64,
+        game_account_id: &Id128,
+    ) -> Result<(), StoreError> {
+        self.enter(
+            "usp_UpdateLobbyServiceStateToItemConsumptionFinishState_ExtendJumpingCharacterCreationQuota",
+            format!("{service_id:#x}, {game_account_id}"),
+        )
+    }
+
+    fn finish_extend_jumping_character_creation_quota(
+        &mut self,
+        service_id: u64,
+        game_account_id: &Id128,
+    ) -> Result<(), StoreError> {
+        self.enter(
+            "usp_FinishExtendJumpingCharacterCreationQuota",
+            format!("{service_id:#x}, {game_account_id}"),
         )
     }
 }
@@ -1654,5 +1826,56 @@ mod tests {
             LobbyDbCall::CancelCharacterCreation { pcid: 1 }.run(&mut s),
             Ok(DbOut::None)
         );
+    }
+
+    #[test]
+    fn extend_jumping_character_creation_quota_calls_run() {
+        let mut s = MemoryCharacterStore {
+            next_id: 0x55,
+            ..Default::default()
+        };
+        let call = LobbyDbCall::TryExtendJumpingCharacterCreationQuota {
+            game_account_id: acc(),
+            item_instance_id: 2,
+            item_data_id: 3,
+        };
+        assert_eq!(call.run(&mut s), Ok(DbOut::Id(0x55)));
+        let steps = [
+            LobbyDbCall::UpdateLobbyServiceStateToItemConsumptionTryStateExtendJumpingCharacterCreationQuota {
+                service_id: 0x55,
+                game_account_id: acc(),
+            },
+            LobbyDbCall::UpdateLobbyServiceStateToTaskDoneStateExtendJumpingCharacterCreationQuota {
+                service_id: 0x55,
+                game_account_id: acc(),
+            },
+            LobbyDbCall::UpdateLobbyServiceStateToItemConsumptionFinishStateExtendJumpingCharacterCreationQuota {
+                service_id: 0x55,
+                game_account_id: acc(),
+            },
+            LobbyDbCall::FinishExtendJumpingCharacterCreationQuota {
+                service_id: 0x55,
+                game_account_id: acc(),
+            },
+        ];
+        for step in &steps {
+            assert_eq!(step.run(&mut s), Ok(DbOut::None));
+        }
+        assert_eq!(s.calls.len(), 5);
+        assert_eq!(
+            s.calls[0],
+            format!("usp_TryExtendJumpingCharacterCreationQuota({}, 0x2, 3)", acc())
+        );
+        assert_eq!(
+            s.calls[4],
+            format!("usp_FinishExtendJumpingCharacterCreationQuota(0x55, {})", acc())
+        );
+        let mut s = failing(
+            "usp_FinishExtendJumpingCharacterCreationQuota",
+            StoreError::Dbrtn(4),
+        );
+        assert_eq!(steps[3].run(&mut s), Err(4));
+        let mut s = failing("usp_TryExtendJumpingCharacterCreationQuota", StoreError::Call);
+        assert_eq!(call.run(&mut s), Err(0));
     }
 }
