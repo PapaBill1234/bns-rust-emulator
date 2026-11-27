@@ -46,7 +46,9 @@ pub struct BLDaemonInfo {
     pub internal_port: u16,
 }
 
-/// PDB: `BLDaemonInfoTable` (LobbyDaemon 0x403c0, the constructor).
+/// PDB: `BLDaemonInfoTable`.
+///
+/// PDB: `BLDaemonInfoTable::BLDaemonInfoTable` (LobbyDaemon 0x403c0) is `Default`: an empty table.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct BLDaemonInfoTable {
     /// PDB: `BLDaemonInfoTable::_daemons`.
