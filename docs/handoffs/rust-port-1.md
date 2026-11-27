@@ -19,7 +19,8 @@ Read this section, then section 5. Owner rule: lead context below 50k; after eac
 | Main | see `git log -1`; coverage: `docs/coverage/summary.md` |
 | Merged | cglg (`42e286a`, 120/120), shared (`2d39d2b`, 123/123), pod (`6d83a11`, 148/148), ld-char (`0ed2618`, 166/166, 1 523 tests) |
 | Brief + scopes | `private-project/bns-wt/r4-scope/BRIEF.md`, `<card>.tsv` |
-| Merge | `/tmp/merge-crate.sh int/r4-<card> "<msg>"` (full gates), then `python3 tools/coverage/coverage.py --write`, commit docs, push, `git worktree remove ../bns-wt/r4-<card>`, `rm -rf /data/cargo-target/bns-rust-emulator/wt-r4-<card>` |
+| Merge | `bns-wt/r4-scope/merge-ded.sh int/r4-<card> "<msg>"` (git on this host, four gates on bns-ded with cargo +1.99.1), then `python3 tools/coverage/coverage.py --write`, commit docs, push origin and `git push bns-ded-bns:src/bns-rust-emulator main`, `git worktree remove ../bns-wt/r4-<card>`, `ssh bns-ded-bns 'rm -rf ~/target/r4-<card> ~/src/wt/r4-<card>'` |
+| Build host | bns-ded since 2026-11-27 (`/data/parity-v2/dedops/RUST-ON-BNS-DED.md`). Agents use `bns-wt/r4-scope/gate-ded.sh` and `ded-cargo.sh`. No target dir on `/data`. Never build2/build3. Exception: ld-session started before the move; its `/data/cargo-target/bns-rust-emulator/wt-r4-ld-session` goes at its merge |
 | Review per card | author Claude; no non-text files; read the `dropped` lines of `tools/coverage/overrides/r4-<card>.tsv`; new IDA files vs `/tmp/r4/ida-before.txt` (9 files) |
 
 Running agents (background, started about 10:15; a notification comes on finish; SendMessage by id):
@@ -28,7 +29,7 @@ Running agents (background, started about 10:15; a notification comes on finish;
 | --- | --- | --- |
 | ld-session | `aab630e9b85c64227` | `/tmp/claude-1000/-home-ubuntu-Documents-Codex-private-project-bns-lift/42e96ef4-be46-4263-adda-9be9fd075b78/tasks/aab630e9b85c64227.output` |
 
-Rules (owner 2026-11-27): answer "ready for clear" only when no background agent and no background shell of the lead session runs; never stop an agent for it. Disk: at most 4 worktrees with own target dirs; total `/data/cargo-target/bns-rust-emulator` below 25 GB (`du -sh` before each new agent); delete `wt-r4-<card>` at merge.
+Rules (owner 2026-11-27): answer "ready for clear" only when no background agent and no background shell of the lead session runs; never stop an agent for it. Disk: delete each target dir at merge.
 
 Do not read an output file whole (it is the full transcript); use `tail -c 3000`. Branch progress: `git log --oneline main..int/r4-<card>`.
 
