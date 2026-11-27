@@ -19,6 +19,7 @@ pub struct LogoutJob {
 
 impl LogoutJob {
     /// PDB: `LogoutJob::_def` (LobbyDaemon 0x2017d0).
+    /// PDB: `LogoutJob::GetDefinition` (LobbyDaemon 0x97a10) returns it.
     pub const DEF: LobbyJobDef = LobbyJobDef {
         r#type: 3,
         fin: Self::FIN,

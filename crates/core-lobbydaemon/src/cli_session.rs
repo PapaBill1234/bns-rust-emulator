@@ -80,7 +80,7 @@ pub enum Presence {
 }
 
 impl Presence {
-    /// PDB: `Presence::GetKind`.
+    /// PDB: `Presence::GetKind` and `AnonymousLobbyGatePresence::GetKind` (LobbyDaemon 0xe3ec0).
     #[must_use]
     pub const fn get_kind(&self) -> PresenceKind {
         match self {

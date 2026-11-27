@@ -1,0 +1,7 @@
+# Card ld-session (R-4 sync). Format: symbol<TAB>exe<TAB>status<TAB>note.
+KickJob::_vtbl	LobbyDaemon	replaced	core_lobbydaemon::lobby_job::CliSessionJobKind (enum dispatch; no vtable pointer) (0x86200)
+InitCliSessionWlobbyTokenJob::_vtbl	LobbyDaemon	replaced	core_lobbydaemon::lobby_job::CliSessionJobKind (enum dispatch; no vtable pointer) (0x54890)
+StartCliSessionWlobbyTokenJob::_vtbl	LobbyDaemon	replaced	core_lobbydaemon::lobby_job::CliSessionJobKind (enum dispatch; no vtable pointer) (0x762b0)
+LobbyJobManager::add	LobbyDaemon	folded	core_lobbydaemon::lobby_job::LobbyJobManager::start (BTreeMap insert) (0xc21f0)
+LobbyJobManager::remove	LobbyDaemon	folded	core_lobbydaemon::lobby_job::LobbyJobManager::execute_w / resume_w (BTreeMap remove) (0xc22d0)
+LobbyGateChannelManager::OnConnect	LobbyDaemon	dropped	the daemon never connects out to a LobbyGate; the C++ body only logs and refuses (0xc0f80)

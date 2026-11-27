@@ -16,6 +16,7 @@ pub struct StartCliSessionWlobbyTokenJob {
 
 impl StartCliSessionWlobbyTokenJob {
     /// PDB: `StartCliSessionWlobbyTokenJob::_def` (LobbyDaemon 0x2019b0).
+    /// PDB: `StartCliSessionWlobbyTokenJob::GetDefinition` (LobbyDaemon 0x76250) returns it.
     pub const DEF: LobbyJobDef = LobbyJobDef {
         r#type: 15,
         fin: Self::FIN,

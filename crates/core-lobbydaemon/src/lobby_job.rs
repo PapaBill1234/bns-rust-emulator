@@ -163,7 +163,10 @@ impl CliSessionJob {
         }
     }
 
-    /// PDB: `LobbyJob::work`, the virtual function.
+    /// PDB: `CliSessionJob::dispatch_work` (LobbyDaemon 0x3c010) and `LobbyJob::dispatch_work` (0x122b0): they
+    /// call `LobbyJob::work`, the virtual function.
+    ///
+    /// LIFT: the owner lock of `CliSessionJob::dispatch_work` is not necessary. The shard owns the session.
     fn dispatch_work(
         &mut self,
         owner: &mut CliSession,
@@ -334,7 +337,8 @@ impl LobbyJobManager {
         result
     }
 
-    /// PDB: `LobbyJobManager::Start` (LobbyDaemon 0xc1ed0): `Register` (0xc1c90), then `Execute` (0xc2020).
+    /// PDB: `LobbyJobManager::Start` (LobbyDaemon 0xc1ed0): `LobbyJobManager::Register` (0xc1c90), then
+    /// PDB: `LobbyJobManager::Execute` (0xc2020).
     /// Returns the job id.
     ///
     /// LIFT: the job goes into the map only if it must wait. A job that ends in its first step makes no map

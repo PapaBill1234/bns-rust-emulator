@@ -8,6 +8,7 @@
 pub mod account_inventory;
 pub mod character;
 pub mod cli_session;
+pub mod cli_session_ext;
 pub mod cli_session_table;
 pub mod init_cli_session_wlobby_token_job;
 pub mod kick_job;

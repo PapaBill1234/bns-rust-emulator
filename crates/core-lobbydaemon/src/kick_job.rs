@@ -57,6 +57,7 @@ pub struct KickJob {
 
 impl KickJob {
     /// PDB: `KickJob::_def` (LobbyDaemon 0x2018f0).
+    /// PDB: `KickJob::GetDefinition` (LobbyDaemon 0x861a0) returns it.
     pub const DEF: LobbyJobDef = LobbyJobDef {
         r#type: 4,
         fin: Self::FIN,
