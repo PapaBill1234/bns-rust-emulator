@@ -18,6 +18,16 @@ use crate::np_service_channel::{NpLink, NpMessage};
 use crate::start_cli_session_wlobby_token_job::StartCliSessionWlobbyTokenJob;
 use crate::{Config, Env, Job, Msg};
 
+use proto::lobby_lobby_gate::LobbyLobbyGateLobbyServiceItem;
+
+use crate::account_inventory::Goods;
+use crate::account_inventory_channel::AccountInventoryLink;
+use crate::get_goods_count_job::GetGoodsCountJob;
+use crate::get_lobby_service_item_job::GetLobbyServiceItemJob;
+use crate::list_goods_job::ListGoodsJob;
+use crate::list_lobby_service_item_job::ListLobbyServiceItemJob;
+use crate::take_goods_job::TakeGoodsJob;
+
 /// PDB: `LobbyJobDef`.
 #[derive(Debug, PartialEq, Eq)]
 pub struct LobbyJobDef {
@@ -47,6 +57,30 @@ pub enum TaskParam<'a> {
     Short(i16),
     /// PDB: a `_StsMsg*`. The NP message handlers give it (`NPLobbyMessageHandler.cpp`).
     Np(&'a NpMessage),
+    /// PDB: an `int*`. `HandleAccountInventoryLobby_GetGoodsCountOk` gives it.
+    Int(i32),
+    /// PDB: a `char*`. The language code of `ListGoodsJob::init`.
+    Char(u8),
+    /// PDB: `ListGoodsOkParam*`.
+    Goods(&'a [Goods]),
+    /// PDB: `RetrieveLobbyServiceItemListOkParam*`.
+    ServiceItemList {
+        /// PDB: `searchCount`.
+        search_count: i32,
+        /// PDB: `items`.
+        items: &'a [LobbyLobbyGateLobbyServiceItem],
+    },
+    /// PDB: `TakeGoodsOkParam*`.
+    TakeGoods(&'a [LobbyLobbyGateLobbyServiceItem]),
+    /// PDB: `RetrieveSingleWarehouseItemOkParam*`. The item pointer can be null.
+    Item(Option<&'a LobbyLobbyGateLobbyServiceItem>),
+    /// PDB: `RetrieveCharacterGoodsCountOkParam*`.
+    CharacterGoodsCount {
+        /// PDB: `goodsCount`.
+        goods_count: i32,
+        /// PDB: `takedGoodsCount`.
+        taked_goods_count: i32,
+    },
 }
 
 /// PDB: `LobbyJob`. The part that all jobs have.
@@ -126,6 +160,16 @@ pub enum CliSessionJobKind {
     Logout(LogoutJob),
     /// PDB: `KickJob`.
     Kick(KickJob),
+    /// PDB: `GetGoodsCountJob`.
+    GetGoodsCount(GetGoodsCountJob),
+    /// PDB: `ListGoodsJob`.
+    ListGoods(ListGoodsJob),
+    /// PDB: `TakeGoodsJob`.
+    TakeGoods(TakeGoodsJob),
+    /// PDB: `ListLobbyServiceItemJob`.
+    ListLobbyServiceItem(ListLobbyServiceItemJob),
+    /// PDB: `GetLobbyServiceItemJob`.
+    GetLobbyServiceItem(GetLobbyServiceItemJob),
 }
 
 impl CliSessionJobKind {
@@ -135,6 +179,11 @@ impl CliSessionJobKind {
             Self::StartCliSessionWlobbyToken(_) => &StartCliSessionWlobbyTokenJob::DEF,
             Self::Logout(_) => &LogoutJob::DEF,
             Self::Kick(_) => &KickJob::DEF,
+            Self::GetGoodsCount(_) => &GetGoodsCountJob::DEF,
+            Self::ListGoods(_) => &ListGoodsJob::DEF,
+            Self::TakeGoods(_) => &TakeGoodsJob::DEF,
+            Self::ListLobbyServiceItem(_) => &ListLobbyServiceItemJob::DEF,
+            Self::GetLobbyServiceItem(_) => &GetLobbyServiceItemJob::DEF,
         }
     }
 }
@@ -183,6 +232,11 @@ impl CliSessionJob {
             CliSessionJobKind::StartCliSessionWlobbyToken(j) => j.work(base, owner, env, task),
             CliSessionJobKind::Logout(j) => j.work(base, owner, env, task),
             CliSessionJobKind::Kick(j) => j.work(base, owner, env, task, param),
+            CliSessionJobKind::GetGoodsCount(j) => j.work(base, owner, env, task, param),
+            CliSessionJobKind::ListGoods(j) => j.work(base, owner, env, task, param),
+            CliSessionJobKind::TakeGoods(j) => j.work(base, owner, env, task, param),
+            CliSessionJobKind::ListLobbyServiceItem(j) => j.work(base, owner, env, task, param),
+            CliSessionJobKind::GetLobbyServiceItem(j) => j.work(base, owner, env, task, param),
         }
     }
 
@@ -239,6 +293,8 @@ pub struct JobCx<'a, 'c> {
     pub gates: &'a LobbyGateChannelManager,
     /// The way to the NP channel.
     pub np: NpLink<'a>,
+    /// The way to the account inventory channel.
+    pub acciv: AccountInventoryLink<'a>,
 }
 
 /// PDB: `LobbyJobManager`. It holds the jobs that wait for an event.
@@ -323,6 +379,7 @@ impl LobbyJobManager {
             index,
             gates: jc.gates,
             np: jc.np.reborrow(),
+            acciv: jc.acciv.reborrow(),
         };
         let clikey = job.owner;
         let mut step = |owner: &mut CliSession, env: &mut Env<'_, '_>| match resume {

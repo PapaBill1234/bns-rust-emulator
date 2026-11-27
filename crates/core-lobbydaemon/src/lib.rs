@@ -6,6 +6,8 @@
 #![forbid(unsafe_code)]
 
 pub mod account_inventory;
+pub mod account_inventory_channel;
+pub mod account_inventory_lobby_packet_handler;
 pub mod auction_escrow;
 pub mod banned_word;
 pub mod bl_daemon_info;
@@ -14,8 +16,12 @@ pub mod cli_session;
 pub mod cli_session_ext;
 pub mod cli_session_table;
 pub mod cool_down;
+pub mod get_goods_count_job;
+pub mod get_lobby_service_item_job;
 pub mod init_cli_session_wlobby_token_job;
 pub mod kick_job;
+pub mod list_goods_job;
+pub mod list_lobby_service_item_job;
 pub mod lobby_daemon_np;
 pub mod lobby_db;
 pub mod lobby_gate_channel;
@@ -31,6 +37,7 @@ pub mod np_lobby_message_handler;
 pub mod np_service_channel;
 pub mod service_items;
 pub mod start_cli_session_wlobby_token_job;
+pub mod take_goods_job;
 pub mod transaction_channel;
 
 use contract::service::{CloseReason, Origin};
@@ -107,6 +114,14 @@ pub struct Config {
     pub lobby_token_life_time: u64,
     /// The NP part. `None` = no NP channel.
     pub np: Option<NpConfig>,
+    /// PDB: `LobbyConfig::_useAccountInventory`.
+    pub use_account_inventory: bool,
+    /// PDB: `LobbyConfig::_lobbyJobTransactionLifeTime`. Milliseconds.
+    pub lobby_job_transaction_life_time: i32,
+    /// PDB: `LobbyConfig::_worldId`. The account inventory hello sends it.
+    pub world_id: i16,
+    /// PDB: `LobbyConfig::_timerInterval`. Milliseconds.
+    pub timer_interval: u64,
 }
 
 /// A message between shards, or from the host.
@@ -169,6 +184,21 @@ pub enum Msg {
     Manage(ManageMsg),
     /// The cooldown work. See `cool_down`.
     CoolDown(CoolDownMsg),
+    /// LIFT: a send to the account inventory channel of shard 0.
+    AccountInventorySend(Box<account_inventory_channel::AccountInventorySend>),
+    /// LIFT: an account inventory transaction of this shard is out of time.
+    AccountInventoryExpire(transaction_channel::LobbyJobTransaction),
+    /// LIFT: an account inventory response for a job of this shard.
+    AccountInventoryExecute {
+        /// The job id.
+        tid: u64,
+        /// The task.
+        task: i32,
+        /// The param.
+        ack: Box<account_inventory_lobby_packet_handler::AccountInventoryAck>,
+    },
+    /// LIFT: a goods inventory notify for an account of this shard.
+    AccountInventoryNotify(Box<account_inventory_lobby_packet_handler::AccountInventoryNotify>),
 }
 
 /// Blocking work for the job pool. `lobby_db` runs it.
@@ -201,6 +231,8 @@ pub struct Env<'a, 'c> {
     pub gates: &'a LobbyGateChannelManager,
     /// The way to the NP channel.
     pub np: NpLink<'a>,
+    /// The way to the account inventory channel.
+    pub acciv: account_inventory_channel::AccountInventoryLink<'a>,
 }
 
 impl Env<'_, '_> {
@@ -234,6 +266,8 @@ pub struct LobbyDaemon {
     pub(crate) manage: ManageSessions,
     /// PDB: `GCoolDown`. Only the home shard uses it.
     pub(crate) cool_down: CoolDown,
+    /// PDB: `LobbyDaemon::_acciv`. Only shard 0 has it.
+    pub(crate) acciv: Option<account_inventory_channel::AccountInventoryChannel>,
 }
 
 impl Service for LobbyDaemon {
@@ -258,6 +292,7 @@ impl Service for LobbyDaemon {
             clikey_seed: 0,
             manage: ManageSessions::default(),
             cool_down: CoolDown::default(),
+            acciv: None,
         }
     }
 
@@ -266,10 +301,13 @@ impl Service for LobbyDaemon {
             Event::Timer { token } if token.0 >> 56 == KIND_COOL_DOWN >> 56 => {
                 self.cool_down_handle_event(cx)
             }
-            Event::Start => self.on_start_np(cx),
+            Event::Start => {
+                self.on_start_np(cx);
+                self.on_start_account_inventory(cx);
+            }
             Event::Stop => {}
             Event::Timer { token } => {
-                if !self.on_np_timer(cx, token) {
+                if !self.on_np_timer(cx, token) && !self.on_account_inventory_timer(cx, token) {
                     tracing::debug!(token = token.0, "unknown timer");
                 }
             }
@@ -308,6 +346,13 @@ impl Service for LobbyDaemon {
                     cx.close(session, CloseMode::Abort);
                 }
             }
+            Event::Connected { session, link, .. }
+                if link == self.config.account_inventory_link && self.acciv.is_some() =>
+            {
+                if !self.on_account_inventory_connected(cx, link, session) {
+                    cx.close(session, CloseMode::Abort);
+                }
+            }
             Event::Connected { session, link, .. } => {
                 // LIFT: the link is not ported. See `Config`.
                 tracing::error!(
@@ -317,12 +362,24 @@ impl Service for LobbyDaemon {
                 );
                 cx.close(session, CloseMode::Graceful);
             }
+            Event::ConnectFailed { link }
+                if link == self.config.account_inventory_link && self.acciv.is_some() =>
+            {
+                self.on_account_inventory_connect_failed(link);
+            }
             Event::ConnectFailed { link } => {
                 tracing::debug!(link = link.0, "link connect fail; link not ported")
             }
             Event::Packet { session, frame } if self.is_np_session(session) => {
                 // PDB: `RawPacketBufferHandler`: `frame.cmd` is the packet size, not a command.
                 self.np_packet(cx, frame.body);
+            }
+            Event::Packet { session, frame } if self.is_account_inventory_session(session) => {
+                if !self.account_inventory_session_handler_packet_handler(cx, session, frame) {
+                    // PARITY: see the arm below.
+                    tracing::error!(session_id = session.raw(), "[session], packet handler failed");
+                    cx.close(session, CloseMode::Abort);
+                }
             }
             Event::Packet { session, frame } => {
                 let result = if self.manage.contains(session) {
@@ -338,7 +395,10 @@ impl Service for LobbyDaemon {
                 }
             }
             Event::Closed { session, reason } => {
-                if !self.on_np_closed(cx, session) && !self.manage_session_handler_on_close(session) {
+                if !self.on_np_closed(cx, session)
+                    && !self.manage_session_handler_on_close(session)
+                    && !self.on_account_inventory_closed(session)
+                {
                     self.on_close(cx, session, reason);
                 }
             }
@@ -447,6 +507,11 @@ impl LobbyDaemon {
             table: &mut self.clisessions,
             gates: &self.lgatechmgr,
             np: NpLink::new(&mut self.npservchmgr, self.config.np.is_some(), self.shard.id),
+            acciv: account_inventory_channel::AccountInventoryLink::new(
+                &mut self.acciv,
+                self.config.use_account_inventory,
+                self.shard.id,
+            ),
         };
         self.job_mgr
             .start(CliSessionJob::new(clikey, kind), &mut jc, task, TaskParam::None)
@@ -466,6 +531,11 @@ impl LobbyDaemon {
             table: &mut self.clisessions,
             gates: &self.lgatechmgr,
             np: NpLink::new(&mut self.npservchmgr, self.config.np.is_some(), self.shard.id),
+            acciv: account_inventory_channel::AccountInventoryLink::new(
+                &mut self.acciv,
+                self.config.use_account_inventory,
+                self.shard.id,
+            ),
         };
         self.job_mgr.execute_w(jobid, &mut jc, task, param)
     }
@@ -480,6 +550,11 @@ impl LobbyDaemon {
             table: &mut self.clisessions,
             gates: &self.lgatechmgr,
             np: NpLink::new(&mut self.npservchmgr, self.config.np.is_some(), self.shard.id),
+            acciv: account_inventory_channel::AccountInventoryLink::new(
+                &mut self.acciv,
+                self.config.use_account_inventory,
+                self.shard.id,
+            ),
         };
         self.job_mgr.resume_w(jobid, &mut jc, state, task)
     }
@@ -536,6 +611,16 @@ impl LobbyDaemon {
             Msg::NpHandle(msg) => self.on_np_handle(cx, &msg),
             Msg::Manage(msg) => self.on_manage_message(cx, msg),
             Msg::CoolDown(msg) => self.on_cool_down_message(cx, msg),
+            Msg::AccountInventorySend(send) => self.on_account_inventory_send(cx, *send),
+            Msg::AccountInventoryExpire(mut t) => {
+                t.expire(self, cx);
+            }
+            Msg::AccountInventoryExecute { tid, task, ack } => {
+                self.on_account_inventory_execute(cx, tid, task, &ack);
+            }
+            Msg::AccountInventoryNotify(notify) => {
+                self.on_account_inventory_notify(&notify.account, &notify.param)
+            }
         }
     }
 
@@ -594,6 +679,8 @@ impl LobbyDaemon {
 
 #[cfg(test)]
 pub(crate) mod tests;
+#[cfg(test)]
+mod tests_account_inventory;
 #[cfg(test)]
 mod tests_manage;
 #[cfg(test)]
