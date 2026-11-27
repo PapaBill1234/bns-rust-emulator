@@ -44,6 +44,7 @@ pub mod lobby_daemon_np;
 pub mod lobby_daemon_start;
 pub mod lobby_db;
 pub mod lobby_db_call;
+pub mod lobby_game_guild_handler;
 pub mod lobby_game_job_handler;
 pub mod lobby_game_packet_handler;
 pub mod lobby_game_pcid_handler;
@@ -363,6 +364,14 @@ pub enum Job {
         reply: Option<lobby_db_call::DbReply>,
         /// The call.
         call: lobby_db_call::LobbyDbCall,
+    },
+    /// LIFT: the `LobbyDB` call of a gamed guild notify handler. The job pool writes the handler log after the
+    /// call. See [`lobby_game_guild_handler`].
+    GamedDb {
+        /// The call.
+        call: lobby_db_call::LobbyDbCall,
+        /// The log fields of the handler.
+        log: lobby_game_guild_handler::GamedDbLog,
     },
 }
 

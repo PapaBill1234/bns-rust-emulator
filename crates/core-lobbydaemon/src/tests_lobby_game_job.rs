@@ -6,9 +6,11 @@ use contract::testing::Recorded;
 use contract::{Address, Event, ShardId, ShardInfo};
 use proto::lobby_game::LobbyGameMainPacketCommand as C;
 
-use crate::Msg;
 use crate::create_character_job::CreateCharacterOkParam;
 use crate::delete_character_job::DeleteCharacterOkParam;
+use crate::lobby_db::{LobbyDbRunner, MemoryLobbyStore};
+use crate::lobby_db_call::LobbyDbCall;
+use crate::lobby_game_guild_handler::GamedDbLog;
 use crate::lobby_game_job_handler::{GamedAck, TASK_CHANGE_SEX_FAIL, job_handler};
 use crate::lobby_game_packet_handler::LOBBYGAME_PACKET_VERSION;
 use crate::lobby_game_packet_handler::tests::{WID, accept, daemon, gamed, gconfig, hello_req, peer};
@@ -17,6 +19,7 @@ use crate::lobby_job::{TaskParam, shard_key};
 use crate::lobby_predefine::CliState;
 use crate::tests::{H, Rec, feed_packet, in_world, seed};
 use crate::tests_np::waiting_job;
+use crate::{Job, Msg};
 
 const TID: u64 = 0x55;
 
@@ -332,4 +335,167 @@ fn update_bot_score_goes_to_the_next_shard() {
         },
     });
     assert_eq!(bot_score(&h1, clikey), 9);
+}
+
+// ---- The guild notify handlers ----
+
+fn qs(values: &[u64]) -> Vec<u8> {
+    values.iter().flat_map(|v| v.to_le_bytes()).collect()
+}
+
+fn db_job(call: LobbyDbCall, log: GamedDbLog) -> Vec<Rec> {
+    vec![Recorded::Job {
+        job: Job::GamedDb { call, log },
+    }]
+}
+
+#[test]
+fn guild_notify_gives_the_db_call_to_the_job_pool() {
+    let mut h = daemon();
+    assert_eq!(
+        packet(
+            &mut h,
+            C::LOBBY_GAME_FINISH_REGISTER_GUILD_NOTIFY_CMD,
+            &qs(&[1, 2])
+        ),
+        db_job(
+            LobbyDbCall::FinishGuildRegistration { guildid: 2 },
+            GamedDbLog::FinishRegisterGuild {
+                channel_id: WID,
+                gametid: 1,
+                guildid: 2
+            }
+        )
+    );
+    assert_eq!(
+        packet(
+            &mut h,
+            C::LOBBY_GAME_CANCEL_REGISTER_GUILD_NOTIFY_CMD,
+            &qs(&[1, 2])
+        ),
+        db_job(
+            LobbyDbCall::CancelGuildRegistration { guildid: 2 },
+            GamedDbLog::CancelRegisterGuild {
+                channel_id: WID,
+                gametid: 1,
+                guildid: 2
+            }
+        )
+    );
+    assert_eq!(
+        packet(
+            &mut h,
+            C::LOBBY_GAME_FINISH_RENAME_GUILD_NOTIFY_CMD,
+            &qs(&[1, 2, 3])
+        ),
+        db_job(
+            LobbyDbCall::FinishRenameGuild {
+                guild_id: 2,
+                renamekey: 3
+            },
+            GamedDbLog::FinishRenameGuild {
+                channel_id: WID,
+                tid: 1,
+                guild_id: 2,
+                rename_key: 3
+            }
+        )
+    );
+    // The handler does not test the key. `LobbyDB::CancelRenameGuild` tests it.
+    assert_eq!(
+        packet(&mut h, C::LOBBY_GAME_CANCEL_RENAME_GUILD_NOTIFY_CMD, &qs(&[0])),
+        db_job(
+            LobbyDbCall::CancelRenameGuild { rename_key: 0 },
+            GamedDbLog::CancelRenameGuild {
+                channel_id: WID,
+                rename_key: 0
+            }
+        )
+    );
+    assert_eq!(
+        packet(&mut h, C::LOBBY_GAME_DELETE_GUILD_NOTIFY_CMD, &qs(&[1, 2])),
+        db_job(
+            LobbyDbCall::DeleteGuild {
+                guildid: 2,
+                reuse_limit_duration: 604_800
+            },
+            GamedDbLog::DeleteGuild {
+                channel_id: WID,
+                gametid: 1,
+                guildid: 2
+            }
+        )
+    );
+    assert!(h.service.is_gamed_session(gamed()));
+}
+
+#[test]
+fn guild_notify_zero_id_and_decompose_fail_give_no_job() {
+    let mut h = daemon();
+    for cmd in [
+        C::LOBBY_GAME_FINISH_REGISTER_GUILD_NOTIFY_CMD,
+        C::LOBBY_GAME_CANCEL_REGISTER_GUILD_NOTIFY_CMD,
+        C::LOBBY_GAME_DELETE_GUILD_NOTIFY_CMD,
+    ] {
+        assert!(packet(&mut h, cmd, &qs(&[1, 0])).is_empty(), "{cmd:?}");
+        assert!(packet(&mut h, cmd, &qs(&[1])).is_empty(), "{cmd:?}");
+    }
+    // The finish rename handler tests the rename key, not the guild id.
+    let cmd = C::LOBBY_GAME_FINISH_RENAME_GUILD_NOTIFY_CMD;
+    assert!(packet(&mut h, cmd, &qs(&[1, 2, 0])).is_empty());
+    assert!(packet(&mut h, cmd, &qs(&[1, 2])).is_empty());
+    assert_eq!(packet(&mut h, cmd, &qs(&[1, 0, 3])).len(), 1);
+    assert!(packet(&mut h, C::LOBBY_GAME_CANCEL_RENAME_GUILD_NOTIFY_CMD, &[1, 2]).is_empty());
+    assert!(h.service.is_gamed_session(gamed()));
+}
+
+#[test]
+fn guild_db_job_gives_no_message() {
+    use contract::service::JobRunner;
+    let mut runner = LobbyDbRunner {
+        store: MemoryLobbyStore::default(),
+    };
+    let job = Job::GamedDb {
+        call: LobbyDbCall::DeleteGuild {
+            guildid: 2,
+            reuse_limit_duration: 1,
+        },
+        log: GamedDbLog::DeleteGuild {
+            channel_id: WID,
+            gametid: 1,
+            guildid: 2,
+        },
+    };
+    assert_eq!(runner.run(job), None);
+    // The log of each kind, for a fail and an ok.
+    for log in [
+        GamedDbLog::FinishRegisterGuild {
+            channel_id: 1,
+            gametid: 2,
+            guildid: 3,
+        },
+        GamedDbLog::CancelRegisterGuild {
+            channel_id: 1,
+            gametid: 2,
+            guildid: 3,
+        },
+        GamedDbLog::FinishRenameGuild {
+            channel_id: 1,
+            tid: 2,
+            guild_id: 3,
+            rename_key: 4,
+        },
+        GamedDbLog::CancelRenameGuild {
+            channel_id: 1,
+            rename_key: 4,
+        },
+        GamedDbLog::DeleteGuild {
+            channel_id: 1,
+            gametid: 2,
+            guildid: 3,
+        },
+    ] {
+        log.done(&Err(5));
+        log.done(&Ok(crate::lobby_db_call::DbOut::None));
+    }
 }

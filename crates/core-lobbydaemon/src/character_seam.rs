@@ -77,6 +77,8 @@ pub struct CharacterConfig {
     ///
     /// A string with ids and `;`. [`CharacterConfig::service_items`] parses it.
     pub item_data_ids_for_extend_jumping_character_creation_quota: Cow<'static, str>,
+    /// PDB: `LobbyConfig::_guildNameReuseLimitDuration` (`guild-name-reuse-limit-duration`). Seconds.
+    pub guild_name_reuse_limit_duration: i32,
 }
 
 impl CharacterConfig {
@@ -109,6 +111,7 @@ impl CharacterConfig {
         long_term_wait_character_deletion_time: 86400,
         long_term_wait_character_deletion_criteria_level: 10,
         item_data_ids_for_extend_jumping_character_creation_quota: Cow::Borrowed("111"),
+        guild_name_reuse_limit_duration: 604_800,
     };
 
     /// LIFT: the test `_useJumpingCharacterCreationQuota && !_useJumpingCharacterCreationQuotaInWorld`. The C++

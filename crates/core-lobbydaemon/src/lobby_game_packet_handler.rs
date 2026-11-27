@@ -97,6 +97,29 @@ const HANDLER_NAMES: [&str; 53] = [
 ];
 
 /// LIFT: true if the command has a handler in the table. See [`HANDLER_NAMES`].
+/// LIFT: the ported handlers that are not in `lobby_game_job_handler`. No PDB name.
+fn other_handler(cmd: u16) -> Option<crate::lobby_game_job_handler::Handler> {
+    use LobbyGameMainPacketCommand as C;
+    let h: crate::lobby_game_job_handler::Handler = match LobbyGameMainPacketCommand(cmd) {
+        C::LOBBY_GAME_UPDATE_BOT_SCORE_NOTIFY_CMD => LobbyDaemon::handle_lobby_game_update_bot_score_notify,
+        C::LOBBY_GAME_FINISH_REGISTER_GUILD_NOTIFY_CMD => {
+            LobbyDaemon::handle_lobby_game_finish_register_guild_notify
+        }
+        C::LOBBY_GAME_CANCEL_REGISTER_GUILD_NOTIFY_CMD => {
+            LobbyDaemon::handle_lobby_game_cancel_register_guild_notify
+        }
+        C::LOBBY_GAME_FINISH_RENAME_GUILD_NOTIFY_CMD => {
+            LobbyDaemon::handle_lobby_game_finish_rename_guild_notify
+        }
+        C::LOBBY_GAME_CANCEL_RENAME_GUILD_NOTIFY_CMD => {
+            LobbyDaemon::handle_lobby_game_cancel_rename_guild_notify
+        }
+        C::LOBBY_GAME_DELETE_GUILD_NOTIFY_CMD => LobbyDaemon::handle_lobby_game_delete_guild_notify,
+        _ => return None,
+    };
+    Some(h)
+}
+
 fn has_handler(cmd: u16) -> bool {
     command_name(cmd)
         .and_then(|n| n.strip_prefix("LobbyGame_"))
@@ -257,12 +280,8 @@ impl LobbyDaemon {
             return false;
         };
         tracing::debug!(cmd, channel_id = channel.wid, "[gamed], handle begin");
-        if cmd == LobbyGameMainPacketCommand::LOBBY_GAME_UPDATE_BOT_SCORE_NOTIFY_CMD.0 {
-            let _ = self.handle_lobby_game_update_bot_score_notify(cx, channel, frame.body);
-            tracing::debug!(cmd, channel_id = channel.wid, "[gamed], handle end");
-            return true;
-        }
-        if let Some(handler) = crate::lobby_game_job_handler::job_handler(cmd) {
+        if let Some(handler) = crate::lobby_game_job_handler::job_handler(cmd).or_else(|| other_handler(cmd))
+        {
             // The C++ result of an auth handler is always true.
             let _ = handler(self, cx, channel, frame.body);
             tracing::debug!(cmd, channel_id = channel.wid, "[gamed], handle end");
