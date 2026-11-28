@@ -88,8 +88,12 @@ impl PostOfficeChannel {
     ///
     /// LIFT: the null checks of the transaction and of the item list cannot occur. The C++ arguments
     /// (`invoiceId`, `postType`, ..., `postMessage`) are the fields of `head`.
-    /// ❓ The C++ writes `deliveryReason` before `postType`. The proto type uses the read order (see the ❓ in
-    /// `proto::post_office`). The caller must give the C++ `deliveryReason` in `head.post_type`.
+    /// The caller gives the C++ values by name (`head.post_type` = `postType`, `head.delivery_reason` =
+    /// `deliveryReason`). The C++ writes `deliveryReason` before `postType`. The proto type uses the read order of
+    /// the PostOfficeDaemon (see the ❓ in `proto::post_office`), so this function swaps the two fields.
+    ///
+    /// ❓ No lifted C++ code calls `SendRegisterPostReq` (`/INCLUDE` "keep until the caller is lifted" at
+    /// f0f057a). So no ported job sends a post.
     /// ❓ `TransactionChannel::TSend` (0x7b2b0) is `LIFT_STUB` in the lift. See `AccountInventoryChannel::t_send`.
     #[cfg_attr(
         not(test),
@@ -105,6 +109,9 @@ impl PostOfficeChannel {
         let invoice_id = head.invoice_id;
         let head = PostOfficeRegisterPostReq {
             tid: t.get_tid().cast_signed(),
+            // The C++ send order: `deliveryReason`, then `postType`.
+            post_type: head.delivery_reason,
+            delivery_reason: head.post_type,
             ..*head
         };
         let mut fp = FragmentPacket::new(C::POST_OFFICE_REGISTER_POST_REQ_CMD.0);
