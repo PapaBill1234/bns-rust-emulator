@@ -23,7 +23,7 @@ Read this section, then section 5. Owner rule: lead context below 50k; after eac
 | Build host | bns-ded since 2026-11-27 (`/data/parity-v2/dedops/RUST-ON-BNS-DED.md`). Agents use `bns-wt/r4-scope/gate-ded.sh` and `ded-cargo.sh`. No target dir on `/data`. Never build2/build3. |
 | Review per card | author Claude; no non-text files; read the `dropped` lines of `tools/coverage/overrides/r4-<card>.tsv`; new IDA files vs `/tmp/r4/ida-before.txt` (9 files) |
 
-Running agents: gd-1 card agent (started 2026-11-28, worktree `bns-wt/r4-gd-1`, branch `int/r4-gd-1`). This lead session (after the 05:55Z clear) landed: wire-2.
+Running agents: gd-1 card agent (started 2026-11-28, worktree `bns-wt/r4-gd-1`, branch `int/r4-gd-1` from `e53e4b5`). This lead session (after the 05:55Z clear) landed: wire-2.
 
 Agent limit (owner 2026-11-27 14:42Z, `/data/parity-v2/operator/agent-limit-2026-11-27.md`): at most 1 subagent at a time, no Workflow, no fan-out. The card agent must not start subagents (BRIEF.md Never rule). Run one card at a time.
 
