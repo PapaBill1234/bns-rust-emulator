@@ -1,0 +1,5 @@
+# symbol	exe	status	note
+# Card r4-gd-4. Format: overrides/lead.tsv.
+ZonePerfMonitor::EndZsoTest	GameDaemon	dropped	perf window stat: adds the clock() time of one ZSO test to total and max (0x259f90). No client or peer sees it
+ZoneSerializer::preExecute	GameDaemon	dropped	perf window stat: starts the ZonePerfMonitor clock (inline ZonePerfMonitor::Start, 0x260170). No client or peer sees it
+TeamManager::unlock	GameDaemon	replaced	leaves the TeamManager critical section and counts down TeamMgrLockCount (0x202980). The shard owns all team state and has no lock (STYLE R4).
