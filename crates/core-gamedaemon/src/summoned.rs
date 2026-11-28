@@ -76,6 +76,8 @@ pub struct SummonedLevelRecord {
 pub struct Summoned {
     /// PDB: `Summoned::_levelData` (`Data::SummonedLevelRecordPtr`, +0x19F0). The record that the pointer gives.
     pub level_data: SummonedLevelRecord,
+    /// PDB: `Summoned::_summonedState` (+0x1A10, `Summoned::SummonedState`).
+    pub summoned_state: i32,
     /// PDB: `Summoned::_combatStartTime` (+0x1A20). 0 means "not in combat".
     pub combat_start_time: i64,
 }
