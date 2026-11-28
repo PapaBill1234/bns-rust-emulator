@@ -136,7 +136,7 @@ Daemon::startDaemon	MATCH	replaced	host-headless::win_service::run_as_service (s
 Daemon::timerMain	MATCH	replaced	runtime::shard event loop + runtime::timer wheel: Event::Timer goes to the core; no IOCP post, no DelayedRelease (0xc370)
 Daemon::~Daemon	MATCH	replaced	Drop (RAII)
 DaemonConfig::AllocConfig	MATCH	replaced	Rust struct values (serde, bloodlib::daemon_config); no Memory::_Manager[1] alloc (0xc9f0)
-DaemonConfig::Dump	DIFF	ported	crates/host-headless/src/config/mod.rs:222
+DaemonConfig::Dump	DIFF	ported	crates/host-headless/src/config/mod.rs:230
 DaemonConfig::Load	MATCH	ported	crates/host-headless/src/config/mod.rs:59
 Db::AllocTransaction	MATCH	replaced	Store seam: core_lobbydaemon::lobby_db::LobbyStore, core_postoffice::PostOfficeStore, core_marketdealer::MarketDb, core_smartcoupon::smart_coupon_db::SmartCouponDb; host-headless::no_db stand-ins until a SQL client; no ODBC
 Db::Clear	MATCH	replaced	Store seam (see Db::AllocTransaction); Rust Drop of the store
@@ -310,8 +310,8 @@ Network::ClosePort	MATCH	ported	crates/contract/src/action.rs:108
 Network::GetAddressStringW	MATCH	ported	crates/core-postoffice/src/world_config_manager.rs:343
 Network::Initialize	MATCH	replaced	crates net + runtime (shard loop, timers)
 Network::Network	MATCH	replaced	crates net + runtime (shard loop, timers)
-Network::OpenPort [?OpenPort@Network@@SA_NI@Z]	MATCH	ported	crates/core-lobbygate/src/lib.rs:86
-Network::OpenPort [?OpenPort@Network@@SA_NIGHPEBVSessionHandler@@PEBVPacketBufferHandler@@I_N22@Z]	MATCH	ported	crates/core-lobbygate/src/lib.rs:86
+Network::OpenPort [?OpenPort@Network@@SA_NI@Z]	MATCH	ported	crates/core-lobbygate/src/lib.rs:84
+Network::OpenPort [?OpenPort@Network@@SA_NIGHPEBVSessionHandler@@PEBVPacketBufferHandler@@I_N22@Z]	MATCH	ported	crates/core-lobbygate/src/lib.rs:84
 Network::ReconnectSession	MATCH	replaced	crates net + runtime (shard loop, timers)
 Network::initInstance	MATCH	replaced	crates net + runtime (shard loop, timers)
 Network::initWorkerThread	MATCH	replaced	crates net + runtime (shard loop, timers)

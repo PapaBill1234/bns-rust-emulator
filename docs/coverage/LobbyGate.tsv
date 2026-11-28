@@ -87,11 +87,11 @@ Client::GetId	MATCH	ported	crates/core-lobbygate/src/client.rs:26
 Client::SendGetCharacterInfoListOk	DIFF	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:581
 Client::SendGetServiceEntryListOk	MATCH	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:674
 Client::SendListGoodsOk	MATCH	ported	crates/proto/src/client/r2019.rs:699
-Client::SendListLobbyServiceItemInfoOk	MATCH	ported	crates/core-lobbygate/src/tests.rs:1598
+Client::SendListLobbyServiceItemInfoOk	MATCH	ported	crates/core-lobbygate/src/tests.rs:1600
 Client::SendTakeGoodsOk	MATCH	ported	crates/proto/src/client/r2019.rs:712
 ClientManager::AcquireClient	MATCH	ported	crates/core-lobbygate/src/client.rs:195
 ClientManager::AddClient	MATCH	ported	crates/core-lobbygate/src/client.rs:181
-ClientManager::BroadcastAnnounceNotify	MATCH	ported	crates/core-lobbygate/src/lib.rs:187
+ClientManager::BroadcastAnnounceNotify	MATCH	ported	crates/core-lobbygate/src/lib.rs:185
 ClientManager::DisconnectAll	MATCH	ported	crates/core-lobbygate/src/client.rs:456
 ClientManager::Finalize	DIFF	replaced	ownership: core_lobbygate::client::ClientManager Drop. The runtime closes each session at stop (LobbyGate 0x5cf0).
 ClientManager::Initialize	MATCH	replaced	core_lobbygate::client::ClientManager and core_cachegate::client_manager are Rust maps made at core start; no hash-count array (LG 0x5b90 hashCount<1 false), no double map (CG 0x5e90)
@@ -119,13 +119,13 @@ Console::Console	MATCH	replaced	host-headless (service, config, signals); host-g
 Console::GetType	MATCH	replaced	host-headless (service, config, signals); host-gui later
 Console::SetTitle	MATCH	replaced	host-headless (service, config, signals); host-gui later
 Console::~Console	MATCH	replaced	Drop (RAII)
-ContentsRuleConfig::CheckMinMaxBoundary	DIFF	ported	crates/shared/src/contents_rule_config_definition.rs:318
+ContentsRuleConfig::CheckMinMaxBoundary	DIFF	ported	crates/shared/src/contents_rule_config_definition.rs:342
 ContentsRuleConfig::ConvPacketElement	MATCH	ported	crates/proto/src/client/r2019.rs:400
 ContentsRuleConfig::DestroyContentsRuleConfig	MATCH	replaced	ownership: Drop of the ContentsRuleConfig field of each shard (core_lobbygate::contents_rule_config_definition). No global (LobbyGate 0x84d0).
-ContentsRuleConfig::Dump	DIFF	ported	crates/shared/src/contents_rule_config_definition.rs:403
-ContentsRuleConfig::LoadContentsRuleConfig	MATCH	ported	crates/shared/src/contents_rule_config_definition.rs:293
+ContentsRuleConfig::Dump	DIFF	ported	crates/shared/src/contents_rule_config_definition.rs:427
+ContentsRuleConfig::LoadContentsRuleConfig	MATCH	ported	crates/shared/src/contents_rule_config_definition.rs:317
 ContentsRuleConfig::MakeListPacket	MATCH	ported	crates/proto/src/client.rs:187
-ContentsRuleConfig::UpdateAllVariable	MATCH	ported	crates/shared/src/contents_rule_config_definition.rs:351
+ContentsRuleConfig::UpdateAllVariable	MATCH	ported	crates/shared/src/contents_rule_config_definition.rs:375
 ContentsRuleConfigLoad::Load	MATCH	ported	crates/core-lobbygate/src/store.rs:14
 CrashHandler::CrashHandler	MATCH	replaced	Rust panic handler
 CrashHandler::Handle	MATCH	replaced	Rust panic handler
@@ -274,11 +274,11 @@ IoWorker::run	DIFF	replaced	crates net + runtime (shard loop, timers)
 IoWorker::stop	MATCH	replaced	crates net + runtime (shard loop, timers)
 IoWorker::yield	MATCH	replaced	crates net + runtime (shard loop, timers)
 LobbyD::GetId	MATCH	folded	the port has one LobbyD link (LOBBY_D_LINK). LobbyD::_wid is always 0 (initNetwork sets it), and the one caller drops the value (LobbyGate 0x12700).
-LobbyD::Hello	MATCH	ported	crates/core-lobbygate/src/lib.rs:88
-LobbyD::SendInitSessionWithLobbyTokenReq	MATCH	ported	crates/core-lobbygate/src/lib.rs:128
-LobbyD::SendInitSessionWithNPTokenReq	MATCH	ported	crates/core-lobbygate/src/lib.rs:115
+LobbyD::Hello	MATCH	ported	crates/core-lobbygate/src/lib.rs:86
+LobbyD::SendInitSessionWithLobbyTokenReq	MATCH	ported	crates/core-lobbygate/src/lib.rs:126
+LobbyD::SendInitSessionWithNPTokenReq	MATCH	ported	crates/core-lobbygate/src/lib.rs:113
 LobbyD::SendLostAnonymousConnectionNotify	MATCH	ported	crates/core-lobbygate/src/lobby_d_channel.rs:393
-LobbyD::SendLostConnectionNotify	MATCH	ported	crates/core-lobbygate/src/tests.rs:721
+LobbyD::SendLostConnectionNotify	MATCH	ported	crates/core-lobbygate/src/tests.rs:723
 LobbyD::SendStartSessionWithLobbyTokenReq	MATCH	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:426
 LobbyD::SendStartSessionWithNPTokenReq	MATCH	ported	crates/core-lobbygate/src/lobby_d_packet_handler.rs:257
 LobbyD::hello	MATCH	ported	crates/core-lobbygate/src/tests.rs:274
@@ -297,7 +297,7 @@ LobbyGate::Name	MATCH	ported	crates/core-lobbygate/src/lobby_gate.rs:13
 LobbyGate::PrintDependency	MATCH	ported	crates/core-lobbygate/src/tests.rs:467
 LobbyGate::ServiceName	MATCH	ported	crates/core-lobbygate/src/lobby_gate.rs:15
 LobbyGate::ShortName	MATCH	ported	crates/core-lobbygate/src/lobby_gate.rs:11
-LobbyGate::cooldown	MATCH	ported	crates/core-lobbygate/src/lib.rs:193
+LobbyGate::cooldown	MATCH	ported	crates/core-lobbygate/src/lib.rs:191
 LobbyGate::initLog	MATCH	replaced	host_headless::launch::load_config (lobbygate.toml) + host_headless::log::init (log path; dump type has no Rust form) (LobbyGate 0x12d40).
 LobbyGate::initNetwork	MATCH	ported	crates/core-lobbygate/src/lobby_gate.rs:36
 LobbyGate::initialize	DIFF	ported	crates/core-lobbygate/src/lobby_gate.rs:35
@@ -308,7 +308,7 @@ LobbyGate::shutdown	MATCH	ported	crates/core-lobbygate/src/tests.rs:444
 LobbyGate::~LobbyGate	MATCH	replaced	Drop (RAII)
 LobbyGateConfig::Dump	MATCH	replaced	host_headless::config::dump logs each key of the [daemon] section (launch.rs) (LobbyGate 0x13e20).
 LobbyGateCooldownTimer::EventId	MATCH	folded	timer token kind core_lobbygate::KIND_LOBBY_GATE_COOLDOWN_TIMER names the timer. The C++ value is 129 (LobbyGate 0x13ba0).
-LobbyGateCooldownTimer::HandleEvent	MATCH	ported	crates/core-lobbygate/src/lobby_gate.rs:106
+LobbyGateCooldownTimer::HandleEvent	MATCH	ported	crates/core-lobbygate/src/lobby_gate.rs:104
 LobbyGateReloadInvalidRestoreTimer::EventId	MATCH	dropped	the timer of LobbyGate::reload (dropped). The C++ value is 130 (LobbyGate 0x12780).
 LobbyGateReloadInvalidRestoreTimer::HandleEvent	MATCH	dropped	the timer of LobbyGate::reload (dropped). No pipe console (LobbyGate 0x12790).
 LobbyGateReloadInvalidRestoreTimer::restoreInvalid	DIFF	dropped	removes the PipeConsole invalid info of a failed reload. No reload and no pipe console in the port (LobbyGate 0x127a0).
@@ -354,9 +354,9 @@ Network::CloseSession	MATCH	ported	crates/net/src/network.rs:507
 Network::GetAddressStringW	MATCH	ported	crates/core-postoffice/src/world_config_manager.rs:343
 Network::Initialize	MATCH	replaced	crates net + runtime (shard loop, timers)
 Network::Network	MATCH	replaced	crates net + runtime (shard loop, timers)
-Network::OpenPort	DIFF	ported	crates/core-lobbygate/src/lib.rs:86
+Network::OpenPort	DIFF	ported	crates/core-lobbygate/src/lib.rs:84
 Network::ReconnectSession	MATCH	replaced	crates net + runtime (shard loop, timers)
-Network::SetMaxIdleTime	MATCH	ported	crates/host-headless/src/bin/lobbygate.rs:66
+Network::SetMaxIdleTime	MATCH	ported	crates/host-headless/src/bin/lobbygate.rs:68
 Network::initInstance	MATCH	replaced	crates net + runtime (shard loop, timers)
 Network::initWorkerThread	MATCH	replaced	crates net + runtime (shard loop, timers)
 Network::initializeSocketInterface	MATCH	replaced	crates net + runtime (shard loop, timers)

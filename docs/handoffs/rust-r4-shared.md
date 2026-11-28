@@ -68,7 +68,7 @@ Gaps that the override notes give (the symbol is replaced, but the Rust does les
 | --- | --- |
 | `Daemon::Reload`, `Daemon::Cooldown` | The cores handle the host message. The host has no console route that sends it. There is no `STATE_RUNNING` test. |
 | `Daemon::startDaemon`, `Daemon::setCurrentDirectory` | The Windows service mode is a stub. When it is written, it must set the current directory to the exe directory (0xbcc0). |
-| `BloodDaemonMain` | The config directory default is the current directory. The C++ default is the exe directory. |
+| `BloodDaemonMain` | Closed by wire-1 (`f0f3b2b`): the config directory default is the exe directory, as in the C++. An empty `config-path` key still means the current directory. |
 | `Daemon::LoadVersion` | The Rust version is `CARGO_PKG_VERSION`. The C++ reads VERSIONINFO. Only the pipe console reply `state-ok2` sends it to a peer. Rust has no pipe console. |
 | `FragmentPacketSplitter::AddBuffer` | Command 0: the C++ logs and returns false. The Rust has no test for it. |
 

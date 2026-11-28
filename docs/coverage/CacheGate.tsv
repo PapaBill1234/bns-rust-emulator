@@ -136,7 +136,7 @@ DaemonChannel::OnClose	MATCH	ported	crates/core-cachegate/src/cache_gate.rs:361
 DaemonChannel::OnConnect	MATCH	ported	crates/core-cachegate/src/cache_d_channel.rs:11
 DaemonChannel::~DaemonChannel	MATCH	replaced	Drop (RAII)
 DaemonConfig::AllocConfig	MATCH	replaced	Rust struct values (serde, bloodlib::daemon_config); no Memory::_Manager[1] alloc (0xc9f0)
-DaemonConfig::Dump	DIFF	ported	crates/host-headless/src/config/mod.rs:222
+DaemonConfig::Dump	DIFF	ported	crates/host-headless/src/config/mod.rs:230
 DaemonConfig::Load	MATCH	ported	crates/host-headless/src/config/mod.rs:59
 DelayedRelease::Add	MATCH	replaced	ownership (Box/Arc), runtime
 DelayedRelease::Cleanup	MATCH	replaced	ownership (Box/Arc), runtime
@@ -209,7 +209,7 @@ Network::ClosePort	MATCH	ported	crates/contract/src/action.rs:108
 Network::GetAddressStringW	MATCH	ported	crates/core-postoffice/src/world_config_manager.rs:343
 Network::Initialize	MATCH	replaced	crates net + runtime (shard loop, timers)
 Network::Network	MATCH	replaced	crates net + runtime (shard loop, timers)
-Network::OpenPort	DIFF	ported	crates/core-lobbygate/src/lib.rs:86
+Network::OpenPort	DIFF	ported	crates/core-lobbygate/src/lib.rs:84
 Network::ReconnectSession	MATCH	replaced	crates net + runtime (shard loop, timers)
 Network::initInstance	MATCH	replaced	crates net + runtime (shard loop, timers)
 Network::initWorkerThread	MATCH	replaced	crates net + runtime (shard loop, timers)
