@@ -1,0 +1,20 @@
+# symbol	exe (or *)	status	note
+# Card r4-gd-1 (GameDaemon wave 1). The other 246 gd-1 scope symbols have a PDB line in crates/core-gamedaemon.
+BIT_initDStream	GameDaemon	replaced	vendor zstd bitstream.h (inline helper). The Rust zstd crate replaces the zstd decoder. The gd-1 lift has no zstd decompress caller.
+BIT_reloadDStream	GameDaemon	replaced	vendor zstd bitstream.h (inline helper). The Rust zstd crate replaces the zstd decoder. The gd-1 lift has no zstd decompress caller.
+BannedWordFilterDynamicMemoryManager::Alloc	GameDaemon	replaced	0x33a160: it forwards to Memory::_Manager[2]. The Rust global allocator replaces it.
+BannedWordFilterDynamicMemoryManager::Realloc	GameDaemon	replaced	0x33a170: it forwards to Memory::_Manager[2]. The Rust global allocator replaces it.
+BannedWordFilterDynamicMemoryManager::Free	GameDaemon	replaced	0x616fa0: it forwards to Memory::_Manager[2]. The Rust global allocator replaces it.
+DrHeapMemory::DrHeapMemory	GameDaemon	replaced	0x6ed620: HeapCreate for the data reader heap. The Rust global allocator replaces it.
+DrHeapMemory::Alloc	GameDaemon	replaced	0x6ed600: HeapAlloc. The Rust global allocator replaces it.
+DrHeapMemory::Realloc	GameDaemon	replaced	0x6b7dc0: HeapReAlloc. The Rust global allocator replaces it.
+DrHeapMemory::Free	GameDaemon	replaced	0x6b7e10: HeapFree. The Rust global allocator replaces it.
+DrMemoryManager::SetupMemory	GameDaemon	replaced	0x6ed5c0: it sets the DrMemory of a section. The Rust global allocator replaces it.
+DrParallelWorkerManager::Init	GameDaemon	replaced	0x6fea70: IOCP worker pool. Runtime jobs or std threads replace it. The lift has BUG: it gives _iocpHandle == NULL (true on failure).
+DrParallelWorkerManager::SetWorkerFunc	GameDaemon	replaced	0x6fead0: IOCP worker pool. Runtime jobs or std threads replace it.
+DrParallelWorkerManager::SetWorkerInitFunc	GameDaemon	replaced	0x6feae0: IOCP worker pool. Runtime jobs or std threads replace it.
+DrParallelWorkerManager::Execute	GameDaemon	replaced	0x6feaf0: IOCP worker pool. Runtime jobs or std threads replace it.
+DrParallelWorkerManager::StartWorkerPool	GameDaemon	replaced	0x6fecb0: IOCP worker pool. Runtime jobs or std threads replace it.
+DrDefLog::Write	GameDaemon	replaced	0x6eb380: wprintf "{%s} %s\r\n". tracing replaces it.
+Logger	GameDaemon	replaced	0x6eb320: it gives DrDataReaderImpl::_logger (DrLog). tracing replaces it.
+destroy	GameDaemon	replaced	0x686920: file-local destroy(AlertBufferList&) in AlertSender.cpp. It frees the AlertBuffer list. AlertSender is replaced by tracing; Drop frees a Rust list.
