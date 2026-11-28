@@ -10,7 +10,7 @@
 | Tests | 1 099 pass, 0 fail (after 1.6). fmt, clippy `-D warnings`, Windows check (`x86_64-pc-windows-gnu`) green. |
 | Rust step anchor | bns-lift `6824f3d` (`Docs/Parity/baseline/*.json`, progress row `lift-parity-cgscd-5`) |
 
-## 0. Lead resume (R-4 catch-up runs, updated 2026-11-28 19:55Z)
+## 0. Lead resume (R-4 catch-up runs, updated 2026-11-28 19:34Z)
 
 Read this section, then section 5. Run mode (owner 2026-11-28): one catch-up run per timer start (06:00Z, 18:00Z), brief `private-project/handoffs/rust-catchup-brief.md`. Goal: Rust coverage per exe = C++ lift progress, and a `kr167` path for all lifted client-facing code. Nothing beyond the C++ lift. Run log: `/data/parity-v2/operator/rustcatchup/RUNS.md`.
 
