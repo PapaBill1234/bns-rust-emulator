@@ -93,6 +93,30 @@ pub enum PcClientMsg {
         /// The fail reason.
         fail_reason: i16,
     },
+    /// 2019 id 1120, format `hE`. `BoardGachaRetrieveSeasonInfoWSO::SendFail` sends it.
+    // ❓ The name is from the WSO class name. The 2019 command name is not looked up.
+    BoardGachaRetrieveSeasonInfoFail {
+        /// The C++ sends the constant 2.
+        fail_reason: i16,
+    },
+    /// 2019 id 1130, format `hE`. `BoardGachaSessionCloseWSO::SendFail` sends it.
+    // ❓ The name is from the WSO class name.
+    BoardGachaSessionCloseFail {
+        /// The C++ sends the constant 2.
+        fail_reason: i16,
+    },
+    /// 2019 id 1132, format `hE`. `BoardGachaBoardInfoReqWSO::SendFail` sends it.
+    // ❓ The name is from the WSO class name.
+    BoardGachaBoardInfoFail {
+        /// The C++ sends the constant 2.
+        fail_reason: i16,
+    },
+    /// 2019 id 1141, format `hE`. `BoardGachaRetrieveParticipationInfoAllWSO::SendFail` sends it.
+    // ❓ The name is from the WSO class name.
+    BoardGachaRetrieveParticipationInfoAllFail {
+        /// The C++ sends the constant 2.
+        fail_reason: i16,
+    },
 }
 
 /// The client link of one `Pc`. PDB: `Pc::Send` (the format form).

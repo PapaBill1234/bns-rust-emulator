@@ -118,6 +118,34 @@ impl GuildContribution {
     }
 }
 
+/// PDB: `FactionContribution`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct FactionContribution {
+    /// PDB base `NpcContribution`.
+    pub base: NpcContribution,
+    /// PDB: `FactionContribution::_firstAttackFaction`.
+    pub first_attack_faction: i8,
+    /// PDB: `FactionContribution::_mainFaction1Damage`.
+    pub main_faction1_damage: [i64; 2],
+    /// PDB: `FactionContribution::_mainFaction2Damage`.
+    pub main_faction2_damage: [i64; 2],
+}
+
+impl FactionContribution {
+    /// PDB: `FactionContribution::TopContributionGroupId` (GameDaemon 0x98dd0).
+    ///
+    /// The faction with more damage (entry 0). A tie gives the first attack faction.
+    pub fn top_contribution_group_id(&self) -> i64 {
+        let v1 = self.main_faction1_damage[0];
+        let v2 = self.main_faction2_damage[0];
+        match v1.cmp(&v2) {
+            core::cmp::Ordering::Greater => 1,
+            core::cmp::Ordering::Less => 2,
+            core::cmp::Ordering::Equal => i64::from(self.first_attack_faction),
+        }
+    }
+}
+
 /// PDB: `GuildCraft::Assentient` (the fields that the ported functions read).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct GuildCraftAssentient {
@@ -399,6 +427,22 @@ mod tests {
         c.contribution_list[1].damage[0] = 9;
         c.reset();
         assert_eq!(c, GuildContribution::default());
+    }
+
+    #[test]
+    fn top_contribution_group_branches() {
+        let mut f = FactionContribution {
+            first_attack_faction: 2,
+            ..FactionContribution::default()
+        };
+        assert_eq!(f.top_contribution_group_id(), 2);
+        f.main_faction1_damage[0] = 5;
+        assert_eq!(f.top_contribution_group_id(), 1);
+        f.main_faction2_damage[0] = 6;
+        assert_eq!(f.top_contribution_group_id(), 2);
+        f.first_attack_faction = 1;
+        f.main_faction2_damage[0] = 5;
+        assert_eq!(f.top_contribution_group_id(), 1);
     }
 
     #[test]

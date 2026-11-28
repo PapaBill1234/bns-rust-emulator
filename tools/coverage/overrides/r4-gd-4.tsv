@@ -37,3 +37,9 @@ Json::Reader::Reader	GameDaemon	replaced	jsoncpp (third-party C++ library, 0x6a4
 Json::Value::CZString::operator<	GameDaemon	replaced	jsoncpp (third-party C++ library, 0x6a87d0). serde_json replaces it (the workspace has it: crates/loadsim). The gd-4 lift has no JSON caller in the core.
 Json::Value::isInt	GameDaemon	replaced	jsoncpp (third-party C++ library, 0x6aa080). serde_json replaces it (the workspace has it: crates/loadsim). The gd-4 lift has no JSON caller in the core.
 Json::Value::isUInt64	GameDaemon	replaced	jsoncpp (third-party C++ library, 0x6aa1b0). serde_json replaces it (the workspace has it: crates/loadsim). The gd-4 lift has no JSON caller in the core.
+NpcParty::Add	GameDaemon	dropped	❓ the bns-lift body is LIFT_STUB (0x428c70). The logic is not known without IDA. Not ported.
+PetitionPacketBufferHandler::Decompose	GameDaemon	replaced	contract::wire::Reader reads the packet fields (0x190c10; the overloads 0x190b70 and 0x191230 are LIFT_STUB).
+PetitionPacketBufferHandler::Destroy	GameDaemon	replaced	Rust Drop frees the send buffer (0x1909e0).
+DelayedDelete::Cleanup	GameDaemon	replaced	Rust ownership and Drop free the object; no delayed delete list (0x6a1960).
+DeleteEvent::HandleEvent	GameDaemon	replaced	Rust ownership and Drop free the object; no delete event (0x6a1a50).
+RelationalRefCntObject::remove_child	GameDaemon	replaced	the intrusive child list is owned data in Rust; a Vec remove does this (0x693a60).
