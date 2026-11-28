@@ -10,7 +10,7 @@
 | Tests | 1 099 pass, 0 fail (after 1.6). fmt, clippy `-D warnings`, Windows check (`x86_64-pc-windows-gnu`) green. |
 | Rust step anchor | bns-lift `6824f3d` (`Docs/Parity/baseline/*.json`, progress row `lift-parity-cgscd-5`) |
 
-## 0. Lead resume (R-4 sync, updated 2026-11-27)
+## 0. Lead resume (R-4 sync, updated 2026-11-28)
 
 Read this section, then section 5. Owner rule: lead context below 50k; after each step or agent batch, update this section and answer "ready for clear" (`private-project/handoffs/lead-context-rule.md`).
 
