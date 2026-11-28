@@ -4,7 +4,8 @@
 //! choices and the patterns of this crate. Card gd-1 ports the 264 scope symbols of the
 //! first GameDaemon wave. See `docs/handoffs/rust-r4-gd-1.md`. Card gd-2 ports the second wave (262 symbols).
 //! See `docs/handoffs/rust-r4-gd-2.md`. Card gd-3 ports the 30 symbols that bns-lift `91f2150` added. See
-//! `docs/handoffs/rust-r4-gd-3.md`.
+//! `docs/handoffs/rust-r4-gd-3.md`. Card gd-4 ports the fourth wave (320 symbols) and adds the game client seam
+//! (`game_packet_handler`, `proto::game_client`). See `docs/handoffs/rust-r4-gd-4.md`.
 
 #![forbid(unsafe_code)]
 
@@ -45,6 +46,7 @@ pub mod game_daemon_info;
 pub mod game_locale;
 pub mod game_math;
 pub mod game_misc;
+pub mod game_packet_handler;
 pub mod game_tran;
 pub mod geo_world;
 pub mod guild_misc;
