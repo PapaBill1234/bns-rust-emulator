@@ -16,6 +16,7 @@
 //! `src/Server/LobbyGate/LobbyGate.cpp`.
 #![forbid(unsafe_code)]
 
+use std::io;
 use std::path::Path;
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -29,6 +30,7 @@ use host_headless::exe::LobbyGate;
 use host_headless::{Error, ExeConfig, FileStore, StackLauncher, crypt};
 use net::IdleConfig;
 use runtime::OsEntropy;
+use shared::bns_common_config_definition::{BNS_COMMON_CONFIG_FILE, BnsCommonConfig, load_bns_common_config};
 
 type Core = core_lobbygate::LobbyGate;
 
@@ -77,9 +79,39 @@ fn idle(d: &LobbyGateSection) -> Result<Option<IdleConfig>, Error> {
     }))
 }
 
+/// Loads `bns.common.config.xml` from the `config-path` directory.
+///
+/// PDB: `BnsCommonConfig::LoadBnsCommonConfig`, the first step of `LobbyGate::initialize` (0x12e70). A fail stops
+/// the start. Then `BnsCommonConfig::Dump` writes the values to the log. No LobbyGate code reads a value.
+///
+/// PARITY: the C++ waits 3 s (`Sleep(3000)`) before it returns false. The host does not wait.
+fn load_bns_common(
+    config_path: &Path,
+    read: impl FnOnce(&Path) -> io::Result<String>,
+) -> Result<BnsCommonConfig, Error> {
+    let path = config_path.join(BNS_COMMON_CONFIG_FILE);
+    let config = read(&path)
+        .map_err(|e| e.to_string())
+        .and_then(|text| load_bns_common_config(&text).map_err(|e| e.to_string()))
+        .map_err(|e| {
+            // PDB: `DaemonConfig::Load` (0xc600) logs the file and the error.
+            tracing::error!(
+                "[config], cannot load config, file: {}, error: {e}",
+                path.display()
+            );
+            // BUG: 0x12e70 the LobbyGate log text has the SmartCouponDaemon tag "[scd]".
+            tracing::error!("[scd], initialize, failed to initialize bns common config");
+            Error::Launch(format!("failed to initialize bns common config: {e}").into())
+        })?;
+    // PDB: `BnsCommonConfig::Dump`. The C++ calls it after `LobbyGateConfig::Dump` (step 3 of `run`).
+    config.dump();
+    Ok(config)
+}
+
 /// Makes the core config from the `[daemon]` section.
 fn make_config(file: &ExeConfig<LobbyGateSection>) -> Result<Config, Error> {
     let d = &file.daemon;
+    load_bns_common(&d.config_path, |path| std::fs::read_to_string(path))?;
     let handshake = read_cert(&d.cert_file)?;
     // A bad idle value stops the start here, also with `--check`.
     idle(d)?;
@@ -135,4 +167,48 @@ fn launcher(
 
 fn main() -> ExitCode {
     host_headless::run::<LobbyGate, _>(make_config, launcher)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const BNS_COMMON: &str =
+        "<config module='bns-common-config'><option name='p-type' value='live'/></config>";
+
+    #[test]
+    fn bns_common_config_is_read_from_the_config_path() {
+        let config = load_bns_common(Path::new("conf"), |path| {
+            assert_eq!(path, Path::new("conf").join(BNS_COMMON_CONFIG_FILE));
+            Ok(BNS_COMMON.to_owned())
+        })
+        .unwrap_or_else(|e| unreachable!("{e}"));
+        assert_eq!(config.p_type, "live");
+        assert_eq!(config.np_program_id, 303);
+    }
+
+    #[test]
+    fn a_bad_bns_common_config_fails_the_start() {
+        let missing = |_: &Path| Err(io::Error::from(io::ErrorKind::NotFound));
+        assert!(matches!(
+            load_bns_common(Path::new(""), missing),
+            Err(Error::Launch(_))
+        ));
+        let no_p_type = |_: &Path| Ok("<config module='bns-common-config'></config>".to_owned());
+        assert!(matches!(
+            load_bns_common(Path::new(""), no_p_type),
+            Err(Error::Launch(_))
+        ));
+        let out_of_range = |_: &Path| {
+            Ok(
+                "<config module='bns-common-config'><option name='p-type' value='live'/>\
+                <option name='np-program-id' value='20000'/></config>"
+                    .to_owned(),
+            )
+        };
+        assert!(matches!(
+            load_bns_common(Path::new(""), out_of_range),
+            Err(Error::Launch(_))
+        ));
+    }
 }

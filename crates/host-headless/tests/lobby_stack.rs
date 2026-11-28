@@ -220,6 +220,12 @@ fn lobbygate_bin_sends_hello_req() {
         shared::contents_rule_config_definition::LOBBY_GATE.default_text(),
     )
     .unwrap();
+    // PDB: `LobbyGate::initialize` loads `bns.common.config.xml` from `config-path` first.
+    std::fs::write(
+        dir.join(shared::bns_common_config_definition::BNS_COMMON_CONFIG_FILE),
+        "<config module='bns-common-config'><option name='p-type' value='live'/></config>",
+    )
+    .unwrap();
 
     let lobby_d = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
     let mut file = ExeConfig::<LobbyGateSection>::default();
