@@ -1,4 +1,7 @@
-//! `Effect.cpp` (lift file `effect_cpp_1.cpp`): the remain time of a passive effect.
+//! `Effect.cpp` (lift files `effect_cpp_1.cpp` and `effect_cpp_2.cpp`): the remain time of a passive effect and
+//! the effect list.
+//!
+//! LIFT: the lift splits one C++ file in two files. One module keeps them together (R15).
 
 /// PDB: `PassiveEffect`. The fields that `GetRemainDuration` reads.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -31,9 +34,59 @@ impl PassiveEffect {
     }
 }
 
+/// PDB: `EffectList`. The list of the passive effects of an owner.
+///
+/// LIFT: the C++ list is a doubly linked list of `EffectNode` with a sentinel head node (an `EffectNode` from
+/// `Memory::_Manager[2]`). The port keeps the effects in a `Vec` in list order. `P` is the effect handle (the C++
+/// `PassiveEffect *`). `Insert` and `Delete` (0x5b4910, 0x5b4990) come with later cards.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EffectList<P> {
+    /// LIFT: the effects of the nodes after `EffectList::head` (PDB `EffectNode::effectData`), in list order.
+    pub nodes: Vec<P>,
+}
+
+impl<P> Default for EffectList<P> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl<P> EffectList<P> {
+    /// PDB: `EffectList::EffectList` (GameDaemon 0x5b4870). The list starts empty: the head links to itself.
+    // LIFT: the C++ allocates the head node here. The port needs no head node. The C++ does not test the
+    // allocation for null; the Rust allocator stops the process on an out-of-memory error.
+    pub fn new() -> Self {
+        Self { nodes: Vec::new() }
+    }
+
+    /// PDB: `EffectList::Clear` (GameDaemon 0x5b49f0). It frees all nodes after the head. The effects stay
+    /// alive: the C++ clears `effectData` and does not delete the effect.
+    pub fn clear(&mut self) {
+        self.nodes.clear();
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn effect_list_new_is_empty() {
+        let list: EffectList<u32> = EffectList::new();
+        assert!(list.nodes.is_empty());
+        assert_eq!(EffectList::<u32>::default(), list);
+    }
+
+    #[test]
+    fn effect_list_clear() {
+        let mut list = EffectList {
+            nodes: vec![3_u32, 1, 2],
+        };
+        list.clear();
+        assert!(list.nodes.is_empty());
+        list.clear();
+        assert!(list.nodes.is_empty());
+    }
 
     #[test]
     fn get_remain_duration_steps() {

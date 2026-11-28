@@ -1,4 +1,8 @@
-//! `BrainRaidBoss.h` (lift file `brainraidboss_h.cpp`): the state getters of the raid boss brain.
+//! `BrainRaidBoss.h` and `BrainRaidBoss.cpp` (lift files `brainraidboss_h.cpp` and `brainraidboss_cpp.cpp`): the
+//! state getters and the special state reset of the raid boss brain.
+//!
+//! LIFT: R15 asks for one module for each C++ file. The two lift files hold the same class, thus they share this
+//! module.
 
 /// PDB: `BrainConst::State`.
 pub mod brain_const_state {
@@ -43,19 +47,33 @@ pub struct CombatSeqState {
     pub last_target_id: u64,
 }
 
+/// LIFT: the length of `BrainRaidBoss::_specialTargets` (brainraidboss.h, `unsigned __int64 [12]`).
+pub const SPECIAL_TARGET_COUNT: usize = 12;
+
 /// PDB: `BrainRaidBoss`.
 ///
-/// LIFT: only the field that the ported functions use. The other fields come with later cards.
+/// LIFT: only the fields that the ported functions use. The other fields come with later cards.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct BrainRaidBoss {
     /// PDB: `BrainRaidBoss::_combat` (+0xC20).
     pub combat: CombatSeqState,
+    /// PDB: `BrainRaidBoss::_specialTargets` (+0xC50). The `GameObject::Id` values of the special targets.
+    pub special_targets: [u64; SPECIAL_TARGET_COUNT],
+    /// PDB: `BrainRaidBoss::_specialRotateCount` (+0xCB0).
+    pub special_rotate_count: i8,
 }
 
 impl BrainRaidBoss {
     /// PDB: `BrainRaidBoss::GetLastTargetId` (GameDaemon 0x634a0). It inlines `CombatSeqState::GetLastTargetId`.
     pub fn get_last_target_id(&self) -> u64 {
         self.combat.last_target_id
+    }
+
+    /// PDB: `BrainRaidBoss::InitSpecialState` (GameDaemon 0x63700). It clears the special targets and the rotate
+    /// count.
+    pub fn init_special_state(&mut self) {
+        self.special_targets = [0; SPECIAL_TARGET_COUNT];
+        self.special_rotate_count = 0;
     }
 
     /// PDB: `BrainRaidBoss::GetState` (GameDaemon 0x634b0).
@@ -80,8 +98,22 @@ mod tests {
     fn get_last_target_id_reads_combat() {
         let boss = BrainRaidBoss {
             combat: CombatSeqState { last_target_id: 77 },
+            ..Default::default()
         };
         assert_eq!(boss.get_last_target_id(), 77);
+    }
+
+    #[test]
+    fn init_special_state_clears() {
+        let mut boss = BrainRaidBoss {
+            combat: CombatSeqState { last_target_id: 5 },
+            special_targets: [0xABCD; SPECIAL_TARGET_COUNT],
+            special_rotate_count: 3,
+        };
+        boss.init_special_state();
+        assert_eq!(boss.special_targets, [0; SPECIAL_TARGET_COUNT]);
+        assert_eq!(boss.special_rotate_count, 0);
+        assert_eq!(boss.combat.last_target_id, 5);
     }
 
     #[test]

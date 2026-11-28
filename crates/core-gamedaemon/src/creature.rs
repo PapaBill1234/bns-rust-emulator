@@ -1,4 +1,10 @@
-//! `Creature.cpp` (lift file `creature_cpp_2.cpp`): the badge slot getter of `Creature`.
+//! `Creature.cpp` and `Creature.h` (lift files `creature_cpp_2.cpp` and `creature_h.cpp`): the badge slot getter
+//! and the changed property id sets of `Creature`.
+//!
+//! LIFT: R15 asks for one module for each C++ file. The two lift files hold the same class, thus they share this
+//! module.
+
+use std::collections::BTreeSet;
 
 /// LIFT: the badge equip slot values (creature_cpp_2.cpp, from the pseudocode).
 // ❓ The PDB enumerator names are not looked up.
@@ -13,12 +19,17 @@ pub mod badge_equip_slot {
     pub const PAGE3: i8 = 12;
 }
 
-/// PDB: `Creature`. Only the field that the ported getter reads.
-// LIFT: the lift reads the field through a view (Prop.State at +0xD8, `activated_badge_page` at +0x378).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+/// PDB: `Creature`. Only the fields that the ported functions use.
+// LIFT: the lift reads the fields through a view (Prop.State at +0xD8, `activated_badge_page` at +0x378).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Creature {
     /// PDB: `CreatureProperty::__state__::activated_badge_page`.
     pub activated_badge_page: i8,
+    /// PDB: `Creature::_changedPropertyIdListSet` (+0xC08, `Creature::ChangedPropertyIdSet`).
+    // LIFT: the C++ set orders the ids with `std::less<__int64>`. A `u16` widens to the same order.
+    pub changed_property_id_list_set: BTreeSet<u16>,
+    /// PDB: `Creature::_changedExtraPropertyIdListSet` (+0xC28, `Creature::ChangedPropertyIdSet`).
+    pub changed_extra_property_id_list_set: BTreeSet<u16>,
 }
 
 impl Creature {
@@ -31,6 +42,18 @@ impl Creature {
             _ => badge_equip_slot::NONE,
         }
     }
+
+    /// PDB: `Creature::AddChangedPropertyId` (GameDaemon 0x1d240). It adds the field id to the changed property
+    /// set. An id that is in the set already does not change the set.
+    pub fn add_changed_property_id(&mut self, field_id: u16) {
+        self.changed_property_id_list_set.insert(field_id);
+    }
+
+    /// PDB: `Creature::AddChangedExtraPropertyId` (GameDaemon 0x1d280). It adds the field id to the changed extra
+    /// property set. An id that is in the set already does not change the set.
+    pub fn add_changed_extra_property_id(&mut self, field_id: u16) {
+        self.changed_extra_property_id_list_set.insert(field_id);
+    }
 }
 
 #[cfg(test)]
@@ -42,6 +65,7 @@ mod tests {
         let slot = |page| {
             Creature {
                 activated_badge_page: page,
+                ..Default::default()
             }
             .get_activated_badge_equip_slot()
         };
@@ -55,11 +79,41 @@ mod tests {
         let slot = |page| {
             Creature {
                 activated_badge_page: page,
+                ..Default::default()
             }
             .get_activated_badge_equip_slot()
         };
         assert_eq!(slot(0), 0);
         assert_eq!(slot(4), 0);
         assert_eq!(slot(-1), 0);
+    }
+
+    #[test]
+    fn add_changed_property_id_set() {
+        let mut c = Creature::default();
+        c.add_changed_property_id(9);
+        c.add_changed_property_id(2);
+        c.add_changed_property_id(9);
+        assert_eq!(
+            c.changed_property_id_list_set.iter().copied().collect::<Vec<_>>(),
+            vec![2, 9]
+        );
+        assert!(c.changed_extra_property_id_list_set.is_empty());
+    }
+
+    #[test]
+    fn add_changed_extra_property_id_set() {
+        let mut c = Creature::default();
+        c.add_changed_extra_property_id(0xFFFF);
+        c.add_changed_extra_property_id(0);
+        c.add_changed_extra_property_id(0);
+        assert_eq!(
+            c.changed_extra_property_id_list_set
+                .iter()
+                .copied()
+                .collect::<Vec<_>>(),
+            vec![0, 0xFFFF]
+        );
+        assert!(c.changed_property_id_list_set.is_empty());
     }
 }

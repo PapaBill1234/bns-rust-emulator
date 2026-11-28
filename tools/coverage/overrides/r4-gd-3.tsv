@@ -1,0 +1,3 @@
+# symbol	exe (or *)	status	note
+# Card r4-gd-3 (GameDaemon, the 30 symbols of bns-lift 91f2150). The other 29 scope symbols have a PDB line in crates/core-gamedaemon.
+SerializerTimer::TimerId	GameDaemon	replaced	contract TimerToken + runtime timers (R7): the core gives the timer its token; the C++ slot gives `_serializer->Id()` (Serializer::_id, +8) as the id of the serializer timer (GameDaemon 0x666180)
