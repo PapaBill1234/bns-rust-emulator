@@ -1,0 +1,9 @@
+[package]
+name = "sts-np"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "NP channel trait and local stub (moved from bns-server Program/Server/Shared/src/np_channel.rs)."
+
+[dependencies]
+tokio = { version = "1", features = ["time"] }

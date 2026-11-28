@@ -1,0 +1,21 @@
+[package]
+name = "gamegate"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "GameGate of the StServers port: daemon gate for LobbyDaemon and GameDaemon, and the daemon-side client."
+
+[dependencies]
+sts-core = { path = "../sts-core" }
+sts = { path = "../sts" }
+sts-np = { path = "../sts-np" }
+tokio = { version = "1", features = ["rt-multi-thread", "net", "io-util", "sync", "time", "macros", "signal"] }
+
+[dev-dependencies]
+routesrv = { path = "../sts-routesrv" }
+authsrv = { path = "../sts-authsrv" }
+gameaccountsrv = { path = "../sts-gameaccountsrv" }
+
+[[bin]]
+name = "GameGate"
+path = "src/main.rs"
