@@ -1,7 +1,7 @@
 # symbol	exe (or *)	status	note
 # Card r4-gd-1 (GameDaemon wave 1). The other 246 gd-1 scope symbols have a PDB line in crates/core-gamedaemon.
-BIT_initDStream	GameDaemon	replaced	vendor zstd bitstream.h (inline helper). The Rust zstd crate replaces the zstd decoder. The gd-1 lift has no zstd decompress caller.
-BIT_reloadDStream	GameDaemon	replaced	vendor zstd bitstream.h (inline helper). The Rust zstd crate replaces the zstd decoder. The gd-1 lift has no zstd decompress caller.
+BIT_initDStream	GameDaemon	replaced	vendor zstd bitstream.h (inline helper of the decoder). The gd-1 lift has no zstd decompress caller. The workspace has no zstd crate yet (Cargo.lock); the card that ports the first decompress caller adds one (or a port) and checks the bytes.
+BIT_reloadDStream	GameDaemon	replaced	vendor zstd bitstream.h (inline helper of the decoder). The gd-1 lift has no zstd decompress caller. The workspace has no zstd crate yet (Cargo.lock); the card that ports the first decompress caller adds one (or a port) and checks the bytes.
 BannedWordFilterDynamicMemoryManager::Alloc	GameDaemon	replaced	0x33a160: it forwards to Memory::_Manager[2]. The Rust global allocator replaces it.
 BannedWordFilterDynamicMemoryManager::Realloc	GameDaemon	replaced	0x33a170: it forwards to Memory::_Manager[2]. The Rust global allocator replaces it.
 BannedWordFilterDynamicMemoryManager::Free	GameDaemon	replaced	0x616fa0: it forwards to Memory::_Manager[2]. The Rust global allocator replaces it.
