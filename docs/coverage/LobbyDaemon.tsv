@@ -1,4 +1,4 @@
-# anchor bns-lift 4b349ce	cpp	rust	where
+# anchor bns-lift 91f2150	cpp	rust	where
 AbandonChargeJob::GetDefinition	MATCH	ported	crates/core-lobbydaemon/src/abandon_charge_job.rs:23
 AbandonChargeJob::Initialize	MATCH	ported	crates/core-lobbydaemon/src/abandon_charge_job.rs:49
 AbandonChargeJob::_vtbl	MATCH	replaced	core_lobbydaemon::lobby_job::CliSessionJobKind (enum dispatch; no vtable pointer) (0x5020)
