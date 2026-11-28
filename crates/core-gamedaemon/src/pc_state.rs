@@ -7,123 +7,17 @@
 //! LIFT: the C++ holds `Pc::_arenaLock` (a critical section) or an SRW lock around the reads and the writes.
 //! The core has no lock: the caller holds `&mut`.
 //!
-//! The `Send*` calls give a version-neutral [`PcClientMsg`] to a [`PcClientSink`]. The doc of each
-//! variant gives the 2019 server id and the C++ format.
-// ❓ The game dialect seam (`proto::game_client`) does not encode these messages yet.
+//! The `Send*` calls give a version-neutral [`GameServerMsg`] to a [`GameClientSink`]. The game dialect seam
+//! (`proto::game_client`) gives the wire id and the format of each client build. The core names no wire id.
 
 use contract::wire::EncodeError;
 use proto::field::FieldSink;
 use proto::fragment::FragmentPacket;
+use proto::game_client::GameServerMsg;
 
 use crate::contribution::PcContribution;
+use crate::game_packet_handler::GameClientSink;
 use crate::summoned::Summoned;
-
-/// A message that a `Pc::Send*` function sends to the client. The version-neutral form.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PcClientMsg {
-    /// 2019 id 297, format `hi`. `Pc::AvailableTurnBack` sends it.
-    // ❓ The name is from the delta: 381 id 299 is `TurnBackFromPortalFail` in the 167 draft.
-    TurnBackFromPortalFail {
-        /// The fail reason (1185 or 1186).
-        fail_reason: i32,
-    },
-    /// 2019 id 620, format `hQ`. `Pc::ReturnToGameByEnterFail` sends it.
-    // ❓ The name is not sure. The 167 draft gives 381 id 650 for `ReturnToGameFail` (delta 30, not checked).
-    ReturnToGameFail {
-        /// The C++ sends the constant 3.
-        fail_reason: u64,
-    },
-    /// 2019 id 105, format `hh`.
-    InitializeSeasonContentsRecordFail {
-        /// The C++ sends the constant 2.
-        fail_reason: i16,
-    },
-    /// 2019 id 1462, format `hEi`.
-    RegisterCraftFail {
-        /// The fail reason.
-        fail_reason: i16,
-        /// The recipe id.
-        recipe_id: i32,
-    },
-    /// 2019 id 1465, format `hEq`.
-    TakeCraftFail {
-        /// The fail reason.
-        fail_reason: i16,
-        /// The craft id.
-        craft_id: u64,
-    },
-    /// 2019 id 1468, format `hEq`.
-    AbortCraftFail {
-        /// The C++ sends the constant 3.
-        fail_reason: i16,
-        /// The craft id.
-        craft_id: u64,
-    },
-    /// 2019 id 1471, format `hEc`.
-    JoinCraftUnionFail {
-        /// The fail reason.
-        fail_reason: i16,
-        /// The union type.
-        union_type: i8,
-    },
-    /// 2019 id 1474, format `hEc`.
-    LeaveCraftUnionFail {
-        /// The fail reason.
-        fail_reason: i16,
-        /// The union type.
-        union_type: i8,
-    },
-    /// 2019 id 963, format `hE`.
-    RetrieveGuildRankingInfoFail {
-        /// The fail reason.
-        fail_reason: i16,
-    },
-    /// 2019 id 966, format `hE`.
-    RetrieveRankingRewardListFail {
-        /// The fail reason.
-        fail_reason: i16,
-    },
-    /// 2019 id 969, format `hE`.
-    TakeRankingRewardFail {
-        /// The fail reason.
-        fail_reason: i16,
-    },
-    /// 2019 id 1056, format `hE`.
-    RetrieveChallengePartyRankingInfoFail {
-        /// The fail reason.
-        fail_reason: i16,
-    },
-    /// 2019 id 1120, format `hE`. `BoardGachaRetrieveSeasonInfoWSO::SendFail` sends it.
-    // ❓ The name is from the WSO class name. The 2019 command name is not looked up.
-    BoardGachaRetrieveSeasonInfoFail {
-        /// The C++ sends the constant 2.
-        fail_reason: i16,
-    },
-    /// 2019 id 1130, format `hE`. `BoardGachaSessionCloseWSO::SendFail` sends it.
-    // ❓ The name is from the WSO class name.
-    BoardGachaSessionCloseFail {
-        /// The C++ sends the constant 2.
-        fail_reason: i16,
-    },
-    /// 2019 id 1132, format `hE`. `BoardGachaBoardInfoReqWSO::SendFail` sends it.
-    // ❓ The name is from the WSO class name.
-    BoardGachaBoardInfoFail {
-        /// The C++ sends the constant 2.
-        fail_reason: i16,
-    },
-    /// 2019 id 1141, format `hE`. `BoardGachaRetrieveParticipationInfoAllWSO::SendFail` sends it.
-    // ❓ The name is from the WSO class name.
-    BoardGachaRetrieveParticipationInfoAllFail {
-        /// The C++ sends the constant 2.
-        fail_reason: i16,
-    },
-}
-
-/// The client link of one `Pc`. PDB: `Pc::Send` (the format form).
-pub trait PcClientSink {
-    /// Sends one message to the client of the pc.
-    fn send(&mut self, msg: PcClientMsg);
-}
 
 /// The ids of a `Pc` for the log lines.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -138,36 +32,36 @@ impl PcIds {
     /// PDB: `Pc::SendInitializeSeasonContentsRecordFail` (GameDaemon 0x60b880).
     ///
     /// The C++ does not read the reason argument. It logs and sends the constant 2.
-    pub fn send_initialize_season_contents_record_fail(&self, sink: &mut dyn PcClientSink) {
+    pub fn send_initialize_season_contents_record_fail(&self, sink: &mut dyn GameClientSink) {
         tracing::error!(
             "[pc], fail to initialize season contents record, pcid:0x{:X}, pcdbid:0x{:X}, reason:2",
             self.id,
             self.pc_db_id
         );
-        sink.send(PcClientMsg::InitializeSeasonContentsRecordFail { fail_reason: 2 });
+        sink.send(GameServerMsg::InitializeSeasonContentsInfoFail { fail_reason: 2 });
     }
 
     /// PDB: `Pc::SendRegisterCraftFail` (GameDaemon 0x5d8500).
-    pub fn send_register_craft_fail(&self, sink: &mut dyn PcClientSink, recipe_id: i32, fail_reason: i16) {
+    pub fn send_register_craft_fail(&self, sink: &mut dyn GameClientSink, recipe_id: i32, fail_reason: i16) {
         tracing::error!(
             "send register craft fail ok, pc:{:#x}, pcdbid:{:#x}, recipeId:{recipe_id}, failReason:{fail_reason}",
             self.id,
             self.pc_db_id
         );
-        sink.send(PcClientMsg::RegisterCraftFail {
+        sink.send(GameServerMsg::RegisterCraftFail {
             fail_reason,
             recipe_id,
         });
     }
 
     /// PDB: `Pc::SendTakeCraftFail` (GameDaemon 0x5d8590).
-    pub fn send_take_craft_fail(&self, sink: &mut dyn PcClientSink, craft_id: u64, fail_reason: i16) {
+    pub fn send_take_craft_fail(&self, sink: &mut dyn GameClientSink, craft_id: u64, fail_reason: i16) {
         tracing::error!(
             "send take craft fail ok, pc:{:#x}, pcdbid:{:#x}, craftId:{craft_id:#x}, failReason:{fail_reason}",
             self.id,
             self.pc_db_id
         );
-        sink.send(PcClientMsg::TakeCraftFail {
+        sink.send(GameServerMsg::TakeCraftFail {
             fail_reason,
             craft_id,
         });
@@ -175,78 +69,88 @@ impl PcIds {
 
     /// PDB: `Pc::SendAbortCraftFail` (GameDaemon 0x5d8620).
     // ❓ The C++ logs and sends the constant 3, not `failReason`. The source name of the constant is not known.
-    pub fn send_abort_craft_fail(&self, sink: &mut dyn PcClientSink, craft_id: u64, fail_reason: i16) {
+    pub fn send_abort_craft_fail(&self, sink: &mut dyn GameClientSink, craft_id: u64, fail_reason: i16) {
         let _ = fail_reason;
         tracing::error!(
             "send abort craft fail ok, pc:{:#x}, pcdbid:{:#x}, craftId:{craft_id:#x}, failReason:3",
             self.id,
             self.pc_db_id
         );
-        sink.send(PcClientMsg::AbortCraftFail {
+        sink.send(GameServerMsg::AbortCraftFail {
             fail_reason: 3,
             craft_id,
         });
     }
 
     /// PDB: `Pc::SendJoinCraftUnionFail` (GameDaemon 0x5d86a0).
-    pub fn send_join_craft_union_fail(&self, sink: &mut dyn PcClientSink, union_type: i8, fail_reason: i16) {
+    pub fn send_join_craft_union_fail(
+        &self,
+        sink: &mut dyn GameClientSink,
+        union_type: i8,
+        fail_reason: i16,
+    ) {
         tracing::error!(
             "send join craft union fail ok, pc:{:#x}, pcdbid:{:#x}, unionType:{union_type}, failReason:{fail_reason}",
             self.id,
             self.pc_db_id
         );
-        sink.send(PcClientMsg::JoinCraftUnionFail {
+        sink.send(GameServerMsg::JoinCraftUnionFail {
             fail_reason,
             union_type,
         });
     }
 
     /// PDB: `Pc::SendLeaveCraftUnionFail` (GameDaemon 0x5d8730).
-    pub fn send_leave_craft_union_fail(&self, sink: &mut dyn PcClientSink, union_type: i8, fail_reason: i16) {
+    pub fn send_leave_craft_union_fail(
+        &self,
+        sink: &mut dyn GameClientSink,
+        union_type: i8,
+        fail_reason: i16,
+    ) {
         tracing::error!(
             "send leave craft union fail ok, pc:{:#x}, pcdbid:{:#x}, unionType:{union_type}, failReason:{fail_reason}",
             self.id,
             self.pc_db_id
         );
-        sink.send(PcClientMsg::LeaveCraftUnionFail {
+        sink.send(GameServerMsg::LeaveCraftUnionFail {
             fail_reason,
             union_type,
         });
     }
 
     /// PDB: `Pc::SendRetrieveGuildRankingInfoFail` (GameDaemon 0x5d8390).
-    pub fn send_retrieve_guild_ranking_info_fail(&self, sink: &mut dyn PcClientSink, fail_reason: i16) {
+    pub fn send_retrieve_guild_ranking_info_fail(&self, sink: &mut dyn GameClientSink, fail_reason: i16) {
         tracing::error!(
             "send retrieve guild ranking info fail ok, pc:{:#x}, pcdbid:{:#x}, failReason:{fail_reason}",
             self.id,
             self.pc_db_id
         );
-        sink.send(PcClientMsg::RetrieveGuildRankingInfoFail { fail_reason });
+        sink.send(GameServerMsg::RetrieveGuildRankingInfoFail { fail_reason });
     }
 
     /// PDB: `Pc::SendRetrieveRankingRewardListFail` (GameDaemon 0x5d8320).
-    pub fn send_retrieve_ranking_reward_list_fail(&self, sink: &mut dyn PcClientSink, fail_reason: i16) {
+    pub fn send_retrieve_ranking_reward_list_fail(&self, sink: &mut dyn GameClientSink, fail_reason: i16) {
         tracing::error!(
             "send retrieve ranking reward list fail ok, pcdbid:{:#x}, failReason:{fail_reason}",
             self.pc_db_id
         );
-        sink.send(PcClientMsg::RetrieveRankingRewardListFail { fail_reason });
+        sink.send(GameServerMsg::RetrieveRankingRewardListFail { fail_reason });
     }
 
     /// PDB: `Pc::SendTakeRankingRewardFail` (GameDaemon 0x5d8490).
-    pub fn send_take_ranking_reward_fail(&self, sink: &mut dyn PcClientSink, fail_reason: i16) {
+    pub fn send_take_ranking_reward_fail(&self, sink: &mut dyn GameClientSink, fail_reason: i16) {
         tracing::error!(
             "send take ranking reward fail ok, pc:{:#x}, pcdbid:{:#x}, failReason:{fail_reason}",
             self.id,
             self.pc_db_id
         );
-        sink.send(PcClientMsg::TakeRankingRewardFail { fail_reason });
+        sink.send(GameServerMsg::TakeRankingRewardFail { fail_reason });
     }
 
     /// PDB: `Pc::SendRetrieveChallengePartyRankingInfoFail` (GameDaemon 0x5d8400).
     pub fn send_retrieve_challenge_party_ranking_info_fail(
         &self,
-        sink: &mut dyn PcClientSink,
+        sink: &mut dyn GameClientSink,
         fail_reason: i16,
     ) {
         tracing::error!(
@@ -254,7 +158,7 @@ impl PcIds {
             self.id,
             self.pc_db_id
         );
-        sink.send(PcClientMsg::RetrieveChallengePartyRankingInfoFail { fail_reason });
+        sink.send(GameServerMsg::RetrieveChallengePartyRankingInfoFail { fail_reason });
     }
 }
 
@@ -371,13 +275,14 @@ impl PcArena {
 
     /// PDB: `Pc::ReturnToGameByEnterFail` (GameDaemon 0x600e20).
     ///
-    /// It clears the reserve and the enter parameters in all states and sends the constant 3.
-    pub fn return_to_game_by_enter_fail(&mut self, sink: &mut dyn PcClientSink) {
+    /// It clears the reserve and the enter parameters in all states and sends `LeaveArenaLobbyOk` with the
+    /// constant 3.
+    pub fn return_to_game_by_enter_fail(&mut self, sink: &mut dyn GameClientSink) {
         self.arena_session = ArenaSession::ReturnToGame;
         self.reserve_arena_param = ReserveArenaParam::default();
         // LIFT: the C++ writes 8 bytes at `_attraction`. That clears the attraction and the pad.
         self.arena_lobby_enter_param = ArenaLobbyEnterParam::default();
-        sink.send(PcClientMsg::ReturnToGameFail { fail_reason: 3 });
+        sink.send(GameServerMsg::LeaveArenaLobbyOk { value: 3 });
     }
 
     /// PDB: `Pc::ReturningToArenaLobby` (GameDaemon 0x5ed820).
@@ -532,6 +437,8 @@ impl PcCraft {
     /// PDB: `Pc::FetchCraftUnionList` (GameDaemon 0x608630).
     ///
     /// A repeat block with one `union type, union exp` item for each union with a type of 1..=14.
+    // ❓ This is a part of a client packet body (the 2019 layout). It has no wire id. The C++ caller (the packet
+    // that holds the block) is not lifted, so the game dialect seam does not wrap it yet.
     ///
     /// # Errors
     ///
@@ -648,14 +555,14 @@ impl PcMisc {
     ///
     /// `now_tick` is `GetTickCount64() - Daemon::StartSystemTick64`. It sends 1186 when the pc has no
     /// portal fail, and 1185 when the portal fail is older than 30 s.
-    pub fn available_turn_back(&self, now_tick: i64, pc_id: u64, sink: &mut dyn PcClientSink) -> bool {
+    pub fn available_turn_back(&self, now_tick: i64, pc_id: u64, sink: &mut dyn GameClientSink) -> bool {
         if self.enter_portal_fail_stamp == 0 {
-            sink.send(PcClientMsg::TurnBackFromPortalFail { fail_reason: 1186 });
+            sink.send(GameServerMsg::TurnBackFromPortalFail { fail_reason: 1186 });
             tracing::debug!("[turn back portal], fail to turn back for not portal fail, pc:{pc_id:x}");
             return false;
         }
         if now_tick.wrapping_sub(self.enter_portal_fail_stamp) > TURN_BACK_LIMIT_MS {
-            sink.send(PcClientMsg::TurnBackFromPortalFail { fail_reason: 1185 });
+            sink.send(GameServerMsg::TurnBackFromPortalFail { fail_reason: 1185 });
             tracing::debug!("[turn back portal], fail to turn back for too late, pc:{pc_id:x}");
             return false;
         }
@@ -810,10 +717,10 @@ mod tests {
     use super::*;
 
     #[derive(Default)]
-    struct Sink(Vec<PcClientMsg>);
+    struct Sink(Vec<GameServerMsg>);
 
-    impl PcClientSink for Sink {
-        fn send(&mut self, msg: PcClientMsg) {
+    impl GameClientSink for Sink {
+        fn send(&mut self, msg: GameServerMsg) {
             self.0.push(msg);
         }
     }
@@ -836,31 +743,72 @@ mod tests {
         assert_eq!(
             s.0,
             vec![
-                PcClientMsg::InitializeSeasonContentsRecordFail { fail_reason: 2 },
-                PcClientMsg::RegisterCraftFail {
+                GameServerMsg::InitializeSeasonContentsInfoFail { fail_reason: 2 },
+                GameServerMsg::RegisterCraftFail {
                     fail_reason: 4,
                     recipe_id: 11
                 },
-                PcClientMsg::TakeCraftFail {
+                GameServerMsg::TakeCraftFail {
                     fail_reason: 5,
                     craft_id: 12
                 },
-                PcClientMsg::AbortCraftFail {
+                GameServerMsg::AbortCraftFail {
                     fail_reason: 3,
                     craft_id: 13
                 },
-                PcClientMsg::JoinCraftUnionFail {
+                GameServerMsg::JoinCraftUnionFail {
                     fail_reason: 7,
                     union_type: 2
                 },
-                PcClientMsg::LeaveCraftUnionFail {
+                GameServerMsg::LeaveCraftUnionFail {
                     fail_reason: 8,
                     union_type: 3
                 },
-                PcClientMsg::RetrieveGuildRankingInfoFail { fail_reason: 9 },
-                PcClientMsg::RetrieveRankingRewardListFail { fail_reason: 10 },
-                PcClientMsg::TakeRankingRewardFail { fail_reason: 11 },
-                PcClientMsg::RetrieveChallengePartyRankingInfoFail { fail_reason: 12 },
+                GameServerMsg::RetrieveGuildRankingInfoFail { fail_reason: 9 },
+                GameServerMsg::RetrieveRankingRewardListFail { fail_reason: 10 },
+                GameServerMsg::TakeRankingRewardFail { fail_reason: 11 },
+                GameServerMsg::RetrieveChallengePartyRankingInfoFail { fail_reason: 12 },
+            ]
+        );
+    }
+
+    /// Each `Pc` send goes through both game dialects. The `kr167` dialect has a path only for the commands with
+    /// a 167 row (turn back, leave arena lobby, ranking reward list, take ranking reward).
+    #[test]
+    fn pc_sends_go_through_each_dialect() {
+        use proto::client::DialectId;
+        use proto::game_client::{GameEncodeError, game_dialect};
+
+        let mut s = Sink::default();
+        IDS.send_initialize_season_contents_record_fail(&mut s);
+        IDS.send_register_craft_fail(&mut s, 11, 4);
+        IDS.send_take_craft_fail(&mut s, 12, 5);
+        IDS.send_abort_craft_fail(&mut s, 13, 6);
+        IDS.send_join_craft_union_fail(&mut s, 2, 7);
+        IDS.send_leave_craft_union_fail(&mut s, 3, 8);
+        IDS.send_retrieve_guild_ranking_info_fail(&mut s, 9);
+        IDS.send_retrieve_ranking_reward_list_fail(&mut s, 10);
+        IDS.send_take_ranking_reward_fail(&mut s, 11);
+        IDS.send_retrieve_challenge_party_ranking_info_fail(&mut s, 12);
+        PcArena::default().return_to_game_by_enter_fail(&mut s);
+        PcMisc::default().available_turn_back(0, 1, &mut s);
+        let r = game_dialect(DialectId::R2019);
+        let k = game_dialect(DialectId::Kr167);
+        let mut k_ok = Vec::new();
+        for msg in &s.0 {
+            assert_eq!(r.encode(msg, &mut Vec::new()), Ok(()), "{msg:?}");
+            match k.encode(msg, &mut Vec::new()) {
+                Ok(()) => k_ok.push(*msg),
+                Err(e) => assert_eq!(e, GameEncodeError::NoPath(msg.kind()), "{msg:?}"),
+            }
+        }
+        assert_eq!(
+            k_ok,
+            [
+                GameServerMsg::RetrieveRankingRewardListFail { fail_reason: 10 },
+                GameServerMsg::TakeRankingRewardFail { fail_reason: 11 },
+                GameServerMsg::LeaveArenaLobbyOk { value: 3 },
+                GameServerMsg::TurnBackFromPortalFail { fail_reason: 1186 },
             ]
         );
     }
@@ -962,7 +910,7 @@ mod tests {
         assert_eq!(a.arena_lobby_enter_param, ArenaLobbyEnterParam::default());
         assert_eq!(a.reserve_arena_param, ReserveArenaParam::default());
         assert_eq!(a.arena_game_game_mode, 2);
-        assert_eq!(s.0, vec![PcClientMsg::ReturnToGameFail { fail_reason: 3 }]);
+        assert_eq!(s.0, vec![GameServerMsg::LeaveArenaLobbyOk { value: 3 }]);
     }
 
     #[test]
@@ -1154,8 +1102,8 @@ mod tests {
         assert_eq!(
             s.0,
             vec![
-                PcClientMsg::TurnBackFromPortalFail { fail_reason: 1186 },
-                PcClientMsg::TurnBackFromPortalFail { fail_reason: 1185 },
+                GameServerMsg::TurnBackFromPortalFail { fail_reason: 1186 },
+                GameServerMsg::TurnBackFromPortalFail { fail_reason: 1185 },
             ]
         );
     }

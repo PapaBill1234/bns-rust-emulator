@@ -5,7 +5,9 @@
 //! first GameDaemon wave. See `docs/handoffs/rust-r4-gd-1.md`. Card gd-2 ports the second wave (262 symbols).
 //! See `docs/handoffs/rust-r4-gd-2.md`. Card gd-3 ports the 30 symbols that bns-lift `91f2150` added. See
 //! `docs/handoffs/rust-r4-gd-3.md`. Card gd-4 ports the fourth wave (320 symbols) and adds the game client seam
-//! (`game_packet_handler`, `proto::game_client`). See `docs/handoffs/rust-r4-gd-4.md`.
+//! (`game_packet_handler`, `proto::game_client`). See `docs/handoffs/rust-r4-gd-4.md`. Card gd-5 ports the 11
+//! `Data::DataManager` symbols (`data_manager`) and moves the `Pc` sends into the seam. See
+//! `docs/handoffs/rust-r4-gd-5.md`.
 
 #![forbid(unsafe_code)]
 
@@ -30,6 +32,7 @@ pub mod contribution;
 pub mod creature;
 pub mod creature_misc;
 pub mod daemon;
+pub mod data_manager;
 pub mod data_reader;
 pub mod data_reader_impl;
 pub mod duel_bot;

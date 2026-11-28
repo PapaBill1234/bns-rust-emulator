@@ -1,5 +1,5 @@
-//! The game client edge: the version-neutral game messages of card gd-4 and the two dialects that read and write
-//! them.
+//! The game client edge: the version-neutral game messages of the cards gd-4 and gd-5 and the two dialects that
+//! read and write them. Card gd-5 adds the `Pc::Send*` messages and the board gacha fails of `core-gamedaemon`.
 //!
 //! The model is the LobbyGate seam ([`crate::client`]). A GameDaemon core never names a game wire id. It gets a
 //! [`GameClientMsg`] from [`GameClientDialect::decode`] and gives a [`GameServerMsg`] to
@@ -144,6 +144,100 @@ pub enum GameServerMsg {
         /// The fail reason.
         fail_reason: i16,
     },
+    /// PDB: `Game_InitializeSeasonContentsInfoFailCmd`. Format `"hh"`. `Pc::SendInitializeSeasonContentsRecordFail`
+    /// sends it.
+    InitializeSeasonContentsInfoFail {
+        /// The fail reason. The C++ sends the constant 2.
+        fail_reason: i16,
+    },
+    /// PDB: `Game_TurnBackFromPortalFailCmd`. Format `"hi"`. `Pc::AvailableTurnBack` sends it.
+    TurnBackFromPortalFail {
+        /// The fail reason (1185 or 1186).
+        fail_reason: i32,
+    },
+    /// PDB: `Game_LeaveArenaLobbyOkCmd`. Format `"hQ"` (`Q` is one byte). `Pc::ReturnToGameByEnterFail` sends it.
+    LeaveArenaLobbyOk {
+        /// The C++ sends the constant 3.
+        // ❓ No PDB name for the field.
+        value: i8,
+    },
+    /// PDB: `Game_RetrieveGuildRankingInfoFailCmd`. Format `"hE"`.
+    RetrieveGuildRankingInfoFail {
+        /// The fail reason.
+        fail_reason: i16,
+    },
+    /// PDB: `Game_RetrieveRankingRewardListFailCmd`. Format `"hE"`.
+    RetrieveRankingRewardListFail {
+        /// The fail reason.
+        fail_reason: i16,
+    },
+    /// PDB: `Game_TakeRankingRewardFailCmd`. Format `"hE"`.
+    TakeRankingRewardFail {
+        /// The fail reason.
+        fail_reason: i16,
+    },
+    /// PDB: `Game_RetrieveChallengePartyRankingInfoFailCmd`. Format `"hE"`.
+    RetrieveChallengePartyRankingInfoFail {
+        /// The fail reason.
+        fail_reason: i16,
+    },
+    /// PDB: `Game_BoardGachaRetrieveSeasonFailCmd`. Format `"hE"`. `BoardGachaRetrieveSeasonInfoWSO::SendFail`
+    /// sends it.
+    BoardGachaRetrieveSeasonFail {
+        /// The fail reason. The C++ sends the constant 2.
+        fail_reason: i16,
+    },
+    /// PDB: `Game_BoardGachaSessionCloseFailCmd`. Format `"hE"`. `BoardGachaSessionCloseWSO::SendFail` sends it.
+    BoardGachaSessionCloseFail {
+        /// The fail reason. The C++ sends the constant 2.
+        fail_reason: i16,
+    },
+    /// PDB: `Game_BoardGachaBoardInfoFailCmd`. Format `"hE"`. `BoardGachaBoardInfoReqWSO::SendFail` sends it.
+    BoardGachaBoardInfoFail {
+        /// The fail reason. The C++ sends the constant 2.
+        fail_reason: i16,
+    },
+    /// PDB: `Game_BoardGachaRetrieveParticipationInfoAllFailCmd`. Format `"hE"`.
+    /// `BoardGachaRetrieveParticipationInfoAllWSO::SendFail` sends it.
+    BoardGachaRetrieveParticipationInfoAllFail {
+        /// The fail reason. The C++ sends the constant 2.
+        fail_reason: i16,
+    },
+    /// PDB: `Game_RegisterCraftFailCmd`. Format `"hEi"`.
+    RegisterCraftFail {
+        /// The fail reason.
+        fail_reason: i16,
+        /// The recipe id.
+        recipe_id: i32,
+    },
+    /// PDB: `Game_TakeCraftFailCmd`. Format `"hEq"`.
+    TakeCraftFail {
+        /// The fail reason.
+        fail_reason: i16,
+        /// The craft id.
+        craft_id: u64,
+    },
+    /// PDB: `Game_AbortCraftFailCmd`. Format `"hEq"`.
+    AbortCraftFail {
+        /// The fail reason. The C++ sends the constant 3.
+        fail_reason: i16,
+        /// The craft id.
+        craft_id: u64,
+    },
+    /// PDB: `Game_JoinCraftUnionFailCmd`. Format `"hEc"`.
+    JoinCraftUnionFail {
+        /// The fail reason.
+        fail_reason: i16,
+        /// The union type.
+        union_type: i8,
+    },
+    /// PDB: `Game_LeaveCraftUnionFailCmd`. Format `"hEc"`.
+    LeaveCraftUnionFail {
+        /// The fail reason.
+        fail_reason: i16,
+        /// The union type.
+        union_type: i8,
+    },
 }
 
 /// The kind of a [`GameServerMsg`], with no fields.
@@ -155,16 +249,48 @@ pub enum GameServerMsgKind {
     CreatePartyFail,
     ExtendJumpingCharacterCreationQuotaWithWarehouseItemFail,
     UpgradeJumpingCharacterStateWithCreationQuotaFail,
+    InitializeSeasonContentsInfoFail,
+    TurnBackFromPortalFail,
+    LeaveArenaLobbyOk,
+    RetrieveGuildRankingInfoFail,
+    RetrieveRankingRewardListFail,
+    TakeRankingRewardFail,
+    RetrieveChallengePartyRankingInfoFail,
+    BoardGachaRetrieveSeasonFail,
+    BoardGachaSessionCloseFail,
+    BoardGachaBoardInfoFail,
+    BoardGachaRetrieveParticipationInfoAllFail,
+    RegisterCraftFail,
+    TakeCraftFail,
+    AbortCraftFail,
+    JoinCraftUnionFail,
+    LeaveCraftUnionFail,
 }
 
 impl GameServerMsgKind {
-    /// All kinds, in the order of the plan table.
-    pub const ALL: [Self; 5] = [
+    /// All kinds, in the order of the plan table (the 2019 id).
+    pub const ALL: [Self; 21] = [
+        Self::InitializeSeasonContentsInfoFail,
         Self::CreatePartyFail,
+        Self::TurnBackFromPortalFail,
         Self::CheckRoundTripTimeOk,
+        Self::LeaveArenaLobbyOk,
         Self::ExtendJumpingCharacterCreationQuotaWithWarehouseItemFail,
         Self::UpgradeJumpingCharacterStateWithCreationQuotaFail,
+        Self::RetrieveGuildRankingInfoFail,
+        Self::RetrieveRankingRewardListFail,
+        Self::TakeRankingRewardFail,
+        Self::RetrieveChallengePartyRankingInfoFail,
+        Self::BoardGachaRetrieveSeasonFail,
+        Self::BoardGachaSessionCloseFail,
+        Self::BoardGachaBoardInfoFail,
+        Self::BoardGachaRetrieveParticipationInfoAllFail,
         Self::AcquireRenewalQuestFail,
+        Self::RegisterCraftFail,
+        Self::TakeCraftFail,
+        Self::AbortCraftFail,
+        Self::JoinCraftUnionFail,
+        Self::LeaveCraftUnionFail,
     ];
 }
 
@@ -182,6 +308,28 @@ impl GameServerMsg {
             Self::UpgradeJumpingCharacterStateWithCreationQuotaFail { .. } => {
                 GameServerMsgKind::UpgradeJumpingCharacterStateWithCreationQuotaFail
             }
+            Self::InitializeSeasonContentsInfoFail { .. } => {
+                GameServerMsgKind::InitializeSeasonContentsInfoFail
+            }
+            Self::TurnBackFromPortalFail { .. } => GameServerMsgKind::TurnBackFromPortalFail,
+            Self::LeaveArenaLobbyOk { .. } => GameServerMsgKind::LeaveArenaLobbyOk,
+            Self::RetrieveGuildRankingInfoFail { .. } => GameServerMsgKind::RetrieveGuildRankingInfoFail,
+            Self::RetrieveRankingRewardListFail { .. } => GameServerMsgKind::RetrieveRankingRewardListFail,
+            Self::TakeRankingRewardFail { .. } => GameServerMsgKind::TakeRankingRewardFail,
+            Self::RetrieveChallengePartyRankingInfoFail { .. } => {
+                GameServerMsgKind::RetrieveChallengePartyRankingInfoFail
+            }
+            Self::BoardGachaRetrieveSeasonFail { .. } => GameServerMsgKind::BoardGachaRetrieveSeasonFail,
+            Self::BoardGachaSessionCloseFail { .. } => GameServerMsgKind::BoardGachaSessionCloseFail,
+            Self::BoardGachaBoardInfoFail { .. } => GameServerMsgKind::BoardGachaBoardInfoFail,
+            Self::BoardGachaRetrieveParticipationInfoAllFail { .. } => {
+                GameServerMsgKind::BoardGachaRetrieveParticipationInfoAllFail
+            }
+            Self::RegisterCraftFail { .. } => GameServerMsgKind::RegisterCraftFail,
+            Self::TakeCraftFail { .. } => GameServerMsgKind::TakeCraftFail,
+            Self::AbortCraftFail { .. } => GameServerMsgKind::AbortCraftFail,
+            Self::JoinCraftUnionFail { .. } => GameServerMsgKind::JoinCraftUnionFail,
+            Self::LeaveCraftUnionFail { .. } => GameServerMsgKind::LeaveCraftUnionFail,
         }
     }
 }
@@ -308,8 +456,49 @@ fn encode_body(msg: &GameServerMsg, w: &mut Writer<'_>) -> Result<(), EncodeErro
     match *msg {
         GameServerMsg::AcquireRenewalQuestFail { fail_reason }
         | GameServerMsg::CreatePartyFail { fail_reason }
-        | GameServerMsg::UpgradeJumpingCharacterStateWithCreationQuotaFail { fail_reason } => {
+        | GameServerMsg::UpgradeJumpingCharacterStateWithCreationQuotaFail { fail_reason }
+        | GameServerMsg::InitializeSeasonContentsInfoFail { fail_reason }
+        | GameServerMsg::RetrieveGuildRankingInfoFail { fail_reason }
+        | GameServerMsg::RetrieveRankingRewardListFail { fail_reason }
+        | GameServerMsg::TakeRankingRewardFail { fail_reason }
+        | GameServerMsg::RetrieveChallengePartyRankingInfoFail { fail_reason }
+        | GameServerMsg::BoardGachaRetrieveSeasonFail { fail_reason }
+        | GameServerMsg::BoardGachaSessionCloseFail { fail_reason }
+        | GameServerMsg::BoardGachaBoardInfoFail { fail_reason }
+        | GameServerMsg::BoardGachaRetrieveParticipationInfoAllFail { fail_reason } => {
             w.i16(fail_reason)?;
+        }
+        GameServerMsg::TurnBackFromPortalFail { fail_reason } => {
+            w.i32(fail_reason)?;
+        }
+        GameServerMsg::LeaveArenaLobbyOk { value } => {
+            w.i8(value)?;
+        }
+        GameServerMsg::RegisterCraftFail {
+            fail_reason,
+            recipe_id,
+        } => {
+            w.i16(fail_reason)?.i32(recipe_id)?;
+        }
+        GameServerMsg::TakeCraftFail {
+            fail_reason,
+            craft_id,
+        }
+        | GameServerMsg::AbortCraftFail {
+            fail_reason,
+            craft_id,
+        } => {
+            w.i16(fail_reason)?.u64(craft_id)?;
+        }
+        GameServerMsg::JoinCraftUnionFail {
+            fail_reason,
+            union_type,
+        }
+        | GameServerMsg::LeaveCraftUnionFail {
+            fail_reason,
+            union_type,
+        } => {
+            w.i16(fail_reason)?.i8(union_type)?;
         }
         GameServerMsg::CheckRoundTripTimeOk { data1, data2 } => {
             w.i64(data1)?.i64(data2)?;
@@ -362,6 +551,38 @@ impl GameClientDialect for GameR2019 {
             GameServerMsgKind::UpgradeJumpingCharacterStateWithCreationQuotaFail => 788,
             // The literal 1419 is in HandleGame_AcquireRenewalQuestReq (GameDaemon 0x384270).
             GameServerMsgKind::AcquireRenewalQuestFail => 1419,
+            // The literal 105 is in Pc::SendInitializeSeasonContentsRecordFail (GameDaemon 0x60b880).
+            GameServerMsgKind::InitializeSeasonContentsInfoFail => 105,
+            // The literal 297 is in Pc::AvailableTurnBack (GameDaemon 0x5fa2a0).
+            GameServerMsgKind::TurnBackFromPortalFail => 297,
+            // The literal 620 is in Pc::ReturnToGameByEnterFail (GameDaemon 0x600e20).
+            GameServerMsgKind::LeaveArenaLobbyOk => 620,
+            // The literal 963 is in Pc::SendRetrieveGuildRankingInfoFail (GameDaemon 0x5d8390).
+            GameServerMsgKind::RetrieveGuildRankingInfoFail => 963,
+            // The literal 966 is in Pc::SendRetrieveRankingRewardListFail (GameDaemon 0x5d8320).
+            GameServerMsgKind::RetrieveRankingRewardListFail => 966,
+            // The literal 969 is in Pc::SendTakeRankingRewardFail (GameDaemon 0x5d8490).
+            GameServerMsgKind::TakeRankingRewardFail => 969,
+            // The literal 1056 is in Pc::SendRetrieveChallengePartyRankingInfoFail (GameDaemon 0x5d8400).
+            GameServerMsgKind::RetrieveChallengePartyRankingInfoFail => 1056,
+            // The literal 1120 is in BoardGachaRetrieveSeasonInfoWSO::SendFail (GameDaemon 0xd9e0).
+            GameServerMsgKind::BoardGachaRetrieveSeasonFail => 1120,
+            // The literal 1130 is in BoardGachaSessionCloseWSO::SendFail (GameDaemon 0xde40).
+            GameServerMsgKind::BoardGachaSessionCloseFail => 1130,
+            // The literal 1132 is in BoardGachaBoardInfoReqWSO::SendFail (GameDaemon 0xdff0).
+            GameServerMsgKind::BoardGachaBoardInfoFail => 1132,
+            // The literal 1141 is in BoardGachaRetrieveParticipationInfoAllWSO::SendFail (GameDaemon 0xe200).
+            GameServerMsgKind::BoardGachaRetrieveParticipationInfoAllFail => 1141,
+            // The literal 1462 is in Pc::SendRegisterCraftFail (GameDaemon 0x5d8500).
+            GameServerMsgKind::RegisterCraftFail => 1462,
+            // The literal 1465 is in Pc::SendTakeCraftFail (GameDaemon 0x5d8590).
+            GameServerMsgKind::TakeCraftFail => 1465,
+            // The literal 1468 is in Pc::SendAbortCraftFail (GameDaemon 0x5d8620).
+            GameServerMsgKind::AbortCraftFail => 1468,
+            // The literal 1471 is in Pc::SendJoinCraftUnionFail (GameDaemon 0x5d86a0).
+            GameServerMsgKind::JoinCraftUnionFail => 1471,
+            // The literal 1474 is in Pc::SendLeaveCraftUnionFail (GameDaemon 0x5d8730).
+            GameServerMsgKind::LeaveCraftUnionFail => 1474,
         })
     }
 }
@@ -410,8 +631,31 @@ impl GameClientDialect for GameKr167 {
             GameServerMsgKind::ExtendJumpingCharacterCreationQuotaWithWarehouseItemFail => Some(699),
             // ❓ 167 id from draft (conf low)
             GameServerMsgKind::AcquireRenewalQuestFail => Some(1120),
+            // ❓ 167 id from draft (conf low)
+            GameServerMsgKind::TurnBackFromPortalFail => Some(280),
+            // ❓ 167 id from draft (conf low)
+            GameServerMsgKind::LeaveArenaLobbyOk => Some(570),
+            // ❓ 167 id from draft (conf low)
+            GameServerMsgKind::RetrieveRankingRewardListFail => Some(882),
+            // ❓ 167 id from draft (conf low)
+            GameServerMsgKind::TakeRankingRewardFail => Some(885),
             // The draft has no 167 row for the 381 id 814.
             GameServerMsgKind::UpgradeJumpingCharacterStateWithCreationQuotaFail => None,
+            // The draft has no 167 row for these 381 ids: 107, 997, 1090, 1154, 1164, 1166, 1175 and 1517 to 1529.
+            // The 2016 client has no season contents info fail, guild ranking, challenge party ranking, board
+            // gacha or craft fail command (the 167 ids skip these 381 runs).
+            GameServerMsgKind::InitializeSeasonContentsInfoFail
+            | GameServerMsgKind::RetrieveGuildRankingInfoFail
+            | GameServerMsgKind::RetrieveChallengePartyRankingInfoFail
+            | GameServerMsgKind::BoardGachaRetrieveSeasonFail
+            | GameServerMsgKind::BoardGachaSessionCloseFail
+            | GameServerMsgKind::BoardGachaBoardInfoFail
+            | GameServerMsgKind::BoardGachaRetrieveParticipationInfoAllFail
+            | GameServerMsgKind::RegisterCraftFail
+            | GameServerMsgKind::TakeCraftFail
+            | GameServerMsgKind::AbortCraftFail
+            | GameServerMsgKind::JoinCraftUnionFail
+            | GameServerMsgKind::LeaveCraftUnionFail => None,
         }
     }
 }
@@ -494,6 +738,57 @@ mod tests {
             GameServerMsgKind::UpgradeJumpingCharacterStateWithCreationQuotaFail => {
                 GameServerMsg::UpgradeJumpingCharacterStateWithCreationQuotaFail { fail_reason: 1893 }
             }
+            GameServerMsgKind::InitializeSeasonContentsInfoFail => {
+                GameServerMsg::InitializeSeasonContentsInfoFail { fail_reason: 2 }
+            }
+            GameServerMsgKind::RetrieveGuildRankingInfoFail => {
+                GameServerMsg::RetrieveGuildRankingInfoFail { fail_reason: 2 }
+            }
+            GameServerMsgKind::RetrieveRankingRewardListFail => {
+                GameServerMsg::RetrieveRankingRewardListFail { fail_reason: 2 }
+            }
+            GameServerMsgKind::TakeRankingRewardFail => {
+                GameServerMsg::TakeRankingRewardFail { fail_reason: 2 }
+            }
+            GameServerMsgKind::RetrieveChallengePartyRankingInfoFail => {
+                GameServerMsg::RetrieveChallengePartyRankingInfoFail { fail_reason: 2 }
+            }
+            GameServerMsgKind::BoardGachaRetrieveSeasonFail => {
+                GameServerMsg::BoardGachaRetrieveSeasonFail { fail_reason: 2 }
+            }
+            GameServerMsgKind::BoardGachaSessionCloseFail => {
+                GameServerMsg::BoardGachaSessionCloseFail { fail_reason: 2 }
+            }
+            GameServerMsgKind::BoardGachaBoardInfoFail => {
+                GameServerMsg::BoardGachaBoardInfoFail { fail_reason: 2 }
+            }
+            GameServerMsgKind::BoardGachaRetrieveParticipationInfoAllFail => {
+                GameServerMsg::BoardGachaRetrieveParticipationInfoAllFail { fail_reason: 2 }
+            }
+            GameServerMsgKind::TurnBackFromPortalFail => {
+                GameServerMsg::TurnBackFromPortalFail { fail_reason: 1186 }
+            }
+            GameServerMsgKind::LeaveArenaLobbyOk => GameServerMsg::LeaveArenaLobbyOk { value: 3 },
+            GameServerMsgKind::RegisterCraftFail => GameServerMsg::RegisterCraftFail {
+                fail_reason: 5,
+                recipe_id: -7,
+            },
+            GameServerMsgKind::TakeCraftFail => GameServerMsg::TakeCraftFail {
+                fail_reason: 6,
+                craft_id: 0x0102_0304_0506_0708,
+            },
+            GameServerMsgKind::AbortCraftFail => GameServerMsg::AbortCraftFail {
+                fail_reason: 3,
+                craft_id: u64::MAX,
+            },
+            GameServerMsgKind::JoinCraftUnionFail => GameServerMsg::JoinCraftUnionFail {
+                fail_reason: 7,
+                union_type: 14,
+            },
+            GameServerMsgKind::LeaveCraftUnionFail => GameServerMsg::LeaveCraftUnionFail {
+                fail_reason: 8,
+                union_type: -1,
+            },
         }
     }
 
@@ -523,6 +818,67 @@ mod tests {
                     fail_reason: r.i16().unwrap(),
                 }
             }
+            GameServerMsgKind::InitializeSeasonContentsInfoFail => {
+                GameServerMsg::InitializeSeasonContentsInfoFail {
+                    fail_reason: r.i16().unwrap(),
+                }
+            }
+            GameServerMsgKind::RetrieveGuildRankingInfoFail => GameServerMsg::RetrieveGuildRankingInfoFail {
+                fail_reason: r.i16().unwrap(),
+            },
+            GameServerMsgKind::RetrieveRankingRewardListFail => {
+                GameServerMsg::RetrieveRankingRewardListFail {
+                    fail_reason: r.i16().unwrap(),
+                }
+            }
+            GameServerMsgKind::TakeRankingRewardFail => GameServerMsg::TakeRankingRewardFail {
+                fail_reason: r.i16().unwrap(),
+            },
+            GameServerMsgKind::RetrieveChallengePartyRankingInfoFail => {
+                GameServerMsg::RetrieveChallengePartyRankingInfoFail {
+                    fail_reason: r.i16().unwrap(),
+                }
+            }
+            GameServerMsgKind::BoardGachaRetrieveSeasonFail => GameServerMsg::BoardGachaRetrieveSeasonFail {
+                fail_reason: r.i16().unwrap(),
+            },
+            GameServerMsgKind::BoardGachaSessionCloseFail => GameServerMsg::BoardGachaSessionCloseFail {
+                fail_reason: r.i16().unwrap(),
+            },
+            GameServerMsgKind::BoardGachaBoardInfoFail => GameServerMsg::BoardGachaBoardInfoFail {
+                fail_reason: r.i16().unwrap(),
+            },
+            GameServerMsgKind::BoardGachaRetrieveParticipationInfoAllFail => {
+                GameServerMsg::BoardGachaRetrieveParticipationInfoAllFail {
+                    fail_reason: r.i16().unwrap(),
+                }
+            }
+            GameServerMsgKind::TurnBackFromPortalFail => GameServerMsg::TurnBackFromPortalFail {
+                fail_reason: r.i32().unwrap(),
+            },
+            GameServerMsgKind::LeaveArenaLobbyOk => GameServerMsg::LeaveArenaLobbyOk {
+                value: r.i8().unwrap(),
+            },
+            GameServerMsgKind::RegisterCraftFail => GameServerMsg::RegisterCraftFail {
+                fail_reason: r.i16().unwrap(),
+                recipe_id: r.i32().unwrap(),
+            },
+            GameServerMsgKind::TakeCraftFail => GameServerMsg::TakeCraftFail {
+                fail_reason: r.i16().unwrap(),
+                craft_id: r.u64().unwrap(),
+            },
+            GameServerMsgKind::AbortCraftFail => GameServerMsg::AbortCraftFail {
+                fail_reason: r.i16().unwrap(),
+                craft_id: r.u64().unwrap(),
+            },
+            GameServerMsgKind::JoinCraftUnionFail => GameServerMsg::JoinCraftUnionFail {
+                fail_reason: r.i16().unwrap(),
+                union_type: r.i8().unwrap(),
+            },
+            GameServerMsgKind::LeaveCraftUnionFail => GameServerMsg::LeaveCraftUnionFail {
+                fail_reason: r.i16().unwrap(),
+                union_type: r.i8().unwrap(),
+            },
         };
         assert_eq!(r.remaining(), 0);
         msg
@@ -564,8 +920,182 @@ mod tests {
         let k = game_dialect(DialectId::Kr167);
         let r_ids: Vec<_> = GameServerMsgKind::ALL.iter().map(|&x| r.server_cmd(x)).collect();
         let k_ids: Vec<_> = GameServerMsgKind::ALL.iter().map(|&x| k.server_cmd(x)).collect();
-        assert_eq!(r_ids, [154, 413, 785, 788, 1419].map(Some));
-        assert_eq!(k_ids, [Some(138), Some(407), Some(699), None, Some(1120)]);
+        let r_want = [
+            105, 154, 297, 413, 620, 785, 788, 963, 966, 969, 1056, 1120, 1130, 1132, 1141, 1419, 1462, 1465,
+            1468, 1471, 1474,
+        ];
+        assert_eq!(r_ids, r_want.map(Some));
+        let k_want = [
+            None,
+            Some(138),
+            Some(280),
+            Some(407),
+            Some(570),
+            Some(699),
+            None,
+            None,
+            Some(882),
+            Some(885),
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some(1120),
+            None,
+            None,
+            None,
+            None,
+            None,
+        ];
+        assert_eq!(k_ids, k_want);
+    }
+
+    /// The `Pc` sends of card gd-5: a fixed frame for each message, built by hand from the C++ format.
+    /// `None` in the `kr167` column: the 167 draft has no row, so encode gives `NoPath`.
+    #[test]
+    fn pc_sends_fixed_bytes_in_each_dialect() {
+        let cases: [(GameServerMsg, u16, Option<u16>, &[u8]); 16] = [
+            (
+                GameServerMsg::InitializeSeasonContentsInfoFail { fail_reason: 2 },
+                105,
+                None,
+                &[2, 0],
+            ),
+            (
+                GameServerMsg::TurnBackFromPortalFail { fail_reason: 1186 },
+                297,
+                Some(280),
+                &[0xA2, 0x04, 0, 0],
+            ),
+            (
+                GameServerMsg::LeaveArenaLobbyOk { value: 3 },
+                620,
+                Some(570),
+                &[3],
+            ),
+            (
+                GameServerMsg::RetrieveGuildRankingInfoFail { fail_reason: 9 },
+                963,
+                None,
+                &[9, 0],
+            ),
+            (
+                GameServerMsg::RetrieveRankingRewardListFail { fail_reason: 10 },
+                966,
+                Some(882),
+                &[10, 0],
+            ),
+            (
+                GameServerMsg::TakeRankingRewardFail { fail_reason: 11 },
+                969,
+                Some(885),
+                &[11, 0],
+            ),
+            (
+                GameServerMsg::RetrieveChallengePartyRankingInfoFail { fail_reason: 12 },
+                1056,
+                None,
+                &[12, 0],
+            ),
+            (
+                GameServerMsg::BoardGachaRetrieveSeasonFail { fail_reason: 2 },
+                1120,
+                None,
+                &[2, 0],
+            ),
+            (
+                GameServerMsg::BoardGachaSessionCloseFail { fail_reason: 2 },
+                1130,
+                None,
+                &[2, 0],
+            ),
+            (
+                GameServerMsg::BoardGachaBoardInfoFail { fail_reason: 2 },
+                1132,
+                None,
+                &[2, 0],
+            ),
+            (
+                GameServerMsg::BoardGachaRetrieveParticipationInfoAllFail { fail_reason: 2 },
+                1141,
+                None,
+                &[2, 0],
+            ),
+            (
+                GameServerMsg::RegisterCraftFail {
+                    fail_reason: 4,
+                    recipe_id: 0x0102_0304,
+                },
+                1462,
+                None,
+                &[4, 0, 4, 3, 2, 1],
+            ),
+            (
+                GameServerMsg::TakeCraftFail {
+                    fail_reason: 5,
+                    craft_id: 0x0102_0304_0506_0708,
+                },
+                1465,
+                None,
+                &[5, 0, 8, 7, 6, 5, 4, 3, 2, 1],
+            ),
+            (
+                GameServerMsg::AbortCraftFail {
+                    fail_reason: 3,
+                    craft_id: 1,
+                },
+                1468,
+                None,
+                &[3, 0, 1, 0, 0, 0, 0, 0, 0, 0],
+            ),
+            (
+                GameServerMsg::JoinCraftUnionFail {
+                    fail_reason: 6,
+                    union_type: 2,
+                },
+                1471,
+                None,
+                &[6, 0, 2],
+            ),
+            (
+                GameServerMsg::LeaveCraftUnionFail {
+                    fail_reason: -1,
+                    union_type: -2,
+                },
+                1474,
+                None,
+                &[0xFF, 0xFF, 0xFE],
+            ),
+        ];
+        let frame = |cmd: u16, body: &[u8]| {
+            let mut f = u16::try_from(body.len() + 2).unwrap().to_le_bytes().to_vec();
+            f.extend_from_slice(&cmd.to_le_bytes());
+            f.extend_from_slice(body);
+            f
+        };
+        let r = game_dialect(DialectId::R2019);
+        let k = game_dialect(DialectId::Kr167);
+        for (msg, r_cmd, k_cmd, body) in cases {
+            let mut list = Vec::new();
+            r.encode(&msg, &mut list).unwrap();
+            assert_eq!(list, frame(r_cmd, body), "r2019 {msg:?}");
+            let mut list = Vec::new();
+            match k_cmd {
+                Some(cmd) => {
+                    k.encode(&msg, &mut list).unwrap();
+                    assert_eq!(list, frame(cmd, body), "kr167 {msg:?}");
+                }
+                None => {
+                    assert_eq!(
+                        k.encode(&msg, &mut list),
+                        Err(GameEncodeError::NoPath(msg.kind())),
+                        "kr167 {msg:?}"
+                    );
+                    assert!(list.is_empty());
+                }
+            }
+        }
     }
 
     #[test]
@@ -662,6 +1192,38 @@ mod tests {
         assert!(e.to_string().contains("no command"));
     }
 
+    /// The `Pc` sends of card gd-5 with no 167 row have no `kr167` path. The `r2019` dialect encodes each one.
+    #[test]
+    fn pc_sends_with_no_167_path() {
+        let r = game_dialect(DialectId::R2019);
+        let k = game_dialect(DialectId::Kr167);
+        for kind in [
+            GameServerMsgKind::InitializeSeasonContentsInfoFail,
+            GameServerMsgKind::RetrieveGuildRankingInfoFail,
+            GameServerMsgKind::RetrieveChallengePartyRankingInfoFail,
+            GameServerMsgKind::BoardGachaRetrieveSeasonFail,
+            GameServerMsgKind::BoardGachaSessionCloseFail,
+            GameServerMsgKind::BoardGachaBoardInfoFail,
+            GameServerMsgKind::BoardGachaRetrieveParticipationInfoAllFail,
+            GameServerMsgKind::RegisterCraftFail,
+            GameServerMsgKind::TakeCraftFail,
+            GameServerMsgKind::AbortCraftFail,
+            GameServerMsgKind::JoinCraftUnionFail,
+            GameServerMsgKind::LeaveCraftUnionFail,
+        ] {
+            let msg = server_msg(kind);
+            assert_eq!(k.server_cmd(kind), None, "{kind:?}");
+            let mut list = Vec::new();
+            assert_eq!(
+                k.encode(&msg, &mut list),
+                Err(GameEncodeError::NoPath(kind)),
+                "{kind:?}"
+            );
+            assert!(list.is_empty());
+            assert_eq!(r.encode(&msg, &mut list), Ok(()), "{kind:?}");
+        }
+    }
+
     #[test]
     fn ids_are_unique_in_each_dialect() {
         for id in DIALECTS {
@@ -674,6 +1236,14 @@ mod tests {
             ids.sort_unstable();
             ids.dedup();
             assert_eq!(ids.len(), n, "{id:?}");
+            let mut ids: Vec<u16> = GameServerMsgKind::ALL
+                .iter()
+                .filter_map(|&k| d.server_cmd(k))
+                .collect();
+            let n = ids.len();
+            ids.sort_unstable();
+            ids.dedup();
+            assert_eq!(ids.len(), n, "{id:?} server");
         }
     }
 }
