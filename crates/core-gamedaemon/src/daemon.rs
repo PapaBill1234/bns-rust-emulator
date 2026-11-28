@@ -10,7 +10,7 @@ pub struct Daemon {
 }
 
 /// PDB `Network::GetAddressStringW` for one IPv4 address: the dotted form of the `in_addr` bytes.
-fn address_string(address: u32) -> String {
+pub(crate) fn address_string(address: u32) -> String {
     let [a, b, c, d] = address.to_le_bytes();
     format!("{a}.{b}.{c}.{d}")
 }
