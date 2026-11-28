@@ -25,6 +25,7 @@ core-cachegate = { path = "crates/core-cachegate" }
 core-marketdealer = { path = "crates/core-marketdealer" }
 core-smartcoupon = { path = "crates/core-smartcoupon" }
 core-postoffice = { path = "crates/core-postoffice" }
+core-gamedaemon = { path = "crates/core-gamedaemon" }
 thiserror = "2"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }

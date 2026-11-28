@@ -1,0 +1,19 @@
+[package]
+name = "core-gamedaemon"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+contract.workspace = true
+runtime.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+proto.workspace = true
+bloodlib.workspace = true
+shared.workspace = true
+
+[lints]
+workspace = true

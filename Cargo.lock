@@ -225,6 +225,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-gamedaemon"
+version = "0.1.0"
+dependencies = [
+ "bloodlib",
+ "contract",
+ "proto",
+ "runtime",
+ "shared",
+ "thiserror",
+ "tracing",
+]
+
+[[package]]
 name = "core-lobbydaemon"
 version = "0.1.0"
 dependencies = [
