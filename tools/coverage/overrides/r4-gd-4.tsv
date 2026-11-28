@@ -33,3 +33,7 @@ Packet::GrowAdd	GameDaemon	replaced	proto::fragment::FragmentPacket starts a new
 Packet::Restore	GameDaemon	replaced	contract::wire::Writer: the caller truncates its Vec (LTCG folds the size 19 of the only caller) (0x6915e0).
 Packet::setRecvBuffer	GameDaemon	replaced	contract::service::Frame::parse gives the view on the receive buffer (0x692220).
 FragmentPacket::FreeBody	GameDaemon	folded	contract::wire::Writer appends at the end of the buffer; no pointer to the free body (same as Packet::GetFreeBody) (0x10d40).
+Json::Reader::Reader	GameDaemon	replaced	jsoncpp (third-party C++ library, 0x6a4eb0). serde_json replaces it (the workspace has it: crates/loadsim). The gd-4 lift has no JSON caller in the core.
+Json::Value::CZString::operator<	GameDaemon	replaced	jsoncpp (third-party C++ library, 0x6a87d0). serde_json replaces it (the workspace has it: crates/loadsim). The gd-4 lift has no JSON caller in the core.
+Json::Value::isInt	GameDaemon	replaced	jsoncpp (third-party C++ library, 0x6aa080). serde_json replaces it (the workspace has it: crates/loadsim). The gd-4 lift has no JSON caller in the core.
+Json::Value::isUInt64	GameDaemon	replaced	jsoncpp (third-party C++ library, 0x6aa1b0). serde_json replaces it (the workspace has it: crates/loadsim). The gd-4 lift has no JSON caller in the core.
