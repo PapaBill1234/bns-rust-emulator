@@ -1,6 +1,6 @@
 # RouteSrv, phase 1
 
-Source: `Docs/Platform/StServers/13-routesrv.md` and the existing Rust crates.
+Source: `docs/stservers/13-routesrv.md` and the existing Rust crates.
 This crate does not use binaries or decompiled source.
 
 ```sh

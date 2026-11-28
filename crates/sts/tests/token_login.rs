@@ -45,10 +45,7 @@ fn prf(secret: &[u8], a: &[u8], b: &[u8], len: usize) -> Vec<u8> {
     out
 }
 fn word_le(n: &BigUint) -> Vec<u8> {
-    n.to_u32_digits()
-        .iter()
-        .flat_map(|w| w.to_le_bytes())
-        .collect()
+    n.to_u32_digits().iter().flat_map(|w| w.to_le_bytes()).collect()
 }
 fn import(bytes: &[u8]) -> BigUint {
     BigUint::from_bytes_le(bytes)
@@ -162,8 +159,7 @@ impl Fixture {
         else {
             panic!("expected 3111")
         };
-        let body =
-            xml::token_start_reply(&server_rand, &server_public_key, &server_signature).unwrap();
+        let body = xml::token_start_reply(&server_rand, &server_public_key, &server_signature).unwrap();
         let (server_rand, blob, sig) = xml::parse_token_start_reply(&body).unwrap();
         let key = identity_key();
         assert!(verify(&blob, &sig, key.modulus(), key.exponent()));
@@ -196,10 +192,7 @@ fn prf_matches_transcription_and_split() {
 fn md5_known_answer() {
     assert_eq!(
         token_login::md5(&[b"abc"]),
-        [
-            0x90, 0x01, 0x50, 0x98, 0x3c, 0xd2, 0x4f, 0xb0, 0xd6, 0x96, 0x3f, 0x7d, 0x28, 0xe1,
-            0x7f, 0x72
-        ]
+        [0x90, 0x01, 0x50, 0x98, 0x3c, 0xd2, 0x4f, 0xb0, 0xd6, 0x96, 0x3f, 0x7d, 0x28, 0xe1, 0x7f, 0x72]
     );
 }
 
@@ -276,10 +269,7 @@ fn game_tokens_and_unknown_tokens_are_refused() {
     // A launcher token is not a game token.
     let mut f = Fixture::new();
     let token = f.launcher_token();
-    assert!(f
-        .launcher
-        .consume(token, [1; 16], &binding(), f.now)
-        .is_err());
+    assert!(f.launcher.consume(token, [1; 16], &binding(), f.now).is_err());
 }
 
 #[test]
@@ -326,9 +316,7 @@ fn second_token_start_is_refused() {
 
 #[test]
 fn xml_rejects_bad_fields() {
-    assert!(
-        xml::parse_login_token_start(b"<Request><ClientRand>!!</ClientRand></Request>").is_err()
-    );
+    assert!(xml::parse_login_token_start(b"<Request><ClientRand>!!</ClientRand></Request>").is_err());
     assert!(xml::parse_login_token_start(b"<Request><Other>AA==</Other></Request>").is_err());
     let long = STANDARD.encode([0u8; 65]);
     let body = format!("<Request><ClientRand>{long}</ClientRand></Request>");

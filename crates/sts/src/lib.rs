@@ -1,6 +1,7 @@
 //! Bounded STS framing and the local 2020 client SRP login profile.
-//! See Docs/Platform/Sts/07-client-login-wire.md. Real-client validation is pending.
+//! See docs/stservers/sts/07-client-login-wire.md. Real-client validation is pending.
 //! The launcher token path (spec 09) is in `token_login`.
+pub mod cmd;
 pub mod key_data;
 #[cfg(any(feature = "listener", test))]
 pub mod listener;
@@ -229,10 +230,7 @@ impl Codec {
             self.append(&mut output, header.value.as_bytes())?;
             self.append(&mut output, b"\r\n")?;
         }
-        self.append(
-            &mut output,
-            format!("l:{}\r\n\r\n", frame.body.len()).as_bytes(),
-        )?;
+        self.append(&mut output, format!("l:{}\r\n\r\n", frame.body.len()).as_bytes())?;
         output.extend_from_slice(&frame.body);
         Ok(output)
     }
@@ -253,9 +251,7 @@ impl Codec {
 
 fn parse_start(line: &str) -> Result<StartLine, Error> {
     if let Some(rest) = line.strip_prefix("POST /") {
-        let path = rest
-            .strip_suffix(" STS/1.0")
-            .ok_or(Error::InvalidStartLine)?;
+        let path = rest.strip_suffix(" STS/1.0").ok_or(Error::InvalidStartLine)?;
         let (protocol, command) = path.split_once('/').ok_or(Error::InvalidStartLine)?;
         if segment(protocol) && segment(command) {
             return Ok(StartLine::Request {
@@ -284,10 +280,7 @@ fn printable(s: &str) -> bool {
     s.bytes().all(|b| (b' '..=b'~').contains(&b))
 }
 fn validate_header(name: &str, value: &str) -> Result<(), Error> {
-    if name.is_empty()
-        || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
-        || !printable(value)
-    {
+    if name.is_empty() || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') || !printable(value) {
         return Err(Error::InvalidHeader);
     }
     if name.eq_ignore_ascii_case("x") || name.eq_ignore_ascii_case("transfer-encoding") {

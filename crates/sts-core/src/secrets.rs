@@ -67,11 +67,7 @@ impl fmt::Display for SecretError {
                 path.display()
             ),
             Self::Io { name, path, source } => {
-                write!(
-                    f,
-                    "secret '{name}': cannot read {}: {source}",
-                    path.display()
-                )
+                write!(f, "secret '{name}': cannot read {}: {source}", path.display())
             }
             Self::NotText { name } => write!(f, "secret '{name}' is not UTF-8 text"),
         }
@@ -117,8 +113,7 @@ pub fn is_placeholder(value: &str) -> bool {
 impl SecretStore {
     /// Store from the process environment.
     pub fn from_env() -> Self {
-        let dir = std::env::var_os("STS_SECRETS_DIR")
-            .map_or_else(|| PathBuf::from("secrets"), PathBuf::from);
+        let dir = std::env::var_os("STS_SECRETS_DIR").map_or_else(|| PathBuf::from("secrets"), PathBuf::from);
         let env = std::env::vars()
             .filter(|(k, _)| k.starts_with("STS_SECRET_"))
             .collect();
@@ -218,10 +213,7 @@ mod tests {
 
     #[test]
     fn env_names() {
-        assert_eq!(
-            env_name("db.AcctDb.password"),
-            "STS_SECRET_DB_ACCTDB_PASSWORD"
-        );
+        assert_eq!(env_name("db.AcctDb.password"), "STS_SECRET_DB_ACCTDB_PASSWORD");
         assert_eq!(
             env_name(names::TOKEN_SIGNING_KEY),
             "STS_SECRET_AUTH_TOKEN_PRIVATE_PEM"
@@ -238,19 +230,10 @@ mod tests {
     fn env_wins_over_file() {
         let d = tmpdir("env");
         fs::write(d.join("db.AcctDb.password"), "from-file\n").unwrap();
-        let s = SecretStore::new(
-            &d,
-            [("STS_SECRET_DB_ACCTDB_PASSWORD".into(), "from-env".into())],
-        );
-        assert_eq!(
-            s.resolve("db.AcctDb.password", "keyhere").unwrap(),
-            "from-env"
-        );
+        let s = SecretStore::new(&d, [("STS_SECRET_DB_ACCTDB_PASSWORD".into(), "from-env".into())]);
+        assert_eq!(s.resolve("db.AcctDb.password", "keyhere").unwrap(), "from-env");
         let s = SecretStore::new(&d, []);
-        assert_eq!(
-            s.resolve("db.AcctDb.password", " keyhere ").unwrap(),
-            "from-file"
-        );
+        assert_eq!(s.resolve("db.AcctDb.password", " keyhere ").unwrap(), "from-file");
         fs::remove_dir_all(d).unwrap();
     }
 

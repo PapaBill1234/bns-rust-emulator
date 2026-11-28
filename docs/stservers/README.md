@@ -56,12 +56,12 @@ The percent changes when a service reaches "Ported". RouteSrv is next.
 | Service | State | Notes |
 | --- | --- | --- |
 | DbSrv (33 instances) | **Ported** | All reply, error and partial rules verified live on SQL Server. Not ported yet: RouteSrv registration. Storage path: not used. Spec `12-dbsrv-contract.md` |
-| RouteSrv | **In progress** | Phase 1 crate `routesrv` (19 tests): Connect, service commands, Direct/Key/Block routing, reply relay. ❓ key hash, provider codes and command reply shapes are local choices. Not yet: forward scope, multi-router, TLS. Spec `13-routesrv.md`, crate `Program/Platform/StServers/RouteSrv/README.md` |
+| RouteSrv | **In progress** | Phase 1 crate `routesrv` (19 tests): Connect, service commands, Direct/Key/Block routing, reply relay. ❓ key hash, provider codes and command reply shapes are local choices. Not yet: forward scope, multi-router, TLS. Spec `13-routesrv.md`, crate `crates/sts-routesrv/README.md` |
 | CliGate | **In progress** | Phase 1 crate `cligate` (22 tests): forward of `GameAccount/ListMyAccounts`, `Slot/ListSlots`, `VirtualCurrency/GetBalance`, `Auth/GetMyUserInfo` for a logged-in user; login flow, logout, idle and auth timeouts, key routing through RouteSrv. Spec `11-cligate-protocol.md`. The `sts` crate still covers the client login path today |
-| AuthSrv | **In progress** | Phase 1 crate `authsrv` (5 tests): LoginStart, KeyData, LoginFinish, RequestToken, RequestGameToken, ConsumeGameToken, route bus registration. Accounts come from a TSV file, not from DbSrv. Spec `15-authsrv.md`, crate `Program/Platform/StServers/AuthSrv/README.md` |
-| GameGate | **In progress** | Token path only: Connect, forward of `Auth/ConsumeGameToken`, daemon-side client `GateNp` used by `lobbyd --gamegate` (1 bus test). Crate `Program/Platform/StServers/GameGate/README.md` |
-| GameAccountSrv | **In progress** | Login path only: `ListAccounts`, `ListMyAccounts` from a TSV file (2 tests). Crate `Program/Platform/StServers/GameAccountSrv` |
-| SlotSrv | **In progress** | Login path only: `ListSlots` with an empty list (1 test). Crate `Program/Platform/StServers/SlotSrv` |
+| AuthSrv | **In progress** | Phase 1 crate `authsrv` (5 tests): LoginStart, KeyData, LoginFinish, RequestToken, RequestGameToken, ConsumeGameToken, route bus registration. Accounts come from a TSV file, not from DbSrv. Spec `15-authsrv.md`, crate `crates/sts-authsrv/README.md` |
+| GameGate | **In progress** | Token path only: Connect, forward of `Auth/ConsumeGameToken`, daemon-side client `GateNp` used by `lobbyd --gamegate` (1 bus test). Crate `crates/sts-gamegate/README.md` |
+| GameAccountSrv | **In progress** | Login path only: `ListAccounts`, `ListMyAccounts` from a TSV file (2 tests). Crate `crates/sts-gameaccountsrv` |
+| SlotSrv | **In progress** | Login path only: `ListSlots` with an empty list (1 test). Crate `crates/sts-slotsrv` |
 | SessionGateSrv, SpawnSrv | Decompiled | SessionGateSrv is not on the game client login path (`PlayStubs/README.md`) |
 | AccessSrv, ApiGate, ApiManageSrv, ApiSrv, AppAuthSrv, AppGate, AuctionSrv, BanSrv, CacheSrv, ChargeSrv, CouponSrv, DeliverySrv, EventLogSrv, ExAuthSrv, ExAuthnSrv, ForwardSrv, FriendSrv, GoodsSrv, GradeMembersSrv, GradeSrv, IpCheckSrv, LevelSrv, MwGate, NameSrv, PresenceSrv, PrivacySrv, ProfileSrv, PromotionStampSrv, PurchaseLimitSrv, PurchaseSrv, RefundSrv, RewardSrv, RoleSrv, ShowcaseSrv, SvcDispatcher, SysInfoSrv, VirtualCurrencySrv, WarehouseSrv, WebGate, WishSrv | Not ported yet | Order follows the login and in-game flow |
 

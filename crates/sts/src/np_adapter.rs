@@ -4,8 +4,8 @@ use crate::{
     password::{Binding, LoginError},
     tokens::TokenAuthority,
 };
-use shared::np_channel::{AccountId, ChargeMode, GameFuture, Identity, Np, NpError, NpFuture};
 use std::{sync::Arc, time::Instant};
+use sts_np::{AccountId, ChargeMode, GameFuture, Identity, Np, NpError, NpFuture};
 
 pub struct AuthorityNp<N> {
     authority: Arc<TokenAuthority>,
@@ -13,11 +13,7 @@ pub struct AuthorityNp<N> {
     backend: N,
 }
 impl<N: Np> AuthorityNp<N> {
-    pub fn new(
-        authority: Arc<TokenAuthority>,
-        binding: Binding,
-        backend: N,
-    ) -> Result<Self, LoginError> {
+    pub fn new(authority: Arc<TokenAuthority>, binding: Binding, backend: N) -> Result<Self, LoginError> {
         if !binding.valid() {
             return Err(LoginError::InvalidInput);
         }

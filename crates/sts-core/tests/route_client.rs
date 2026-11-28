@@ -78,10 +78,7 @@ async fn next_event(rx: &mut mpsc::UnboundedReceiver<RouteEvent>) -> RouteEvent 
 }
 
 /// Fake router task: Connect gets OK; `handler` decides about each other request.
-fn serve_fake(
-    mut rx: mpsc::UnboundedReceiver<Incoming>,
-    handler: impl Fn(&Incoming) + Send + 'static,
-) {
+fn serve_fake(mut rx: mpsc::UnboundedReceiver<Incoming>, handler: impl Fn(&Incoming) + Send + 'static) {
     tokio::spawn(async move {
         while let Some(inc) = rx.recv().await {
             if inc.command() == ("Sts", "Connect") {
@@ -101,7 +98,9 @@ fn parse(text: &str) -> Vec<SystemEntry> {
 
 #[test]
 fn select_default_router() {
-    let e = parse("[Systems]\nAddr = 10.10.66.88, Test\n[Systems.Test]\nRouteSrv = 6605, 1\nDbSrv = 6605, 1, AcctDb\n");
+    let e = parse(
+        "[Systems]\nAddr = 10.10.66.88, Test\n[Systems.Test]\nRouteSrv = 6605, 1\nDbSrv = 6605, 1, AcctDb\n",
+    );
     assert_eq!(
         select_router(&e, "DbSrv", 1).unwrap(),
         "10.10.66.88:6605".parse().unwrap()
@@ -216,10 +215,7 @@ async fn register_with_routesrv() {
     let mut c = cfg(addr, own);
     c.providers = vec![echo()];
     let (client, mut events) = RouteClient::start(c);
-    assert!(matches!(
-        next_event(&mut events).await,
-        RouteEvent::Registered
-    ));
+    assert!(matches!(next_event(&mut events).await, RouteEvent::Registered));
     assert!(client.is_registered());
     let snap = server.snapshot("Echo").expect("service Echo");
     assert_eq!(snap.providers.len(), 1);
@@ -233,10 +229,7 @@ async fn subscribe_gets_found() {
     let mut a = cfg(addr, a_own);
     a.providers = vec![echo()];
     let (_a, mut a_events) = RouteClient::start(a);
-    assert!(matches!(
-        next_event(&mut a_events).await,
-        RouteEvent::Registered
-    ));
+    assert!(matches!(next_event(&mut a_events).await, RouteEvent::Registered));
     let mut b = cfg(addr, loc(7002));
     b.subscriptions = vec!["Echo".into()];
     let (_b, mut b_events) = RouteClient::start(b);
@@ -277,10 +270,7 @@ async fn retry_on_pending() {
     let (cmd2, body2) = seen.recv().await.unwrap();
     assert_eq!(cmd2, "CheckRegistration");
     assert_eq!(body1, body2);
-    assert!(matches!(
-        next_event(&mut events).await,
-        RouteEvent::Registered
-    ));
+    assert!(matches!(next_event(&mut events).await, RouteEvent::Registered));
 }
 
 #[tokio::test(start_paused = true)]
@@ -307,10 +297,7 @@ async fn unknown_route_cmd() {
     let (peer, mut rx) = fake.conns.recv().await.unwrap();
     rx.recv().await.unwrap().reply(None); // Sts/Connect
     let reply = peer
-        .call(
-            request("Route", "GetMembership", None),
-            Duration::from_secs(5),
-        )
+        .call(request("Route", "GetMembership", None), Duration::from_secs(5))
         .await
         .unwrap();
     let err = sts_core::conn::reply_result(&reply).unwrap_err();
@@ -333,10 +320,7 @@ async fn request_adds_p() {
         ));
         inc.reply(None);
     });
-    assert!(matches!(
-        next_event(&mut events).await,
-        RouteEvent::Registered
-    ));
+    assert!(matches!(next_event(&mut events).await, RouteEvent::Registered));
     let mut f = request("Echo", "Ping", Some(&Element::int("V", 1)));
     sts_core::conn::set_header(&mut f, "t", "0$1");
     client.request(f, Duration::from_secs(5)).await.unwrap();
@@ -374,10 +358,7 @@ async fn shutdown_sends() {
     let (client, mut events) = RouteClient::start(cfg(fake.addr, loc(7001)));
     let (_peer, mut rx) = fake.conns.recv().await.unwrap();
     rx.recv().await.unwrap().reply(None); // Sts/Connect
-    assert!(matches!(
-        next_event(&mut events).await,
-        RouteEvent::Registered
-    ));
+    assert!(matches!(next_event(&mut events).await, RouteEvent::Registered));
     let stopper = tokio::spawn({
         let client = client.clone();
         async move { client.shutdown().await }

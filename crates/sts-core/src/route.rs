@@ -1,5 +1,5 @@
 //! Route protocol: commands, the `<Message>` body, locations and `t` targets.
-//! Spec: Docs/Platform/StServers/13-routesrv.md.
+//! Spec: docs/stservers/13-routesrv.md.
 
 use crate::xml::{parse_u32, Element};
 use std::net::SocketAddr;
@@ -286,10 +286,7 @@ impl RouteMessage {
             ));
         }
         if m & ROUTER != 0 {
-            e.push(Element::text(
-                "Router",
-                self.router.unwrap_or_default().format(0),
-            ));
+            e.push(Element::text("Router", self.router.unwrap_or_default().format(0)));
         }
         if m & PROVIDER != 0 {
             e.push(Element::text(
@@ -613,8 +610,7 @@ mod tests {
             x,
             "<Message>\n<Provider>10.1.2.3:6000 1 2 3 4</Provider>\n<Protocol>\n<Name>Auth</Name>\n<Build>381</Build>\n<Topology>Grid</Topology>\n<BlockBits>5</BlockBits>\n</Protocol>\n</Message>\n"
         );
-        let back =
-            RouteMessage::from_element(m.cmd, &Element::parse(x.as_bytes()).unwrap()).unwrap();
+        let back = RouteMessage::from_element(m.cmd, &Element::parse(x.as_bytes()).unwrap()).unwrap();
         assert_eq!(back, m);
     }
 
@@ -639,8 +635,7 @@ mod tests {
         }];
         let x = m.to_element().to_xml();
         assert!(x.contains("<Current>7,7/12</Current>"), "{x}");
-        let back =
-            RouteMessage::from_element(m.cmd, &Element::parse(x.as_bytes()).unwrap()).unwrap();
+        let back = RouteMessage::from_element(m.cmd, &Element::parse(x.as_bytes()).unwrap()).unwrap();
         assert_eq!(back, m);
     }
 
@@ -650,10 +645,7 @@ mod tests {
             let mut m = RouteMessage::new(RouteCmd::BlocksFound);
             m.current = vec![BlockSlot(provider)];
             assert!(m.to_element().get("Protocol").unwrap().has("Current"));
-            assert_eq!(
-                RouteMessage::from_element(m.cmd, &m.to_element()).unwrap(),
-                m
-            );
+            assert_eq!(RouteMessage::from_element(m.cmd, &m.to_element()).unwrap(), m);
         }
     }
 

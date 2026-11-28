@@ -74,9 +74,7 @@ impl ExecRequest {
         if !valid_ident(schema) {
             return Err(bad(621));
         }
-        let proc = body
-            .get("ProcName")
-            .map_or("unspecified", |e| e.text.as_str());
+        let proc = body.get("ProcName").map_or("unspecified", |e| e.text.as_str());
         if !valid_ident(proc) {
             return Err(bad(632));
         }
@@ -166,10 +164,7 @@ mod tests {
                 .line,
             632
         );
-        let many = format!(
-            "<Request><Params>{}</Params></Request>",
-            "<S>1</S>".repeat(33)
-        );
+        let many = format!("<Request><Params>{}</Params></Request>", "<S>1</S>".repeat(33));
         assert_eq!(parse(&many).unwrap_err().line, 658);
         assert_eq!(
             parse("<Request><Params><T><R><C/></R><R/></T></Params></Request>")
@@ -177,8 +172,7 @@ mod tests {
                 .line,
             738
         );
-        let e =
-            parse("<Request><Params><S name=\"@a\">1</S><S>2</S></Params></Request>").unwrap_err();
+        let e = parse("<Request><Params><S name=\"@a\">1</S><S>2</S></Params></Request>").unwrap_err();
         assert_eq!((e.code, e.module, e.line), (10, 2, 828));
     }
 }

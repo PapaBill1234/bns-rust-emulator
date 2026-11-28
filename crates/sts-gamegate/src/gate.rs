@@ -41,8 +41,7 @@ impl GameGate {
                     } else if inc.command() == ("Sts", "Ping") {
                         // No reply (`../Sts/02-messages.md`).
                     } else if !connected {
-                        let e = StsError::new(ERR_BAD_CONFIG, MODULE, 0)
-                            .with_text("missing client info");
+                        let e = StsError::new(ERR_BAD_CONFIG, MODULE, 0).with_text("missing client info");
                         inc.reply_error(&e, gate.server_id);
                     } else {
                         let gate = gate.clone();

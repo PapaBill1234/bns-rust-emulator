@@ -339,7 +339,7 @@ All snippets are in `recipe.py` (next to this chapter). Load: `exec(fn_fingerpri
 
 ### Old command table snippet (now in `recipe.py`)
 
-Load names first: `exec(open(WT+"/tools/fn_fingerprint.py").read())`, then `apply_names(WT+"/Docs/Platform/StServers/RE/framework-names.tsv")` (on idalib 9.5 set `idc.SN_FORCE = ida_name.SN_FORCE` first, because `idc` has no `SN_FORCE`).
+Load names first: `exec(open(WT+"/tools/fn_fingerprint.py").read())`, then `apply_names(WT+"/docs/stservers/RE/framework-names.tsv")` (on idalib 9.5 set `idc.SN_FORCE = ida_name.SN_FORCE` first, because `idc` has no `SN_FORCE`).
 
 Command table (`commands()` returns `(map, id, name, handler)`):
 

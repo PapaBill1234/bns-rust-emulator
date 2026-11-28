@@ -6,13 +6,13 @@ publish = false
 description = "Client gate of the StServers port: SRP login through AuthSrv, session state, logout, idle timeout."
 
 [dependencies]
-sts-core = { path = "../StsCore" }
-sts = { path = "../../Sts" }
+sts-core = { path = "../sts-core" }
+sts = { path = "../sts" }
 base64 = "0.22"
 tokio = { version = "1", features = ["rt-multi-thread", "net", "io-util", "sync", "time", "macros", "signal"] }
 
 [dev-dependencies]
-routesrv = { path = "../RouteSrv" }
+routesrv = { path = "../sts-routesrv" }
 tokio = { version = "1", features = ["rt-multi-thread", "net", "io-util", "sync", "time", "macros", "signal"] }
 
 [[bin]]

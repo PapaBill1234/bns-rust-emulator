@@ -21,11 +21,7 @@ pub struct Account {
 
 /// SRP identity I (§4.1): ASCII upper case → lower case, max 64 chars.
 pub fn identity(login: &str) -> String {
-    login
-        .chars()
-        .take(64)
-        .collect::<String>()
-        .to_ascii_lowercase()
+    login.chars().take(64).collect::<String>().to_ascii_lowercase()
 }
 
 #[derive(Default)]
@@ -36,8 +32,7 @@ pub struct Accounts {
 
 impl Accounts {
     pub fn insert(&mut self, a: Account) {
-        self.login_of
-            .insert(a.user_id.clone(), identity(&a.login_name));
+        self.login_of.insert(a.user_id.clone(), identity(&a.login_name));
         self.by_login.insert(identity(&a.login_name), a);
     }
     pub fn by_login(&self, login: &str) -> Option<&Account> {

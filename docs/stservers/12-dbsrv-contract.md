@@ -132,13 +132,13 @@ equals a `p_<name>` in the pinned schema of the SQL dump.
 
 | Part | Port approach |
 | --- | --- |
-| DbSrv | done: `Program/Platform/StServers/DbSrv` (see §6) |
+| DbSrv | done: `crates/sts-dbsrv` (see §6) |
 | StorageSrv | separate exe (`GetStorageByKey`, `CreateStorage`); port later |
 | Services | build the same `Db.<Logical>/Exec` requests; read rows by column name |
 | Stored procedures | reuse the original procedures from the restored databases |
 | Secrets | `Db.ini` passwords → `keyhere` in the shipped config |
 
-## 6. Rust port (`Program/Platform/StServers/DbSrv`)
+## 6. Rust port (`crates/sts-dbsrv`)
 
 ```
 DbSrv --config Db.ini --db AcctDb [--db GameDb …] [--listen 127.0.0.1:10900] [--server-id N]

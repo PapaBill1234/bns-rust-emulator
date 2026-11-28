@@ -140,22 +140,15 @@ impl Service {
                 self.next = self.next.wrapping_add(1);
                 self.providers.values().nth(index)
             }
-            Some(Target::Direct(location)) => {
-                self.providers.values().find(|p| p.location == *location)
-            }
-            Some(Target::Key { center: 0, key }) => {
-                self.block_provider(key_block(key, self.block_bits))
-            }
-            Some(Target::Block {
-                center: 0, block, ..
-            }) => self.block_provider(*block),
+            Some(Target::Direct(location)) => self.providers.values().find(|p| p.location == *location),
+            Some(Target::Key { center: 0, key }) => self.block_provider(key_block(key, self.block_bits)),
+            Some(Target::Block { center: 0, block, .. }) => self.block_provider(*block),
             _ => None, // Forward and remote centers need phase 2.
         };
         provider.map(|p| p.conn).ok_or_else(unavailable)
     }
 
     fn block_provider(&self, block: u32) -> Option<&Provider> {
-        self.providers
-            .get(&self.current.get(block as usize)?.provider())
+        self.providers.get(&self.current.get(block as usize)?.provider())
     }
 }

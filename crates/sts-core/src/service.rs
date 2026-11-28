@@ -6,8 +6,7 @@ use crate::{
     ini::Ini,
     route::{Location, Topology},
     route_client::{
-        parse_systems, select_router, Registration, RouteClient, RouteClientConfig, RouteEvent,
-        RouteIni,
+        parse_systems, select_router, Registration, RouteClient, RouteClientConfig, RouteEvent, RouteIni,
     },
     Element, StsError,
 };
@@ -51,8 +50,7 @@ pub fn start(
         })
     };
     let config = take("--config").ok_or_else(|| invalid("--config StServer.ini is necessary"))?;
-    let route_ini =
-        take("--route-ini").ok_or_else(|| invalid("--route-ini Route.ini is necessary"))?;
+    let route_ini = take("--route-ini").ok_or_else(|| invalid("--route-ini Route.ini is necessary"))?;
     let number = |v: Option<String>, default: u32| match v {
         Some(v) => v.parse().map_err(|_| invalid("bad number")),
         None => Ok(default),

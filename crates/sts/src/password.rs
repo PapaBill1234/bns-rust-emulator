@@ -110,11 +110,7 @@ pub struct ExchangeResult {
 pub trait PasswordExchange: Send {
     fn verify(self: Box<Self>, public: &[u8], proof: &[u8]) -> Result<Vec<u8>, LoginError>;
     /// Legacy injected backends can verify proofs but cannot open an encrypted wire session.
-    fn verify_with_key(
-        self: Box<Self>,
-        public: &[u8],
-        proof: &[u8],
-    ) -> Result<ExchangeResult, LoginError> {
+    fn verify_with_key(self: Box<Self>, public: &[u8], proof: &[u8]) -> Result<ExchangeResult, LoginError> {
         self.verify(public, proof)
             .map(|proof| ExchangeResult { proof, key: None })
     }
@@ -130,12 +126,9 @@ impl PasswordBackend for SrpPasswordBackend {
         if record.scheme != crate::srp6::SCHEME {
             return Err(LoginError::Unavailable);
         }
-        let random: &[u8; 32] = entropy[..32]
-            .try_into()
-            .map_err(|_| LoginError::Unavailable)?;
-        let exchange =
-            crate::srp6::ServerExchange::start(login, &record.salt, &record.verifier, random)
-                .map_err(|_| LoginError::Authentication)?;
+        let random: &[u8; 32] = entropy[..32].try_into().map_err(|_| LoginError::Unavailable)?;
+        let exchange = crate::srp6::ServerExchange::start(login, &record.salt, &record.verifier, random)
+            .map_err(|_| LoginError::Authentication)?;
         Ok(Challenge {
             public: exchange.public().to_vec(),
             exchange: Box::new(exchange),
@@ -148,11 +141,7 @@ impl PasswordExchange for crate::srp6::ServerExchange {
             .map(|result| result.proof.to_vec())
             .map_err(|_| LoginError::Authentication)
     }
-    fn verify_with_key(
-        self: Box<Self>,
-        public: &[u8],
-        proof: &[u8],
-    ) -> Result<ExchangeResult, LoginError> {
+    fn verify_with_key(self: Box<Self>, public: &[u8], proof: &[u8]) -> Result<ExchangeResult, LoginError> {
         crate::srp6::ServerExchange::verify(*self, public, proof)
             .map(|result| ExchangeResult {
                 proof: result.proof.to_vec(),
@@ -414,9 +403,7 @@ impl Session {
                 }
                 let mut secret = [0; 64];
                 rng.fill_bytes(&mut secret);
-                let challenge = self
-                    .backend
-                    .start(&login_name, &account.verifier, &secret)?;
+                let challenge = self.backend.start(&login_name, &account.verifier, &secret)?;
                 if challenge.public.is_empty() || challenge.public.len() > 4096 {
                     return Err(LoginError::Unavailable);
                 }
@@ -431,11 +418,7 @@ impl Session {
             }
             (State::AwaitKeyData, Request::KeyData { public, proof }) => {
                 // Local envelope limits. The backend must validate exact sizes.
-                if public.is_empty()
-                    || public.len() > 4096
-                    || proof.is_empty()
-                    || proof.len() > 1024
-                {
+                if public.is_empty() || public.len() > 4096 || proof.is_empty() || proof.len() > 1024 {
                     return Err(LoginError::Authentication);
                 }
                 let pending = self.pending.take().ok_or(LoginError::WrongOrder)?;

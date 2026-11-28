@@ -223,22 +223,12 @@ mod tests {
     fn forward(setup: &mut Setup) -> Frame {
         let mut call = request("Auth", "Test", None);
         set_header(&mut call, "s", "100");
-        setup
-            .relay
-            .forward(&setup.links, 1, 2, "Auth", call)
-            .unwrap();
+        setup.relay.forward(&setup.links, 1, 2, "Auth", call).unwrap();
         setup.provider.try_recv().unwrap()
     }
 
     fn reply(call: &Frame, complete: bool) -> Frame {
-        let mut reply = reply_raw(
-            transaction(call).unwrap().id,
-            200,
-            "OK",
-            vec![],
-            complete,
-            1,
-        );
+        let mut reply = reply_raw(transaction(call).unwrap().id, 200, "OK", vec![], complete, 1);
         set_header(&mut reply, "t", header(call, "p").unwrap());
         reply
     }
@@ -250,10 +240,7 @@ mod tests {
         tokio::time::advance(std::time::Duration::from_millis(24_999)).await;
         setup.relay.reply(&setup.links, 2, reply(&call, false), 9);
         assert_eq!(setup.relay.pending.len(), 1);
-        assert_eq!(
-            transaction(&setup.caller.try_recv().unwrap()).unwrap().id,
-            100
-        );
+        assert_eq!(transaction(&setup.caller.try_recv().unwrap()).unwrap().id, 100);
         tokio::time::advance(std::time::Duration::from_millis(1)).await;
         setup.relay.expire();
         assert!(setup.relay.pending.is_empty());

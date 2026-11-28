@@ -42,9 +42,7 @@ impl TokenAuthority {
         rng: &mut R,
         now: Instant,
     ) -> Result<[u8; 16], LoginError> {
-        let deadline = now
-            .checked_add(self.lifetime)
-            .ok_or(LoginError::InvalidInput)?;
+        let deadline = now.checked_add(self.lifetime).ok_or(LoginError::InvalidInput)?;
         let mut entries = self.entries.lock().map_err(|_| LoginError::Unavailable)?;
         entries.retain(|_, e| e.deadline > now);
         if entries.len() >= self.capacity {
@@ -83,16 +81,10 @@ impl TokenAuthority {
             entries.remove(&token);
             return Err(LoginError::Authentication);
         }
-        if entry.owner == LAUNCHER_OWNER
-            || entry.identity.portal_id != portal
-            || entry.binding != *binding
-        {
+        if entry.owner == LAUNCHER_OWNER || entry.identity.portal_id != portal || entry.binding != *binding {
             return Err(LoginError::Authentication);
         }
-        Ok(entries
-            .remove(&token)
-            .ok_or(LoginError::Authentication)?
-            .identity)
+        Ok(entries.remove(&token).ok_or(LoginError::Authentication)?.identity)
     }
     /// Issue a single-use launcher token for the token login path (spec 09).
     /// Call only from the trusted launcher issuer, after it authenticated the user.
@@ -125,10 +117,7 @@ impl TokenAuthority {
         if entry.owner != LAUNCHER_OWNER || entry.binding != *binding {
             return Err(LoginError::Authentication);
         }
-        Ok(entries
-            .remove(&token)
-            .ok_or(LoginError::Authentication)?
-            .identity)
+        Ok(entries.remove(&token).ok_or(LoginError::Authentication)?.identity)
     }
     pub fn expire(&self, now: Instant) {
         if let Ok(mut entries) = self.entries.lock() {

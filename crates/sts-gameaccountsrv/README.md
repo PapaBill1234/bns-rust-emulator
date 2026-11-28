@@ -1,6 +1,6 @@
 # GameAccountSrv (Rust port, login path only)
 
-RE reference: `Docs/Platform/StServers/RE/03-gameaccount-slot-spawn-world.md` §1.
+RE reference: `docs/stservers/RE/03-gameaccount-slot-spawn-world.md` §1.
 
 Run: `GameAccountSrv --config StServer.ini --route-ini Route.ini --accounts game-accounts.tsv`
 

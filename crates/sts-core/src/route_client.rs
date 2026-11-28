@@ -1,5 +1,5 @@
 //! Route bus client, phase 1: one router, no TLS, no forward scope.
-//! Spec: Docs/Platform/StServers/14-route-client.md.
+//! Spec: docs/stservers/14-route-client.md.
 //!
 //! A service uses `RouteClient` to connect to one RouteSrv, register its
 //! protocols, get provider events and send requests through the bus.
@@ -87,11 +87,7 @@ pub fn parse_systems(ini: &Ini) -> Result<Vec<SystemEntry>, StsError> {
             .map_err(|_| bad(format!("StsServer: invalid address on line {line}")))?;
         let system_type = match cols.get(1) {
             Some(t) if !t.is_empty() => *t,
-            _ => {
-                return Err(bad(format!(
-                    "StsServer: missing system type on line {line}"
-                )))
-            }
+            _ => return Err(bad(format!("StsServer: missing system type on line {line}"))),
         };
         let remote_ip: Option<IpAddr> = match cols.get(2) {
             Some(r) if !r.is_empty() => Some(
@@ -101,9 +97,7 @@ pub fn parse_systems(ini: &Ini) -> Result<Vec<SystemEntry>, StsError> {
             _ => None,
         };
         let Some(section) = ini.section(&format!("Systems.{system_type}")) else {
-            return Err(bad(format!(
-                "StsServer: undefined system type, {system_type}"
-            )));
+            return Err(bad(format!("StsServer: undefined system type, {system_type}")));
         };
         for (j, (name, v)) in section.entries.iter().enumerate() {
             let line = j + 1;
@@ -162,11 +156,7 @@ fn same_net(a: IpAddr, b: IpAddr) -> bool {
 
 /// Finds the own entry and the router address (§2.2, §2.3). Phase 1 uses
 /// the first matching address, local entries first.
-pub fn select_router(
-    entries: &[SystemEntry],
-    program: &str,
-    app_index: u32,
-) -> Result<SocketAddr, String> {
+pub fn select_router(entries: &[SystemEntry], program: &str, app_index: u32) -> Result<SocketAddr, String> {
     let Some(own) = entries
         .iter()
         .find(|e| e.server_name == program && e.app_index == app_index)
@@ -187,9 +177,7 @@ pub fn select_router(
     let pick = if let Some(e) = found.iter().find(|e| same_net(e.addr.ip(), own.addr.ip())) {
         e
     } else if let Some(e) = found.first() {
-        eprintln!(
-            "{program}: no local servers found in config file; using remote servers ({name})"
-        );
+        eprintln!("{program}: no local servers found in config file; using remote servers ({name})");
         e
     } else {
         eprintln!("no servers found in config file");
@@ -235,12 +223,9 @@ impl RouteIni {
     pub fn from_ini(ini: &Ini) -> Self {
         let d = Self::default();
         let ms = |key: &str, d: Duration| {
-            u64::try_from(ini.int_or("General", key, d.as_millis() as i64))
-                .map_or(d, Duration::from_millis)
+            u64::try_from(ini.int_or("General", key, d.as_millis() as i64)).map_or(d, Duration::from_millis)
         };
-        let count = |key: &str, d: u32| {
-            u32::try_from(ini.int_or("General", key, i64::from(d))).unwrap_or(d)
-        };
+        let count = |key: &str, d: u32| u32::try_from(ini.int_or("General", key, i64::from(d))).unwrap_or(d);
         Self {
             shutdown_timeout: ms("ShutdownTimeoutMs", d.shutdown_timeout),
             registration_retry: ms("RegistrationRetry", d.registration_retry),
@@ -484,8 +469,7 @@ fn frame_size(f: &Frame) -> usize {
 }
 
 fn addr_text(l: &Location) -> String {
-    l.addr
-        .map_or_else(|| "0.0.0.0:0".to_owned(), |a| a.to_string())
+    l.addr.map_or_else(|| "0.0.0.0:0".to_owned(), |a| a.to_string())
 }
 
 fn far() -> Instant {
@@ -526,11 +510,7 @@ fn connect_frame(id: &ConnectInfo) -> Frame {
 /// Request line, `t` header and body of a Route message (`13-routesrv.md` §3).
 fn route_frame(m: &RouteMessage) -> Frame {
     let (protocol, target) = m.request_target();
-    let mut f = request(
-        &protocol,
-        m.cmd.map_or("", RouteCmd::name),
-        Some(&m.to_element()),
-    );
+    let mut f = request(&protocol, m.cmd.map_or("", RouteCmd::name), Some(&m.to_element()));
     if let Some(t) = target {
         set_header(&mut f, "t", t.format());
     }
@@ -693,11 +673,7 @@ async fn session(inner: &Arc<Inner>, stream: TcpStream) {
     drop(guard);
 }
 
-fn start_registration(
-    inner: &Inner,
-    peer: &Peer,
-    done: mpsc::UnboundedSender<bool>,
-) -> AbortOnDrop {
+fn start_registration(inner: &Inner, peer: &Peer, done: mpsc::UnboundedSender<bool>) -> AbortOnDrop {
     eprintln!("StsRoute: CStsRouteConn::DoRouterConnect, registration started");
     let items = registration_items(&inner.cfg);
     let (peer, ini) = (peer.clone(), inner.cfg.route_ini.clone());
@@ -729,9 +705,7 @@ fn handle_incoming(inner: &Inner, inc: Incoming) -> Flow {
             }
         }
         Some(cmd @ (RouteCmd::ProviderFound | RouteCmd::ProviderLost)) => {
-            let msg = inc
-                .body()
-                .and_then(|b| RouteMessage::from_element(Some(cmd), &b));
+            let msg = inc.body().and_then(|b| RouteMessage::from_element(Some(cmd), &b));
             match msg {
                 Some(m) if !m.name.is_empty() => {
                     if inner.cfg.subscriptions.contains(&m.name) {

@@ -388,8 +388,8 @@ Facts that `00-framework.md` does not give (found in these binaries):
 
 ## 7. Differences from existing specs
 
-- `Docs/Platform/StServers/procs.tsv` gives the DB names `PlatformGameDb` and `PlatformSlotDb`. The binaries use `SlotDb` (`v2016041101`) for SlotSrv and `GameDb` (`v2016120901`) for GameAccountSrv and WorldSrv (string at each call site, `03-procs.tsv`).
-- `Docs/Platform/StServers/README.md` ❓ "where does the world list come from": closed. WorldSrv loads it with proc `GameDb.ListWorlds` (`0x1400C7C60`) at start and on each refresh. No INI file holds the world list (§4.1).
+- `docs/stservers/procs.tsv` gives the DB names `PlatformGameDb` and `PlatformSlotDb`. The binaries use `SlotDb` (`v2016041101`) for SlotSrv and `GameDb` (`v2016120901`) for GameAccountSrv and WorldSrv (string at each call site, `03-procs.tsv`).
+- `docs/stservers/README.md` ❓ "where does the world list come from": closed. WorldSrv loads it with proc `GameDb.ListWorlds` (`0x1400C7C60`) at start and on each refresh. No INI file holds the world list (§4.1).
 - WorldSrv has no `StServer.ini` line in the inventory. Its game code comes from `World.ini [UpdateCycle] <instance name>` (§4.2).
 - GameAccountSrv also answers `Game.ListWorlds` (`0x1400D1150`) from DB `GameDb`, so two services read the same world table.
 - SpawnSrv has 0 procs and no DB (matches `procs.tsv`, which has no SpawnSrv rows).

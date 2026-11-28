@@ -1,4 +1,4 @@
-//! Phase 1 RouteSrv. Source: Docs/Platform/StServers/13-routesrv.md.
+//! Phase 1 RouteSrv. Source: docs/stservers/13-routesrv.md.
 pub mod config;
 pub mod relay;
 pub mod server;

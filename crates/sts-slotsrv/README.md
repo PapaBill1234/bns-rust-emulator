@@ -1,6 +1,6 @@
 # SlotSrv (Rust port, login path only)
 
-RE reference: `Docs/Platform/StServers/RE/03-gameaccount-slot-spawn-world.md` §2.
+RE reference: `docs/stservers/RE/03-gameaccount-slot-spawn-world.md` §2.
 
 Run: `SlotSrv --config StServer.ini --route-ini Route.ini`
 

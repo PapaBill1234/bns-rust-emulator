@@ -59,10 +59,7 @@ impl std::fmt::Debug for SqlConfig {
             .field("port", &self.port)
             .field("instance", &self.instance)
             .field("username", &self.username)
-            .field(
-                "password",
-                &if self.password.is_empty() { "" } else { "***" },
-            )
+            .field("password", &if self.password.is_empty() { "" } else { "***" })
             .field("trans_timeout_secs", &self.trans_timeout_secs)
             .finish_non_exhaustive()
     }
@@ -94,11 +91,7 @@ impl SqlConfig {
             logical: logical.to_owned(),
             database: value(sec, "Database", &computer_name()),
             driver: value(sec, "Driver", DEFAULT_DRIVER),
-            host: if host.is_empty() {
-                "localhost".into()
-            } else {
-                host
-            },
+            host: if host.is_empty() { "localhost".into() } else { host },
             port,
             instance,
             mirror: value(sec, "Mirror", ""),
@@ -120,10 +113,7 @@ impl SqlConfig {
         c.database(&self.database);
         c.application_name("DbSrv");
         if !self.username.is_empty() && !self.password.is_empty() {
-            c.authentication(tiberius::AuthMethod::sql_server(
-                &self.username,
-                &self.password,
-            ));
+            c.authentication(tiberius::AuthMethod::sql_server(&self.username, &self.password));
         }
         c.trust_cert();
         c
@@ -151,10 +141,7 @@ mod tests {
         );
         assert_eq!(c.password, sts_core::SECRET_PLACEHOLDER);
         let x = SqlConfig::from_ini(&ini, "X").unwrap();
-        assert_eq!(
-            (x.database.as_str(), x.instance.as_deref()),
-            ("", Some("INST"))
-        );
+        assert_eq!((x.database.as_str(), x.instance.as_deref()), ("", Some("INST")));
         assert!(SqlConfig::from_ini(&ini, "None").is_err());
     }
 }

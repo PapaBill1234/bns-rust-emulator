@@ -65,3 +65,10 @@ debug = "line-tables-only"
 
 [profile.bench]
 inherits = "release"
+
+# StServers port (R-8): RSA key generation is slow in debug builds.
+[profile.dev.package.num-bigint-dig]
+opt-level = 3
+
+[profile.dev.package.rsa]
+opt-level = 3

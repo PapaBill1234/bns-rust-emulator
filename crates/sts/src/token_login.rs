@@ -1,8 +1,9 @@
 //! Launcher token login (`LoginTokenStart` / `TokenKeyData`), spec
-//! Docs/Platform/Sts/09-token-login-server.md. Launcher-only; SRP (07) stays the default.
+//! docs/stservers/sts/09-token-login-server.md. Launcher-only; SRP (07) stays the default.
 //! Built from static analysis of `StsMsgCli64.dll`. No real handshake is captured yet:
 //! every ❓ below must be confirmed against one real launcher login.
 //! BigUint arithmetic is variable-time. Use only for the local service.
+use crate::cmd::StsCmd;
 use crate::{
     messages::client::{field, parse_xml, Error as XmlError},
     password::{self, AccountStore, Binding, LoginError, State},
@@ -14,7 +15,6 @@ use base64::{engine::general_purpose::STANDARD, Engine};
 use md5::Md5;
 use num_bigint::BigUint;
 use num_traits::Zero;
-use packet_ids::StsCmd;
 use rand::{CryptoRng, RngCore};
 use sha2::{Digest, Sha256};
 use std::{sync::Arc, time::Instant};
@@ -415,9 +415,9 @@ impl TokenSession {
                 };
                 let premaster = fixed(decrypt(&premaster)?, PREMASTER_LEN)?;
                 let token = launcher_token(&decrypt(&token)?)?;
-                let identity =
-                    self.launcher_tokens
-                        .consume_launcher(token, self.session.binding(), now)?;
+                let identity = self
+                    .launcher_tokens
+                    .consume_launcher(token, self.session.binding(), now)?;
                 self.session.accept_token_login(&identity, store)?;
                 self.keys = Some(KeyBlock::derive(
                     &premaster,
@@ -430,9 +430,7 @@ impl TokenSession {
             }
             Request::Connect(binding) => password::Request::Connect(binding),
             Request::LoginFinish { language } => password::Request::LoginFinish { language },
-            Request::RequestGameToken { game_alias } => {
-                password::Request::RequestGameToken { game_alias }
-            }
+            Request::RequestGameToken { game_alias } => password::Request::RequestGameToken { game_alias },
             Request::Logout => password::Request::Logout,
         };
         Ok(match self.session.handle(forward, store, rng, now)? {
@@ -525,16 +523,8 @@ pub mod xml {
     ) -> Result<Vec<u8>, XmlError> {
         let mut out = String::from("<Reply>\n");
         field(&mut out, "ServerRand", &STANDARD.encode(server_rand))?;
-        field(
-            &mut out,
-            "ServerPublicKey",
-            &STANDARD.encode(server_public_key),
-        )?;
-        field(
-            &mut out,
-            "ServerSignature",
-            &STANDARD.encode(server_signature),
-        )?;
+        field(&mut out, "ServerPublicKey", &STANDARD.encode(server_public_key))?;
+        field(&mut out, "ServerSignature", &STANDARD.encode(server_signature))?;
         out.push_str("</Reply>\n");
         Ok(out.into_bytes())
     }

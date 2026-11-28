@@ -1,4 +1,4 @@
-//! The 2020 client variant in Docs/Platform/Sts/07-client-login-wire.md.
+//! The 2020 client variant in docs/stservers/sts/07-client-login-wire.md.
 //! Public parameters only. This implementation is not independently audited.
 //! BigUint arithmetic is variable-time. Use only for the local test service.
 use num_bigint::BigUint;
@@ -35,10 +35,7 @@ pub fn modulus() -> BigUint {
 }
 /// Raw little-endian u32 words, with high zero words removed. Zero has no words.
 pub fn number_bytes(n: &BigUint) -> Vec<u8> {
-    n.to_u32_digits()
-        .iter()
-        .flat_map(|w| w.to_le_bytes())
-        .collect()
+    n.to_u32_digits().iter().flat_map(|w| w.to_le_bytes()).collect()
 }
 pub fn read_number(bytes: &[u8]) -> Result<BigUint, Error> {
     if !bytes.len().is_multiple_of(4) {
@@ -175,12 +172,7 @@ pub struct Verified {
 }
 impl ServerExchange {
     /// The caller supplies 32 random bytes for b. Do not reuse them.
-    pub fn start(
-        login: &str,
-        salt: &[u8],
-        verifier: &[u8],
-        random: &[u8; 32],
-    ) -> Result<Self, Error> {
+    pub fn start(login: &str, salt: &[u8], verifier: &[u8], random: &[u8; 32]) -> Result<Self, Error> {
         if salt.is_empty() || salt.len() > 1024 || verifier.is_empty() || verifier.len() > 128 {
             return Err(Error::InvalidVerifier);
         }

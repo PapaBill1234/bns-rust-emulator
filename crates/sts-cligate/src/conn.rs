@@ -71,8 +71,7 @@ fn gate_err(code: u32, line: u32, text: &str) -> StsError {
 }
 
 fn unknown_command() -> StsError {
-    StsError::new(ERR_BAD_PARAM, MODULE_GATE, 2405)
-        .with_text("StsGate: unknown protocol or command")
+    StsError::new(ERR_BAD_PARAM, MODULE_GATE, 2405).with_text("StsGate: unknown protocol or command")
 }
 
 /// `strtoi64(s, _, 0)`: decimal, `0x` hex or leading-0 octal. Garbage gives 0.
@@ -184,8 +183,7 @@ struct Conn {
 
 impl Conn {
     async fn serve(&mut self, stream: TcpStream, mut cmd_rx: mpsc::UnboundedReceiver<ConnCmd>) {
-        let (rh, wh): (ReadHalf<Stream>, WriteHalf<Stream>) =
-            tokio::io::split(CryptStream::new(stream));
+        let (rh, wh): (ReadHalf<Stream>, WriteHalf<Stream>) = tokio::io::split(CryptStream::new(stream));
         self.writer = Some(wh);
         let mut reader = sts_core::conn::FrameReader::new(rh);
         let idle = self.gate.cfg.idle_timeout;
@@ -265,11 +263,7 @@ impl Conn {
     /// Call on the bus. A timeout also writes the report line of §9.4.
     async fn call(&self, frame: Frame, reply_name: &str) -> Result<Option<Element>, StsError> {
         let result = async {
-            let reply = self
-                .gate
-                .route
-                .request(frame, self.gate.cfg.auth_timeout)
-                .await?;
+            let reply = self.gate.route.request(frame, self.gate.cfg.auth_timeout).await?;
             reply_result(&reply)
         }
         .await;
@@ -330,9 +324,8 @@ impl Conn {
             }
         } else if self.session.state() != SessionState::LoggedIn {
             fail(
-                StsError::new(ERR_PERMISSION, MODULE_GATE, 2603).with_text(format!(
-                    "permission denied '{protocol}/{command}', not logged in"
-                )),
+                StsError::new(ERR_PERMISSION, MODULE_GATE, 2603)
+                    .with_text(format!("permission denied '{protocol}/{command}', not logged in")),
             )
         } else if FORWARDED.contains(&(protocol.as_str(), command.as_str())) {
             // Generic gate path (§11.1), part: whitelist check and forward.
@@ -377,11 +370,7 @@ impl Conn {
             AuthCmd::RequestToken | AuthCmd::RequestGameToken | AuthCmd::GetMyUserInfo => {
                 // ❓ The `f` header of §11.1 is not set in phase 1.
                 let mut frame = request("Auth", cmd.name(), body.as_ref());
-                set_header(
-                    &mut frame,
-                    "t",
-                    user_target(self.gate.cfg.center, self.user()),
-                );
+                set_header(&mut frame, "t", user_target(self.gate.cfg.center, self.user()));
                 match self.call(frame, "CCliConn::ClientReply").await {
                     Ok(reply) => ok(reply),
                     Err(e) => fail(e),
@@ -400,11 +389,7 @@ impl Conn {
             .and_then(|b| b.get_text("LoginName"))
             .filter(|n| !n.is_empty() && n.chars().count() <= MAX_LOGIN_NAME)
         else {
-            return fail(gate_err(
-                ERR_BAD_PARAM,
-                0,
-                "CliConn: login start, bad LoginName",
-            ));
+            return fail(gate_err(ERR_BAD_PARAM, 0, "CliConn: login start, bad LoginName"));
         };
         let login_name = login_name.to_owned();
         let req = Element::new("Request")
@@ -434,10 +419,7 @@ impl Conn {
                 } else {
                     Flow::Continue
                 };
-                Outcome {
-                    result: Err(e),
-                    flow,
-                }
+                Outcome { result: Err(e), flow }
             }
         }
     }
@@ -455,11 +437,7 @@ impl Conn {
 
     async fn key_data(&mut self, body: Option<Element>) -> Outcome {
         let Some(key_data) = body.as_ref().and_then(|b| b.get("KeyData")) else {
-            return fail(gate_err(
-                ERR_BAD_PARAM,
-                0,
-                "CliConn: key data, missing body",
-            ));
+            return fail(gate_err(ERR_BAD_PARAM, 0, "CliConn: key data, missing body"));
         };
         let Some(session) = self.session.session.clone() else {
             return fail(gate_err(ERR_PERMISSION, 0, "CliConn: key data, no session"));
@@ -468,11 +446,7 @@ impl Conn {
             .child(Element::text("Session", session))
             .child(key_data.clone());
         let mut frame = request("Auth", "KeyData", Some(&req));
-        set_header(
-            &mut frame,
-            "t",
-            user_target(self.gate.cfg.center, self.user()),
-        );
+        set_header(&mut frame, "t", user_target(self.gate.cfg.center, self.user()));
         let reply = match self.call(frame, "CCliConn::KeyDataReply").await {
             Ok(Some(reply)) => reply,
             Ok(None) => {
@@ -533,11 +507,7 @@ impl Conn {
 
     async fn login_finish(&mut self, body: Option<Element>) -> Outcome {
         let Some(mut req) = body else {
-            return fail(gate_err(
-                ERR_BAD_PARAM,
-                0,
-                "CliConn: login finish, missing body",
-            ));
+            return fail(gate_err(ERR_BAD_PARAM, 0, "CliConn: login finish, missing body"));
         };
         let Some(session) = self.session.session.clone() else {
             return fail(gate_err(ERR_PERMISSION, 1686, ""));
@@ -613,10 +583,7 @@ impl Conn {
     fn finish_body(&self) -> Element {
         let mut out = Element::new("Reply")
             .child(Element::text("UserId", self.user()))
-            .child(Element::int(
-                "UserCenter",
-                i64::from(self.session.user_center),
-            ));
+            .child(Element::int("UserCenter", i64::from(self.session.user_center)));
         let mut roles = Element::array("Roles");
         for role in &self.roles {
             roles.push(Element::int("RoleId", i64::from(*role)));
@@ -642,10 +609,6 @@ impl Conn {
             return fail(gate_err(ERR_BAD_PARAM, 1456, "CliConn: bad ClientRand"));
         }
         // Phase 1 has no server certificate (§5).
-        fail(gate_err(
-            ERR_BAD_DATA,
-            1466,
-            "CliConn: no server certificate",
-        ))
+        fail(gate_err(ERR_BAD_DATA, 1466, "CliConn: no server certificate"))
     }
 }

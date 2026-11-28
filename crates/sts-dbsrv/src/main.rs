@@ -8,7 +8,9 @@ use sts_core::{
 };
 
 fn usage() -> ! {
-    eprintln!("usage: DbSrv --config Db.ini --db <Logical> [--db <Logical>…] [--listen addr:port] [--server-id N]");
+    eprintln!(
+        "usage: DbSrv --config Db.ini --db <Logical> [--db <Logical>…] [--listen addr:port] [--server-id N]"
+    );
     std::process::exit(2)
 }
 

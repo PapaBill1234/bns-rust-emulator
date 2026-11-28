@@ -34,8 +34,7 @@ pub const ERR_NEED_EMAIL_VALIDATED: u32 = 3320;
 const MOD_MAIN: u32 = 5;
 const MOD_LOGIN: u32 = 6;
 
-pub type BusFuture<'a> =
-    Pin<Box<dyn Future<Output = Result<Option<Element>, StsError>> + Send + 'a>>;
+pub type BusFuture<'a> = Pin<Box<dyn Future<Output = Result<Option<Element>, StsError>> + Send + 'a>>;
 
 /// Requests that AuthSrv sends to other services.
 pub trait Bus: Send + Sync {
@@ -103,8 +102,7 @@ fn err(code: u32, line: u32, text: &str) -> StsError {
 }
 
 fn text<'a>(body: Option<&'a Element>, name: &str) -> Option<&'a str> {
-    body.and_then(|b| b.get_text(name))
-        .filter(|t| !t.is_empty())
+    body.and_then(|b| b.get_text(name)).filter(|t| !t.is_empty())
 }
 
 fn roles(a: &Account) -> Element {
@@ -146,31 +144,28 @@ impl AuthService {
             "RequestGameToken" => self.request_game_token(self.user(t)?, body, bus).await,
             "ConsumeGameToken" => self.consume_game_token(t, body),
             "GetMyUserInfo" => Ok(Some(self.user_info(self.user(t)?))),
-            _ => Err(StsError::new(ERR_BAD_PARAM, MOD_MAIN, 0)
-                .with_text("AuMain: invalid message, parser line 0")),
+            _ => {
+                Err(StsError::new(ERR_BAD_PARAM, MOD_MAIN, 0)
+                    .with_text("AuMain: invalid message, parser line 0"))
+            }
         }
     }
 
     /// §3.3: each request needs a GUID `t`.
     fn user(&self, t: Option<&str>) -> Result<&Account, StsError> {
-        let id = t.and_then(guid::from_target).ok_or_else(|| {
-            StsError::new(ERR_BAD_PARAM, MOD_MAIN, 170).with_text("AuMain: missing userId")
-        })?;
+        let id = t
+            .and_then(guid::from_target)
+            .ok_or_else(|| StsError::new(ERR_BAD_PARAM, MOD_MAIN, 170).with_text("AuMain: missing userId"))?;
         // ❓ The original finds the user record before the handler. The error is not decoded.
-        self.accounts.by_user_id(&id).ok_or_else(|| {
-            StsError::new(ERR_BAD_PARAM, MOD_MAIN, 170).with_text("AuMain: missing userId")
-        })
+        self.accounts
+            .by_user_id(&id)
+            .ok_or_else(|| StsError::new(ERR_BAD_PARAM, MOD_MAIN, 170).with_text("AuMain: missing userId"))
     }
 
     // ---------------------------------------------------------- LoginStart §3
 
-    fn login_start(
-        &self,
-        t: Option<&str>,
-        body: Option<&Element>,
-    ) -> Result<Option<Element>, StsError> {
-        let login =
-            text(body, "LoginName").ok_or_else(|| err(ERR_BAD_PARAM, 0, "missing login name"))?;
+    fn login_start(&self, t: Option<&str>, body: Option<&Element>) -> Result<Option<Element>, StsError> {
+        let login = text(body, "LoginName").ok_or_else(|| err(ERR_BAD_PARAM, 0, "missing login name"))?;
         // §3.3: the router side resolves the login name to a UserId in the
         // original ❓. Here the account file is the resolver. A GUID `t` wins.
         let account = match t.and_then(guid::from_target) {
@@ -187,11 +182,9 @@ impl AuthService {
         if account.salt.len() != 8 {
             return Err(fail());
         }
-        let exchange =
-            ServerExchange::start(&identity(login), &account.salt, &account.verifier, &random)
-                .map_err(|_| fail())?;
-        let challenge =
-            key_data::encode_challenge(&account.salt, exchange.public()).map_err(|_| fail())?;
+        let exchange = ServerExchange::start(&identity(login), &account.salt, &account.verifier, &random)
+            .map_err(|_| fail())?;
+        let challenge = key_data::encode_challenge(&account.salt, exchange.public()).map_err(|_| fail())?;
         let session = guid::random();
         let reply = Element::new("Reply")
             .child(Element::text("Session", session.clone()))
@@ -218,8 +211,7 @@ impl AuthService {
         if !state.sessions.contains_key(&id) {
             return Err(err(ERR_BAD_SESSION, 0, "login session not found."));
         }
-        let data =
-            text(body, "KeyData").ok_or_else(|| err(ERR_BAD_PARAM, 0, "missing keydata."))?;
+        let data = text(body, "KeyData").ok_or_else(|| err(ERR_BAD_PARAM, 0, "missing keydata."))?;
         let is_b64 = |c: u8| c.is_ascii_alphanumeric() || matches!(c, b'+' | b'/' | b'=');
         if !data.bytes().all(is_b64) {
             state.sessions.remove(&id);
@@ -247,8 +239,8 @@ impl AuthService {
         }
         session.complete = true;
         (self.log)(format!("LOGIN, {login}"));
-        let m2 = key_data::encode_server(&verified.proof)
-            .map_err(|_| err(ERR_BAD_DATA, 0, "key data encode"))?;
+        let m2 =
+            key_data::encode_server(&verified.proof).map_err(|_| err(ERR_BAD_DATA, 0, "key data encode"))?;
         Ok(Some(
             Element::new("Reply")
                 .child(Element::text("KeyData", m2))
@@ -296,11 +288,7 @@ impl AuthService {
 
     // ------------------------------------------------------- RequestToken §7.2
 
-    fn request_token(
-        &self,
-        user: &Account,
-        body: Option<&Element>,
-    ) -> Result<Option<Element>, StsError> {
+    fn request_token(&self, user: &Account, body: Option<&Element>) -> Result<Option<Element>, StsError> {
         if user.user_status != 1 {
             return Err(err(ERR_PERMISSION, 0, "Invalid UserStatus"));
         }
@@ -334,10 +322,7 @@ impl AuthService {
                 expiry: now + self.cfg.app_token,
             },
         );
-        (self.log)(format!(
-            "APPTOKEN,CREATE,UserId,{},AppId,{app_id}",
-            user.user_id
-        ));
+        (self.log)(format!("APPTOKEN,CREATE,UserId,{},AppId,{app_id}", user.user_id));
         Ok(Some(Element::new("Reply").child(Element::text(
             "AuthnToken",
             format!("{}:{token}", user.user_id),
@@ -355,8 +340,7 @@ impl AuthService {
         if user.user_status != 1 {
             return Err(err(ERR_PERMISSION, 0, "invalid user status"));
         }
-        let (Some(game_code), Some(alias)) = (text(body, "GameCode"), text(body, "AccountAlias"))
-        else {
+        let (Some(game_code), Some(alias)) = (text(body, "GameCode"), text(body, "AccountAlias")) else {
             return Err(err(ERR_BAD_PARAM, 0, "missing parameter"));
         };
         let req = Element::new("Request").child(Element::text("GameCode", game_code));
@@ -389,9 +373,7 @@ impl AuthService {
                 expiry: now + self.cfg.game_token,
             },
         );
-        Ok(Some(
-            Element::new("Reply").child(Element::text("Token", token)),
-        ))
+        Ok(Some(Element::new("Reply").child(Element::text("Token", token))))
     }
 
     // --------------------------------------------------- ConsumeGameToken §7.7

@@ -12,8 +12,7 @@ fn independent_client_and_server_round_trip() {
         let record = srp6::enroll(&login, password.as_bytes(), &mut rng);
         let mut random = [0; 32];
         rng.fill_bytes(&mut random);
-        let server =
-            ServerExchange::start(&login, &record.salt, &record.verifier, &random).unwrap();
+        let server = ServerExchange::start(&login, &record.salt, &record.verifier, &random).unwrap();
         let client = Client::new(
             &login,
             password.as_bytes(),
@@ -34,8 +33,7 @@ fn wrong_password_login_and_mutated_proof_fail() {
     let password = generated(&mut rng);
     let record = srp6::enroll(&login, password.as_bytes(), &mut rng);
     for mode in 0..3 {
-        let server =
-            ServerExchange::start(&login, &record.salt, &record.verifier, &[5; 32]).unwrap();
+        let server = ServerExchange::start(&login, &record.salt, &record.verifier, &[5; 32]).unwrap();
         let other = generated(&mut rng);
         let mut client = Client::new(
             if mode == 1 { &other } else { &login },
@@ -67,8 +65,7 @@ fn zero_mod_n_and_malformed_publics_fail() {
         vec![1; 129],
         vec![1; 3],
     ] {
-        let server =
-            ServerExchange::start(&login, &record.salt, &record.verifier, &[5; 32]).unwrap();
+        let server = ServerExchange::start(&login, &record.salt, &record.verifier, &[5; 32]).unwrap();
         assert!(server.verify(&public, &[1; 32]).is_err());
     }
 }
@@ -97,8 +94,7 @@ fn server_rejects_truncated_or_extended_m1() {
     let password = generated(&mut rng);
     let record = srp6::enroll(&login, password.as_bytes(), &mut rng);
     for size in [0, 31, 33] {
-        let server =
-            ServerExchange::start(&login, &record.salt, &record.verifier, &[5; 32]).unwrap();
+        let server = ServerExchange::start(&login, &record.salt, &record.verifier, &[5; 32]).unwrap();
         let client = Client::new(
             &login,
             password.as_bytes(),

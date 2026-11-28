@@ -60,13 +60,10 @@ impl DbServer {
         body: Option<&sts_core::Element>,
     ) -> Result<(Arc<Executor>, bool, ExecRequest), StsError> {
         let body = body.ok_or_else(|| conn_err(ERR_BAD_PARAM, 71, "DbConn: NULL body".into()))?;
-        let exec = self.dbs.get(protocol).ok_or_else(|| {
-            conn_err(
-                ERR_BAD_PARAM,
-                101,
-                format!("DbConn: unknown protocol {protocol}"),
-            )
-        })?;
+        let exec = self
+            .dbs
+            .get(protocol)
+            .ok_or_else(|| conn_err(ERR_BAD_PARAM, 101, format!("DbConn: unknown protocol {protocol}")))?;
         let batched = match command {
             "Exec" => false,
             "ExecBatched" => true,
@@ -119,11 +116,7 @@ impl DbServer {
             return;
         }
         // Final reply: `R` alone, or `R<partials + 1>` after partials.
-        let seq = if out.partials > 0 {
-            out.partials + 1
-        } else {
-            0
-        };
+        let seq = if out.partials > 0 { out.partials + 1 } else { 0 };
         let frame = match result {
             Ok(()) => reply_raw(id, 200, "OK", std::mem::take(&mut out.buf), true, seq),
             Err(e) => reply_raw(
@@ -175,7 +168,9 @@ mod tests {
     use sts_core::{ini::Ini, Element};
 
     fn server() -> DbServer {
-        let ini = Ini::parse("[Sql.AcctDb]\nDatabase=PlatformAcctDb\nAddress=127.0.0.1:1\nUsername=sa\nPassword=keyhere\n");
+        let ini = Ini::parse(
+            "[Sql.AcctDb]\nDatabase=PlatformAcctDb\nAddress=127.0.0.1:1\nUsername=sa\nPassword=keyhere\n",
+        );
         DbServer::new(
             vec![Executor::new(SqlConfig::from_ini(&ini, "AcctDb").unwrap())],
             7,

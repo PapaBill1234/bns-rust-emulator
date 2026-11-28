@@ -1,6 +1,6 @@
 # Service recipe for StServers binaries (see 00-framework.md, "Service recipe").
 # Use in IDA: exec(fn_fingerprint.py); apply_names(framework-funcs.tsv); apply_names(framework-names.tsv);
-# then exec(open(WT + "/Docs/Platform/StServers/RE/recipe.py").read()).
+# then exec(open(WT + "/docs/stservers/RE/recipe.py").read()).
 import re, idc, idautils, ida_bytes, ida_funcs, ida_hexrays, ida_nalt, ida_xref
 
 

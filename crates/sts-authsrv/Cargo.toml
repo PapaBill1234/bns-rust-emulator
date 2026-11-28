@@ -6,8 +6,8 @@ publish = false
 description = "AuthSrv of the StServers port: SRP login, LoginFinish, app token, game token."
 
 [dependencies]
-sts-core = { path = "../StsCore" }
-sts = { path = "../../Sts" }
+sts-core = { path = "../sts-core" }
+sts = { path = "../sts" }
 base64 = "0.22"
 rand = "0.8"
 tokio = { version = "1", features = ["rt-multi-thread", "net", "io-util", "sync", "time", "macros", "signal"] }

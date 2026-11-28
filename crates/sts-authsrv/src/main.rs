@@ -14,9 +14,7 @@ use sts_core::{
     connect::ConnectInfo,
     ini::Ini,
     route::{Location, Topology},
-    route_client::{
-        parse_systems, select_router, Registration, RouteClient, RouteClientConfig, RouteIni,
-    },
+    route_client::{parse_systems, select_router, Registration, RouteClient, RouteClientConfig, RouteIni},
 };
 
 /// ❓ ConnType, program id and build of a server socket are not traced (same as CliGate).
@@ -48,19 +46,14 @@ fn token_seconds(ini: &Ini, key: &str, default: u64) -> Duration {
 async fn main() -> io::Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.first().is_some_and(|a| a == "enroll") {
-        let [_, login, user_name] = &args[..] else {
-            usage()
-        };
+        let [_, login, user_name] = &args[..] else { usage() };
         let mut password = String::new();
         io::stdin().lock().read_line(&mut password)?;
         let password = password.trim_end_matches(['\r', '\n']);
         if password.is_empty() {
             return Err(invalid("empty password"));
         }
-        println!(
-            "{}",
-            to_line(&enroll(login, user_name, password.as_bytes()))
-        );
+        println!("{}", to_line(&enroll(login, user_name, password.as_bytes())));
         return Ok(());
     }
     let (mut config, mut route_ini_path, mut accounts) = (None, None, None);
@@ -77,8 +70,7 @@ async fn main() -> io::Result<()> {
             _ => usage(),
         }
     }
-    let (Some(config), Some(route_ini_path), Some(accounts)) = (config, route_ini_path, accounts)
-    else {
+    let (Some(config), Some(route_ini_path), Some(accounts)) = (config, route_ini_path, accounts) else {
         usage()
     };
     let ini = Ini::load(config)?;

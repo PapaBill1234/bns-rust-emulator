@@ -7,7 +7,6 @@ use authsrv::{
 use gameaccountsrv::GameAccounts;
 use gamegate::{gate::GameGate, np_client::GateNp};
 use routesrv::{config::RouteConfig, server::RouteServer};
-use shared::np_channel::{Np, NpError, StubNp};
 use std::{net::SocketAddr, sync::Arc, time::Duration};
 use sts_core::{
     conn::{reply_result, request, set_header},
@@ -18,6 +17,7 @@ use sts_core::{
     service::{serve, Started},
     Element,
 };
+use sts_np::{Np, NpError, StubNp};
 use tokio::net::TcpListener;
 
 const ACCOUNT: &str = "11111111-2222-3333-4444-555555555555";
@@ -79,12 +79,7 @@ async fn game_token_through_the_gate() {
     let accounts = Accounts::parse(&to_line(&account)).unwrap();
     let (auth_route, auth_events) = RouteClient::start(client(router, 7101, &["Auth"]));
     let auth = Arc::new(AuthService::new(Config::default(), accounts).with_log(|_| {}));
-    tokio::spawn(authsrv::service::run(
-        auth,
-        auth_route.clone(),
-        auth_events,
-        3,
-    ));
+    tokio::spawn(authsrv::service::run(auth, auth_route.clone(), auth_events, 3));
     registered(&auth_route).await;
 
     let games = GameAccounts::parse(&format!("{user}\tbns\tmain\t{ACCOUNT}\n")).unwrap();
@@ -96,11 +91,9 @@ async fn game_token_through_the_gate() {
         server_id: 4,
         ini: Default::default(),
     };
-    tokio::spawn(serve(
-        "GameAccountSrv",
-        started,
-        move |_, command, t, body| games.handle(command, t, body),
-    ));
+    tokio::spawn(serve("GameAccountSrv", started, move |_, command, t, body| {
+        games.handle(command, t, body)
+    }));
 
     let (gate_route, _gate_events) = RouteClient::start(client(router, 7103, &["Game"]));
     registered(&gate_route).await;
@@ -114,10 +107,7 @@ async fn game_token_through_the_gate() {
         .child(Element::text("AccountAlias", "main"));
     let mut frame = request("Auth", "RequestGameToken", Some(&body));
     set_header(&mut frame, "t", format!("0${user}"));
-    let reply = gate_route
-        .request(frame, Duration::from_secs(5))
-        .await
-        .unwrap();
+    let reply = gate_route.request(frame, Duration::from_secs(5)).await.unwrap();
     let reply = reply_result(&reply).unwrap().unwrap();
     let token = guid::parse(reply.get_text("Token").unwrap()).unwrap();
     let portal = guid::parse(&user).unwrap();

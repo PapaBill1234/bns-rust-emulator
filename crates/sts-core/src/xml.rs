@@ -255,11 +255,7 @@ mod tests {
         reply
             .push(Element::int("UserId", 5))
             .push(Element::text("Empty", ""));
-        reply.push(
-            Element::new("Error")
-                .attr("code", "4")
-                .attr("text", "a\"<&"),
-        );
+        reply.push(Element::new("Error").attr("code", "4").attr("text", "a\"<&"));
         assert_eq!(
             reply.to_xml(),
             "<Reply>\n<UserId>5</UserId>\n<Empty/>\n<Error code=\"4\" text=\"a&quot;&lt;&amp;\"/>\n</Reply>\n"

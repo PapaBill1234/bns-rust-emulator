@@ -153,7 +153,7 @@ No key material from any vendor is needed. N and g are a public standard group. 
 
 ## st3 — Local Rust implementation
 
-Source: `Program/Platform/Sts`, implemented from this document. Build target: source C64 above (2020-01-14). No binary was opened in st3.
+Source: `crates/sts`, implemented from this document. Build target: source C64 above (2020-01-14). No binary was opened in st3.
 
 | Part | Local implementation | Scope |
 | --- | --- | --- |

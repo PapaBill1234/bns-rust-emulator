@@ -1,8 +1,8 @@
 //! XML bodies from the 2020 client spec, section 07.
 //! ❓ Reply root `Reply` and success status `200 OK` need a real-client check.
 //! IDs 3101..3114 are library reply IDs. They are not status codes.
+use crate::cmd::StsCmd;
 use crate::{key_data, Frame, StartLine, Transaction};
-use packet_ids::StsCmd;
 use quick_xml::{events::Event, Reader};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -23,8 +23,8 @@ impl std::error::Error for Error {}
 /// Bytes use Windows GUID memory order. Text uses registry order.
 pub fn guid_text(bytes: [u8; 16]) -> String {
     let b = [
-        bytes[3], bytes[2], bytes[1], bytes[0], bytes[5], bytes[4], bytes[7], bytes[6], bytes[8],
-        bytes[9], bytes[10], bytes[11], bytes[12], bytes[13], bytes[14], bytes[15],
+        bytes[3], bytes[2], bytes[1], bytes[0], bytes[5], bytes[4], bytes[7], bytes[6], bytes[8], bytes[9],
+        bytes[10], bytes[11], bytes[12], bytes[13], bytes[14], bytes[15],
     ];
     format!("{:02x}{:02x}{:02x}{:02x}-{:02x}{:02x}-{:02x}{:02x}-{:02x}{:02x}-{:02x}{:02x}{:02x}{:02x}{:02x}{:02x}", b[0],b[1],b[2],b[3],b[4],b[5],b[6],b[7],b[8],b[9],b[10],b[11],b[12],b[13],b[14],b[15])
 }
@@ -83,12 +83,7 @@ pub(crate) struct Node {
 }
 impl Node {
     pub(crate) fn only(&self, names: &[&str]) -> Result<(), Error> {
-        if !self.text.trim().is_empty()
-            || self
-                .children
-                .iter()
-                .any(|n| !names.contains(&n.name.as_str()))
-        {
+        if !self.text.trim().is_empty() || self.children.iter().any(|n| !names.contains(&n.name.as_str())) {
             return Err(Error::Field);
         }
         for name in names {
@@ -387,10 +382,7 @@ impl Request {
                         | ("VirtualCurrency", "GetBalance")
                         | ("Slot", "ListSlots")
                 ) || (protocol == "Auth"
-                    && !matches!(
-                        command.as_str(),
-                        "ListMyAccounts" | "GetBalance" | "ListSlots"
-                    )) =>
+                    && !matches!(command.as_str(), "ListMyAccounts" | "GetBalance" | "ListSlots")) =>
             {
                 Self::parse(command, &frame.body)
             }
@@ -488,9 +480,7 @@ impl Reply {
                 }
             }
             Self::GameToken { token } => field(&mut out, "Token", &guid_text(*token))?,
-            Self::Token {
-                authentication_token,
-            } => field(&mut out, "AuthnToken", authentication_token)?,
+            Self::Token { authentication_token } => field(&mut out, "AuthnToken", authentication_token)?,
             Self::UserInfo(info) => {
                 field(&mut out, "UserId", &guid_text(info.user_id))?;
                 field(&mut out, "UserCenter", &info.user_center)?;
@@ -537,19 +527,11 @@ impl Reply {
             Some(StsCmd::Auth_KeyData) => {
                 n.only(&["KeyData"])?;
                 Self::KeyData {
-                    proof: key_data::decode_server(n.value("KeyData")?)
-                        .map_err(|_| Error::KeyData)?,
+                    proof: key_data::decode_server(n.value("KeyData")?).map_err(|_| Error::KeyData)?,
                 }
             }
             Some(StsCmd::Auth_LoginFinish) => {
-                n.only(&[
-                    "UserId",
-                    "UserCenter",
-                    "Roles",
-                    "AuthType",
-                    "Status",
-                    "PcCafe",
-                ])?;
+                n.only(&["UserId", "UserCenter", "Roles", "AuthType", "Status", "PcCafe"])?;
                 let mut roles = Vec::new();
                 if let Some(r) = n.child("Roles") {
                     if !r.text.trim().is_empty() {
@@ -616,13 +598,7 @@ impl Reply {
                 }
             }
             Some(StsCmd::Auth_GetMyUserInfo) => {
-                n.only(&[
-                    "UserId",
-                    "UserCenter",
-                    "UserName",
-                    "LoginName",
-                    "ExternalAccount",
-                ])?;
+                n.only(&["UserId", "UserCenter", "UserName", "LoginName", "ExternalAccount"])?;
                 let mut external_account = Vec::new();
                 if let Some(e) = n.child("ExternalAccount") {
                     if e.children.len() > 4 || !e.text.trim().is_empty() {

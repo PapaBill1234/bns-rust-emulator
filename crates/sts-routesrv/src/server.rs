@@ -229,11 +229,7 @@ impl RouteServer {
 
     fn notify(state: &State, subscribers: &[ConnId], message: RouteMessage) {
         let cmd = message.cmd.expect("notification command");
-        let frame = request(
-            "Route",
-            cmd.name(),
-            Some(&message.to_element_masked(cmd.mask())),
-        );
+        let frame = request("Route", cmd.name(), Some(&message.to_element_masked(cmd.mask())));
         for id in subscribers {
             if let Some(link) = state.links.get(id) {
                 let _ = link.out.send(frame.clone());
@@ -376,9 +372,10 @@ impl RouteServer {
             RouteCmd::SetBlocks => {
                 let service = state.services.get_mut(name).ok_or_else(unavailable)?;
                 if message.desired.len() != 1usize << bits
-                    || message.desired.iter().any(|slot| {
-                        slot.provider() != 0 && !service.providers.contains_key(&slot.provider())
-                    })
+                    || message
+                        .desired
+                        .iter()
+                        .any(|slot| slot.provider() != 0 && !service.providers.contains_key(&slot.provider()))
                 {
                     return Err(bad_body());
                 }

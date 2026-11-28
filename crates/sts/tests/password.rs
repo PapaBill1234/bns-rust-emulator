@@ -4,12 +4,7 @@ use rand::{rngs::StdRng, SeedableRng};
 struct GeneratedBackend;
 struct GeneratedExchange;
 impl PasswordBackend for GeneratedBackend {
-    fn start(
-        &self,
-        _: &str,
-        record: &VerifierRecord,
-        _: &[u8; 64],
-    ) -> Result<Challenge, LoginError> {
+    fn start(&self, _: &str, record: &VerifierRecord, _: &[u8; 64]) -> Result<Challenge, LoginError> {
         if record.scheme != "generated-test-only" || record.verifier != vec![91; 32] {
             return Err(LoginError::Unavailable);
         }
@@ -88,13 +83,9 @@ impl Fixture {
         let mut store = MemoryAccounts::default();
         store.insert(account).unwrap();
         let authority = Arc::new(TokenAuthority::new(Duration::from_secs(60), 16).unwrap());
-        let session = Session::with_backend(
-            binding(),
-            authority.clone(),
-            &mut rng,
-            Arc::new(GeneratedBackend),
-        )
-        .unwrap();
+        let session =
+            Session::with_backend(binding(), authority.clone(), &mut rng, Arc::new(GeneratedBackend))
+                .unwrap();
         Self {
             session,
             store,
@@ -104,8 +95,7 @@ impl Fixture {
         }
     }
     fn send(&mut self, request: Request) -> Result<Reply, LoginError> {
-        self.session
-            .handle(request, &self.store, &mut self.rng, self.now)
+        self.session.handle(request, &self.store, &mut self.rng, self.now)
     }
     fn connect(&mut self) {
         assert!(matches!(
@@ -146,8 +136,7 @@ impl Fixture {
         };
         verifier.verify_server(&proof).unwrap();
         assert_eq!(self.session.state(), State::AwaitFinish);
-        let Reply::LoginFinish { portal_id, .. } =
-            self.send(Request::LoginFinish { language: 0 }).unwrap()
+        let Reply::LoginFinish { portal_id, .. } = self.send(Request::LoginFinish { language: 0 }).unwrap()
         else {
             panic!("expected finish")
         };
@@ -175,10 +164,7 @@ fn good_password_and_single_use_token() {
     f.authenticate();
     assert_eq!(f.session.state(), State::Authenticated);
     let token = f.token();
-    let identity = f
-        .authority
-        .consume(token, [1; 16], &binding(), f.now)
-        .unwrap();
+    let identity = f.authority.consume(token, [1; 16], &binding(), f.now).unwrap();
     assert_eq!(identity.account_id, [2; 16]);
     assert!(matches!(
         f.authority.consume(token, [1; 16], &binding(), f.now),
@@ -297,14 +283,8 @@ fn bad_bindings_do_not_consume_token() {
     ] {
         assert!(f.authority.consume(token, [1; 16], &b, f.now).is_err());
     }
-    assert!(f
-        .authority
-        .consume(token, [9; 16], &binding(), f.now)
-        .is_err());
-    assert!(f
-        .authority
-        .consume(token, [1; 16], &binding(), f.now)
-        .is_ok());
+    assert!(f.authority.consume(token, [9; 16], &binding(), f.now).is_err());
+    assert!(f.authority.consume(token, [1; 16], &binding(), f.now).is_ok());
 }
 #[test]
 fn expiry_is_exact() {
@@ -337,10 +317,7 @@ fn logout_revokes_tokens() {
     f.authenticate();
     let token = f.token();
     assert!(matches!(f.send(Request::Logout), Ok(Reply::LoggedOut)));
-    assert!(f
-        .authority
-        .consume(token, [1; 16], &binding(), f.now)
-        .is_err());
+    assert!(f.authority.consume(token, [1; 16], &binding(), f.now).is_err());
 }
 #[test]
 fn disconnect_revokes_tokens() {
@@ -348,10 +325,7 @@ fn disconnect_revokes_tokens() {
     f.authenticate();
     let token = f.token();
     drop(f.session);
-    assert!(f
-        .authority
-        .consume(token, [1; 16], &binding(), f.now)
-        .is_err());
+    assert!(f.authority.consume(token, [1; 16], &binding(), f.now).is_err());
 }
 #[test]
 fn wrong_alias_closes_and_revokes() {
@@ -364,10 +338,7 @@ fn wrong_alias_closes_and_revokes() {
         }),
         LoginError::Forbidden,
     );
-    assert!(f
-        .authority
-        .consume(token, [1; 16], &binding(), f.now)
-        .is_err());
+    assert!(f.authority.consume(token, [1; 16], &binding(), f.now).is_err());
 }
 #[test]
 fn wrong_connect_binding_fails() {
@@ -424,17 +395,14 @@ fn concurrent_consume_has_one_winner() {
 #[cfg(feature = "np-adapter")]
 #[test]
 fn adapter_consumes_once_without_fallback() {
-    use shared::np_channel::{Np, NpError, StubNp};
     use std::{
         future::Future,
         task::{Context, Poll, Waker},
     };
+    use sts_np::{Np, NpError, StubNp};
     fn ready<T>(future: impl Future<Output = T>) -> T {
         let mut future = std::pin::pin!(future);
-        match future
-            .as_mut()
-            .poll(&mut Context::from_waker(Waker::noop()))
-        {
+        match future.as_mut().poll(&mut Context::from_waker(Waker::noop())) {
             Poll::Ready(value) => value,
             Poll::Pending => panic!("unexpected pending future"),
         }
@@ -443,8 +411,7 @@ fn adapter_consumes_once_without_fallback() {
     f.authenticate();
     let token = f.token();
     let adapter =
-        sts::np_adapter::AuthorityNp::new(f.authority.clone(), binding(), StubNp::default())
-            .unwrap();
+        sts::np_adapter::AuthorityNp::new(f.authority.clone(), binding(), StubNp::default()).unwrap();
     // Dropping an unpolled future must not consume the token.
     drop(adapter.consume(token, [1; 16]));
     let identity = ready(adapter.consume(token, [1; 16])).unwrap();

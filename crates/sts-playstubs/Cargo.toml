@@ -6,7 +6,7 @@ publish = false
 description = "Fixed replies for services that the login path calls and that are not ported."
 
 [dependencies]
-sts-core = { path = "../StsCore" }
+sts-core = { path = "../sts-core" }
 tokio = { version = "1", features = ["rt-multi-thread", "net", "io-util", "sync", "time", "macros", "signal"] }
 
 [[bin]]

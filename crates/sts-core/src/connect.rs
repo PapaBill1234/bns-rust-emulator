@@ -108,8 +108,7 @@ impl ConnectInfo {
             version_flags: p("version"),
             ..Self::default()
         };
-        (info.conn_type != 0 && info.process != 0 && info.build != 0 && info.program != 0)
-            .then_some(info)
+        (info.conn_type != 0 && info.process != 0 && info.build != 0 && info.program != 0).then_some(info)
     }
 
     pub fn from_body(e: &Element, own_program: u32) -> Option<Self> {
@@ -230,9 +229,7 @@ mod tests {
     #[test]
     fn client_forms() {
         assert_eq!(
-            ConnectInfo::from_frame(&connect(vec![]), 0)
-                .unwrap()
-                .conn_type,
+            ConnectInfo::from_frame(&connect(vec![]), 0).unwrap().conn_type,
             300
         );
         assert_eq!(

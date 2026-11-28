@@ -73,11 +73,7 @@ pub fn decode_challenge(text: &str) -> Result<(Vec<u8>, Vec<u8>), Error> {
     Ok((salt, public))
 }
 fn check_client(public: &[u8], proof: &[u8]) -> Result<(), Error> {
-    if public.is_empty()
-        || public.len() > 128
-        || proof.len() != 32
-        || !public.len().is_multiple_of(4)
-    {
+    if public.is_empty() || public.len() > 128 || proof.len() != 32 || !public.len().is_multiple_of(4) {
         return Err(Error::Length);
     }
     Ok(())
@@ -118,10 +114,7 @@ mod tests {
             decode_client(&encode_client(&b, &proof).unwrap()).unwrap(),
             (b.to_vec(), proof.to_vec())
         );
-        assert_eq!(
-            decode_server(&encode_server(&proof).unwrap()).unwrap(),
-            proof
-        );
+        assert_eq!(decode_server(&encode_server(&proof).unwrap()).unwrap(), proof);
         let bytes = STANDARD.decode(encode_server(&proof).unwrap()).unwrap();
         assert_eq!(&bytes[..4], &32u32.to_le_bytes());
     }
@@ -147,11 +140,7 @@ mod tests {
         assert!(decode_client("not base64").is_err());
         assert!(decode_challenge(&encode(&[&[1; 32], &[0; 4]]).unwrap()).is_err());
         assert!(decode_challenge(
-            &encode(&[
-                &[1; 32],
-                &crate::srp6::number_bytes(&crate::srp6::modulus())
-            ])
-            .unwrap()
+            &encode(&[&[1; 32], &crate::srp6::number_bytes(&crate::srp6::modulus())]).unwrap()
         )
         .is_err());
     }

@@ -6,7 +6,7 @@ publish = false
 description = "GameAccountSrv of the StServers port: the game account list of a user."
 
 [dependencies]
-sts-core = { path = "../StsCore" }
+sts-core = { path = "../sts-core" }
 tokio = { version = "1", features = ["rt-multi-thread", "net", "io-util", "sync", "time", "macros", "signal"] }
 
 [[bin]]

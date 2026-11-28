@@ -13,9 +13,7 @@ use sts_core::{
     connect::ConnectInfo,
     ini::Ini,
     route::{Location, Topology},
-    route_client::{
-        parse_systems, select_router, Registration, RouteClient, RouteClientConfig, RouteIni,
-    },
+    route_client::{parse_systems, select_router, Registration, RouteClient, RouteClientConfig, RouteIni},
 };
 use tokio::net::TcpListener;
 

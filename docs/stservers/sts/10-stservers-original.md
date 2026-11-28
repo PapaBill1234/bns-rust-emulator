@@ -138,7 +138,7 @@ The original server stores `Salt` and `Verifier` as Base64. Salt = 8 bytes. Veri
 
 `x = words_reversed(SHA256(salt ‖ SHA256(UTF-8(LoginName ":" password))))`, N = RFC 5054 1024-bit group.
 
-This is the same formula as `Program/Platform/Sts/src/srp6.rs` (`password_x`). Checked 2026-11-08; only match/no-match was printed.
+This is the same formula as `crates/sts/src/srp6.rs` (`password_x`). Checked 2026-11-08; only match/no-match was printed.
 
 ## Admin and test pages
 
@@ -154,7 +154,7 @@ This is the same formula as `Program/Platform/Sts/src/srp6.rs` (`password_x`). C
 | `create_account` | loginName, password, userName, userCenter, effectiveUntil, loginNameValidated |
 | `get_user_info` | userId or loginName |
 
-## Gap list for the Rust STS (`Program/Platform/Sts`)
+## Gap list for the Rust STS (`crates/sts`)
 
 Port progress for every original service is in `../StServers/README.md`.
 

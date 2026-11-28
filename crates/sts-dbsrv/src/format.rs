@@ -95,9 +95,7 @@ pub fn cell(ty: ColumnType, data: &ColumnData<'_>) -> Option<String> {
         ColumnData::F64(v) => {
             let v = (*v)?;
             match ty {
-                ColumnType::Money | ColumnType::Money4 => {
-                    decimal((v * 10_000.0).round() as i128, 4)
-                }
+                ColumnType::Money | ColumnType::Money4 => decimal((v * 10_000.0).round() as i128, 4),
                 _ => v.to_string(),
             }
         }

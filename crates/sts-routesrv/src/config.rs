@@ -30,8 +30,7 @@ impl RouteConfig {
         let mut config = Self::default();
         for section in &ini.sections {
             for (key, value) in &section.entries {
-                if key.eq_ignore_ascii_case("ReconnectTimeout")
-                    || key.eq_ignore_ascii_case("LeftoverTimeout")
+                if key.eq_ignore_ascii_case("ReconnectTimeout") || key.eq_ignore_ascii_case("LeftoverTimeout")
                 {
                     let ms = value.parse::<u64>().map_err(|_| format!("invalid {key}"))?;
                     let timeout = Duration::from_millis(ms);

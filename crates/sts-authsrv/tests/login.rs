@@ -42,8 +42,8 @@ fn fixture() -> Fixture {
     let accounts = Accounts::parse(&to_line(&account)).unwrap();
     let log = Arc::new(Mutex::new(Vec::new()));
     let log2 = log.clone();
-    let service = AuthService::new(Config::default(), accounts)
-        .with_log(move |line| log2.lock().unwrap().push(line));
+    let service =
+        AuthService::new(Config::default(), accounts).with_log(move |line| log2.lock().unwrap().push(line));
     Fixture {
         service,
         user_id,
@@ -51,12 +51,7 @@ fn fixture() -> Fixture {
     }
 }
 
-async fn call(
-    f: &Fixture,
-    command: &str,
-    t: Option<&str>,
-    body: Element,
-) -> Result<Element, StsError> {
+async fn call(f: &Fixture, command: &str, t: Option<&str>, body: Element) -> Result<Element, StsError> {
     f.service
         .handle(command, t, Some(&body), &FakeBus)
         .await
@@ -80,8 +75,7 @@ async fn login(f: &Fixture, login_name: &str, password: &[u8]) -> Result<String,
     let session = start.get_text("Session").unwrap().to_owned();
     let (salt, b) = key_data::decode_challenge(start.get_text("KeyData").unwrap()).unwrap();
     assert_eq!(salt.len(), 8);
-    let (a, m1, m2, key) =
-        srp6::client_model(&identity(login_name), password, &salt, &b, &[7; 32]).unwrap();
+    let (a, m1, m2, key) = srp6::client_model(&identity(login_name), password, &salt, &b, &[7; 32]).unwrap();
     let reply = call(
         f,
         "KeyData",
@@ -100,9 +94,7 @@ async fn login(f: &Fixture, login_name: &str, password: &[u8]) -> Result<String,
         m2
     );
     assert_eq!(
-        STANDARD
-            .decode(reply.get_text("SessionKey").unwrap())
-            .unwrap(),
+        STANDARD.decode(reply.get_text("SessionKey").unwrap()).unwrap(),
         key
     );
     Ok(session)
@@ -113,12 +105,7 @@ async fn login_finish_and_tokens() {
     let f = fixture();
     // The login name is not case-sensitive (§4.1 I).
     let session = login(&f, "tester@example", PASSWORD).await.unwrap();
-    assert!(f
-        .log
-        .lock()
-        .unwrap()
-        .iter()
-        .any(|l| l.starts_with("LOGIN, ")));
+    assert!(f.log.lock().unwrap().iter().any(|l| l.starts_with("LOGIN, ")));
     let finish = call(
         &f,
         "LoginFinish",
@@ -155,22 +142,12 @@ async fn login_finish_and_tokens() {
     assert_eq!(info.get_text("LoginName"), Some("Tester@Example"));
 
     // App token: `<UserId>:<token>`, one for each (user, AppId).
-    let app = req().child(Element::text(
-        "AppId",
-        "B0D42105-0000-0000-0000-000000000001",
-    ));
-    let first = call(&f, "RequestToken", Some(&t), app.clone())
-        .await
-        .unwrap();
+    let app = req().child(Element::text("AppId", "B0D42105-0000-0000-0000-000000000001"));
+    let first = call(&f, "RequestToken", Some(&t), app.clone()).await.unwrap();
     let text = first.get_text("AuthnToken").unwrap();
     assert!(text.starts_with(&format!("{}:", f.user_id)) && text.len() == 73);
     call(&f, "RequestToken", Some(&t), app).await.unwrap();
-    assert!(f
-        .log
-        .lock()
-        .unwrap()
-        .iter()
-        .any(|l| l.contains("OVERWRITTEN")));
+    assert!(f.log.lock().unwrap().iter().any(|l| l.contains("OVERWRITTEN")));
     let no_app = call(&f, "RequestToken", Some(&t), req()).await.unwrap_err();
     assert_eq!((no_app.code, no_app.text.as_str()), (10, "missing appId"));
 
@@ -184,9 +161,7 @@ async fn login_finish_and_tokens() {
         .await
         .unwrap_err();
     assert_eq!(miss.text, "request game token, missing game account");
-    let token = call(&f, "RequestGameToken", Some(&t), game("bns"))
-        .await
-        .unwrap();
+    let token = call(&f, "RequestGameToken", Some(&t), game("bns")).await.unwrap();
     let token = token.get_text("Token").unwrap().to_owned();
     let consume = |code: &str| {
         req()
@@ -216,9 +191,7 @@ async fn login_finish_and_tokens() {
 #[tokio::test]
 async fn wrong_password_deletes_the_session() {
     let f = fixture();
-    let e = login(&f, "Tester@Example", b"not-the-value")
-        .await
-        .unwrap_err();
+    let e = login(&f, "Tester@Example", b"not-the-value").await.unwrap_err();
     assert_eq!((e.code, e.module, e.line), (11, 6, 7483));
     assert!(f
         .log
@@ -242,18 +215,10 @@ async fn request_errors() {
     .await
     .unwrap_err();
     assert_eq!(e.code, 3101);
-    let e = call(
-        &f,
-        "KeyData",
-        None,
-        req().child(Element::text("Session", "x")),
-    )
-    .await
-    .unwrap_err();
-    assert_eq!(
-        (e.code, e.text.as_str()),
-        (3101, "login session not found.")
-    );
+    let e = call(&f, "KeyData", None, req().child(Element::text("Session", "x")))
+        .await
+        .unwrap_err();
+    assert_eq!((e.code, e.text.as_str()), (3101, "login session not found."));
     // Bad Base64 text deletes the session.
     let start = call(
         &f,
@@ -280,10 +245,7 @@ async fn request_errors() {
     .await
     .unwrap();
     let early = req().child(Element::text("Session", start.get_text("Session").unwrap()));
-    assert_eq!(
-        call(&f, "LoginFinish", None, early).await.unwrap_err().code,
-        3101
-    );
+    assert_eq!(call(&f, "LoginFinish", None, early).await.unwrap_err().code, 3101);
     let e = call(&f, "RequestGameToken", Some("1$bad"), req())
         .await
         .unwrap_err();

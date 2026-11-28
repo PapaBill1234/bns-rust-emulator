@@ -196,9 +196,7 @@ fn happy(inc: &Incoming) {
             .child(Element::new("Complete"))
             .child(Element::text("SessionKey", STANDARD.encode(KEY))),
         ("Auth", "LoginFinish") => Element::new("Reply").child(Element::new("Licenses")),
-        ("Access", "GetAppUserRights") => {
-            Element::new("Reply").child(Element::text("AccessMask", "1"))
-        }
+        ("Access", "GetAppUserRights") => Element::new("Reply").child(Element::text("AccessMask", "1")),
         _ => return bus_reply(inc, Err(StsError::new(10, 2, 1))),
     };
     bus_reply(inc, Ok(Some(reply)));
@@ -301,9 +299,7 @@ async fn login(h: &Harness) -> Client {
     // The session key never goes to the client.
     assert!(!String::from_utf8_lossy(&r.body).contains("SessionKey"));
     c.enable(&KEY);
-    let r = c
-        .call("Auth", "LoginFinish", Some(Element::new("Request")))
-        .await;
+    let r = c.call("Auth", "LoginFinish", Some(Element::new("Request"))).await;
     assert_eq!(status(&r), 200);
     let body = Element::parse(&r.body).unwrap();
     assert_eq!(body.get_text("UserId"), Some(UID));
@@ -386,9 +382,7 @@ async fn key_data_before_login_start() {
     let body = Element::new("Request").child(Element::text("KeyData", "x"));
     let r = c.call("Auth", "KeyData", Some(body)).await;
     assert_eq!(error_of(&r).0, 49);
-    let r = c
-        .call("Auth", "LoginFinish", Some(Element::new("Request")))
-        .await;
+    let r = c.call("Auth", "LoginFinish", Some(Element::new("Request"))).await;
     assert_eq!(error_of(&r), (49, 1681));
 }
 
@@ -401,9 +395,7 @@ async fn logout_after_login() {
     assert!(c.recv().await.is_none());
     let lines = h.gate.log_lines();
     assert!(
-        lines
-            .iter()
-            .any(|l| l.starts_with(&format!("LOGOUT, {UID}"))),
+        lines.iter().any(|l| l.starts_with(&format!("LOGOUT, {UID}"))),
         "{lines:?}"
     );
 }
@@ -500,12 +492,10 @@ async fn not_logged_in_other_protocol_is_refused() {
 async fn login_token_start_without_certificate() {
     let h = default_harness(happy).await;
     let mut c = Client::connect(h.gate_addr).await;
-    let body =
-        Element::new("Request").child(Element::text("ClientRand", STANDARD.encode([1u8; 32])));
+    let body = Element::new("Request").child(Element::text("ClientRand", STANDARD.encode([1u8; 32])));
     let r = c.call("Auth", "LoginTokenStart", Some(body)).await;
     assert_eq!(error_of(&r), (4, 1466));
-    let body =
-        Element::new("Request").child(Element::text("ClientRand", STANDARD.encode([1u8; 8])));
+    let body = Element::new("Request").child(Element::text("ClientRand", STANDARD.encode([1u8; 8])));
     let r = c.call("Auth", "LoginTokenStart", Some(body)).await;
     assert_eq!(error_of(&r), (10, 1456));
 }

@@ -1,4 +1,4 @@
-//! GameAccountSrv, login path only. RE: `Docs/Platform/StServers/RE/03-gameaccount-slot-spawn-world.md` §1.
+//! GameAccountSrv, login path only. RE: `docs/stservers/RE/03-gameaccount-slot-spawn-world.md` §1.
 use std::collections::HashMap;
 use sts_core::{error::ERR_BAD_PARAM, service::target_user, Element, StsError};
 
@@ -47,8 +47,7 @@ impl GameAccounts {
         t: Option<&str>,
         body: Option<&Element>,
     ) -> Result<Option<Element>, StsError> {
-        let err =
-            |line: u32, text: &str| StsError::new(ERR_BAD_PARAM, MODULE, line).with_text(text);
+        let err = |line: u32, text: &str| StsError::new(ERR_BAD_PARAM, MODULE, line).with_text(text);
         match command {
             // Ids 1 and 3 use the same handler (0x1400C70D0).
             "ListAccounts" | "ListMyAccounts" => {
@@ -93,10 +92,7 @@ mod tests {
         let body = Element::new("Request").child(Element::text("GameCode", "bns"));
         let t = format!("0${USER}");
         for command in ["ListAccounts", "ListMyAccounts"] {
-            let reply = store()
-                .handle(command, Some(&t), Some(&body))
-                .unwrap()
-                .unwrap();
+            let reply = store().handle(command, Some(&t), Some(&body)).unwrap().unwrap();
             let all: Vec<_> = reply.all("GameAccount").collect();
             assert_eq!(all.len(), 1);
             assert_eq!(all[0].get_text("Alias"), Some("main"));
@@ -113,14 +109,9 @@ mod tests {
         let s = store();
         let e = s.handle("ListAccounts", Some(USER), None).unwrap_err();
         assert_eq!((e.code, e.line), (10, 134));
-        let e = s
-            .handle("ListAccounts", Some("x"), Some(&body))
-            .unwrap_err();
+        let e = s.handle("ListAccounts", Some("x"), Some(&body)).unwrap_err();
         assert_eq!(e.text, "invalid userid");
-        assert_eq!(
-            s.handle("Nope", Some(USER), Some(&body)).unwrap_err().code,
-            52
-        );
+        assert_eq!(s.handle("Nope", Some(USER), Some(&body)).unwrap_err().code, 52);
         // A user without accounts gets an empty list.
         let other = "13020100-0504-0706-0809-0A0B0C0D0E0F";
         let reply = s

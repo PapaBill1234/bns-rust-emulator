@@ -142,8 +142,7 @@ impl StubNp {
             grades: vec![],
         };
         let mut stub = Self::default();
-        stub.identities
-            .insert((token, portal), Ok(identity.clone()));
+        stub.identities.insert((token, portal), Ok(identity.clone()));
         (stub, token, portal, identity)
     }
 }
@@ -185,9 +184,7 @@ impl Np for StubNp {
             if !self.presence.lock().unwrap().consumed.insert(token) {
                 return Err(NpError::RejectedToken);
             }
-            if identity.account == [0; 16]
-                || identity.login_name.is_empty()
-                || identity.user_name.is_empty()
+            if identity.account == [0; 16] || identity.login_name.is_empty() || identity.user_name.is_empty()
             {
                 return Err(NpError::MissingData);
             }
@@ -201,12 +198,7 @@ impl Np for StubNp {
                 return Err(error);
             }
             let mut presence = self.presence.lock().unwrap();
-            if !self.presence_replace
-                && presence
-                    .owners
-                    .get(&account)
-                    .is_some_and(|old| *old != owner)
-            {
+            if !self.presence_replace && presence.owners.get(&account).is_some_and(|old| *old != owner) {
                 return Err(NpError::PresenceConflict);
             }
             presence.owners.insert(account, owner);

@@ -200,11 +200,7 @@ impl Executor {
         conn: &mut Conn,
         req: &ExecRequest,
     ) -> Result<Vec<Option<String>>, tiberius::error::Error> {
-        if !req
-            .params
-            .iter()
-            .any(|p| matches!(p.value, Value::Table(_)))
-        {
+        if !req.params.iter().any(|p| matches!(p.value, Value::Table(_))) {
             return Ok(vec![]);
         }
         let full = format!("{}.{}", bracket(&req.schema), bracket(&req.proc_name));
@@ -264,8 +260,9 @@ impl Executor {
         let mut retried = false;
         loop {
             let Some(mut conn) = self.take().await else {
-                return Err(StsError::new(ERR_SQL_TIMEOUT, MODULE_EXEC, 928)
-                    .with_text("stmt allocation is failed"));
+                return Err(
+                    StsError::new(ERR_SQL_TIMEOUT, MODULE_EXEC, 928).with_text("stmt allocation is failed")
+                );
             };
             match self.run(&mut conn, req, out).await {
                 Ok(rv) => {
@@ -273,14 +270,19 @@ impl Executor {
                     return match rv {
                         (0, _) => Ok(()),
                         (rv, text) => {
-                            let mut e =
-                                StsError::new(return_code(rv), MODULE_EXEC, 1001).with_text(text);
+                            let mut e = StsError::new(return_code(rv), MODULE_EXEC, 1001).with_text(text);
                             match aux(&out.buf) {
                                 Some(a) => match sts_core::Element::parse(a.as_bytes()) {
                                     Ok(el) => e = e.with_extra(el),
-                                    Err(_) => eprintln!("Not completed auxillary error info for ({}:0:{}:{}), ignored", e.code, e.module, e.line),
+                                    Err(_) => eprintln!(
+                                        "Not completed auxillary error info for ({}:0:{}:{}), ignored",
+                                        e.code, e.module, e.line
+                                    ),
                                 },
-                                None => eprintln!("Not completed auxillary error info for ({}:0:{}:{}), ignored", e.code, e.module, e.line),
+                                None => eprintln!(
+                                    "Not completed auxillary error info for ({}:0:{}:{}), ignored",
+                                    e.code, e.module, e.line
+                                ),
                             }
                             Err(e)
                         }
@@ -304,12 +306,7 @@ impl Executor {
     }
 
     /// `Ok((return value, diagnostic text))` once the `<Response>` is written.
-    async fn run(
-        &self,
-        conn: &mut Conn,
-        req: &ExecRequest,
-        out: &mut Output,
-    ) -> Result<(i32, String), Fail> {
+    async fn run(&self, conn: &mut Conn, req: &ExecRequest, out: &mut Output) -> Result<(i32, String), Fail> {
         let driver = self.cfg.driver.clone();
         let before = |api: &str, e: tiberius::error::Error| Fail::Before {
             text: diag(api, &req.proc_name, &driver, &e),
@@ -329,10 +326,7 @@ impl Executor {
         }
         let mut stream = q.query(conn).await.map_err(|e| before("SqlExecute", e))?;
         // The first item tells whether the call itself failed.
-        let first = stream
-            .try_next()
-            .await
-            .map_err(|e| before("SqlExecute", e))?;
+        let first = stream.try_next().await.map_err(|e| before("SqlExecute", e))?;
         let mark = out.buf.len();
         out.raw("<Response type=\"array\">");
         let mut rv = -1;
@@ -351,12 +345,7 @@ impl Executor {
                     let c: Vec<_> = m
                         .columns()
                         .iter()
-                        .map(|c| {
-                            (
-                                c.name().chars().take(64).collect::<String>(),
-                                c.column_type(),
-                            )
-                        })
+                        .map(|c| (c.name().chars().take(64).collect::<String>(), c.column_type()))
                         .collect();
                     is_return = c.len() == 1 && c[0].0 == RETURN_COLUMN;
                     if !is_return {
@@ -429,10 +418,10 @@ mod tests {
             None
         );
         assert!(aux(b"<Response type=\"array\"></Response>\n").is_some());
-        assert!(aux(
-            b"<Response type=\"array\"><Set type=\"array\"><Row><a>1</a></Row></Set></Response>\n"
-        )
-        .is_some());
+        assert!(
+            aux(b"<Response type=\"array\"><Set type=\"array\"><Row><a>1</a></Row></Set></Response>\n")
+                .is_some()
+        );
         assert_eq!(aux(b"<Row/></Set></Response>\n"), None);
     }
 

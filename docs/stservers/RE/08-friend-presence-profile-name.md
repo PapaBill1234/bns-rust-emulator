@@ -466,7 +466,7 @@ Facts that `00-framework.md` does not give. Addresses are per binary (FriendSrv 
 
 ## Differences from existing specs
 
-- `Docs/Platform/Sts/10-stservers-original.md` "Databases" lists only `GlobalNameDb` for NameSrv. NameSrv also uses `LocalNameDb` (same schema `v2015062301`) for sessions, `AddUser`, `ChangeUser` and local `Exec` (§4.4).
+- `docs/stservers/sts/10-stservers-original.md` "Databases" lists only `GlobalNameDb` for NameSrv. NameSrv also uses `LocalNameDb` (same schema `v2015062301`) for sessions, `AddUser`, `ChangeUser` and local `Exec` (§4.4).
 - The same file puts FriendDb under "Others … `dbo` or per-exe pin". FriendSrv pins schema `v2015050401` (§1.6); ProfileSrv pins `ProfileDb` `v2016082501` (§3).
-- `Docs/Platform/StServers/16-play-path.md` says PresenceSrv is not analysed. §2 now gives its 27 commands; `Login` and the other ids are in §2.4 and `08-commands.tsv`.
-- `Docs/Platform/StServers/13-routesrv.md` lists the forward scope as needing NameSrv. NameSrv forwards to the master DC itself (§4.6); it does not use the RouteSrv forward scope ❓.
+- `docs/stservers/16-play-path.md` says PresenceSrv is not analysed. §2 now gives its 27 commands; `Login` and the other ids are in §2.4 and `08-commands.tsv`.
+- `docs/stservers/13-routesrv.md` lists the forward scope as needing NameSrv. NameSrv forwards to the master DC itself (§4.6); it does not use the RouteSrv forward scope ❓.

@@ -13,12 +13,11 @@ num-bigint = "0.4"
 num-traits = "0.2"
 base64 = "0.22"
 quick-xml = "0.38"
-shared = { path = "../../Server/Shared", optional = true }
-packet-ids = { path = "../../Server/PacketIds" }
+sts-np = { path = "../sts-np", optional = true }
 
 [features]
 default = []
-np-adapter = ["dep:shared"]
+np-adapter = ["dep:sts-np"]
 listener = []
 
 [[bin]]

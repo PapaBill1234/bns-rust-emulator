@@ -96,14 +96,7 @@ pub fn reply_ok(id: u32, body: Option<&Element>) -> Frame {
 /// Reply with a raw body. `complete = false` gives a partial reply `s:<id>r<seq>`;
 /// a final reply after partials carries `R<seq>` (StsInetSocket sub_1400DF2D0,
 /// sequence counter in sub_1400EC5D0: partials 1, 2, …; final = count + 1).
-pub fn reply_raw(
-    id: u32,
-    status: u32,
-    reason: &str,
-    body: Vec<u8>,
-    complete: bool,
-    sequence: u32,
-) -> Frame {
+pub fn reply_raw(id: u32, status: u32, reason: &str, body: Vec<u8>, complete: bool, sequence: u32) -> Frame {
     let mut f = Frame {
         start: StartLine::Response {
             status,

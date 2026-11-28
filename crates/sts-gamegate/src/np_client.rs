@@ -1,6 +1,5 @@
 //! Daemon side of the GameGate link: the `Np` operations of LobbyDaemon over
-//! TCP. Message shapes: `Docs/Platform/Sts/02-messages.md` (STS server library).
-use shared::np_channel::{AccountId, ChargeMode, GameFuture, Identity, Np, NpError, NpFuture};
+//! TCP. Message shapes: `docs/stservers/sts/02-messages.md` (STS server library).
 use std::{
     net::SocketAddr,
     sync::Mutex,
@@ -10,6 +9,7 @@ use sts_core::{
     conn::{reply_result, request, set_header, Peer, DEFAULT_TIMEOUT},
     guid, Element, StsError,
 };
+use sts_np::{AccountId, ChargeMode, GameFuture, Identity, Np, NpError, NpFuture};
 use tokio::net::TcpStream;
 
 /// Token rejections of AuthSrv (spec 15 §7.7).
@@ -43,9 +43,7 @@ impl<N: Np> GateNp<N> {
             return Ok(peer);
         }
         let unavailable = || StsError::new(1, 0, 0);
-        let stream = TcpStream::connect(self.gate)
-            .await
-            .map_err(|_| unavailable())?;
+        let stream = TcpStream::connect(self.gate).await.map_err(|_| unavailable())?;
         let _ = stream.set_nodelay(true);
         let local = stream.local_addr().map_err(|_| unavailable())?;
         let (peer, _incoming) = Peer::spawn(stream);

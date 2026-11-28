@@ -3,9 +3,7 @@
 //! No addresses, account names, passwords or verifier records are built in.
 use crate::{
     messages::client::parse_guid,
-    password::{
-        Account, Binding, Grant, Identity, MemoryAccounts, Request, Session, State, VerifierRecord,
-    },
+    password::{Account, Binding, Grant, Identity, MemoryAccounts, Request, Session, State, VerifierRecord},
     srp6,
     tokens::TokenAuthority,
     wire::{self},
@@ -81,11 +79,7 @@ impl wire::AppTokenIssuer for LocalAppTokens {
             AppIds::Any => true,
             AppIds::List(ids) => ids.iter().any(|id| id == app_id),
         };
-        let printable: String = app_id
-            .chars()
-            .filter(|c| c.is_ascii_graphic())
-            .take(64)
-            .collect();
+        let printable: String = app_id.chars().filter(|c| c.is_ascii_graphic()).take(64).collect();
         if !allowed {
             eprintln!("sts-local: RequestToken refused for AppId {printable}");
             return Err(crate::password::LoginError::Forbidden);
@@ -121,8 +115,7 @@ impl Config {
         if !bind.ip().is_loopback() {
             return Err(Error::Configuration);
         }
-        let program_id =
-            u32::try_from(positive(get("--program")?)?).map_err(|_| Error::Configuration)?;
+        let program_id = u32::try_from(positive(get("--program")?)?).map_err(|_| Error::Configuration)?;
         let binding = Binding {
             program_id,
             game_code: get("--game-code")?,
@@ -139,8 +132,8 @@ impl Config {
             return Err(Error::Configuration);
         }
         let token_lifetime = Duration::from_secs(positive(get("--token-seconds")?)?);
-        let token_capacity = usize::try_from(positive(get("--token-capacity")?)?)
-            .map_err(|_| Error::Configuration)?;
+        let token_capacity =
+            usize::try_from(positive(get("--token-capacity")?)?).map_err(|_| Error::Configuration)?;
         let session_lifetime = Duration::from_secs(positive(get("--session-seconds")?)?);
         let min_accept_interval = Duration::from_millis(positive(get("--min-accept-ms")?)?);
         let connect_mode = match get("--connect-mode")?.as_str() {
@@ -202,8 +195,7 @@ pub fn parse_accounts(text: &str, binding: &Binding) -> Result<MemoryAccounts, E
         let salt = STANDARD.decode(f[6]).map_err(|_| Error::AccountFile)?;
         let verifier = STANDARD.decode(f[7]).map_err(|_| Error::AccountFile)?;
         // Validate the imported record, including canonical word encoding.
-        srp6::ServerExchange::start(f[0], &salt, &verifier, &[1; 32])
-            .map_err(|_| Error::AccountFile)?;
+        srp6::ServerExchange::start(f[0], &salt, &verifier, &[1; 32]).map_err(|_| Error::AccountFile)?;
         let account = Account::from_verifier(
             Identity {
                 portal_id: parse_guid(f[2]).map_err(|_| Error::AccountFile)?,
@@ -253,11 +245,7 @@ pub fn load(args: impl IntoIterator<Item = String>) -> Result<(Config, MemoryAcc
 }
 /// Serve forever with a caller-owned token authority. An embedding process
 /// (for example a local LobbyDaemon) can consume the issued game tokens.
-pub fn run(
-    config: &Config,
-    store: &MemoryAccounts,
-    authority: Arc<TokenAuthority>,
-) -> Result<(), Error> {
+pub fn run(config: &Config, store: &MemoryAccounts, authority: Arc<TokenAuthority>) -> Result<(), Error> {
     let listener = TcpListener::bind(config.bind).map_err(|_| Error::Io)?;
     let mut next_accept = Instant::now();
     for stream in listener.incoming() {
@@ -295,15 +283,10 @@ pub fn serve_connection(
         .checked_add(config.session_lifetime)
         .ok_or(Error::Configuration)?;
     let mut rng = OsRng;
-    let mut login = Session::new(config.binding.clone(), authority, &mut rng)
-        .map_err(|_| Error::Configuration)?;
+    let mut login =
+        Session::new(config.binding.clone(), authority, &mut rng).map_err(|_| Error::Configuration)?;
     login
-        .handle(
-            Request::Connect(config.binding.clone()),
-            store,
-            &mut rng,
-            start,
-        )
+        .handle(Request::Connect(config.binding.clone()), store, &mut rng, start)
         .map_err(|_| Error::Protocol)?;
     let mut session =
         wire::Session::new(login, config.user_center.clone()).map_err(|_| Error::Configuration)?;
@@ -538,24 +521,18 @@ mod tests {
                 .unwrap(),
             )
             .unwrap();
-        let authority =
-            Arc::new(TokenAuthority::new(config.token_lifetime, config.token_capacity).unwrap());
+        let authority = Arc::new(TokenAuthority::new(config.token_lifetime, config.token_capacity).unwrap());
         let check = authority.clone();
         let binding = config.binding.clone();
-        let listener =
-            TcpListener::bind(SocketAddr::from((std::net::Ipv4Addr::LOCALHOST, 0))).unwrap();
+        let listener = TcpListener::bind(SocketAddr::from((std::net::Ipv4Addr::LOCALHOST, 0))).unwrap();
         let address = listener.local_addr().unwrap();
         let worker = std::thread::spawn(move || {
             let (stream, _) = listener.accept().unwrap();
             serve_connection(stream, &config, &store, authority)
         });
         let mut stream = TcpStream::connect(address).unwrap();
-        stream
-            .set_read_timeout(Some(Duration::from_secs(10)))
-            .unwrap();
-        stream
-            .set_write_timeout(Some(Duration::from_secs(10)))
-            .unwrap();
+        stream.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
+        stream.set_write_timeout(Some(Duration::from_secs(10))).unwrap();
         let codec = Codec::default();
         // The test exercises the explicit, unverified local Connect policy.
         let connect = Frame {
@@ -635,17 +612,11 @@ mod tests {
             let frame = read_frame(&mut stream, &mut receive);
             let reply = V::parse(reply_id, &frame.body).unwrap();
             if let V::GameToken { token } = reply {
-                assert!(check
-                    .consume(token, portal, &binding, Instant::now())
-                    .is_ok());
-                assert!(check
-                    .consume(token, portal, &binding, Instant::now())
-                    .is_err());
+                assert!(check.consume(token, portal, &binding, Instant::now()).is_ok());
+                assert!(check.consume(token, portal, &binding, Instant::now()).is_err());
             }
         }
-        let mut bytes = codec
-            .encode(&W::LogoutMyClient.frame(Some(5)).unwrap())
-            .unwrap();
+        let mut bytes = codec.encode(&W::LogoutMyClient.frame(Some(5)).unwrap()).unwrap();
         send.apply(&mut bytes);
         stream.write_all(&bytes).unwrap();
         assert_eq!(read_frame(&mut stream, &mut receive).body, b"<Reply/>");

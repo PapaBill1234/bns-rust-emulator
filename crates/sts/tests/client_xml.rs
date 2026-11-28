@@ -83,9 +83,7 @@ fn all_documented_reply_fields_round_trip() {
                 user_center: name.clone(),
                 user_name: name.clone(),
                 login_name: name.clone(),
-                external_account: (0..4)
-                    .map(|i| (format!("Value{i}"), name.clone()))
-                    .collect(),
+                external_account: (0..4).map(|i| (format!("Value{i}"), name.clone())).collect(),
             }),
         ),
     ];
@@ -99,8 +97,7 @@ fn all_documented_reply_fields_round_trip() {
 #[test]
 fn guid_registry_text_has_windows_byte_order() {
     let bytes = [
-        0x33, 0x22, 0x11, 0x00, 0x55, 0x44, 0x77, 0x66, 0x88, 0x99, 0xaa, 0xbb, 0xcc, 0xdd, 0xee,
-        0xff,
+        0x33, 0x22, 0x11, 0x00, 0x55, 0x44, 0x77, 0x66, 0x88, 0x99, 0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff,
     ];
     let text = "00112233-4455-6677-8899-aabbccddeeff";
     assert_eq!(guid_text(bytes), text);
@@ -129,10 +126,7 @@ fn malformed_xml_and_missing_or_duplicate_fields_fail() {
         "<Request a='b'><LoginName>x</LoginName></Request>",
         "<Request><LoginName>x</LoginName><Unexpected/></Request>",
     ] {
-        assert!(
-            Request::parse("LoginStart", xml.as_bytes()).is_err(),
-            "{xml}"
-        );
+        assert!(Request::parse("LoginStart", xml.as_bytes()).is_err(), "{xml}");
     }
     assert!(Request::parse("LoginFinish", b"<Request><Language>-1</Language></Request>").is_err());
     assert!(Request::parse("LogoutMyClient", b"<Request><Unexpected/></Request>").is_err());

@@ -1,6 +1,6 @@
 # AuthSrv (Rust port, phase 1)
 
-Spec: `Docs/Platform/StServers/15-authsrv.md`. Play path: `16-play-path.md`.
+Spec: `docs/stservers/15-authsrv.md`. Play path: `16-play-path.md`.
 
 ```text
 CliGate ─► RouteSrv ─► AuthSrv (provider `Auth`) ─► GameAccount/ListAccounts (bus)

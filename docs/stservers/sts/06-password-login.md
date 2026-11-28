@@ -102,7 +102,7 @@ Reject at the exact expiry deadline. Consume a valid token once under one lock.
 Wrong binding must not consume a token.
 Logout, protocol failure and Session drop revoke unconsumed tokens from that session.
 The authority has an explicit positive lifetime and entry limit.
-The adapter lives in `Program/Platform/Sts/src/np_adapter.rs`, behind feature `np-adapter`.
+The adapter lives in `crates/sts/src/np_adapter.rs`, behind feature `np-adapter`.
 It implements `shared::np_channel::Np`. It consumes tokens only from this authority.
 It maps generated identity fields to LobbyDaemon Identity.
 It delegates presence, name and world operations to an explicit backend.

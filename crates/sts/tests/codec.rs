@@ -305,10 +305,7 @@ fn header_limits_apply_to_complete_and_incomplete_frames() {
     };
     assert_eq!(short.decode(&bytes), Err(Error::HeaderTooLarge));
     assert_eq!(short.encode(&frame), Err(Error::HeaderTooLarge));
-    assert_eq!(
-        short.decode(&vec![b'A'; bytes.len()]),
-        Err(Error::HeaderTooLarge)
-    );
+    assert_eq!(short.decode(&vec![b'A'; bytes.len()]), Err(Error::HeaderTooLarge));
 }
 #[test]
 fn body_limits_apply_before_waiting_for_the_body() {

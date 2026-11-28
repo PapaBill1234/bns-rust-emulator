@@ -131,9 +131,7 @@ impl Session {
                     continue;
                 }
                 // Validate all headers before trusting l or reserving the body.
-                self.codec
-                    .decode(&self.staged)
-                    .map_err(|_| Error::Framing)?;
+                self.codec.decode(&self.staged).map_err(|_| Error::Framing)?;
                 let head = std::str::from_utf8(&self.staged).map_err(|_| Error::Framing)?;
                 let length = head
                     .split("\r\n")
@@ -144,12 +142,7 @@ impl Session {
                     .1
                     .parse::<usize>()
                     .map_err(|_| Error::Framing)?;
-                self.total = Some(
-                    self.staged
-                        .len()
-                        .checked_add(length)
-                        .ok_or(Error::Framing)?,
-                );
+                self.total = Some(self.staged.len().checked_add(length).ok_or(Error::Framing)?);
             }
             let total = self.total.ok_or(Error::Framing)?;
             let take = (total - self.staged.len()).min(input.len());
@@ -240,9 +233,7 @@ impl Session {
                 Err(_) => return Err(Error::Xml),
             };
             let reply = self.handle(request, store, rng, now)?;
-            let frame = reply
-                .frame(transaction.map(|t| t.id))
-                .map_err(|_| Error::Xml)?;
+            let frame = reply.frame(transaction.map(|t| t.id)).map_err(|_| Error::Xml)?;
             let bytes = self.encode(&frame)?;
             replies.push(bytes);
             if let Some(key) = self.login.take_session_key() {

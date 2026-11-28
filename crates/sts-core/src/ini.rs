@@ -78,9 +78,7 @@ impl Ini {
                     name: name.trim().to_owned(),
                     entries: vec![],
                 });
-            } else if let (Some((k, v)), Some(sec)) =
-                (line.split_once('='), ini.sections.last_mut())
-            {
+            } else if let (Some((k, v)), Some(sec)) = (line.split_once('='), ini.sections.last_mut()) {
                 sec.entries.push((k.trim().to_owned(), v.trim().to_owned()));
             }
         }
@@ -88,9 +86,7 @@ impl Ini {
     }
 
     pub fn section(&self, name: &str) -> Option<&Section> {
-        self.sections
-            .iter()
-            .find(|s| s.name.eq_ignore_ascii_case(name))
+        self.sections.iter().find(|s| s.name.eq_ignore_ascii_case(name))
     }
 
     pub fn get(&self, section: &str, key: &str) -> Option<&str> {
@@ -98,8 +94,7 @@ impl Ini {
     }
 
     pub fn int_or(&self, section: &str, key: &str, default: i64) -> i64 {
-        self.section(section)
-            .map_or(default, |s| s.int_or(key, default))
+        self.section(section).map_or(default, |s| s.int_or(key, default))
     }
 }
 

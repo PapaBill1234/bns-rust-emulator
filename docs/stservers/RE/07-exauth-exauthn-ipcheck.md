@@ -475,5 +475,5 @@ Request `IpCheck.Connect`, `NetAddress` = `10.1.2.3`. Object: `BlackStatus` 0, `
 
 ## Differences from existing specs
 
-- `Docs/Platform/Sts/10-stservers-original.md` line 114 names the IpCheckSrv database `PlatformMasterDb`. The proc calls use the DB name `MasterDb` (§3.9, `0x1400E0C30`). The config maps the name; the schema `v2015102301` is the same.
+- `docs/stservers/sts/10-stservers-original.md` line 114 names the IpCheckSrv database `PlatformMasterDb`. The proc calls use the DB name `MasterDb` (§3.9, `0x1400E0C30`). The config maps the name; the schema `v2015102301` is the same.
 - `11-cligate-protocol.md` line 192: the IpCheck reply states of the gate are ❓ there. §3.5 gives the codes that IpCheckSrv can reply (3721, 3005, 3032, 3779).

@@ -97,14 +97,7 @@ impl Client {
         let hn = h(&[&export(&modulus)]);
         let hg = h(&[&export(&g)]);
         let xor: Vec<u8> = hn.iter().zip(hg).map(|(a, b)| a ^ b).collect();
-        let proof = h(&[
-            &xor,
-            &h(&[login.as_bytes()]),
-            &salt,
-            &public,
-            &b_bytes,
-            &key,
-        ]);
+        let proof = h(&[&xor, &h(&[login.as_bytes()]), &salt, &public, &b_bytes, &key]);
         let server_proof = h(&[&public, &proof, &key]);
         Self {
             public,

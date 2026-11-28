@@ -6,11 +6,11 @@ publish = false
 description = "Shared pieces of the StServers port: XML builder, errors, Connect identity, Route messages, async STS connections."
 
 [dependencies]
-sts = { path = "../../Sts" }
+sts = { path = "../sts" }
 quick-xml = "0.38"
 tokio = { version = "1", features = ["net", "io-util", "sync", "rt", "macros", "time"] }
 
 [dev-dependencies]
 # Tests talk to the in-process router over TCP only (cycle accepted by cargo).
-routesrv = { path = "../RouteSrv" }
+routesrv = { path = "../sts-routesrv" }
 tokio = { version = "1", features = ["net", "io-util", "sync", "rt", "macros", "time", "test-util"] }

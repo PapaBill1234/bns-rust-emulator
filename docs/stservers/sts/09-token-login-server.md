@@ -85,7 +85,7 @@ RC4 key length is 128 bytes. One stream per direction, no reset — same whole-m
 
 The identity private key (`sts_token_private.pem`) and the ephemeral keys are the server's own. No vendor private key is used. The patched client trusts our identity key by `08`. Keep `sts_token_private.pem` out of the repo.
 
-## Implementation (Rust, `Program/Platform/Sts/src/token_login.rs`)
+## Implementation (Rust, `crates/sts/src/token_login.rs`)
 
 | Item | Where | Choice for each ❓ |
 | --- | --- | --- |

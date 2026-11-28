@@ -1,6 +1,6 @@
 # GameGate (Rust port, token path only)
 
-RE reference: `Docs/Platform/StServers/RE/04-gamegate-appgate-mwgate-webgate.md` §1.
+RE reference: `docs/stservers/RE/04-gamegate-appgate-mwgate-webgate.md` §1.
 
 ```text
 LobbyDaemon ──GateNp (TCP 6601)──► GameGate ──route bus──► AuthSrv (Auth/ConsumeGameToken)

@@ -1,5 +1,5 @@
 //! Shared core of the Rust StServers port (build 381 parity target).
-//! Specs: Docs/Platform/StServers/11–13. Secrets are never stored here;
+//! Specs: docs/stservers/11–13. Secrets are never stored here;
 //! configs use the placeholder `keyhere`.
 pub mod conn;
 pub mod connect;

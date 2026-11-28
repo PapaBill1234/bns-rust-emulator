@@ -2,9 +2,7 @@ use routesrv::{config::RouteConfig, server::RouteServer, service::key_block};
 use std::{sync::Arc, time::Duration};
 use sts::{Frame, StartLine, Transaction};
 use sts_core::{
-    conn::{
-        header, reply_raw, reply_result, request, set_header, transaction, write_frame, FrameReader,
-    },
+    conn::{header, reply_raw, reply_result, request, set_header, transaction, write_frame, FrameReader},
     connect::ConnectInfo,
     route::{BlockSlot, Location, RouteCmd, RouteMessage, Topology},
     Element,
@@ -81,11 +79,7 @@ impl Endpoint {
 
     async fn route(&mut self, message: RouteMessage, id: u32) -> Frame {
         self.call(
-            request(
-                "Route",
-                message.cmd.unwrap().name(),
-                Some(&message.to_element()),
-            ),
+            request("Route", message.cmd.unwrap().name(), Some(&message.to_element())),
             id,
         )
         .await
@@ -191,11 +185,7 @@ impl Fixture {
 async fn registration_subscription_and_partial_reply_relay() {
     let mut f = Fixture::new().await;
     f.subscribe().await;
-    let mut call = request(
-        "Auth",
-        "LoginStart",
-        Some(&Element::text("Request", "data")),
-    );
+    let mut call = request("Auth", "LoginStart", Some(&Element::text("Request", "data")));
     set_header(&mut call, "s", "700");
     f.caller.send(&call).await;
     let forwarded = f.p1.recv().await;
@@ -211,8 +201,7 @@ async fn registration_subscription_and_partial_reply_relay() {
         (false, 2, b"second"),
         (true, 3, b"last"),
     ] {
-        f.p1.send(&response(&forwarded, complete, sequence, bytes))
-            .await;
+        f.p1.send(&response(&forwarded, complete, sequence, bytes)).await;
         let relayed = f.caller.recv().await;
         assert_eq!(
             transaction(&relayed),
@@ -282,15 +271,9 @@ async fn set_get_blocks_and_key_block_direct_targets() {
     let found = notification(&f.caller.recv().await, RouteCmd::BlocksFound);
     assert_eq!(found.current, blocks.desired);
     assert!(found.name.is_empty()); // BlocksFound mask has no Name.
-    let reply = f
-        .caller
-        .route(message(RouteCmd::GetBlocks, "Auth"), 31)
-        .await;
-    let got = RouteMessage::from_element(
-        Some(RouteCmd::BlocksFound),
-        &Element::parse(&reply.body).unwrap(),
-    )
-    .unwrap();
+    let reply = f.caller.route(message(RouteCmd::GetBlocks, "Auth"), 31).await;
+    let got = RouteMessage::from_element(Some(RouteCmd::BlocksFound), &Element::parse(&reply.body).unwrap())
+        .unwrap();
     assert_eq!(got.current, blocks.desired);
     // A type-4 attribute must override the request-line protocol.
     for (id, target, protocol, second) in [
@@ -311,9 +294,7 @@ async fn set_get_blocks_and_key_block_direct_targets() {
         let provider = if second { &mut f.p2 } else { &mut f.p1 };
         let forwarded = provider.recv().await;
         assert!(header(&forwarded, "p").unwrap().ends_with("protocol=Auth"));
-        provider
-            .send(&response(&forwarded, true, 0, b"selected"))
-            .await;
+        provider.send(&response(&forwarded, true, 0, b"selected")).await;
         assert_eq!(transaction(&f.caller.recv().await).unwrap().id, id);
     }
 }
@@ -380,12 +361,8 @@ async fn subscribe_before_register_unregister_and_shutdown() {
     notification(&caller.recv().await, RouteCmd::ProviderLost);
     provider.register("Auth").await;
     notification(&caller.recv().await, RouteCmd::ProviderFound);
-    provider
-        .route(message(RouteCmd::CheckRegistration, ""), 43)
-        .await;
-    provider
-        .route(message(RouteCmd::ShutdownServer, ""), 44)
-        .await;
+    provider.route(message(RouteCmd::CheckRegistration, ""), 43).await;
+    provider.route(message(RouteCmd::ShutdownServer, ""), 44).await;
     notification(&caller.recv().await, RouteCmd::ProviderLost);
     assert!(server.snapshot("Auth").unwrap().providers.is_empty());
 }
@@ -405,10 +382,7 @@ async fn caller_id_collisions_and_existing_origin_are_preserved() {
     call.headers.retain(|h| h.name != "p");
     other.send(&call).await;
     let second = f.p1.recv().await;
-    assert_ne!(
-        transaction(&first).unwrap().id,
-        transaction(&second).unwrap().id
-    );
+    assert_ne!(transaction(&first).unwrap().id, transaction(&second).unwrap().id);
     f.p1.send(&response(&second, true, 0, b"other")).await;
     f.p1.send(&response(&first, true, 0, b"caller")).await;
     assert_eq!(other.recv().await.body, b"other");
@@ -507,9 +481,7 @@ async fn sts_commands_other_than_connect_route_to_sts_provider() {
     caller.send(&call).await;
     let forwarded = provider.recv().await;
     assert!(header(&forwarded, "p").unwrap().ends_with("protocol=Sts"));
-    provider
-        .send(&response(&forwarded, true, 0, b"default"))
-        .await;
+    provider.send(&response(&forwarded, true, 0, b"default")).await;
     assert_eq!(caller.recv().await.body, b"default");
 }
 
@@ -527,8 +499,7 @@ async fn multicast_targets_are_deduplicated_per_provider() {
     f.p1.recv().await;
     f.p2.recv().await;
     // The provider's next frame must be its own local CheckRegistration reply.
-    f.p1.route(message(RouteCmd::CheckRegistration, ""), 60)
-        .await;
+    f.p1.route(message(RouteCmd::CheckRegistration, ""), 60).await;
 }
 
 #[tokio::test]
@@ -551,9 +522,7 @@ async fn xml_connect_and_invalid_connect() {
         .child(Element::int("ProductType", 1))
         .child(Element::int("AppIndex", 2))
         .child(Element::text("Location", "127.0.0.1:7777;2;381;7"));
-    endpoint
-        .call(request("Sts", "Connect", Some(&body)), 61)
-        .await;
+    endpoint.call(request("Sts", "Connect", Some(&body)), 61).await;
     let location = Location {
         addr: Some("127.0.0.1:7777".parse().unwrap()),
         product: 1,
@@ -569,10 +538,7 @@ async fn xml_connect_and_invalid_connect() {
     endpoint
         .call(request("Route", "RegisterProvider", Some(&body)), 62)
         .await;
-    assert_eq!(
-        server.snapshot("Auth").unwrap().providers[0].location,
-        location
-    );
+    assert_eq!(server.snapshot("Auth").unwrap().providers[0].location, location);
     // A second identity closes the socket and removes its providers.
     endpoint.send(&request("Sts", "Connect", None)).await;
     assert!(

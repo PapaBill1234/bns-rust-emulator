@@ -91,13 +91,10 @@ impl Fixture {
         let authority = Arc::new(TokenAuthority::new(Duration::from_secs(60), 16).unwrap());
         let now = Instant::now();
         let mut session = match backend {
-            Some(backend) => password::Session::with_backend(
-                binding.clone(),
-                authority.clone(),
-                &mut rng,
-                backend,
-            )
-            .unwrap(),
+            Some(backend) => {
+                password::Session::with_backend(binding.clone(), authority.clone(), &mut rng, backend)
+                    .unwrap()
+            }
             None => password::Session::new(binding.clone(), authority.clone(), &mut rng).unwrap(),
         };
         session
@@ -118,8 +115,7 @@ impl Fixture {
         }
     }
     fn receive(&mut self, bytes: &[u8]) -> Result<Vec<Vec<u8>>, wire::Error> {
-        self.wire
-            .receive(bytes, &self.store, &mut self.rng, self.now)
+        self.wire.receive(bytes, &self.store, &mut self.rng, self.now)
     }
     fn challenge(&mut self) -> Client {
         let bytes = encode(
@@ -213,14 +209,8 @@ fn plaintext_proof_then_encrypted_finish_and_single_use_game_guid() {
             let mut wrong = f.binding.clone();
             wrong.game_code = "OTHER".into();
             assert!(f.authority.consume(token, f.portal, &wrong, f.now).is_err());
-            assert!(f
-                .authority
-                .consume(token, f.portal, &f.binding, f.now)
-                .is_ok());
-            assert!(f
-                .authority
-                .consume(token, f.portal, &f.binding, f.now)
-                .is_err());
+            assert!(f.authority.consume(token, f.portal, &f.binding, f.now).is_ok());
+            assert!(f.authority.consume(token, f.portal, &f.binding, f.now).is_err());
         }
     }
 }
@@ -273,10 +263,7 @@ fn wrong_game_code_is_terminal_and_revokes_issued_tokens() {
         Err(wire::Error::Login(LoginError::Forbidden))
     ));
     assert_eq!(f.wire.state(), State::Closed);
-    assert!(f
-        .authority
-        .consume(token, f.portal, &f.binding, f.now)
-        .is_err());
+    assert!(f.authority.consume(token, f.portal, &f.binding, f.now).is_err());
 }
 #[test]
 fn malformed_xml_frames_and_bad_m1_close_the_session() {
@@ -345,10 +332,7 @@ fn request_token_uses_explicit_app_grant_backend() {
     send.apply(&mut bytes);
     let mut replies = f.receive(&bytes).unwrap();
     receive.apply(&mut replies[0]);
-    let V::Token {
-        authentication_token,
-    } = parse(&replies[0], 3110, 4)
-    else {
+    let V::Token { authentication_token } = parse(&replies[0], 3110, 4) else {
         panic!("app token")
     };
     assert_eq!(authentication_token, token);
@@ -385,9 +369,7 @@ fn reply_metadata_is_not_accepted_on_requests() {
     .frame(Some(1))
     .unwrap();
     frame.headers[0].value = "1R".into();
-    assert!(f
-        .receive(&Codec::default().encode(&frame).unwrap())
-        .is_err());
+    assert!(f.receive(&Codec::default().encode(&frame).unwrap()).is_err());
 }
 #[test]
 fn xml_error_does_not_expose_inputs() {

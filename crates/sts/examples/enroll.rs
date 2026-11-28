@@ -11,8 +11,7 @@ fn main() {
         eprintln!("usage: enroll <login> <password> <alias> <portal_guid> <account_guid> <slot> [user_name]");
         std::process::exit(2);
     }
-    let (login, password, alias, portal, account, slot) =
-        (&a[0], &a[1], &a[2], &a[3], &a[4], &a[5]);
+    let (login, password, alias, portal, account, slot) = (&a[0], &a[1], &a[2], &a[3], &a[4], &a[5]);
     let user = a.get(6).cloned().unwrap_or_else(|| login.clone());
     let rec = VerifierRecord::enroll(login, password.as_bytes(), &mut OsRng);
     println!(

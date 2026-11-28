@@ -1,4 +1,4 @@
-//! SlotSrv, login path only. RE: `Docs/Platform/StServers/RE/03-gameaccount-slot-spawn-world.md` §2.
+//! SlotSrv, login path only. RE: `docs/stservers/RE/03-gameaccount-slot-spawn-world.md` §2.
 use sts_core::{guid, service::target_user, Element, StsError};
 
 /// Slot type of a character slot (client string at `Client.exe` 0x15D9888).
@@ -24,11 +24,7 @@ pub fn char_slot_ids(user: &[u8; 16]) -> Vec<[u8; 16]> {
 /// (0xC1DF90) returns before it tells the lobby session, and the client does
 /// not ask LobbyGate for the character list. Types `customize` and `activity`
 /// have no data here.
-pub fn handle(
-    command: &str,
-    t: Option<&str>,
-    body: Option<&Element>,
-) -> Result<Option<Element>, StsError> {
+pub fn handle(command: &str, t: Option<&str>, body: Option<&Element>) -> Result<Option<Element>, StsError> {
     let Some(user) = target_user(t).and_then(|u| guid::parse(&u)) else {
         // ❓ Code and module are not decoded. The text is from `0x1400C82C0`.
         return Err(StsError::new(10, 0, 0).with_text("SlotMain: invalid to header"));
