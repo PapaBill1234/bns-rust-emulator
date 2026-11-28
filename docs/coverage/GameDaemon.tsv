@@ -1,0 +1,599 @@
+# anchor bns-lift fc9d728	cpp	rust	where
+AccessoryProperty::FieldDefine	MATCH	todo	
+AccessoryProperty::FieldMax	MATCH	todo	
+AccessoryProperty::Name	MATCH	todo	
+AccessoryProperty::SyncDefine	MATCH	todo	
+AccessoryProperty::SyncMax	MATCH	todo	
+AccessoryProperty::TypeId	MATCH	todo	
+AccessoryProperty::Version	MATCH	todo	
+AccountInventoryBoardGachaDrawByInstantPaymentTran::GetDefinition	DIFF	todo	
+AccountInventoryBoardGachaDrawByItemTran::GetDefinition	DIFF	todo	
+AccountInventoryBoardGachaParticipationCountPerSeasonTran::GetDefinition	DIFF	todo	
+AccountInventoryBoardGachaParticipationInfoPerPcTran::GetDefinition	DIFF	todo	
+AccountInventoryBoardGachaParticipationRewardStateTran::GetDefinition	DIFF	todo	
+AccountInventoryBoardGachaTakeParticipationRewardTran::GetDefinition	DIFF	todo	
+AccountInventoryGetGoodsCountTran::GetDefinition	MATCH	todo	
+AccountInventoryJumpingCharacter2TicketTran::GetDefinition	MATCH	todo	
+AccountInventoryListGoodsTran::GetDefinition	MATCH	todo	
+AccountInventoryRetrieveWarehouseItemListTran::GetDefinition	MATCH	todo	
+AccountInventoryRetrieveWarehouseLobbyServiceItemListTran::GetDefinition	MATCH	todo	
+AccountInventoryTakeGoodsTran::GetDefinition	MATCH	todo	
+AccountInventoryTakeWarehouseItemTran::GetDefinition	MATCH	todo	
+AcquiredSkill1::FieldDefine	MATCH	todo	
+AcquiredSkill1::FieldMax	MATCH	todo	
+AcquiredSkill1::Name	MATCH	todo	
+AcquiredSkill1::SyncDefine	MATCH	todo	
+AcquiredSkill1::SyncMax	MATCH	todo	
+AcquiredSkill1::TypeId	MATCH	todo	
+AcquiredSkill1::Version	MATCH	todo	
+ActSequenceLoader::GetTableType	MATCH	todo	
+ActSequenceLoader::ReadFromBuffer	MATCH	todo	
+Action::GetSlotId	MATCH	todo	
+Action::SetSlotId	MATCH	todo	
+Action::cancelAction	MATCH	todo	
+ActionQueue::generateInstanceId	MATCH	todo	
+ActionQueue::~ActionQueue	MATCH	replaced	Drop (RAII)
+ActivatedTeleport::FieldDefine	MATCH	todo	
+ActivatedTeleport::FieldMax	MATCH	todo	
+ActivatedTeleport::Name	MATCH	todo	
+ActivatedTeleport::SyncDefine	MATCH	todo	
+ActivatedTeleport::SyncMax	MATCH	todo	
+ActivatedTeleport::TypeId	MATCH	todo	
+AirDash::CheckToManipulate	MATCH	todo	
+AirDashAction::getPriority	MATCH	todo	
+AlertSender::AlertSender	MATCH	replaced	tracing
+AlertSender::Name	MATCH	replaced	tracing
+AlertSender::createSocket	MATCH	replaced	tracing
+AlertSender::fini	DIFF	replaced	tracing
+AlertSender::run	MATCH	replaced	tracing
+AlertSender::sendRemain	MATCH	replaced	tracing
+ArenaDungeonRoom::GetArenaAttraction	MATCH	todo	
+ArenaLobbyRoomUtil::IsDungeonGameMode	DIFF	todo	
+ArenaLobbyRoomUtil::IsPartyBattleFieldGameMode	DIFF	todo	
+ArenaLobbyRoomUtil::IsPublicRaidGameMode	MATCH	todo	
+ArenaPublicRaidRoom::GetArenaPortalPublicRaidModeType	MATCH	todo	
+ArenaPublicRaidRoom::GetPublicRaidKey	MATCH	todo	
+ArenaPublicRaidRoom::IsSetPublicRaidReservePcCount	MATCH	todo	
+ArenaPublicRaidRoom::SetPublicRaidReservePcCount	MATCH	todo	
+ArenaRoom::GetArenaPortalPublicRaidModeType	MATCH	todo	
+AssentGuildCraftTran::GetDefinition	DIFF	todo	
+AttractionState::CanChangeChannel	MATCH	todo	
+AttractionState::~AttractionState	MATCH	replaced	Drop (RAII)
+BIT_initDStream	MATCH	todo	
+BIT_reloadDStream	MATCH	todo	
+BannedWordFilterDynamicMemoryManager::Alloc	MATCH	todo	
+BannedWordFilterDynamicMemoryManager::Free	MATCH	todo	
+BannedWordFilterDynamicMemoryManager::Realloc	MATCH	todo	
+BossChallengeAttractionState::AvailableNextStep	DIFF	todo	
+BossChallengeAttractionState::EnableInfiniteHyperEnergy	MATCH	todo	
+BossChallengeAttractionState::GetTypeName	MATCH	todo	
+BossCombatSequence::ReserveTransitBerserk	MATCH	todo	
+BrainRaidBoss::GetLastTargetId	MATCH	todo	
+BrainRaidBoss::GetState	MATCH	todo	
+ChallengeListProperty::FieldDefine	MATCH	todo	
+ChallengeListProperty::FieldMax	MATCH	todo	
+ChallengeListProperty::SyncDefine	MATCH	todo	
+ChallengeListProperty::SyncMax	MATCH	todo	
+ChallengeListProperty::TypeId	MATCH	todo	
+ChallengePartyAttractionState::GetTypeName	MATCH	todo	
+ChallengePartyAttractionState::SetAttractionOption	MATCH	todo	
+ChangeCharacterAppearanceTran::GetDefinition	MATCH	todo	
+ChangeCharacterRaceTran::GetDefinition	MATCH	todo	
+ChangeCharacterSexTran::GetDefinition	MATCH	todo	
+ChangeWeaponAppearanceTran::GetDefinition	DIFF	todo	
+ClientOption::FieldDefine	MATCH	todo	
+ClientOption::FieldMax	MATCH	todo	
+ClientOption::Name	MATCH	todo	
+ClientOption::SyncDefine	MATCH	todo	
+ClientOption::SyncMax	MATCH	todo	
+ClientOption::TypeId	MATCH	todo	
+CollectingProperty::FieldDefine	MATCH	todo	
+CollectingProperty::FieldMax	MATCH	todo	
+CollectingProperty::Name	MATCH	todo	
+CollectingProperty::SyncDefine	MATCH	todo	
+CollectingProperty::SyncMax	MATCH	todo	
+CollectingProperty::TypeId	MATCH	todo	
+ConfirmInvitationChallengePartyTran::GetDefinition	DIFF	todo	
+ConfirmInvitationMentoringTran::GetDefinition	DIFF	todo	
+ContentQuotaProperty::FieldDefine	MATCH	todo	
+ContentQuotaProperty::FieldMax	MATCH	todo	
+ContentQuotaProperty::Name	MATCH	todo	
+ContentQuotaProperty::SyncDefine	MATCH	todo	
+ContentQuotaProperty::SyncMax	MATCH	todo	
+ContractGuildCraftTran::GetDefinition	DIFF	todo	
+ContractGuildUniformTran::GetDefinition	DIFF	todo	
+CostumeProperty::FieldDefine	MATCH	todo	
+CostumeProperty::FieldMax	MATCH	todo	
+CostumeProperty::Name	MATCH	todo	
+CostumeProperty::SyncDefine	MATCH	todo	
+CostumeProperty::SyncMax	MATCH	todo	
+CostumeProperty::Version	MATCH	todo	
+CreateChallengePartyTran::GetDefinition	DIFF	todo	
+CreateCharacterTran::GetDefinition	MATCH	todo	
+CreatureProperty::FieldDefine	MATCH	todo	
+CreatureProperty::FieldMax	MATCH	todo	
+CreatureProperty::Name	MATCH	todo	
+CreatureProperty::SyncDefine	MATCH	todo	
+CreatureProperty::SyncMax	MATCH	todo	
+CreatureProperty::Version	MATCH	todo	
+Data::SlateScrollCache::~SlateScrollCache	DIFF	replaced	Drop (RAII)
+DeleteCharacterTran::GetDefinition	MATCH	todo	
+DeleteGuildTran::GetDefinition	MATCH	todo	
+DeliverPostTran::GetDefinition	DIFF	todo	
+DepositInGuildBankTran::GetDefinition	DIFF	todo	
+DepositInGuildBankTranEx::GetDefinition	DIFF	todo	
+DetachPostAttachmentTran_IndetachFixed::GetDefinition	MATCH	todo	
+DiscoveryArea::FieldDefine	MATCH	todo	
+DiscoveryArea::FieldMax	MATCH	todo	
+DiscoveryArea::Name	MATCH	todo	
+DiscoveryArea::SyncDefine	MATCH	todo	
+DiscoveryArea::SyncMax	MATCH	todo	
+DiscoveryArea::TypeId	MATCH	todo	
+DonateGuildCraftBrandMaterialTran::GetDefinition	DIFF	todo	
+DonateGuildCraftNormalMaterialTran::GetDefinition	DIFF	todo	
+DonateGuildUniformTran::GetDefinition	DIFF	todo	
+DrAliasMapImpl::Clear	DIFF	todo	
+DrAliasMapImpl::Count	MATCH	todo	
+DrAliasMapImpl::DrAliasMapImpl	DIFF	todo	
+DrAliasMapImpl::WriteToBuffer	MATCH	todo	
+DrAutoKeyElMap::destroy	MATCH	todo	
+DrAutoKeyInnerIter::IsValid	MATCH	todo	
+DrAutoKeyInnerIter::Next	MATCH	todo	
+DrAutoKeyInnerIter::Ptr	MATCH	todo	
+DrAutoKeyTable::Find	MATCH	todo	
+DrAutoKeyTable::FinishLoadAlias	MATCH	todo	
+DrDataReaderImpl::DrDataReaderImpl	MATCH	todo	
+DrDataReaderImpl::~DrDataReaderImpl	MATCH	replaced	Drop (RAII)
+DrDataTableImpl::DrDataTableImpl	MATCH	todo	
+DrDataTableImpl::ReferenceCopiedEl	MATCH	todo	
+DrDataTableImpl::Setup	MATCH	todo	
+DrDataTableImpl::UseLegacyElHeader	MATCH	todo	
+DrDefLog::Write	MATCH	todo	
+DrHeapMemory::Alloc	MATCH	todo	
+DrHeapMemory::DrHeapMemory	MATCH	todo	
+DrHeapMemory::Free	MATCH	todo	
+DrHeapMemory::Realloc	MATCH	todo	
+DrMemoryManager::SetupMemory	MATCH	todo	
+DrMultiKeyElMap::count	MATCH	todo	
+DrMultiKeyInnerIter::IsValid	MATCH	todo	
+DrMultiKeyInnerIter::Next	MATCH	todo	
+DrMultiKeyInnerIter::Ptr	MATCH	todo	
+DrMultiKeyTable::Find	MATCH	todo	
+DrParallelWorkerManager::Execute	MATCH	todo	
+DrParallelWorkerManager::Init	MATCH	todo	
+DrParallelWorkerManager::SetWorkerFunc	MATCH	todo	
+DrParallelWorkerManager::SetWorkerInitFunc	MATCH	todo	
+DrParallelWorkerManager::StartWorkerPool	DIFF	todo	
+DuelAttractionState::CanResurrect	DIFF	todo	
+DuelAttractionState::CanTakeAchievementReward	MATCH	todo	
+DuelAttractionState::GetGameType	MATCH	todo	
+DuelAttractionState::GetTypeName	MATCH	todo	
+DuelAttractionState::OnZoneAttractionEventTimer	MATCH	todo	
+DuelBot::GetAOEDefendPowerModify	MATCH	todo	
+DuelBot::GetAbnormalAttackPowerModify	MATCH	todo	
+DuelBot::GetAbnormalDefendPowerModify	MATCH	todo	
+DuelBot::GetAttackCounterDamageModify	MATCH	todo	
+DuelBot::GetAttackCriticalDamageModify	MATCH	todo	
+DuelBot::GetAttackCriticalValueModify	MATCH	todo	
+DuelBot::GetAttackHitValueModify	MATCH	todo	
+DuelBot::GetAttackParryPierceModify	MATCH	todo	
+DuelBot::GetAttackPerfectParryDamageModify	MATCH	todo	
+DuelBot::GetAttackPierceModify	MATCH	todo	
+DuelBot::GetAttackStiffDurationValueModify	MATCH	todo	
+DuelBot::GetCastDurationValueModify	MATCH	todo	
+DuelBot::GetDefendCounterReduceModify	MATCH	todo	
+DuelBot::GetDefendCriticalDamageModify	MATCH	todo	
+DuelBot::GetDefendCriticalValueModify	MATCH	todo	
+DuelBot::GetDefendDodgeValueModify	MATCH	todo	
+DuelBot::GetDefendForceValueModify	MATCH	todo	
+DuelBot::GetDefendParryReduceModify	MATCH	todo	
+DuelBot::GetDefendParryValueModify	MATCH	todo	
+DuelBot::GetDefendPerfectParryReduceModify	MATCH	todo	
+DuelBot::GetDefendPhysicalValueModify	MATCH	todo	
+DuelBot::GetDefendStiffDurationValueModify	MATCH	todo	
+DuelBot::GetHatePowerModify	MATCH	todo	
+DuelBot::GetHealPowerModify	MATCH	todo	
+DuelBot::GetLastAttackLimitTime	MATCH	todo	
+DuelBot::GetLastAttackedLimitTime	MATCH	todo	
+DuelBot::GetLastComboExecFirstLimitTime	MATCH	todo	
+DuelBot::GetLastComboExecFirstResult	MATCH	todo	
+DuelBot::GetLastComboExecLastLimitTime	MATCH	todo	
+DuelBot::GetLastComboExecLastResult	MATCH	todo	
+DuelBot::GetLastComboFireLimitTime	MATCH	todo	
+DuelBot::GetLastComboSkill	MATCH	todo	
+DuelBot::SetLastAttackLimitTime	MATCH	todo	
+DuelBot::SetLastAttackedLimitTime	MATCH	todo	
+DuelBot::SetLastComboExecFirstLimitTime	MATCH	todo	
+DuelBot::SetLastComboExecFirstResult	MATCH	todo	
+DuelBot::SetLastComboExecLastLimitTime	MATCH	todo	
+DuelBot::SetLastComboExecLastResult	MATCH	todo	
+DuelBot::SetLastComboFireLimitTime	MATCH	todo	
+DuelBot::SetLastComboSkill	MATCH	todo	
+DuelBotActionQueue::GetMovement	MATCH	todo	
+DuelBotActionQueue::GetOperation	MATCH	todo	
+DuelBotChallengeAttractionState::GetTypeName	MATCH	todo	
+DuelBotTrainingRoomResultTran::GetDefinition	DIFF	todo	
+DuelBotTrainingRoomRewardTran::GetDefinition	DIFF	todo	
+DuelBotTrainingRoomScore::FieldDefine	MATCH	todo	
+DuelBotTrainingRoomScore::FieldMax	MATCH	todo	
+DuelBotTrainingRoomScore::Name	MATCH	todo	
+DuelBotTrainingRoomScore::SyncDefine	MATCH	todo	
+DuelBotTrainingRoomScore::SyncMax	MATCH	todo	
+DuelBotTrainingRoomScore::TypeId	MATCH	todo	
+DuelResultTran::GetDefinition	DIFF	todo	
+EffectProperty::FieldDefine	MATCH	todo	
+EffectProperty::FieldMax	MATCH	todo	
+EffectProperty::Name	MATCH	todo	
+EffectProperty::SyncDefine	MATCH	todo	
+EffectProperty::SyncMax	MATCH	todo	
+Env::GetActionRadius	MATCH	todo	
+Env::GetManipulateDuration	MATCH	todo	
+Env::GetOwnerId	MATCH	todo	
+ExtraCreatureProperty::FieldDefine	MATCH	todo	
+ExtraCreatureProperty::FieldMax	MATCH	todo	
+ExtraCreatureProperty::Name	MATCH	todo	
+ExtraCreatureProperty::SyncDefine	MATCH	todo	
+ExtraCreatureProperty::SyncMax	MATCH	todo	
+ExtraCreatureProperty::TypeId	MATCH	todo	
+FSE_buildDTable	MATCH	replaced	zstd crate (third-party C code)
+FSE_count_simple	MATCH	replaced	zstd crate (third-party C code)
+FSE_decompress_usingDTable	MATCH	replaced	zstd crate (third-party C code)
+FSE_decompress_wksp	MATCH	replaced	zstd crate (third-party C code)
+FSE_readNCount	MATCH	replaced	zstd crate (third-party C code)
+FishingProperty::FieldDefine	MATCH	todo	
+FishingProperty::FieldMax	MATCH	todo	
+FishingProperty::Name	MATCH	todo	
+FishingProperty::SyncDefine	MATCH	todo	
+FishingProperty::SyncMax	MATCH	todo	
+FishingProperty::TypeId	MATCH	todo	
+GameDaemon::GetTimerInterval	MATCH	todo	
+GameDaemon::IsArenaDaemon	MATCH	todo	
+GameDaemon::IsArenaDungeonDaemon	MATCH	todo	
+GameDaemon::IsArenaEnabledGameDaemon	MATCH	todo	
+GameDaemon::Name	MATCH	todo	
+GameDaemon::SetEventReplyCacheHello	MATCH	todo	
+GameDaemon::ShortName	MATCH	todo	
+GameObjectIdManager::~GameObjectIdManager	MATCH	replaced	Drop (RAII)
+GemProperty::FieldDefine	MATCH	todo	
+GemProperty::FieldMax	MATCH	todo	
+GemProperty::Name	MATCH	todo	
+GemProperty::SyncDefine	MATCH	todo	
+GemProperty::SyncMax	MATCH	todo	
+GeoRegion::GetEnv	MATCH	todo	
+GetDataReaderInterfaceVersion	MATCH	todo	
+GroceryProperty::FieldDefine	MATCH	todo	
+GroceryProperty::FieldMax	MATCH	todo	
+GroceryProperty::Name	MATCH	todo	
+GroceryProperty::SyncDefine	MATCH	todo	
+GroceryProperty::SyncMax	MATCH	todo	
+GroceryProperty::Version	MATCH	todo	
+HUF_readStats	MATCH	replaced	zstd crate (third-party C code)
+HeapMemoryManager::Alloc	MATCH	replaced	Vec / Rust allocator
+HeapMemoryManager::AllocZero	MATCH	replaced	Vec / Rust allocator
+HeapMemoryManager::Initialize	MATCH	replaced	Vec / Rust allocator
+HeapMemoryManager::ReallocZero	MATCH	replaced	Vec / Rust allocator
+IncreaseUniformRegistrationQuotaTran::GetDefinition	DIFF	todo	
+InstantPaymentTran::GetDefinition	DIFF	todo	
+ItemBase<AccessoryTrait>::GetClass	MATCH	todo	
+ItemBase<AccessoryTrait>::GetDataId	MATCH	todo	
+ItemBase<AccessoryTrait>::GetDepot	MATCH	todo	
+ItemBase<AccessoryTrait>::GetPos	MATCH	todo	
+ItemBase<AccessoryTrait>::GetSequestration	MATCH	todo	
+ItemBase<GemTrait>::GetClass	MATCH	todo	
+ItemBase<GroceryTrait>::GetClass	MATCH	todo	
+ItemBase<WeaponTrait>::GetFieldCount	MATCH	todo	
+Json::FastWriter::~FastWriter	DIFF	replaced	Drop (RAII)
+LeaveChallengePartyTran::GetDefinition	DIFF	todo	
+LeaveMentoringTran::GetDefinition	DIFF	todo	
+LeaveWorldTran::GetDefinition	MATCH	todo	
+LoadTableBinder::Execute	MATCH	todo	
+LoadTableMT_PostProcBinder::Execute	MATCH	todo	
+LoadTableMT_PreProcBinder::Execute	MATCH	todo	
+LobbyTokenAuthTran::GetDefinition	MATCH	todo	
+LogArchive::Name	MATCH	todo	
+LogArchive::isPingTimeExpired	DIFF	todo	
+LogServerSessionHandler::~LogServerSessionHandler	MATCH	replaced	Drop (RAII)
+Logger	MATCH	todo	
+LogoutArenaTran::GetDefinition	MATCH	todo	
+MakeGuildCraftTran::GetDefinition	DIFF	todo	
+MakeGuildUniformTran::GetDefinition	DIFF	todo	
+MarkExpressPostTran::GetDefinition	MATCH	todo	
+MentoringProperty::FieldDefine	MATCH	todo	
+MentoringProperty::FieldMax	MATCH	todo	
+MentoringProperty::Name	MATCH	todo	
+MentoringProperty::SyncDefine	MATCH	todo	
+MentoringProperty::SyncMax	MATCH	todo	
+MileageDepositTran::GetDefinition	DIFF	todo	
+NPGetChannelPropertyTran::GetDefinition	DIFF	todo	
+NPGroupInfoTran::GetDefinition	DIFF	todo	
+NPRegisterServiceTran::GetDefinition	DIFF	todo	
+NPValidateGroupTran::GetDefinition	DIFF	todo	
+Npc::GetAOEDefendPowerModify	MATCH	todo	
+Npc::GetAbnormalAttackPowerModify	MATCH	todo	
+Npc::GetAbnormalDefendPowerModify	MATCH	todo	
+Npc::GetAttackAttributeModify	MATCH	todo	
+Npc::GetAttackCounterDamageModify	MATCH	todo	
+Npc::GetAttackCriticalDamageModify	MATCH	todo	
+Npc::GetAttackCriticalValueModify	MATCH	todo	
+Npc::GetAttackHitValueModify	MATCH	todo	
+Npc::GetAttackParryPierceModify	MATCH	todo	
+Npc::GetAttackPerfectParryDamageModify	MATCH	todo	
+Npc::GetAttackPierceModify	MATCH	todo	
+Npc::GetAttackStiffDurationValueModify	MATCH	todo	
+Npc::GetCastDurationValueModify	MATCH	todo	
+Npc::GetDefendCounterReduceModify	MATCH	todo	
+Npc::GetDefendCriticalDamageModify	MATCH	todo	
+Npc::GetDefendCriticalValueModify	MATCH	todo	
+Npc::GetDefendDodgeValueModify	MATCH	todo	
+Npc::GetDefendForceValueModify	MATCH	todo	
+Npc::GetDefendParryReduceModify	MATCH	todo	
+Npc::GetDefendParryValueModify	MATCH	todo	
+Npc::GetDefendPerfectParryReduceModify	MATCH	todo	
+Npc::GetDefendPhysicalValueModify	MATCH	todo	
+Npc::GetDefendStiffDurationValueModify	MATCH	todo	
+Npc::GetHatePowerModify	MATCH	todo	
+Npc::GetHealPowerModify	MATCH	todo	
+Npc::GetRAttackAbnormalHitModify	MATCH	todo	
+Npc::GetRAttackAoePierceModify	MATCH	todo	
+Npc::GetRDefendAbnormalDodgeModify	MATCH	todo	
+Npc::GetRHypermovePowerModify	MATCH	todo	
+Npc::GetRSupportPowerModify	MATCH	todo	
+NpcContribution::Reset	MATCH	todo	
+NpcContribution::TotalDamage	MATCH	todo	
+NpcPartyTimer::TimerExpired	MATCH	todo	
+PartyBattleFieldAttractionState::CanProgressQuest	DIFF	todo	
+PartyBattleFieldAttractionState::CanResurrect	DIFF	todo	
+PartyBattleFieldAttractionState::CanTakeAchievementReward	MATCH	todo	
+PartyBattleFieldAttractionState::CheckToManipulateEnv	MATCH	todo	
+PartyBattleFieldAttractionState::DisposeFieldItem	MATCH	todo	
+PartyBattleFieldAttractionState::EnableInfiniteHyperEnergy	MATCH	todo	
+PartyBattleFieldAttractionState::GetTypeName	MATCH	todo	
+PartyBattleFieldAttractionState::Leave	MATCH	todo	
+PartyBattleFieldAttractionState::OnCanceledEnvManipulation	MATCH	todo	
+PartyBattleFieldAttractionState::OnDamagedEvent	MATCH	todo	
+PartyBattleFieldAttractionState::OnDead	MATCH	todo	
+PartyBattleFieldAttractionState::OnEnterFootSwitch	MATCH	todo	
+PartyBattleFieldAttractionState::OnEnvManipulated	MATCH	todo	
+PartyBattleFieldAttractionState::TryToManipulateEnv	MATCH	todo	
+PartyBattleResultTran::GetDefinition	DIFF	todo	
+Pc::ClearLastComboSkillValue	MATCH	todo	
+Pc::GetLastAttackLimitTime	MATCH	todo	
+Pc::GetLastAttackedLimitTime	MATCH	todo	
+Pc::GetLastComboExecFirstLimitTime	MATCH	todo	
+Pc::GetLastComboExecFirstResult	MATCH	todo	
+Pc::GetLastComboExecLastLimitTime	MATCH	todo	
+Pc::GetLastComboExecLastResult	MATCH	todo	
+Pc::GetLastComboFireLimitTime	MATCH	todo	
+Pc::GetLastComboSkill	MATCH	todo	
+Pc::GetSkillResultContext	MATCH	todo	
+Pc::IsExceptHate	MATCH	todo	
+Pc::SetExceptHate	MATCH	todo	
+Pc::SetLastAttackLimitTime	MATCH	todo	
+Pc::SetLastAttackedLimitTime	MATCH	todo	
+Pc::SetLastComboExecFirstLimitTime	MATCH	todo	
+Pc::SetLastComboExecFirstResult	MATCH	todo	
+Pc::SetLastComboExecLastLimitTime	MATCH	todo	
+Pc::SetLastComboExecLastResult	MATCH	todo	
+Pc::SetLastComboFireLimitTime	MATCH	todo	
+Pc::SetLastComboSkill	MATCH	todo	
+PcActionQueue::GetOperation	MATCH	todo	
+PcContribution::PcContribution	MATCH	todo	
+PcPublicRaidState::CheckAddScoreCoolTime	MATCH	todo	
+PcPublicRaidState::GetAddScoreCount	MATCH	todo	
+PcPublicRaidState::IncrementAddScoreCount	MATCH	todo	
+PcPublicRaidState::IsEventAttendee	MATCH	todo	
+PcPublicRaidState::ResetEventAttendee	MATCH	todo	
+PcPublicRaidState::SetAddScoreCoolTime	MATCH	todo	
+PcPublicRaidState::SetEventAttendee	MATCH	todo	
+PickupAction::availableCancel	DIFF	todo	
+PickupDeadBodyAction::availableCancel	MATCH	todo	
+PublicRaid::GetMaxPcCount	MATCH	todo	
+PublicRaid::GetTypeName	MATCH	todo	
+PutItemIntoClosetTran::GetDefinition	DIFF	todo	
+PutOnGuildUniformTran::GetDefinition	DIFF	todo	
+PutdownFieldItemAction::availableCancel	MATCH	todo	
+QuestList::FieldDefine	MATCH	todo	
+QuestList::FieldMax	MATCH	todo	
+QuestList::Name	MATCH	todo	
+QuestList::SyncDefine	MATCH	todo	
+QuestList::SyncMax	MATCH	todo	
+QuestProperty::FieldDefine	MATCH	todo	
+QuestProperty::FieldMax	MATCH	todo	
+QuestProperty::Name	MATCH	todo	
+QuestProperty::SyncDefine	MATCH	todo	
+QuestProperty::SyncMax	MATCH	todo	
+QuestTableImpl::GetMaxQuestId	MATCH	todo	
+QuestTableImpl::GetMaxQuestNum	MATCH	todo	
+QuestTableImpl::GetQuest	MATCH	todo	
+QuestTableImpl::GetQuestByIndex	MATCH	todo	
+QuestTableImpl::QuestTableImpl	MATCH	todo	
+RaidDungeonBindProperty::FieldDefine	MATCH	todo	
+RaidDungeonBindProperty::FieldMax	MATCH	todo	
+RaidDungeonBindProperty::Name	MATCH	todo	
+RaidDungeonBindProperty::SyncDefine	MATCH	todo	
+RaidDungeonBindProperty::SyncMax	MATCH	todo	
+RaidDungeonUnbindProperty::FieldDefine	MATCH	todo	
+RaidDungeonUnbindProperty::FieldMax	MATCH	todo	
+RaidDungeonUnbindProperty::Name	MATCH	todo	
+RaidDungeonUnbindProperty::SyncDefine	MATCH	todo	
+RaidDungeonUnbindProperty::SyncMax	MATCH	todo	
+RaidDungeonUnbindProperty::TypeId	MATCH	todo	
+RandomStore::FieldDefine	MATCH	todo	
+RandomStore::FieldMax	MATCH	todo	
+RandomStore::Name	MATCH	todo	
+RandomStore::SyncDefine	MATCH	todo	
+RandomStore::SyncMax	MATCH	todo	
+RandomStore::TypeId	MATCH	todo	
+RankingSeasonInfo::~RankingSeasonInfo	MATCH	replaced	Drop (RAII)
+RecycleTimeProperty::FieldDefine	MATCH	todo	
+RecycleTimeProperty::FieldMax	MATCH	todo	
+RecycleTimeProperty::Name	MATCH	todo	
+RecycleTimeProperty::SyncDefine	MATCH	todo	
+RecycleTimeProperty::SyncMax	MATCH	todo	
+RegisterBidTran::GetDefinition	MATCH	todo	
+RegisterGuildUniformTran::GetDefinition	DIFF	todo	
+RegisterGuildUniformWithDeletionTran::GetDefinition	DIFF	todo	
+RegisterPurchaseTran::GetDefinition	MATCH	todo	
+RenameCharacterTran::GetDefinition	MATCH	todo	
+RenameGuildTran::GetDefinition	DIFF	todo	
+RepairWithCampfireAction::availableCancel	MATCH	todo	
+RestoreCharacterTran::GetDefinition	MATCH	todo	
+ReturnToArenaLobbyTran::GetDefinition	MATCH	todo	
+SeasonContentsCombatRecord::FieldDefine	MATCH	todo	
+SeasonContentsCombatRecord::FieldMax	MATCH	todo	
+SeasonContentsCombatRecord::Name	MATCH	todo	
+SeasonContentsCombatRecord::SyncDefine	MATCH	todo	
+SeasonContentsCombatRecord::SyncMax	MATCH	todo	
+SeasonContentsCombatRecord::TypeId	MATCH	todo	
+SeasonContentsTimeAttackRecord::FieldDefine	MATCH	todo	
+SeasonContentsTimeAttackRecord::FieldMax	MATCH	todo	
+SeasonContentsTimeAttackRecord::Name	MATCH	todo	
+SeasonContentsTimeAttackRecord::SyncDefine	MATCH	todo	
+SeasonContentsTimeAttackRecord::SyncMax	MATCH	todo	
+SkillAction::getDashAngle	MATCH	todo	
+SkillPage::FieldDefine	MATCH	todo	
+SkillPage::FieldMax	MATCH	todo	
+SkillPage::Name	MATCH	todo	
+SkillPage::SyncDefine	MATCH	todo	
+SkillPage::SyncMax	MATCH	todo	
+SkillPage::TypeId	MATCH	todo	
+SkillSkinProperty::FieldDefine	MATCH	todo	
+SkillSkinProperty::FieldMax	MATCH	todo	
+SkillSkinProperty::Name	MATCH	todo	
+SkillSkinProperty::SyncDefine	MATCH	todo	
+SkillSkinProperty::SyncMax	MATCH	todo	
+SkillSkinProperty::TypeId	MATCH	todo	
+SkillTrainingRoom::GetTypeName	MATCH	todo	
+SlateProperty::FieldDefine	MATCH	todo	
+SlateProperty::FieldMax	MATCH	todo	
+SlateProperty::SyncDefine	MATCH	todo	
+SlateProperty::SyncMax	MATCH	todo	
+SlateProperty::TypeId	MATCH	todo	
+StringBuilderW::AppendFormat	MATCH	todo	
+StringBuilderW::~StringBuilderW	MATCH	replaced	Drop (RAII)
+Summoned::FinishCombat	MATCH	todo	
+Summoned::GetAOEDefendPowerModify	MATCH	todo	
+Summoned::GetAbnormalAttackPowerModify	MATCH	todo	
+Summoned::GetAbnormalDefendPowerModify	MATCH	todo	
+Summoned::GetAttackAttributeModify	MATCH	todo	
+Summoned::GetAttackCounterDamageModify	MATCH	todo	
+Summoned::GetAttackCriticalDamageModify	MATCH	todo	
+Summoned::GetAttackCriticalValueModify	MATCH	todo	
+Summoned::GetAttackHitValueModify	MATCH	todo	
+Summoned::GetAttackParryPierceModify	MATCH	todo	
+Summoned::GetAttackPerfectParryDamageModify	MATCH	todo	
+Summoned::GetAttackPierceModify	MATCH	todo	
+Summoned::GetAttackStiffDurationValueModify	MATCH	todo	
+Summoned::GetCastDurationValueModify	MATCH	todo	
+Summoned::GetDefendCounterReduceModify	MATCH	todo	
+Summoned::GetDefendCriticalDamageModify	MATCH	todo	
+Summoned::GetDefendCriticalValueModify	MATCH	todo	
+Summoned::GetDefendDodgeValueModify	MATCH	todo	
+Summoned::GetDefendForceValueModify	MATCH	todo	
+Summoned::GetDefendParryReduceModify	MATCH	todo	
+Summoned::GetDefendParryValueModify	MATCH	todo	
+Summoned::GetDefendPerfectParryReduceModify	MATCH	todo	
+Summoned::GetDefendPhysicalValueModify	MATCH	todo	
+Summoned::GetDefendStiffDurationValueModify	MATCH	todo	
+Summoned::GetHatePowerModify	MATCH	todo	
+Summoned::GetHealPowerModify	MATCH	todo	
+Summoned::GetRAttackAbnormalHitModify	MATCH	todo	
+Summoned::GetRAttackAoePierceModify	MATCH	todo	
+Summoned::GetRDefendAbnormalDodgeModify	MATCH	todo	
+Summoned::GetRHypermovePowerModify	MATCH	todo	
+Summoned::GetRSupportPowerModify	MATCH	todo	
+Summoned::StartCombat	MATCH	todo	
+SummonedProperty::FieldDefine	MATCH	todo	
+SummonedProperty::FieldMax	MATCH	todo	
+SummonedProperty::Name	MATCH	todo	
+SummonedProperty::SyncDefine	MATCH	todo	
+SummonedProperty::SyncMax	MATCH	todo	
+SystemMultiEvent::~SystemMultiEvent	MATCH	replaced	Drop (RAII)
+TakeAchievementRewardTran::GetDefinition	DIFF	todo	
+TakeItemFromClosetTran::GetDefinition	DIFF	todo	
+TakeTimeBasedPlayRewardTran::GetDefinition	DIFF	todo	
+TargetSelectorForDamageTransferNpcSquad::~TargetSelectorForDamageTransferNpcSquad	DIFF	replaced	Drop (RAII)
+TendencyFieldAttractionState::DisableMoveToArena	MATCH	todo	
+TendencyFieldAttractionState::DisableMoveToSkillTrainingRoom	MATCH	todo	
+TendencyFieldAttractionState::DrainTendencyScores	MATCH	todo	
+TendencyFieldAttractionState::EnableChangeFactionCostume	MATCH	todo	
+TendencyFieldAttractionState::EnableInfiniteHyperEnergy	MATCH	todo	
+TendencyFieldAttractionState::EnableSetGuildMeetingPlace	MATCH	todo	
+TendencyFieldAttractionState::EnableWarpToGuildMember	MATCH	todo	
+TendencyFieldAttractionState::GetGameType	MATCH	todo	
+TendencyFieldAttractionState::GetTypeName	MATCH	todo	
+Thread::stop	MATCH	replaced	crates net + runtime (shard loop, timers)
+Thread::yield	MATCH	replaced	crates net + runtime (shard loop, timers)
+Thread::~Thread	MATCH	replaced	Drop (RAII)
+ThreadManager::StopThread	DIFF	replaced	crates net + runtime (shard loop, timers)
+TimeAttackRecordResultTran::GetDefinition	DIFF	todo	
+TimeBasedPlaySeasonSchedule::Rule::Rule	MATCH	ported	crates/core-lobbydaemon/src/time_based_play_season_schedule.rs:44
+TryRegisterGuildTran::GetDefinition	MATCH	todo	
+UpdateBidTran::GetDefinition	MATCH	todo	
+UpdateGuildLevelTran::GetDefinition	DIFF	todo	
+User::GetId	MATCH	todo	
+WarFieldAttractionState::GetTypeName	MATCH	todo	
+WeaponProperty::FieldDefine	MATCH	todo	
+WeaponProperty::FieldMax	MATCH	todo	
+WeaponProperty::Name	MATCH	todo	
+WeaponProperty::SyncDefine	MATCH	todo	
+WeaponProperty::SyncMax	MATCH	todo	
+WithdrawFromGuildBankTran::GetDefinition	DIFF	todo	
+ZSTD_BtFindBestMatch	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_BtFindBestMatch_extDict	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_BtFindBestMatch_selectMLS	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_BtFindBestMatch_selectMLS_extDict	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_DUBT_findBestMatch	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_HcFindBestMatch_extDict_selectMLS	DIFF	replaced	zstd crate (third-party C code)
+ZSTD_HcFindBestMatch_selectMLS	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_btlazy2	DIFF	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_btlazy2_extDict	DIFF	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_btopt	DIFF	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_btopt_extDict	DIFF	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_btultra	DIFF	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_btultra_extDict	DIFF	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_doubleFast	DIFF	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_doubleFast_extDict	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_doubleFast_extDict_generic	DIFF	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_fast	DIFF	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_fast_dictMatchState	DIFF	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_fast_extDict	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_fast_extDict_generic	DIFF	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_greedy	DIFF	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_greedy_extDict	DIFF	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_lazy	DIFF	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_lazy2	DIFF	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_lazy2_extDict	DIFF	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_lazy_extDict	DIFF	replaced	zstd crate (third-party C code)
+ZSTD_count	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_count_2segments	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_downscaleStat	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_hashPtr	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_insertAndFindFirstIndexHash3	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_insertAndFindFirstIndex_internal	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_insertBt1	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_insertDUBT1	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_litLengthContribution	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_readMINMATCH	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_rescaleFreqs	DIFF	replaced	zstd crate (third-party C code)
+ZSTD_storeSeq	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_updateDUBT	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_updateRep	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_updateStats	MATCH	replaced	zstd crate (third-party C code)
+ZipPackedReaderIO::Close	DIFF	todo	
+ZipPackedReaderIO::Next	MATCH	todo	
+ZoneSerializedObject::TimerExpired	MATCH	todo	
+_FindPESection	MATCH	replaced	Rust std / CRT
+_IsNonwritableInCurrentImage	MATCH	replaced	Rust std / CRT
+_IsNonwritableInCurrentImage$filt$0	MATCH	replaced	unwind funclet: Drop (RAII)
+_ValidateImageBase	MATCH	replaced	Rust std / CRT
+_matherr	MATCH	replaced	Rust std / CRT
+_onexit	MATCH	replaced	Rust std / CRT
+_onexit$fin$0	MATCH	replaced	unwind funclet: Drop (RAII)
+atexit	MATCH	replaced	Rust std / CRT
+destroy	MATCH	todo	
+loadTableWorker	MATCH	todo	
+md5_init	MATCH	todo	
+pre_c_init	MATCH	replaced	Rust std / CRT
+pre_cpp_init	MATCH	replaced	Rust std / CRT
+wmainCRTStartup	MATCH	replaced	Rust std / CRT

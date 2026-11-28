@@ -21,7 +21,7 @@ import argparse, json, os, re, subprocess, sys, collections
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
-EXES = ['CacheGate', 'SmartCouponDaemon', 'PostOfficeDaemon', 'LobbyGate', 'LobbyDaemon']
+EXES = ['CacheGate', 'SmartCouponDaemon', 'PostOfficeDaemon', 'LobbyGate', 'LobbyDaemon', 'GameDaemon']
 OUT = os.path.join(REPO, 'docs', 'coverage')
 
 
