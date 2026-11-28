@@ -1,6 +1,6 @@
 # Rust coverage of the C++ lift
 
-Anchor: bns-lift `8713bdf`. Made by `tools/coverage/coverage.py --write`. Do not edit.
+Anchor: bns-lift `4b349ce`. Made by `tools/coverage/coverage.py --write`. Do not edit.
 
 | Exe | C++ symbols | ported | replaced | override | todo (MATCH) | todo (DIFF) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -9,6 +9,6 @@ Anchor: bns-lift `8713bdf`. Made by `tools/coverage/coverage.py --write`. Do not
 | PostOfficeDaemon | 758 | 284 | 429 | 45 | 0 | 0 |
 | LobbyGate | 738 | 217 | 471 | 50 | 0 | 0 |
 | LobbyDaemon | 1324 | 812 | 462 | 50 | 0 | 0 |
-| GameDaemon | 607 | 1 | 83 | 0 | 465 | 58 |
+| GameDaemon | 610 | 247 | 101 | 0 | 257 | 5 |
 
 Status: `ported` = a Rust `PDB:` line names the symbol. `replaced` = a rule in `tools/coverage/rules.tsv` (the modern runtime replaces it). Other values come from `tools/coverage/overrides/*.tsv`. `todo` = not ported yet.
