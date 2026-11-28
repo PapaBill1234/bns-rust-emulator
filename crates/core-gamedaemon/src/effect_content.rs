@@ -1,6 +1,15 @@
-//! `EffectContent.cpp` (lift file `effectcontent_cpp_2.cpp`): the `checkApply` slots of some effect kinds.
+//! `EffectContent.cpp` and `EffectContent.h` (lift files `effectcontent_cpp_2.cpp` and `effectcontent_h.cpp`):
+//! the `checkApply` slots and the `GetDataSubType` slots of some effect kinds.
+//!
+//! LIFT: R15 asks for one module for each C++ file. The two lift files hold the same classes, thus they share
+//! this module.
 //!
 //! The lift reads the target through views. The port gives the same fields in [`GameObjectView`].
+
+/// PDB: `Data::EffectRecordSubType`. The lift enum has no enumerators yet.
+// LIFT: the values come from the 2019 bodies (effectcontent_h.cpp). ❓ The PDB enumerator names are not looked up.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct EffectRecordSubType(pub i32);
 
 /// LIFT: `GetObjectType` (effectcontent_cpp_2.cpp, inline). The object type is the high 16 bits of the id.
 // ❓ The PDB names of the inline helpers are not looked up.
@@ -69,9 +78,60 @@ impl DebuffGuildBattleFieldEffect {
     }
 }
 
+/// PDB: `TransitEffect`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct TransitEffect(pub EffectView);
+
+impl TransitEffect {
+    /// PDB: `TransitEffect::GetDataSubType` (GameDaemon 0x479ee0).
+    pub fn get_data_sub_type(&self) -> EffectRecordSubType {
+        EffectRecordSubType(44)
+    }
+}
+
+/// PDB: `DashEffect`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct DashEffect(pub EffectView);
+
+impl DashEffect {
+    /// PDB: `DashEffect::GetDataSubType` (GameDaemon 0x47a4a0).
+    pub fn get_data_sub_type(&self) -> EffectRecordSubType {
+        EffectRecordSubType(612)
+    }
+}
+
+/// PDB: `FallDamageEffect`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct FallDamageEffect(pub EffectView);
+
+impl FallDamageEffect {
+    /// PDB: `FallDamageEffect::GetDataSubType` (GameDaemon 0x47a520).
+    pub fn get_data_sub_type(&self) -> EffectRecordSubType {
+        EffectRecordSubType(613)
+    }
+}
+
+/// PDB: `AirDashEffect`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct AirDashEffect(pub EffectView);
+
+impl AirDashEffect {
+    /// PDB: `AirDashEffect::GetDataSubType` (GameDaemon 0x47a530).
+    pub fn get_data_sub_type(&self) -> EffectRecordSubType {
+        EffectRecordSubType(614)
+    }
+}
+
 /// PDB: `OceanicEffect`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct OceanicEffect(pub EffectView);
+
+impl OceanicEffect {
+    /// PDB: `OceanicEffect::GetDataSubType` (GameDaemon 0x47a770).
+    pub fn get_data_sub_type(&self) -> EffectRecordSubType {
+        EffectRecordSubType(622)
+    }
+}
 
 impl OceanicEffect {
     /// PDB: `OceanicEffect::checkApply` (GameDaemon 0x5cc380).
@@ -84,6 +144,13 @@ impl OceanicEffect {
 /// PDB: `FallDeathEffect`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct FallDeathEffect(pub EffectView);
+
+impl FallDeathEffect {
+    /// PDB: `FallDeathEffect::GetDataSubType` (GameDaemon 0x47a7f0).
+    pub fn get_data_sub_type(&self) -> EffectRecordSubType {
+        EffectRecordSubType(623)
+    }
+}
 
 impl FallDeathEffect {
     /// PDB: `FallDeathEffect::checkApply` (GameDaemon 0x5cc5f0).
@@ -162,6 +229,17 @@ mod tests {
         assert!(!FallDeathEffect(v).check_apply());
         v.target.dead = 2;
         assert!(FallDeathEffect(v).check_apply());
+    }
+
+    #[test]
+    fn get_data_sub_type_values() {
+        let v = EffectView::default();
+        assert_eq!(TransitEffect(v).get_data_sub_type(), EffectRecordSubType(44));
+        assert_eq!(DashEffect(v).get_data_sub_type(), EffectRecordSubType(612));
+        assert_eq!(FallDamageEffect(v).get_data_sub_type(), EffectRecordSubType(613));
+        assert_eq!(AirDashEffect(v).get_data_sub_type(), EffectRecordSubType(614));
+        assert_eq!(OceanicEffect(v).get_data_sub_type(), EffectRecordSubType(622));
+        assert_eq!(FallDeathEffect(v).get_data_sub_type(), EffectRecordSubType(623));
     }
 
     #[test]
