@@ -215,6 +215,9 @@ pub struct Config {
     /// PDB: `BnsCommonConfig::Config`. The host loads `bns.common.config.xml` at step 1 of
     /// `LobbyDaemon::initialize` (0x9b300). `None` = null: only the tests start with no file.
     pub bns_common_config: Option<shared::bns_common_config_definition::BnsCommonConfig>,
+    /// PDB: `LobbyDaemon::_localeset`. The host makes it from `support-languages` with
+    /// [`lobby_locale::LobbyLocaleSet::initialize`]. Empty = no locale: each name check then fails.
+    pub localeset: lobby_locale::LobbyLocaleSet,
 }
 
 /// A message between shards, or from the host.

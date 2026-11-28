@@ -27,6 +27,7 @@ use core_lobbydaemon::character_seam::CharacterConfig;
 use core_lobbydaemon::lobby_config::ContentsRuleValues;
 use core_lobbydaemon::lobby_db::LobbyDbRunner;
 use core_lobbydaemon::lobby_game_data_handler::GuildNameConfig;
+use core_lobbydaemon::lobby_locale::LobbyLocaleSet;
 use core_lobbydaemon::{
     ACCOUNT_INVENTORY_LINK, Config, GAMED_LISTENER, LOBBY_GATE_LISTENER, LOBBY_INFO_GATE_LISTENER,
     MANAGE_LISTENER, NP_GAME_SERVICE_LINK, POST_OFFICE_LINK,
@@ -291,6 +292,10 @@ fn make_config(
         .check(contents_rule.use_bot_priority_queue)
         .map_err(|reason| Error::Launch(reason.into()))?;
     let d = &d;
+    // PDB: the locale set step of `LobbyDaemon::initialize` (0x9b300), after the database step. A fail stops
+    // the start.
+    let localeset =
+        LobbyLocaleSet::initialize(&d.support_languages).map_err(|e| Error::Launch(e.to_string().into()))?;
     let banned_word_filter = load_banned_word_filter(&d.data_path, &mut read)?;
     // LIFT: one warning for each host seam.
     tracing::warn!("[lobbyd], no database in this host: each db call gives the fail result");
@@ -351,6 +356,7 @@ fn make_config(
     c.contents_rule = contents_rule;
     c.banned_word_filter = Some(banned_word_filter);
     c.bns_common_config = Some(bns_common_config);
+    c.localeset = localeset;
     Ok(c)
 }
 
@@ -374,6 +380,8 @@ fn main() -> ExitCode {
 #[cfg(test)]
 mod tests {
     use std::path::PathBuf;
+
+    use core_lobbydaemon::lobby_locale::LanguageType;
 
     use super::*;
 
@@ -582,6 +590,22 @@ mod tests {
             make_config(&section(), no_filter),
             Err(Error::Launch(_))
         ));
+    }
+
+    #[test]
+    fn support_languages_reach_the_core_config() {
+        let mut d = section();
+        d.support_languages = "korean;thai".to_owned();
+        let c = make_config(&d, rules).unwrap_or_else(|e| unreachable!("{e}"));
+        assert_eq!(c.localeset.locales.len(), 2);
+        assert!(c.localeset.has(LanguageType::LANGUAGE_KOREAN));
+        assert!(c.localeset.has(LanguageType::LANGUAGE_THAI));
+        assert!(!c.localeset.has(LanguageType::LANGUAGE_DEFAULT));
+        // The C++ default "default" gives one default locale.
+        let c = make_config(&section(), rules).unwrap_or_else(|e| unreachable!("{e}"));
+        assert!(c.localeset.has(LanguageType::LANGUAGE_DEFAULT));
+        d.support_languages = ";".to_owned();
+        assert!(matches!(make_config(&d, rules), Err(Error::Launch(_))));
     }
 
     type Clear = fn(&mut LobbyDaemonSection);

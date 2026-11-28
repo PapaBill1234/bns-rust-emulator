@@ -119,11 +119,12 @@ impl GamedSeam {
         enable_account_contents: false,
     };
 
-    /// The production value: [`GamedSeam::DEFAULT`] with the config keys of `config`.
+    /// The production value: each field comes from `config`.
     #[must_use]
     pub fn from_config(config: &crate::Config) -> Self {
         Self {
             guild_name: config.guild_name.clone(),
+            localeset: config.localeset.clone(),
             banned_word_filter: config.banned_word_filter.clone(),
             enable_friend_message_notification: config.enable_friend_message_notification,
             friend_message_recipient_app_ids: config.friend_message_recipient_app_ids.clone(),
@@ -137,7 +138,6 @@ impl GamedSeam {
                 .bns_common_config
                 .as_ref()
                 .map_or(Id128::ZERO, |c| c.np_client_app_id),
-            ..Self::DEFAULT
         }
     }
 

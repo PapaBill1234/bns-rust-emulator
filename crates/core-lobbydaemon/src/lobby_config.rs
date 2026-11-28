@@ -56,6 +56,7 @@ impl Default for Config {
             contents_rule: ContentsRuleValues::DEFAULT,
             banned_word_filter: None,
             bns_common_config: None,
+            localeset: crate::lobby_locale::LobbyLocaleSet::default(),
         }
     }
 }
@@ -190,6 +191,22 @@ mod tests {
         assert_eq!(g.np_client_app_id, common.np_client_app_id);
         assert_ne!(g.np_app_id, bloodlib::string_util::Id128::ZERO);
         assert_ne!(g.np_app_id, g.np_client_app_id);
+    }
+
+    #[test]
+    fn seams_copy_the_localeset() {
+        use crate::character_seam::CharacterSeam;
+        use crate::lobby_locale::{LanguageType, LobbyLocaleSet};
+        let c = Config {
+            localeset: LobbyLocaleSet::initialize("korean;english").unwrap_or_default(),
+            ..Config::default()
+        };
+        let g = GamedSeam::from_config(&c);
+        let s = CharacterSeam::from_config(&c);
+        assert_eq!(g.localeset, c.localeset);
+        assert_eq!(s.localeset, c.localeset);
+        assert!(s.localeset.has(LanguageType::LANGUAGE_ENGLISH));
+        assert!(!s.localeset.has(LanguageType::LANGUAGE_THAI));
     }
 
     #[test]
