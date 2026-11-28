@@ -212,6 +212,9 @@ pub struct Config {
     /// PDB: `LobbyDaemon::_bannedWordFilter`. The host loads `BnSFilterName.txt` from `data-path`. `None` = null:
     /// each name check then fails with `SWF_ERROR`.
     pub banned_word_filter: Option<banned_word::SharedBannedWordFilter>,
+    /// PDB: `BnsCommonConfig::Config`. The host loads `bns.common.config.xml` at step 1 of
+    /// `LobbyDaemon::initialize` (0x9b300). `None` = null: only the tests start with no file.
+    pub bns_common_config: Option<shared::bns_common_config_definition::BnsCommonConfig>,
 }
 
 /// A message between shards, or from the host.

@@ -111,7 +111,7 @@ impl GamedSeam {
         enable_friend_message_notification: false,
         // The default of `LobbyConfigDef.cpp` is an empty text: no recipient.
         friend_message_recipient_app_ids: Vec::new(),
-        // LIFT: the daemon config does not hold `BnsCommonConfig` yet. Required keys; the zero id is a stand-in.
+        // The zero id = no `BnsCommonConfig` (`Config::bns_common_config` is `None`, tests only).
         np_app_id: Id128::ZERO,
         np_client_app_id: Id128::ZERO,
         // `ContentsRuleConfigDefinition.cpp`: the C++ defaults (rva 0x129d2a and 0x12b02a).
@@ -129,6 +129,14 @@ impl GamedSeam {
             friend_message_recipient_app_ids: config.friend_message_recipient_app_ids.clone(),
             use_time_based_play_schedule: config.contents_rule.use_time_based_play_schedule,
             enable_account_contents: config.contents_rule.enable_account_contents,
+            np_app_id: config
+                .bns_common_config
+                .as_ref()
+                .map_or(Id128::ZERO, |c| c.np_app_id),
+            np_client_app_id: config
+                .bns_common_config
+                .as_ref()
+                .map_or(Id128::ZERO, |c| c.np_client_app_id),
             ..Self::DEFAULT
         }
     }
