@@ -304,6 +304,7 @@ fn make_config(
     tracing::warn!("[lobbyd], SetTimeZoneBias, the host has no time zone source: bias(minutes):0");
     let mut c = Config::default();
     c.enable_auction_escrow_service = d.enable_auction_escrow_service;
+    c.enable_game_time_schedule = d.enable_game_time_schedule;
     c.use_info_gate = d.use_info_gate;
     c.reserved_min_info_gate_wid_range = short(
         "reserved-info-gate-wid-range-min",
@@ -606,6 +607,16 @@ mod tests {
         assert!(c.localeset.has(LanguageType::LANGUAGE_DEFAULT));
         d.support_languages = ";".to_owned();
         assert!(matches!(make_config(&d, rules), Err(Error::Launch(_))));
+    }
+
+    #[test]
+    fn enable_game_time_schedule_reaches_the_core_config() {
+        let mut d = section();
+        let c = make_config(&d, rules).unwrap_or_else(|e| unreachable!("{e}"));
+        assert!(!c.enable_game_time_schedule);
+        d.enable_game_time_schedule = true;
+        let c = make_config(&d, rules).unwrap_or_else(|e| unreachable!("{e}"));
+        assert!(c.enable_game_time_schedule);
     }
 
     type Clear = fn(&mut LobbyDaemonSection);

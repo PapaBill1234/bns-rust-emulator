@@ -20,10 +20,11 @@ impl LobbyDaemon {
     /// [`Self::on_start_after_np`] fails. Returns true when the start goes on: then
     /// [`Self::on_start_after_np`] runs now, or after the first NP connect.
     ///
-    /// LIFT: only shard 0 runs the start steps. The other shards have no channel to start.
+    /// LIFT: only shard 0 runs the start steps. The other shards have no channel to start. Each shard starts
+    /// its own game-time scheduler.
     pub(crate) fn on_start(&mut self, cx: &mut Cx<'_, Msg, Job>) -> bool {
         if self.shard.id != ShardId(0) {
-            return true;
+            return self.on_start_game_time_scheduler(cx);
         }
         // LIFT: `LobbyDaemon::init` gives false before `onStart` when the world registry or the world reporter
         // fails (see `setup_game_worlds`). The core has no init step, so the daemon stops here.
@@ -32,8 +33,9 @@ impl LobbyDaemon {
             return false;
         }
         // PARITY: `ObjPoolTimer::Start(1000)` and `_tick->Start()` are the host clock. The core has no pool timer.
-        // ❓ `GameTimeScheduler::Start` is not ported (see `game_time_schedule`). The C++ step is
-        // `"[lobby], start game-time-scheduler fail"`.
+        if !self.on_start_game_time_scheduler(cx) {
+            return false;
+        }
         if !self.on_start_np(cx) {
             return false;
         }
@@ -42,6 +44,19 @@ impl LobbyDaemon {
             return true;
         }
         if !self.on_start_after_np(cx) {
+            cx.out.push(Action::Shutdown);
+            return false;
+        }
+        true
+    }
+
+    /// The game-time step of `LobbyDaemon::onStart` (LobbyDaemon 0x9dca0):
+    /// `_gameTimeScheduler != nullptr && !_gameTimeScheduler->Start()`.
+    ///
+    /// Returns false (and pushes `Action::Shutdown`) when the start fails.
+    fn on_start_game_time_scheduler(&mut self, cx: &mut Cx<'_, Msg, Job>) -> bool {
+        if !self.game_time_scheduler_start(cx) {
+            tracing::error!("[lobby], start game-time-scheduler fail");
             cx.out.push(Action::Shutdown);
             return false;
         }
@@ -93,6 +108,7 @@ mod tests {
     use contract::{Event, ShardId, ShardInfo};
 
     use crate::LobbyDaemon;
+    use crate::game_time_schedule::GAME_TIME_SCHEDULER_TIMER;
     use crate::game_world::GAME_WORLD_REPORTER_TIMER;
     use crate::lobby_daemon_np::{NP_START_TIMER, NP_START_WAIT_MS};
     use crate::tests::config;
@@ -177,6 +193,79 @@ mod tests {
         let (ok, rec) = h.with_cx(LobbyDaemon::on_start_after_np);
         assert!(!ok);
         assert_eq!(rec, vec![]);
+    }
+
+    /// The game-time timer and the current queue of `Start` at the wall time of `h`, with no time zone bias.
+    fn game_time_start(h: &Harness<LobbyDaemon>) -> (Recorded<crate::Msg, crate::Job>, usize) {
+        let wall = contract::UnixTime::after(h.start_wall, h.now).0;
+        let hour_start = wall - wall.rem_euclid(3600);
+        let delay = u64::try_from((hour_start - wall + 3600) * 1000).unwrap();
+        // `TEST_START` is a Tuesday: weekday 1.
+        let hour = usize::try_from(wall.rem_euclid(86_400) / 3600).unwrap();
+        (
+            Recorded::SetTimer {
+                token: GAME_TIME_SCHEDULER_TIMER,
+                at: h.now + delay,
+            },
+            24 + hour,
+        )
+    }
+
+    fn game_time_config() -> crate::Config {
+        let mut cfg = config();
+        cfg.enable_game_time_schedule = true;
+        // `local_queue_time` has the tests of the bias.
+        cfg.time_zone_bias = 0;
+        cfg
+    }
+
+    #[test]
+    fn on_start_starts_game_time_scheduler() {
+        let mut h = Harness::<LobbyDaemon>::with_shard(&game_time_config(), shard(0, 1));
+        let (timer, index) = game_time_start(&h);
+        let (ok, rec) = h.with_cx(LobbyDaemon::on_start);
+        assert!(ok);
+        assert_eq!(
+            rec,
+            vec![
+                timer,
+                Recorded::SetTimer {
+                    token: GAME_WORLD_REPORTER_TIMER,
+                    at: h.now + 5_000,
+                }
+            ]
+        );
+        let s = h.service.game_time_scheduler.as_ref().unwrap();
+        assert!(s.run);
+        assert_eq!(s.current_queue, index);
+        assert!(s.queues[index].block);
+        assert_eq!(s.queues[index].index, i32::try_from(index).unwrap());
+    }
+
+    #[test]
+    fn on_start_other_shard_starts_game_time_scheduler() {
+        let mut h = Harness::<LobbyDaemon>::with_shard(&game_time_config(), shard(1, 2));
+        let (timer, _) = game_time_start(&h);
+        let (ok, rec) = h.with_cx(LobbyDaemon::on_start);
+        assert!(ok);
+        assert_eq!(rec, vec![timer]);
+    }
+
+    #[test]
+    fn on_start_game_time_scheduler_fail_stops() {
+        for id in [0, 1] {
+            let mut h = Harness::<LobbyDaemon>::with_shard(&game_time_config(), shard(id, 2));
+            h.service.game_time_scheduler.as_mut().unwrap().run = true;
+            let (ok, rec) = h.with_cx(LobbyDaemon::on_start);
+            assert!(!ok);
+            assert_eq!(rec, vec![Recorded::Shutdown]);
+        }
+    }
+
+    #[test]
+    fn new_makes_no_game_time_scheduler_when_off() {
+        let h = Harness::<LobbyDaemon>::with_shard(&config(), shard(0, 1));
+        assert!(h.service.game_time_scheduler.is_none());
     }
 
     #[test]

@@ -41,6 +41,10 @@ impl LobbyError {
     pub const LOBERR_INVALID_STATE: Self = Self(17);
     /// PDB: `LOBERR_STOP_PLAY_ALREADY_RESERVED`.
     pub const LOBERR_STOP_PLAY_ALREADY_RESERVED: Self = Self(25);
+    /// PDB: `LOBERR_GAME_TIME_SCHEDULE_NO_NEED_TO_SCHEDULE`.
+    pub const LOBERR_GAME_TIME_SCHEDULE_NO_NEED_TO_SCHEDULE: Self = Self(26);
+    /// PDB: `LOBERR_GAME_TIME_SCHEDULE_IN_SCHEDULED_BLOCK_TIME`.
+    pub const LOBERR_GAME_TIME_SCHEDULE_IN_SCHEDULED_BLOCK_TIME: Self = Self(27);
 }
 
 /// PDB: `CliSession::ErrCode`.
@@ -367,6 +371,8 @@ pub struct CliSession {
     ///
     /// ❓ The ctor (0x33490) sets false. No lifted code sets it to true.
     pub is_mobile: bool,
+    /// PDB: `_scheduledEndTime`. `None` = null.
+    pub scheduled_end_time: Option<crate::game_time_schedule::GameTimeScheduleNode>,
 }
 
 impl CliSession {
@@ -401,6 +407,7 @@ impl CliSession {
             stop_play_seq: 0,
             info_gate_token: Id128::ZERO,
             is_mobile: false,
+            scheduled_end_time: None,
         }
     }
 
@@ -415,9 +422,10 @@ impl CliSession {
 
     /// PDB: `CliSession::logout` (LobbyDaemon 0x34750).
     ///
-    /// LIFT: the stop-play timer and the scheduled end time are not ported. The logout notify to the account
-    /// inventory and the presence logout to NP are not ported (no link).
+    /// LIFT: the stop-play timer is not ported. The logout notify to the account inventory and the presence logout
+    /// to NP are not ported (no link).
     pub fn logout(&mut self, env: &mut Env<'_, '_>) {
+        self.release_scheduled_end_time(env.world.game_time_scheduler.as_mut());
         if self.login {
             // PDB: `LobbyDB::UpdateLastLogout`. The C++ does not use the result.
             env.cx.job(Job::UpdateLastLogout {
@@ -431,6 +439,38 @@ impl CliSession {
         if self.np_login {
             self.np_login = false;
             tracing::debug!(cli_key = self.clikey, cli_state = %self.state, "[cs], logout from np");
+        }
+    }
+
+    /// PDB: `CliSession::setScheduledEndTime` (LobbyDaemon 0x37890).
+    ///
+    /// LIFT: `scheduler` is `LobbyDaemon::_instance->_gameTimeScheduler` of `releaseScheduledEndTime`.
+    pub fn set_scheduled_end_time(
+        &mut self,
+        node: crate::game_time_schedule::GameTimeScheduleNode,
+        scheduler: Option<&mut crate::game_time_schedule::GameTimeScheduler>,
+    ) {
+        if self.scheduled_end_time.is_some() {
+            tracing::error!(
+                cli_key = self.clikey, cli_state = %self.state,
+                "== CRASH == [cs], set scheduled end time exception; already exists"
+            );
+            self.release_scheduled_end_time(scheduler);
+        }
+        self.scheduled_end_time = Some(node);
+    }
+
+    /// PDB: `CliSession::releaseScheduledEndTime` (LobbyDaemon 0x37950).
+    ///
+    /// LIFT: `scheduler` is `LobbyDaemon::_instance->_gameTimeScheduler`.
+    pub fn release_scheduled_end_time(
+        &mut self,
+        scheduler: Option<&mut crate::game_time_schedule::GameTimeScheduler>,
+    ) {
+        if let Some(node) = self.scheduled_end_time.take()
+            && let Some(scheduler) = scheduler
+        {
+            scheduler.unschedule(self, &node);
         }
     }
 

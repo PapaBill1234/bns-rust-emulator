@@ -891,7 +891,7 @@ fn start_cli_session_wlobby_token_job_get_grade_level_expire_finalizes_session()
                 config: &d.config,
                 index,
                 gates: &d.lgatechmgr,
-                world: crate::WorldLink::new(&mut d.token_desk, &d.gamedchmgr),
+                world: crate::WorldLink::new(&mut d.token_desk, &d.gamedchmgr, &mut d.game_time_scheduler),
                 np: crate::np_service_channel::NpLink::None,
                 acciv: crate::account_inventory_channel::AccountInventoryLink::None,
             };
@@ -1259,7 +1259,7 @@ fn kick_job_world_kick_results() {
                 config: &d.config,
                 index,
                 gates: &d.lgatechmgr,
-                world: crate::WorldLink::new(&mut d.token_desk, &d.gamedchmgr),
+                world: crate::WorldLink::new(&mut d.token_desk, &d.gamedchmgr, &mut d.game_time_scheduler),
                 np: crate::np_service_channel::NpLink::None,
                 acciv: crate::account_inventory_channel::AccountInventoryLink::None,
             };

@@ -28,6 +28,7 @@ impl Default for Config {
             account_inventory_link: ACCOUNT_INVENTORY_LINK,
             post_office_link: POST_OFFICE_LINK,
             enable_auction_escrow_service: false,
+            enable_game_time_schedule: false,
             np_game_service_link: NP_GAME_SERVICE_LINK,
             reserved_min_lobby_gate_wid_range: 0,
             reserved_max_lobby_gate_wid_range: 0,

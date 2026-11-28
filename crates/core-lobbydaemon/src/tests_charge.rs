@@ -176,7 +176,7 @@ fn with_session<R>(
             config: &d.config,
             index: &mut d.clisessions.index,
             gates: &d.lgatechmgr,
-            world: crate::WorldLink::new(&mut d.token_desk, &d.gamedchmgr),
+            world: crate::WorldLink::new(&mut d.token_desk, &d.gamedchmgr, &mut d.game_time_scheduler),
             np: NpLink::new(&mut d.npservchmgr, d.config.np.is_some(), d.shard.id),
         };
         f(s, &mut env)
@@ -2210,4 +2210,24 @@ fn game_time_scheduler_handle_event_not_run() {
     );
     assert_eq!(scheduler(&h).current_queue, 0);
     assert!(!scheduler(&h).queues[0].block);
+}
+
+#[test]
+fn logout_releases_scheduled_end_time() {
+    let mut h = remote();
+    let key = seed(&mut h, CliState::S2_0, at_gate());
+    with_scheduler(&mut h, 5, &[7, key]);
+    let node = crate::game_time_schedule::GameTimeScheduleNode {
+        clikey: key,
+        queue_index: 5,
+    };
+    sess(&mut h, key).scheduled_end_time = Some(node);
+    let ((), _) = with_session(&mut h, key, |s, env| s.logout(env));
+    assert_eq!(sess(&mut h, key).scheduled_end_time, None);
+    assert_eq!(scheduler(&h).queues[5].queue, vec![7]);
+    // No scheduler: the session drops the node.
+    h.service.game_time_scheduler = None;
+    sess(&mut h, key).scheduled_end_time = Some(node);
+    let ((), _) = with_session(&mut h, key, |s, env| s.logout(env));
+    assert_eq!(sess(&mut h, key).scheduled_end_time, None);
 }

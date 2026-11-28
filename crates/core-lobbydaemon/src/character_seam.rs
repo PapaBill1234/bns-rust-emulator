@@ -510,7 +510,7 @@ pub(crate) mod testing {
                 config: &d.config,
                 table: &mut d.clisessions,
                 gates: &d.lgatechmgr,
-                world: crate::WorldLink::new(&mut d.token_desk, &d.gamedchmgr),
+                world: crate::WorldLink::new(&mut d.token_desk, &d.gamedchmgr, &mut d.game_time_scheduler),
                 np: NpLink::new(&mut d.npservchmgr, d.config.np.is_some(), d.shard.id),
             };
             d.job_mgr
