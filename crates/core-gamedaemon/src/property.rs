@@ -1,8 +1,11 @@
 //! `*Property.cpp` (lift files `accessoryproperty.cpp`, `creatureproperty.cpp` and the other property files): the
 //! type, version, name and field table getters of the property classes.
 //!
-//! LIFT: R15 asks for one module for each C++ file. The 20 property files have the same 4 to 7 one-line getters.
-//! One module keeps them together; each class has its own type.
+//! LIFT: R15 asks for one module for each C++ file. The 30 property files have the same 4 to 7 one-line getters.
+//! One module keeps them together; each class has its own type. Card gd-2 adds the 10 record classes
+//! (`acquiredskill1.cpp`, `activatedteleport.cpp`, `clientoption_h.cpp`, `discoveryarea.cpp`,
+//! `duelbottrainingroomscore.cpp`, `questlist.cpp`, `randomstore.cpp`, `seasoncontentscombatrecord.cpp`,
+//! `seasoncontentstimeattackrecord.cpp`, `skillpage.cpp`).
 //!
 //! The field and sync tables are class statics. `Property::initInstance` sets them at start-up. That function is
 //! not lifted, thus the lift leaves them at zero and null. [`PropertyStatics::default`] gives the same state.
@@ -790,6 +793,420 @@ impl WeaponProperty {
     }
 }
 
+/// PDB: `AcquiredSkill1`. The class statics of the property (see the module doc).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct AcquiredSkill1(pub PropertyStatics);
+
+impl AcquiredSkill1 {
+    /// PDB: `AcquiredSkill1::TypeId` (GameDaemon 0x19280).
+    pub const TYPE_ID: i32 = 21;
+
+    /// PDB: `AcquiredSkill1::Version` (GameDaemon 0x6f86d0).
+    ///
+    /// The exe shares the code with `QuestTableImpl::GetTableType` (return 11).
+    pub const VERSION: i32 = 11;
+
+    /// PDB: `AcquiredSkill1::Name` (GameDaemon 0x19290).
+    pub const NAME: &'static str = "AcquiredSkill1";
+
+    /// PDB: `AcquiredSkill1::TypeId` (GameDaemon 0x19280).
+    pub fn type_id(&self) -> i32 {
+        Self::TYPE_ID
+    }
+
+    /// PDB: `AcquiredSkill1::Version` (GameDaemon 0x6f86d0).
+    pub fn version(&self) -> i32 {
+        Self::VERSION
+    }
+
+    /// PDB: `AcquiredSkill1::Name` (GameDaemon 0x19290).
+    pub fn name(&self) -> &'static str {
+        Self::NAME
+    }
+
+    /// PDB: `AcquiredSkill1::FieldMax` (GameDaemon 0x192a0).
+    pub fn field_max(&self) -> i32 {
+        self.0.field_max
+    }
+
+    /// PDB: `AcquiredSkill1::FieldDefine` (GameDaemon 0x192b0).
+    pub fn field_define(&self) -> Option<&'static [FieldDef]> {
+        self.0.field_define
+    }
+
+    /// PDB: `AcquiredSkill1::SyncMax` (GameDaemon 0x192c0).
+    pub fn sync_max(&self) -> i32 {
+        self.0.sync_max
+    }
+
+    /// PDB: `AcquiredSkill1::SyncDefine` (GameDaemon 0x192d0).
+    pub fn sync_define(&self) -> Option<&'static [SyncBufferDef]> {
+        self.0.sync_define
+    }
+}
+
+/// PDB: `ActivatedTeleport`. The class statics of the property (see the module doc).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ActivatedTeleport(pub PropertyStatics);
+
+impl ActivatedTeleport {
+    /// PDB: `ActivatedTeleport::TypeId` (GameDaemon 0x193f0).
+    pub const TYPE_ID: i32 = 13;
+
+    /// PDB: `ActivatedTeleport::Name` (GameDaemon 0x19400).
+    pub const NAME: &'static str = "ActivatedTeleport";
+
+    /// PDB: `ActivatedTeleport::TypeId` (GameDaemon 0x193f0).
+    pub fn type_id(&self) -> i32 {
+        Self::TYPE_ID
+    }
+
+    /// PDB: `ActivatedTeleport::Name` (GameDaemon 0x19400).
+    pub fn name(&self) -> &'static str {
+        Self::NAME
+    }
+
+    /// PDB: `ActivatedTeleport::FieldMax` (GameDaemon 0x19410).
+    pub fn field_max(&self) -> i32 {
+        self.0.field_max
+    }
+
+    /// PDB: `ActivatedTeleport::FieldDefine` (GameDaemon 0x19420).
+    pub fn field_define(&self) -> Option<&'static [FieldDef]> {
+        self.0.field_define
+    }
+
+    /// PDB: `ActivatedTeleport::SyncMax` (GameDaemon 0x19430).
+    pub fn sync_max(&self) -> i32 {
+        self.0.sync_max
+    }
+
+    /// PDB: `ActivatedTeleport::SyncDefine` (GameDaemon 0x19440).
+    pub fn sync_define(&self) -> Option<&'static [SyncBufferDef]> {
+        self.0.sync_define
+    }
+}
+
+/// PDB: `ClientOption`. The class statics of the property (see the module doc).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ClientOption(pub PropertyStatics);
+
+impl ClientOption {
+    /// PDB: `ClientOption::TypeId` (GameDaemon 0x19490).
+    pub const TYPE_ID: i32 = 14;
+
+    /// PDB: `ClientOption::Name` (GameDaemon 0x194a0).
+    pub const NAME: &'static str = "ClientOption";
+
+    /// PDB: `ClientOption::TypeId` (GameDaemon 0x19490).
+    pub fn type_id(&self) -> i32 {
+        Self::TYPE_ID
+    }
+
+    /// PDB: `ClientOption::Name` (GameDaemon 0x194a0).
+    pub fn name(&self) -> &'static str {
+        Self::NAME
+    }
+
+    /// PDB: `ClientOption::FieldMax` (GameDaemon 0x194b0).
+    pub fn field_max(&self) -> i32 {
+        self.0.field_max
+    }
+
+    /// PDB: `ClientOption::FieldDefine` (GameDaemon 0x194c0).
+    pub fn field_define(&self) -> Option<&'static [FieldDef]> {
+        self.0.field_define
+    }
+
+    /// PDB: `ClientOption::SyncMax` (GameDaemon 0x194d0).
+    pub fn sync_max(&self) -> i32 {
+        self.0.sync_max
+    }
+
+    /// PDB: `ClientOption::SyncDefine` (GameDaemon 0x194e0).
+    pub fn sync_define(&self) -> Option<&'static [SyncBufferDef]> {
+        self.0.sync_define
+    }
+}
+
+/// PDB: `DiscoveryArea`. The class statics of the property (see the module doc).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct DiscoveryArea(pub PropertyStatics);
+
+impl DiscoveryArea {
+    /// PDB: `DiscoveryArea::TypeId` (GameDaemon 0x19750).
+    pub const TYPE_ID: i32 = 12;
+
+    /// PDB: `DiscoveryArea::Name` (GameDaemon 0x19760).
+    pub const NAME: &'static str = "DiscoveryArea";
+
+    /// PDB: `DiscoveryArea::TypeId` (GameDaemon 0x19750).
+    pub fn type_id(&self) -> i32 {
+        Self::TYPE_ID
+    }
+
+    /// PDB: `DiscoveryArea::Name` (GameDaemon 0x19760).
+    pub fn name(&self) -> &'static str {
+        Self::NAME
+    }
+
+    /// PDB: `DiscoveryArea::FieldMax` (GameDaemon 0x19770).
+    pub fn field_max(&self) -> i32 {
+        self.0.field_max
+    }
+
+    /// PDB: `DiscoveryArea::FieldDefine` (GameDaemon 0x19780).
+    pub fn field_define(&self) -> Option<&'static [FieldDef]> {
+        self.0.field_define
+    }
+
+    /// PDB: `DiscoveryArea::SyncMax` (GameDaemon 0x19790).
+    pub fn sync_max(&self) -> i32 {
+        self.0.sync_max
+    }
+
+    /// PDB: `DiscoveryArea::SyncDefine` (GameDaemon 0x197a0).
+    pub fn sync_define(&self) -> Option<&'static [SyncBufferDef]> {
+        self.0.sync_define
+    }
+}
+
+/// PDB: `DuelBotTrainingRoomScore`. The class statics of the property (see the module doc).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct DuelBotTrainingRoomScore(pub PropertyStatics);
+
+impl DuelBotTrainingRoomScore {
+    /// PDB: `DuelBotTrainingRoomScore::TypeId` (GameDaemon 0x1a050).
+    pub const TYPE_ID: i32 = 33;
+
+    /// PDB: `DuelBotTrainingRoomScore::Name` (GameDaemon 0x197e0).
+    pub const NAME: &'static str = "DuelBotTrainingRoomScore";
+
+    /// PDB: `DuelBotTrainingRoomScore::TypeId` (GameDaemon 0x1a050).
+    pub fn type_id(&self) -> i32 {
+        Self::TYPE_ID
+    }
+
+    /// PDB: `DuelBotTrainingRoomScore::Name` (GameDaemon 0x197e0).
+    pub fn name(&self) -> &'static str {
+        Self::NAME
+    }
+
+    /// PDB: `DuelBotTrainingRoomScore::FieldMax` (GameDaemon 0x197f0).
+    pub fn field_max(&self) -> i32 {
+        self.0.field_max
+    }
+
+    /// PDB: `DuelBotTrainingRoomScore::FieldDefine` (GameDaemon 0x19800).
+    pub fn field_define(&self) -> Option<&'static [FieldDef]> {
+        self.0.field_define
+    }
+
+    /// PDB: `DuelBotTrainingRoomScore::SyncMax` (GameDaemon 0x19810).
+    pub fn sync_max(&self) -> i32 {
+        self.0.sync_max
+    }
+
+    /// PDB: `DuelBotTrainingRoomScore::SyncDefine` (GameDaemon 0x19820).
+    pub fn sync_define(&self) -> Option<&'static [SyncBufferDef]> {
+        self.0.sync_define
+    }
+}
+
+/// PDB: `QuestList`. The class statics of the property (see the module doc).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct QuestList(pub PropertyStatics);
+
+impl QuestList {
+    /// PDB: `QuestList::Name` (GameDaemon 0x19c70).
+    pub const NAME: &'static str = "QuestList";
+
+    /// PDB: `QuestList::Name` (GameDaemon 0x19c70).
+    pub fn name(&self) -> &'static str {
+        Self::NAME
+    }
+
+    /// PDB: `QuestList::FieldMax` (GameDaemon 0x19c80).
+    pub fn field_max(&self) -> i32 {
+        self.0.field_max
+    }
+
+    /// PDB: `QuestList::FieldDefine` (GameDaemon 0x19c90).
+    pub fn field_define(&self) -> Option<&'static [FieldDef]> {
+        self.0.field_define
+    }
+
+    /// PDB: `QuestList::SyncMax` (GameDaemon 0x19ca0).
+    pub fn sync_max(&self) -> i32 {
+        self.0.sync_max
+    }
+
+    /// PDB: `QuestList::SyncDefine` (GameDaemon 0x19cb0).
+    pub fn sync_define(&self) -> Option<&'static [SyncBufferDef]> {
+        self.0.sync_define
+    }
+}
+
+/// PDB: `RandomStore`. The class statics of the property (see the module doc).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct RandomStore(pub PropertyStatics);
+
+impl RandomStore {
+    /// PDB: `RandomStore::TypeId` (GameDaemon 0x19ea0).
+    pub const TYPE_ID: i32 = 28;
+
+    /// PDB: `RandomStore::Name` (GameDaemon 0x19eb0).
+    pub const NAME: &'static str = "RandomStore";
+
+    /// PDB: `RandomStore::TypeId` (GameDaemon 0x19ea0).
+    pub fn type_id(&self) -> i32 {
+        Self::TYPE_ID
+    }
+
+    /// PDB: `RandomStore::Name` (GameDaemon 0x19eb0).
+    pub fn name(&self) -> &'static str {
+        Self::NAME
+    }
+
+    /// PDB: `RandomStore::FieldMax` (GameDaemon 0x19ec0).
+    pub fn field_max(&self) -> i32 {
+        self.0.field_max
+    }
+
+    /// PDB: `RandomStore::FieldDefine` (GameDaemon 0x19ed0).
+    pub fn field_define(&self) -> Option<&'static [FieldDef]> {
+        self.0.field_define
+    }
+
+    /// PDB: `RandomStore::SyncMax` (GameDaemon 0x19ee0).
+    pub fn sync_max(&self) -> i32 {
+        self.0.sync_max
+    }
+
+    /// PDB: `RandomStore::SyncDefine` (GameDaemon 0x19ef0).
+    pub fn sync_define(&self) -> Option<&'static [SyncBufferDef]> {
+        self.0.sync_define
+    }
+}
+
+/// PDB: `SeasonContentsCombatRecord`. The class statics of the property (see the module doc).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SeasonContentsCombatRecord(pub PropertyStatics);
+
+impl SeasonContentsCombatRecord {
+    /// PDB: `SeasonContentsCombatRecord::TypeId` (GameDaemon 0x19fc0).
+    pub const TYPE_ID: i32 = 32;
+
+    /// PDB: `SeasonContentsCombatRecord::Name` (GameDaemon 0x19fd0).
+    pub const NAME: &'static str = "SeasonContentsCombatRecord";
+
+    /// PDB: `SeasonContentsCombatRecord::TypeId` (GameDaemon 0x19fc0).
+    pub fn type_id(&self) -> i32 {
+        Self::TYPE_ID
+    }
+
+    /// PDB: `SeasonContentsCombatRecord::Name` (GameDaemon 0x19fd0).
+    pub fn name(&self) -> &'static str {
+        Self::NAME
+    }
+
+    /// PDB: `SeasonContentsCombatRecord::FieldMax` (GameDaemon 0x19fe0).
+    pub fn field_max(&self) -> i32 {
+        self.0.field_max
+    }
+
+    /// PDB: `SeasonContentsCombatRecord::FieldDefine` (GameDaemon 0x19ff0).
+    pub fn field_define(&self) -> Option<&'static [FieldDef]> {
+        self.0.field_define
+    }
+
+    /// PDB: `SeasonContentsCombatRecord::SyncMax` (GameDaemon 0x1a000).
+    pub fn sync_max(&self) -> i32 {
+        self.0.sync_max
+    }
+
+    /// PDB: `SeasonContentsCombatRecord::SyncDefine` (GameDaemon 0x1a010).
+    pub fn sync_define(&self) -> Option<&'static [SyncBufferDef]> {
+        self.0.sync_define
+    }
+}
+
+/// PDB: `SeasonContentsTimeAttackRecord`. The class statics of the property (see the module doc).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SeasonContentsTimeAttackRecord(pub PropertyStatics);
+
+impl SeasonContentsTimeAttackRecord {
+    /// PDB: `SeasonContentsTimeAttackRecord::Name` (GameDaemon 0x1a060).
+    pub const NAME: &'static str = "SeasonContentsTimeAttackRecord";
+
+    /// PDB: `SeasonContentsTimeAttackRecord::Name` (GameDaemon 0x1a060).
+    pub fn name(&self) -> &'static str {
+        Self::NAME
+    }
+
+    /// PDB: `SeasonContentsTimeAttackRecord::FieldMax` (GameDaemon 0x1a070).
+    pub fn field_max(&self) -> i32 {
+        self.0.field_max
+    }
+
+    /// PDB: `SeasonContentsTimeAttackRecord::FieldDefine` (GameDaemon 0x1a080).
+    pub fn field_define(&self) -> Option<&'static [FieldDef]> {
+        self.0.field_define
+    }
+
+    /// PDB: `SeasonContentsTimeAttackRecord::SyncMax` (GameDaemon 0x1a090).
+    pub fn sync_max(&self) -> i32 {
+        self.0.sync_max
+    }
+
+    /// PDB: `SeasonContentsTimeAttackRecord::SyncDefine` (GameDaemon 0x1a0a0).
+    pub fn sync_define(&self) -> Option<&'static [SyncBufferDef]> {
+        self.0.sync_define
+    }
+}
+
+/// PDB: `SkillPage`. The class statics of the property (see the module doc).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SkillPage(pub PropertyStatics);
+
+impl SkillPage {
+    /// PDB: `SkillPage::TypeId` (GameDaemon 0x1a0f0).
+    pub const TYPE_ID: i32 = 26;
+
+    /// PDB: `SkillPage::Name` (GameDaemon 0x1a100).
+    pub const NAME: &'static str = "SkillPage";
+
+    /// PDB: `SkillPage::TypeId` (GameDaemon 0x1a0f0).
+    pub fn type_id(&self) -> i32 {
+        Self::TYPE_ID
+    }
+
+    /// PDB: `SkillPage::Name` (GameDaemon 0x1a100).
+    pub fn name(&self) -> &'static str {
+        Self::NAME
+    }
+
+    /// PDB: `SkillPage::FieldMax` (GameDaemon 0x1a110).
+    pub fn field_max(&self) -> i32 {
+        self.0.field_max
+    }
+
+    /// PDB: `SkillPage::FieldDefine` (GameDaemon 0x1a120).
+    pub fn field_define(&self) -> Option<&'static [FieldDef]> {
+        self.0.field_define
+    }
+
+    /// PDB: `SkillPage::SyncMax` (GameDaemon 0x1a130).
+    pub fn sync_max(&self) -> i32 {
+        self.0.sync_max
+    }
+
+    /// PDB: `SkillPage::SyncDefine` (GameDaemon 0x1a140).
+    pub fn sync_define(&self) -> Option<&'static [SyncBufferDef]> {
+        self.0.sync_define
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -891,5 +1308,82 @@ mod tests {
         assert_eq!(p.field_define().map(<[FieldDef]>::len), Some(3));
         assert_eq!(p.sync_max(), 2);
         assert_eq!(p.sync_define().map(<[SyncBufferDef]>::len), Some(2));
+    }
+
+    #[test]
+    fn record_name_values() {
+        let names = [
+            AcquiredSkill1::NAME,
+            ActivatedTeleport::NAME,
+            ClientOption::NAME,
+            DiscoveryArea::NAME,
+            DuelBotTrainingRoomScore::NAME,
+            QuestList::NAME,
+            RandomStore::NAME,
+            SeasonContentsCombatRecord::NAME,
+            SeasonContentsTimeAttackRecord::NAME,
+            SkillPage::NAME,
+        ];
+        let want = [
+            "AcquiredSkill1",
+            "ActivatedTeleport",
+            "ClientOption",
+            "DiscoveryArea",
+            "DuelBotTrainingRoomScore",
+            "QuestList",
+            "RandomStore",
+            "SeasonContentsCombatRecord",
+            "SeasonContentsTimeAttackRecord",
+            "SkillPage",
+        ];
+        assert_eq!(names, want);
+        assert_eq!(QuestList::default().name(), "QuestList");
+        assert_eq!(
+            SeasonContentsTimeAttackRecord::default().name(),
+            "SeasonContentsTimeAttackRecord"
+        );
+    }
+
+    #[test]
+    fn record_type_id_values() {
+        let ids = [
+            AcquiredSkill1::TYPE_ID,
+            ActivatedTeleport::TYPE_ID,
+            ClientOption::TYPE_ID,
+            DiscoveryArea::TYPE_ID,
+            DuelBotTrainingRoomScore::TYPE_ID,
+            RandomStore::TYPE_ID,
+            SeasonContentsCombatRecord::TYPE_ID,
+            SkillPage::TYPE_ID,
+        ];
+        assert_eq!(ids, [21, 13, 14, 12, 33, 28, 32, 26]);
+        assert_eq!(DuelBotTrainingRoomScore::default().type_id(), 33);
+    }
+
+    #[test]
+    fn record_version_value() {
+        assert_eq!(AcquiredSkill1::VERSION, 11);
+        assert_eq!(AcquiredSkill1::default().version(), 11);
+    }
+
+    #[test]
+    fn record_field_define_before_and_after_init() {
+        static FIELDS: [FieldDef; 2] = [FieldDef; 2];
+        static SYNCS: [SyncBufferDef; 1] = [SyncBufferDef; 1];
+        let empty = SkillPage::default();
+        assert_eq!((empty.field_max(), empty.sync_max()), (0, 0));
+        assert!(empty.field_define().is_none() && empty.sync_define().is_none());
+        let statics = PropertyStatics {
+            field_max: 2,
+            field_define: Some(&FIELDS),
+            sync_max: 1,
+            sync_define: Some(&SYNCS),
+        };
+        let q = QuestList(statics);
+        assert_eq!((q.field_max(), q.sync_max()), (2, 1));
+        assert_eq!(q.field_define().map(<[FieldDef]>::len), Some(2));
+        assert_eq!(q.sync_define().map(<[SyncBufferDef]>::len), Some(1));
+        let r = RandomStore(statics);
+        assert_eq!((r.field_max(), r.sync_max()), (2, 1));
     }
 }
