@@ -1,4 +1,4 @@
-# anchor bns-lift fc9d728	cpp	rust	where
+# anchor bns-lift 8713bdf	cpp	rust	where
 AbandonChargeJob::GetDefinition	MATCH	ported	crates/core-lobbydaemon/src/abandon_charge_job.rs:23
 AbandonChargeJob::Initialize	MATCH	ported	crates/core-lobbydaemon/src/abandon_charge_job.rs:49
 AbandonChargeJob::_vtbl	MATCH	replaced	core_lobbydaemon::lobby_job::CliSessionJobKind (enum dispatch; no vtable pointer) (0x5020)
@@ -43,12 +43,12 @@ AlertSender::fini	DIFF	replaced	tracing
 AlertSender::run	MATCH	replaced	tracing
 AlertSender::sendRemain	MATCH	replaced	tracing
 AlertSender::writev2	MATCH	replaced	tracing
-AnonymousLobbyGatePresence::Close	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:200
-AnonymousLobbyGatePresence::GetKind	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:102
+AnonymousLobbyGatePresence::Close	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:204
+AnonymousLobbyGatePresence::GetKind	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:106
 AnonymousLobbyGatePresence::IsEqual	MATCH	ported	crates/core-lobbydaemon/src/cli_session_ext.rs:8
-AnonymousLobbyGatePresence::Kick	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:223
-AnonymousLobbyGatePresence::OnSet	EXCLUDED	ported	crates/core-lobbydaemon/src/cli_session.rs:112
-AnonymousLobbyGatePresence::OnUnset	EXCLUDED	ported	crates/core-lobbydaemon/src/cli_session.rs:164
+AnonymousLobbyGatePresence::Kick	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:227
+AnonymousLobbyGatePresence::OnSet	EXCLUDED	ported	crates/core-lobbydaemon/src/cli_session.rs:116
+AnonymousLobbyGatePresence::OnUnset	EXCLUDED	ported	crates/core-lobbydaemon/src/cli_session.rs:168
 AuctionEscrow::GetDeliveryPostMessage	DIFF	ported	crates/core-lobbydaemon/src/auction_escrow.rs:86
 AuctionEscrow::GetRollbackEscrowPostMessage	DIFF	ported	crates/core-lobbydaemon/src/auction_escrow.rs:147
 AutoDbTran::~AutoDbTran	MATCH	replaced	Drop (RAII)
@@ -133,32 +133,32 @@ Character::TryRestore	DIFF	ported	crates/core-lobbydaemon/src/character_ops.rs:3
 CharacterCosmesisService::Setup	MATCH	ported	crates/core-lobbydaemon/src/lobby_service.rs:403
 CliSession::ApplyNewChargeItem	EXCLUDED	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:512
 CliSession::BindCharacterSlot	DIFF	ported	crates/core-lobbydaemon/src/cli_session_service.rs:264
-CliSession::CliSession [??0CliSession@@AEAA@XZ]	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:373
-CliSession::FetchCharacterInfo	DIFF	ported	crates/core-lobbydaemon/src/cli_session.rs:561
-CliSession::FetchCharacterInfoList	DIFF	ported	crates/core-lobbydaemon/src/cli_session.rs:539
-CliSession::FetchServiceEntryList	EXCLUDED	ported	crates/core-lobbydaemon/src/cli_session.rs:578
+CliSession::CliSession [??0CliSession@@AEAA@XZ]	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:379
+CliSession::FetchCharacterInfo	DIFF	ported	crates/core-lobbydaemon/src/cli_session.rs:601
+CliSession::FetchCharacterInfoList	DIFF	ported	crates/core-lobbydaemon/src/cli_session.rs:579
+CliSession::FetchServiceEntryList	EXCLUDED	ported	crates/core-lobbydaemon/src/cli_session.rs:618
 CliSession::NotifyChangedGrade	DIFF	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:364
 CliSession::NotifyChangedGradeLevel	MATCH	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:392
 CliSession::NotifyChargeRemainTime	EXCLUDED	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:548
 CliSession::OnChargeStopRequested	MATCH	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:487
 CliSession::ReserveStopPlay	DIFF	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:416
 CliSession::TimeoutStopPlay	MATCH	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:463
-CliSession::UpdateBotScore	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:592
+CliSession::UpdateBotScore	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:632
 CliSession::UpdateCharacterData	DIFF	ported	crates/core-lobbydaemon/src/cli_session_service.rs:322
 CliSession::UpdateCharacterLevel	EXCLUDED	ported	crates/core-lobbydaemon/src/cli_session_service.rs:387
 CliSession::addLobbyService	MATCH	ported	crates/core-lobbydaemon/src/lobby_service.rs:117
 CliSession::addRenameUserService	MATCH	ported	crates/core-lobbydaemon/src/cli_session_service.rs:239
 CliSession::cleanupCharge	MATCH	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:344
-CliSession::closePresence	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:457
+CliSession::closePresence	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:497
 CliSession::completeRequestChargeStop	DIFF	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:308
 CliSession::fetchContentBans	MATCH	ported	crates/core-lobbydaemon/src/cli_session_service.rs:151
-CliSession::finalize	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:407
-CliSession::getCharacter	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:516
+CliSession::finalize	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:414
+CliSession::getCharacter	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:556
 CliSession::getLobbyServiceByType	MATCH	ported	crates/core-lobbydaemon/src/cli_session_service.rs:214
-CliSession::getPlayingCharacter	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:525
-CliSession::kickPresence	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:474
-CliSession::leave	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:491
-CliSession::logout	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:416
+CliSession::getPlayingCharacter	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:565
+CliSession::kickPresence	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:514
+CliSession::leave	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:531
+CliSession::logout	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:423
 CliSession::onPcCafeChargeStart	MATCH	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:595
 CliSession::onPcCafeChargeStop	MATCH	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:607
 CliSession::queryLobbyService	MATCH	ported	crates/core-lobbydaemon/src/cli_session_service.rs:225
@@ -168,7 +168,7 @@ CliSession::setChargeKey	MATCH	ported	crates/core-lobbydaemon/src/cli_session_ch
 CliSession::setContentBans	DIFF	ported	crates/core-lobbydaemon/src/cli_session_service.rs:37
 CliSession::setPcCafe	MATCH	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:580
 CliSession::setPcCafeCode	MATCH	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:566
-CliSession::setPresence	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:437
+CliSession::setPresence	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:477
 CliSession::setRMSInquiryResult	MATCH	ported	crates/core-lobbydaemon/src/cli_session_service.rs:122
 CliSession::setRole	MATCH	ported	crates/core-lobbydaemon/src/cli_session_ext.rs:72
 CliSessionEnterWorldMessage::Dispatch	MATCH	dropped	LobbyMessageAcceptor double dispatch. The body calls PcCafeMileage::Start and MembershipMileage::Start, and both are LIFT_STUB. The port has no mileage objects. An enum match takes its place when the mileage system is ported (LobbyDaemon 0x2fad0, folded).
@@ -364,14 +364,14 @@ GameAccount::GameAccount	DIFF	folded	core_lobbydaemon::cli_session::GameAccount 
 GameAccount::~GameAccount	MATCH	replaced	Drop (RAII)
 GameServiceLocation::ReserveStopPlay	MATCH	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:244
 GameServiceLocation::TimeoutStopPlay	MATCH	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:263
-GameTimeQueue::Block	DIFF	ported	crates/core-lobbydaemon/src/game_time_schedule.rs:47
-GameTimeQueue::GameTimeQueue	MATCH	ported	crates/core-lobbydaemon/src/game_time_schedule.rs:37
-GameTimeQueue::Release	MATCH	ported	crates/core-lobbydaemon/src/game_time_schedule.rs:66
+GameTimeQueue::Block	DIFF	ported	crates/core-lobbydaemon/src/game_time_schedule.rs:51
+GameTimeQueue::GameTimeQueue	MATCH	ported	crates/core-lobbydaemon/src/game_time_schedule.rs:41
+GameTimeQueue::Release	MATCH	ported	crates/core-lobbydaemon/src/game_time_schedule.rs:100
 GameTimeQueue::~GameTimeQueue	MATCH	replaced	Drop (RAII)
-GameTimeScheduler::GameTimeScheduler	MATCH	ported	crates/core-lobbydaemon/src/game_time_schedule.rs:100
-GameTimeScheduler::HandleEvent	MATCH	ported	crates/core-lobbydaemon/src/game_time_schedule.rs:146
-GameTimeScheduler::Start	EXCLUDED	todo	
-GameTimeScheduler::Unschedule	EXCLUDED	todo	
+GameTimeScheduler::GameTimeScheduler	MATCH	ported	crates/core-lobbydaemon/src/game_time_schedule.rs:188
+GameTimeScheduler::HandleEvent	MATCH	ported	crates/core-lobbydaemon/src/game_time_schedule.rs:323
+GameTimeScheduler::Start	EXCLUDED	ported	crates/core-lobbydaemon/src/game_time_schedule.rs:296
+GameTimeScheduler::Unschedule	EXCLUDED	ported	crates/core-lobbydaemon/src/game_time_schedule.rs:86
 GameTimeScheduler::~GameTimeScheduler	MATCH	replaced	Drop (RAII)
 GameWorld::EnterUser	DIFF	ported	crates/core-lobbydaemon/src/game_world.rs:217
 GameWorld::FetchWorldInfo	DIFF	ported	crates/core-lobbydaemon/src/game_world.rs:158
@@ -388,9 +388,9 @@ GameWorldCluster::addGameWorld	MATCH	ported	crates/core-lobbydaemon/src/game_wor
 GameWorldCluster::giveupWait	DIFF	ported	crates/core-lobbydaemon/src/game_world.rs:411
 GameWorldCluster::~GameWorldCluster	MATCH	replaced	Drop (RAII)
 GameWorldPresence::IsEqual	MATCH	ported	crates/core-lobbydaemon/src/cli_session_ext.rs:9
-GameWorldPresence::Kick	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:224
-GameWorldPresence::OnSet	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:113
-GameWorldPresence::OnUnset	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:165
+GameWorldPresence::Kick	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:228
+GameWorldPresence::OnSet	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:117
+GameWorldPresence::OnUnset	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:169
 GameWorldRegistry::EnumerateCluster	MATCH	ported	crates/core-lobbydaemon/src/game_world.rs:532
 GameWorldRegistry::FetchWorldInfoList	MATCH	ported	crates/core-lobbydaemon/src/game_world.rs:537
 GameWorldRegistry::FetchWorldInfoListForInfoGate	MATCH	ported	crates/core-lobbydaemon/src/game_world.rs:564
@@ -472,7 +472,7 @@ GamedChannelManager::OnConnect	MATCH	dropped	The daemon never connects out to a 
 GamedChannelManager::PacketHandler	DIFF	ported	crates/core-lobbydaemon/src/lobby_game_packet_handler.rs:262
 GamedChannelManager::Remove	MATCH	ported	crates/core-lobbydaemon/src/gamed_channel.rs:1161
 GamedChannelManager::~GamedChannelManager	MATCH	replaced	Drop (RAII)
-GenerateClikey	MATCH	ported	crates/core-lobbydaemon/src/lib.rs:495
+GenerateClikey	MATCH	ported	crates/core-lobbydaemon/src/lib.rs:511
 GenerateJobid	MATCH	ported	crates/core-smartcoupon/src/coupon_job.rs:74
 GenerateLobbyTokenkey	MATCH	ported	crates/core-lobbydaemon/src/lobby_token.rs:53
 GetChargeInfoJob::GetDefinition	MATCH	ported	crates/core-lobbydaemon/src/get_charge_info_job.rs:24
@@ -574,8 +574,8 @@ HandleLobbyGame_ServiceOpenNotify	MATCH	ported	crates/core-lobbydaemon/src/lobby
 HandleLobbyGame_SetAppDataNotify	MATCH	ported	crates/core-lobbydaemon/src/lobby_game_other_handler.rs:36
 HandleLobbyGame_StartChargeReq	DIFF	ported	crates/core-lobbydaemon/src/lobby_game_pcid_handler.rs:44
 HandleLobbyGame_StopChargeReq	DIFF	ported	crates/core-lobbydaemon/src/lobby_game_pcid_handler.rs:53
-HandleLobbyGame_TryRegisterGuildReq	DIFF	ported	crates/core-lobbydaemon/src/lobby_game_data_handler.rs:210
-HandleLobbyGame_TryRenameGuildReq	DIFF	ported	crates/core-lobbydaemon/src/lobby_game_data_handler.rs:263
+HandleLobbyGame_TryRegisterGuildReq	DIFF	ported	crates/core-lobbydaemon/src/lobby_game_data_handler.rs:218
+HandleLobbyGame_TryRenameGuildReq	DIFF	ported	crates/core-lobbydaemon/src/lobby_game_data_handler.rs:271
 HandleLobbyGame_UpdateAccountDataReq	DIFF	ported	crates/core-lobbydaemon/src/lobby_game_other_handler.rs:51
 HandleLobbyGame_UpdateBotScoreNotify	MATCH	ported	crates/core-lobbydaemon/src/lobby_game_pcid_handler.rs:37
 HandleLobbyGame_UpdateCharacterDataReq	MATCH	ported	crates/core-lobbydaemon/src/lobby_game_world_handler.rs:61
@@ -593,8 +593,8 @@ HandleLobbyLobbyGate_GetServiceEntryListReq	DIFF	ported	crates/core-lobbydaemon/
 HandleLobbyManage_CleanupGameAccountIdIndexReq	DIFF	ported	crates/core-lobbydaemon/src/manage_channel.rs:340
 HandleLobbyManage_CleanupPcidIndexReq	DIFF	ported	crates/core-lobbydaemon/src/manage_channel.rs:415
 HandleLobbyManage_HelloReq	MATCH	ported	crates/core-lobbydaemon/src/manage_channel.rs:24
-HandlePostOfficeHelloFail	MATCH	ported	crates/core-lobbydaemon/src/post_office_channel.rs:370
-HandlePostOfficeHelloOk	MATCH	ported	crates/core-lobbydaemon/src/post_office_channel.rs:361
+HandlePostOfficeHelloFail	MATCH	ported	crates/core-lobbydaemon/src/post_office_channel.rs:377
+HandlePostOfficeHelloOk	MATCH	ported	crates/core-lobbydaemon/src/post_office_channel.rs:368
 HandlePostOfficeRegisterPostFail	MATCH	ported	crates/core-lobbydaemon/src/lobby_job.rs:125
 HandlePostOfficeRegisterPostOk	MATCH	ported	crates/core-lobbydaemon/src/lobby_job.rs:123
 Handle_CommonGrade_GetLevel	MATCH	ported	crates/core-lobbydaemon/src/np_lobby_message_handler.rs:581
@@ -611,9 +611,9 @@ Handle_SrvAuth_GetUserNameChangeableIncomplete	MATCH	ported	crates/core-lobbydae
 Handle_SrvAuth_IsUserNameChangeableIncomplete	MATCH	ported	crates/core-lobbydaemon/src/np_lobby_message_handler.rs:277
 Handle_SrvCharge_Abandon	MATCH	ported	crates/core-lobbydaemon/src/np_lobby_message_handler.rs:511
 Handle_SrvCharge_GetInfo	MATCH	ported	crates/core-lobbydaemon/src/np_lobby_message_handler.rs:481
-Handle_SrvCharge_NotifyApplyNewChargeItem	EXCLUDED	ported	crates/core-lobbydaemon/src/np_lobby_charge_handler.rs:130
-Handle_SrvCharge_NotifyRemainTime	EXCLUDED	ported	crates/core-lobbydaemon/src/np_lobby_charge_handler.rs:187
-Handle_SrvCharge_RequestStop	DIFF	ported	crates/core-lobbydaemon/src/np_lobby_charge_handler.rs:62
+Handle_SrvCharge_NotifyApplyNewChargeItem	EXCLUDED	ported	crates/core-lobbydaemon/src/np_lobby_charge_handler.rs:134
+Handle_SrvCharge_NotifyRemainTime	EXCLUDED	ported	crates/core-lobbydaemon/src/np_lobby_charge_handler.rs:191
+Handle_SrvCharge_RequestStop	DIFF	ported	crates/core-lobbydaemon/src/np_lobby_charge_handler.rs:66
 Handle_SrvCharge_Start	MATCH	ported	crates/core-lobbydaemon/src/np_lobby_message_handler.rs:491
 Handle_SrvCharge_Stop	MATCH	ported	crates/core-lobbydaemon/src/np_lobby_message_handler.rs:501
 Handle_SrvContentBan_ListUserBans	MATCH	ported	crates/core-lobbydaemon/src/np_lobby_message_handler.rs:621
@@ -622,8 +622,8 @@ Handle_SrvGameAccount_ListUserLastPresences	MATCH	ported	crates/core-lobbydaemon
 Handle_SrvGameTime_GetGameTime	MATCH	ported	crates/core-lobbydaemon/src/np_lobby_message_handler.rs:257
 Handle_SrvGate_RegisterService	MATCH	ported	crates/core-lobbydaemon/src/np_lobby_message_handler.rs:221
 Handle_SrvGrade_ActivateGrade	MATCH	ported	crates/core-lobbydaemon/src/np_lobby_message_handler.rs:591
-Handle_SrvGrade_NotifyGradeChanged	DIFF	ported	crates/core-lobbydaemon/src/np_lobby_charge_handler.rs:253
-Handle_SrvGrade_NotifyScoreChanged	DIFF	ported	crates/core-lobbydaemon/src/np_lobby_charge_handler.rs:302
+Handle_SrvGrade_NotifyGradeChanged	DIFF	ported	crates/core-lobbydaemon/src/np_lobby_charge_handler.rs:257
+Handle_SrvGrade_NotifyScoreChanged	DIFF	ported	crates/core-lobbydaemon/src/np_lobby_charge_handler.rs:306
 Handle_SrvPres_GetUserInfo	MATCH	ported	crates/core-lobbydaemon/src/np_lobby_message_handler.rs:391
 Handle_SrvPres_Kick	MATCH	ported	crates/core-lobbydaemon/src/np_lobby_message_handler.rs:471
 Handle_SrvPres_Login	MATCH	ported	crates/core-lobbydaemon/src/np_lobby_message_handler.rs:362
@@ -672,7 +672,7 @@ IoWorker::Name	MATCH	replaced	crates net + runtime (shard loop, timers)
 IoWorker::run	DIFF	replaced	crates net + runtime (shard loop, timers)
 IoWorker::stop	MATCH	replaced	crates net + runtime (shard loop, timers)
 IoWorker::yield	MATCH	replaced	crates net + runtime (shard loop, timers)
-IsVietnamese	MATCH	ported	crates/core-lobbydaemon/src/lobby_locale.rs:1125
+IsVietnamese	MATCH	ported	crates/core-lobbydaemon/src/lobby_locale.rs:1208
 KickJob::GetDefinition	MATCH	ported	crates/core-lobbydaemon/src/kick_job.rs:60
 KickJob::_vtbl	MATCH	replaced	core_lobbydaemon::lobby_job::CliSessionJobKind (enum dispatch; no vtable pointer) (0x86200)
 KickJob::init	EXCLUDED	ported	crates/core-lobbydaemon/src/kick_job.rs:150
@@ -742,8 +742,8 @@ LobbyDB::UpdateGameAccountContentQuota	MATCH	ported	crates/core-lobbydaemon/src/
 LobbyDB::UpdateGameAccountExpInfo	MATCH	ported	crates/core-lobbydaemon/src/lobby_db_call.rs:607
 LobbyDB::UpdateGameAccountTimeBasedPlayInfo	MATCH	ported	crates/core-lobbydaemon/src/lobby_db_call.rs:183
 LobbyDB::UpdateJumpingCharacterStateComplete	MATCH	ported	crates/core-lobbydaemon/src/lobby_db_call.rs:552
-LobbyDB::UpdateLastLogout	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:422
-LobbyDB::UpdateLastPlayEnd	MATCH	ported	crates/core-lobbydaemon/src/lib.rs:394
+LobbyDB::UpdateLastLogout	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:430
+LobbyDB::UpdateLastPlayEnd	MATCH	ported	crates/core-lobbydaemon/src/lib.rs:402
 LobbyDB::UpdateLastPlayStart	MATCH	ported	crates/core-lobbydaemon/src/lobby_db_call.rs:380
 LobbyDaemon::CheckServiceItemDataId	MATCH	ported	crates/core-lobbydaemon/src/service_items.rs:99
 LobbyDaemon::Descriptions	MATCH	ported	crates/host-headless/src/exe.rs:183 (Exe::DESCRIPTIONS) (0x99250)
@@ -756,10 +756,10 @@ LobbyDaemon::LobbyDaemon	MATCH	replaced	core_lobbydaemon::LobbyDaemon::new (Serv
 LobbyDaemon::Name	MATCH	ported	crates/host-headless/src/exe.rs:182 (Exe::NAME) (0x99230)
 LobbyDaemon::PrintDependency	MATCH	dropped	prints the packet and lib versions to the console for the operator; no effect on a client or a peer (0x9ae30)
 LobbyDaemon::ServiceName	MATCH	dropped	the display name of the Windows service only; host-headless win_service uses Daemon::Name; no effect on a client or a peer (0x99240)
-LobbyDaemon::SetTimeZoneBias	MATCH	ported	crates/host-headless/src/bin/lobbydaemon.rs:250
+LobbyDaemon::SetTimeZoneBias	MATCH	ported	crates/host-headless/src/bin/lobbydaemon.rs:306
 LobbyDaemon::ShortName	MATCH	ported	crates/host-headless/src/exe.rs:181 (Exe::SHORT_NAME) (0x99220)
 LobbyDaemon::cooldown	MATCH	ported	crates/core-lobbydaemon/src/cool_down.rs:61
-LobbyDaemon::initNetwork	EXCLUDED	ported	crates/host-headless/src/bin/lobbydaemon.rs:317
+LobbyDaemon::initNetwork	EXCLUDED	ported	crates/host-headless/src/bin/lobbydaemon.rs:376
 LobbyDaemon::initialize	DIFF	ported	crates/host-headless/tests/lobby_stack.rs:167
 LobbyDaemon::onStart	DIFF	ported	crates/core-lobbydaemon/src/lobby_daemon_start.rs:16
 LobbyDaemon::setArgument	MATCH	replaced	host_headless::launch::parse_args (crates/host-headless/src/launch.rs:268); the C++ gives false (no LD RVA, the vftable slot folds)
@@ -813,19 +813,19 @@ LobbyGateChannel::SendStartWaitNotify	DIFF	ported	crates/core-lobbydaemon/src/lo
 LobbyGateChannel::SendTakeGoodsFail	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel_send.rs:734
 LobbyGateChannel::SendTakeGoodsOk	DIFF	ported	crates/proto/src/lobby_lobby_gate.rs:105
 LobbyGateChannelManager::Acquire	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel.rs:313
-LobbyGateChannelManager::OnAccept	MATCH	ported	crates/core-lobbydaemon/src/lib.rs:602
-LobbyGateChannelManager::OnClose	DIFF	ported	crates/core-lobbydaemon/src/lib.rs:882
+LobbyGateChannelManager::OnAccept	MATCH	ported	crates/core-lobbydaemon/src/lib.rs:622
+LobbyGateChannelManager::OnClose	DIFF	ported	crates/core-lobbydaemon/src/lib.rs:914
 LobbyGateChannelManager::OnConnect	EXCLUDED	dropped	the daemon never connects out to a LobbyGate; the C++ body only logs and refuses (0xc0f80)
 LobbyGateChannelManager::PacketHandler	DIFF	ported	crates/core-lobbydaemon/src/lobby_lobby_gate_packet_handler.rs:104
 LobbyGateChannelManager::Remove	MATCH	ported	crates/core-lobbydaemon/src/lobby_gate_channel.rs:307
 LobbyGateChannelManager::~LobbyGateChannelManager	MATCH	replaced	Drop (RAII)
-LobbyGatePresence::Close	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:200
+LobbyGatePresence::Close	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:204
 LobbyGatePresence::IsEqual	MATCH	ported	crates/core-lobbydaemon/src/cli_session_ext.rs:8
-LobbyGatePresence::Kick	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:223
+LobbyGatePresence::Kick	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:227
 LobbyGatePresence::NotifyChangedGrade	MATCH	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:153
 LobbyGatePresence::NotifyChangedGradeLevel	MATCH	ported	crates/core-lobbydaemon/src/cli_session_charge.rs:200
-LobbyGatePresence::OnSet	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:112
-LobbyGatePresence::OnUnset	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:164
+LobbyGatePresence::OnSet	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:116
+LobbyGatePresence::OnUnset	MATCH	ported	crates/core-lobbydaemon/src/cli_session.rs:168
 LobbyJob::dispatch_work	MATCH	ported	crates/core-lobbydaemon/src/lobby_job.rs:331
 LobbyJob::execute	MATCH	ported	crates/core-lobbydaemon/src/lobby_job.rs:377
 LobbyJob::resume	MATCH	ported	crates/core-lobbydaemon/src/lobby_job.rs:399
@@ -842,15 +842,15 @@ LobbyJobManager::remove	MATCH	folded	core_lobbydaemon::lobby_job::LobbyJobManage
 LobbyJobTransaction::Expire	MATCH	ported	crates/core-lobbydaemon/src/transaction_channel.rs:61
 LobbyJobTransaction::GetTid	MATCH	ported	crates/core-lobbydaemon/src/transaction_channel.rs:46
 LobbyJobTransaction::Set	MATCH	ported	crates/core-lobbydaemon/src/transaction_channel.rs:52
-LobbyLocale::GetLanguageTypeOfChar	DIFF	ported	crates/core-lobbydaemon/src/lobby_locale.rs:862
-LobbyLocale::GetNextThaiCell	MATCH	ported	crates/core-lobbydaemon/src/lobby_locale.rs:988
-LobbyLocale::GetStringLengthWithCellCombination	DIFF	ported	crates/core-lobbydaemon/src/lobby_locale.rs:1093
-LobbyLocale::GetVietToneMarkType	MATCH	ported	crates/core-lobbydaemon/src/lobby_locale.rs:1060
-LobbyLocale::GetVietVowelType	MATCH	ported	crates/core-lobbydaemon/src/lobby_locale.rs:1028
-LobbyLocale::IsAllowedChar	DIFF	ported	crates/core-lobbydaemon/src/lobby_locale.rs:831
-LobbyLocale::IsMonolingualString	DIFF	ported	crates/core-lobbydaemon/src/lobby_locale.rs:898
-LobbyLocale::IsSentenceCase	DIFF	ported	crates/core-lobbydaemon/src/lobby_locale.rs:936
-LobbyLocale::IsWupperNotApplied	MATCH	ported	crates/core-lobbydaemon/src/lobby_locale.rs:970
+LobbyLocale::GetLanguageTypeOfChar	DIFF	ported	crates/core-lobbydaemon/src/lobby_locale.rs:945
+LobbyLocale::GetNextThaiCell	MATCH	ported	crates/core-lobbydaemon/src/lobby_locale.rs:1071
+LobbyLocale::GetStringLengthWithCellCombination	DIFF	ported	crates/core-lobbydaemon/src/lobby_locale.rs:1176
+LobbyLocale::GetVietToneMarkType	MATCH	ported	crates/core-lobbydaemon/src/lobby_locale.rs:1143
+LobbyLocale::GetVietVowelType	MATCH	ported	crates/core-lobbydaemon/src/lobby_locale.rs:1111
+LobbyLocale::IsAllowedChar	DIFF	ported	crates/core-lobbydaemon/src/lobby_locale.rs:914
+LobbyLocale::IsMonolingualString	DIFF	ported	crates/core-lobbydaemon/src/lobby_locale.rs:981
+LobbyLocale::IsSentenceCase	DIFF	ported	crates/core-lobbydaemon/src/lobby_locale.rs:1019
+LobbyLocale::IsWupperNotApplied	MATCH	ported	crates/core-lobbydaemon/src/lobby_locale.rs:1053
 LobbyMessage::Dispatch	MATCH	dropped	the default visitor arm only logs "== CRASH == [message], dispatching unregistered acceptor"; a Rust match on an enum has no unregistered acceptor (0x2f9e0)
 LobbyMessage::~LobbyMessage	MATCH	replaced	Drop (RAII)
 LobbyObjPoolMemAllocator::Alloc	MATCH	replaced	Rust allocator; the C++ BUG (old block leak, no VirtualAlloc check) goes with it (0x99260)
@@ -946,7 +946,7 @@ NPGameServiceChannel::SendRequestSlotGetSlot	MATCH	ported	crates/core-lobbydaemo
 NPGameServiceChannel::SendRequestSlotSetActivitySlotData	MATCH	ported	crates/core-lobbydaemon/src/np_service_channel.rs:911
 NPGameServiceChannel::SendResponseChargeRequestStopFail	DIFF	ported	crates/core-lobbydaemon/src/np_service_channel.rs:1110
 NPGameServiceChannelCmdDispatcher	MATCH	folded	core_lobbydaemon::np_service_channel::NpGameServiceChannel (NpChannel::poll_message does the registry lookup) (0xcfac0)
-NPLobbyJobTransaction::Expire	MATCH	ported	crates/core-lobbydaemon/src/lib.rs:276
+NPLobbyJobTransaction::Expire	MATCH	ported	crates/core-lobbydaemon/src/lib.rs:284
 NPLobbyMessageHandleEvent::HandleEvent	MATCH	ported	crates/core-lobbydaemon/src/lobby_daemon_np.rs:257
 NPLobbyMessageHandleEvent::~NPLobbyMessageHandleEvent	EXCLUDED	replaced	Drop (RAII)
 NPMsgHelper::LocaleHourToUTCTime	MATCH	ported	crates/core-lobbydaemon/src/lobby_daemon_np.rs:24
@@ -1066,10 +1066,10 @@ PortListener::asyncAccept	EXCLUDED	replaced	crates net + runtime (shard loop, ti
 PostOfficeChannel::Connect	DIFF	ported	crates/core-lobbydaemon/src/post_office_channel.rs:49
 PostOfficeChannel::SendHelloReq	MATCH	ported	crates/core-lobbydaemon/src/post_office_channel.rs:71
 PostOfficeChannel::SendRegisterPostReq	DIFF	ported	crates/core-lobbydaemon/src/post_office_channel.rs:86
-PostOfficeSessionHandler::OnAccept	MATCH	ported	crates/core-lobbydaemon/src/post_office_channel.rs:250
-PostOfficeSessionHandler::OnClose	DIFF	ported	crates/core-lobbydaemon/src/post_office_channel.rs:298
-PostOfficeSessionHandler::OnConnect	MATCH	ported	crates/core-lobbydaemon/src/post_office_channel.rs:261
-PostOfficeSessionHandler::PacketHandler	MATCH	ported	crates/core-lobbydaemon/src/post_office_channel.rs:315
+PostOfficeSessionHandler::OnAccept	MATCH	ported	crates/core-lobbydaemon/src/post_office_channel.rs:257
+PostOfficeSessionHandler::OnClose	DIFF	ported	crates/core-lobbydaemon/src/post_office_channel.rs:305
+PostOfficeSessionHandler::OnConnect	MATCH	ported	crates/core-lobbydaemon/src/post_office_channel.rs:268
+PostOfficeSessionHandler::PacketHandler	MATCH	ported	crates/core-lobbydaemon/src/post_office_channel.rs:322
 Presence::~Presence	MATCH	replaced	Drop (RAII)
 Prng::Initialize	EXCLUDED	ported	crates/crypto/src/prng.rs:41
 Prng::addEntropy	MATCH	ported	crates/crypto/src/prng.rs:54

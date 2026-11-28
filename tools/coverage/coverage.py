@@ -99,7 +99,10 @@ def classify(lift, rev):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--lift', default=os.environ.get('BNS_LIFT', os.path.join(os.path.dirname(REPO), 'bns-lift')))
+    lift = os.path.join(os.path.dirname(REPO), 'bns-lift')
+    if not os.path.isdir(lift):  # a worktree in bns-wt/: use the bns-lift next to bns-wt
+        lift = os.path.join(os.path.dirname(os.path.dirname(REPO)), 'bns-lift')
+    ap.add_argument('--lift', default=os.environ.get('BNS_LIFT', lift))
     ap.add_argument('--rev', default='main')
     ap.add_argument('--write', action='store_true')
     ap.add_argument('--check', action='store_true')

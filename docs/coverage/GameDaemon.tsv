@@ -1,4 +1,4 @@
-# anchor bns-lift fc9d728	cpp	rust	where
+# anchor bns-lift 8713bdf	cpp	rust	where
 AccessoryProperty::FieldDefine	MATCH	todo	
 AccessoryProperty::FieldMax	MATCH	todo	
 AccessoryProperty::Name	MATCH	todo	
@@ -110,6 +110,7 @@ CostumeProperty::SyncMax	MATCH	todo
 CostumeProperty::Version	MATCH	todo	
 CreateChallengePartyTran::GetDefinition	DIFF	todo	
 CreateCharacterTran::GetDefinition	MATCH	todo	
+Creature::GetActivatedBadgeEquipSlot	MATCH	todo	
 CreatureProperty::FieldDefine	MATCH	todo	
 CreatureProperty::FieldMax	MATCH	todo	
 CreatureProperty::Name	MATCH	todo	
@@ -117,6 +118,7 @@ CreatureProperty::SyncDefine	MATCH	todo
 CreatureProperty::SyncMax	MATCH	todo	
 CreatureProperty::Version	MATCH	todo	
 Data::SlateScrollCache::~SlateScrollCache	DIFF	replaced	Drop (RAII)
+DebuffGuildBattleFieldEffect::checkApply	MATCH	todo	
 DeleteCharacterTran::GetDefinition	MATCH	todo	
 DeleteGuildTran::GetDefinition	MATCH	todo	
 DeliverPostTran::GetDefinition	DIFF	todo	
@@ -226,6 +228,7 @@ EffectProperty::FieldMax	MATCH	todo
 EffectProperty::Name	MATCH	todo	
 EffectProperty::SyncDefine	MATCH	todo	
 EffectProperty::SyncMax	MATCH	todo	
+EmbersExplosionTimerEffect::checkApply	MATCH	todo	
 Env::GetActionRadius	MATCH	todo	
 Env::GetManipulateDuration	MATCH	todo	
 Env::GetOwnerId	MATCH	todo	
@@ -240,6 +243,7 @@ FSE_count_simple	MATCH	replaced	zstd crate (third-party C code)
 FSE_decompress_usingDTable	MATCH	replaced	zstd crate (third-party C code)
 FSE_decompress_wksp	MATCH	replaced	zstd crate (third-party C code)
 FSE_readNCount	MATCH	replaced	zstd crate (third-party C code)
+FallDeathEffect::checkApply	MATCH	todo	
 FishingProperty::FieldDefine	MATCH	todo	
 FishingProperty::FieldMax	MATCH	todo	
 FishingProperty::Name	MATCH	todo	
@@ -274,6 +278,7 @@ HeapMemoryManager::Initialize	MATCH	replaced	Vec / Rust allocator
 HeapMemoryManager::ReallocZero	MATCH	replaced	Vec / Rust allocator
 IncreaseUniformRegistrationQuotaTran::GetDefinition	DIFF	todo	
 InstantPaymentTran::GetDefinition	DIFF	todo	
+IntervalSecondGaugePointEffect::checkApply	DIFF	todo	
 ItemBase<AccessoryTrait>::GetClass	MATCH	todo	
 ItemBase<AccessoryTrait>::GetDataId	MATCH	todo	
 ItemBase<AccessoryTrait>::GetDepot	MATCH	todo	
@@ -341,6 +346,7 @@ Npc::GetRSupportPowerModify	MATCH	todo
 NpcContribution::Reset	MATCH	todo	
 NpcContribution::TotalDamage	MATCH	todo	
 NpcPartyTimer::TimerExpired	MATCH	todo	
+OceanicEffect::checkApply	MATCH	todo	
 PartyBattleFieldAttractionState::CanProgressQuest	DIFF	todo	
 PartyBattleFieldAttractionState::CanResurrect	DIFF	todo	
 PartyBattleFieldAttractionState::CanTakeAchievementReward	MATCH	todo	
@@ -356,6 +362,7 @@ PartyBattleFieldAttractionState::OnEnterFootSwitch	MATCH	todo
 PartyBattleFieldAttractionState::OnEnvManipulated	MATCH	todo	
 PartyBattleFieldAttractionState::TryToManipulateEnv	MATCH	todo	
 PartyBattleResultTran::GetDefinition	DIFF	todo	
+PassiveEffect::GetRemainDuration	MATCH	todo	
 Pc::ClearLastComboSkillValue	MATCH	todo	
 Pc::GetLastAttackLimitTime	MATCH	todo	
 Pc::GetLastAttackedLimitTime	MATCH	todo	
@@ -533,6 +540,8 @@ UpdateBidTran::GetDefinition	MATCH	todo
 UpdateGuildLevelTran::GetDefinition	DIFF	todo	
 User::GetId	MATCH	todo	
 WarFieldAttractionState::GetTypeName	MATCH	todo	
+WeaponItem::R_GetRandomEffectGroupId	MATCH	todo	
+WeaponItem::R_GetRandomEffectId	MATCH	todo	
 WeaponProperty::FieldDefine	MATCH	todo	
 WeaponProperty::FieldMax	MATCH	todo	
 WeaponProperty::Name	MATCH	todo	
