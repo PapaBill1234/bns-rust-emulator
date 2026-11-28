@@ -147,6 +147,9 @@ fn guild_name_config(d: &LobbyDaemonSection, r: &RequiredKeys) -> GuildNameConfi
 /// PDB: `BnsCommonConfig::LoadBnsCommonConfig` (LobbyDaemon 0x13e0), step 1 of `LobbyDaemon::initialize`
 /// (0x9b300). The file is `PathCombineW(Daemon::confDir, CONFIG_FILENAME)`. A fail stops the start.
 ///
+/// PARITY: `Daemon::confDir` is the exe directory or `--conf` (`BloodDaemonMain` 0xa690). The host uses
+/// `config-path`, as for the contents rule file. An empty `config-path` gives the current directory.
+///
 /// | C++ step | Log of the step |
 /// | --- | --- |
 /// | `BnsCommonConfigLoad::Load` gives null | "config file load failed" |
@@ -189,8 +192,9 @@ fn load_bns_common(
 ///
 /// PDB: `ContentsRuleConfig::LoadContentsRuleConfig` (LobbyDaemon 0x297d0), called from
 /// `LobbyDaemon::initialize` (0x9b300) after `BnsCommonConfig::LoadBnsCommonConfig`. The file is
-/// `PathCombineW(Daemon::confDir, CONTENTS_RULE_CONFIG_FILENAME)`: an empty `config-path` gives the current
-/// directory. A fail stops the start.
+/// `PathCombineW(Daemon::confDir, CONTENTS_RULE_CONFIG_FILENAME)`. A fail stops the start.
+///
+/// PARITY: the host uses `config-path`, not `Daemon::confDir` (see [`load_bns_common`]).
 ///
 /// PARITY: the C++ waits 3 s (`Sleep(3000)`) before it returns false. The host does not wait.
 fn load_contents_rule_config(
@@ -617,6 +621,29 @@ mod tests {
         d.enable_game_time_schedule = true;
         let c = make_config(&d, rules).unwrap_or_else(|e| unreachable!("{e}"));
         assert!(c.enable_game_time_schedule);
+    }
+
+    /// `config-path` (`LobbyConfig::_configPath`, `CFG_DIR`) is a directory for `_wmakepath_s`. The lift does not
+    /// make an empty value the exe directory: `_wmakepath_s(.., nullptr, L"", file, nullptr)` gives `file`, a
+    /// path in the current directory. ❓ `XmlReader_sv64.dll` parses `CFG_DIR`. It is not in the lift.
+    #[test]
+    fn an_empty_config_path_reads_from_the_current_directory() {
+        let d = section();
+        assert_eq!(d.config_path, PathBuf::new());
+        let mut paths = Vec::new();
+        let mut read = files(rule_text(&[]));
+        let c = make_config(&d, |p: &Path| {
+            paths.push(p.to_path_buf());
+            read(p)
+        });
+        assert!(c.is_ok());
+        assert_eq!(
+            paths[..2],
+            [
+                PathBuf::from(BNS_COMMON_CONFIG_FILE),
+                PathBuf::from(LOBBY_DAEMON.file_name)
+            ]
+        );
     }
 
     type Clear = fn(&mut LobbyDaemonSection);
