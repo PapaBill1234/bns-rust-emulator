@@ -1,168 +1,16 @@
 //! `ContentsRuleConfigDefinition.cpp`: the contents rule config and its list packet.
+//!
+//! The file reader is `shared::contents_rule_config_definition` with the [`LOBBY_GATE`] tables. This module
+//! makes the list packet and keeps the reload globals.
 
 use std::sync::Arc;
 
 use proto::client::{ClientDialect, ContentsRuleOption, ContentsRuleValue, EncodeError, ServerMsg};
+use shared::contents_rule_config_definition::{self as rule, LOBBY_GATE};
 
 /// PDB: `CONTENTS_RULE_CONFIG_FILENAME`. The host reads this file for
 /// [`crate::Job::LoadContentsRuleConfig`].
-pub const CONTENTS_RULE_CONFIG_FILENAME: &str = "ContentsRule.lobbygate.config.xml";
-
-/// PDB: `XmlCfgDef::CFG_INT`, `XmlCfgDef::CFG_BOOL` with the default and the limits.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Kind {
-    Int { default: i32, min: i32, max: i32 },
-    Bool { default: bool },
-}
-
-/// PDB: `ContentsRuleXmlCfgDefLocal`. One row of the definition.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct Row {
-    name: &'static str,
-    kind: Kind,
-}
-
-const fn int(name: &'static str, default: i32, min: i32, max: i32) -> Row {
-    Row {
-        name,
-        kind: Kind::Int { default, min, max },
-    }
-}
-
-const fn boolean(name: &'static str, default: bool) -> Row {
-    Row {
-        name,
-        kind: Kind::Bool { default },
-    }
-}
-
-/// PDB: `ROW_COUNT` has no symbol; the binary uses the literal 13.
-const ROW_COUNT: usize = 13;
-
-/// PDB: `ContentsRuleConfig::_Def` (LobbyGate 0x140092a60).
-const DEF: [Row; ROW_COUNT] = [
-    int("dummy-data", 123, 0, 1234),
-    boolean("use-time-based-play-schedule", false),
-    boolean("enable-play-warrior", true),
-    boolean("enable-fish-system", false),
-    boolean("enable-account-contents", false),
-    int("account-contents-required-pc-level", 0, 0, 1000),
-    int("account-contents-required-pc-mastery-level", 0, 0, 1000),
-    int("account-contents-required-account-top-pc-level", 0, 0, 1000),
-    int(
-        "account-contents-required-account-top-pc-mastery-level",
-        0,
-        0,
-        1000,
-    ),
-    int("account-exp-quota-per-day", 0, 0, i32::MAX),
-    int("account-exp-quota-reset-time", 6, 0, 23),
-    int("account-level-max", 50, 0, 1000),
-    boolean("enable-guild-join-renewal", false),
-];
-
-/// The reason why the contents rule config did not load. The daemon stops.
-#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
-pub enum ContentsRuleConfigError {
-    /// PDB: the log text `config file load failed` (LobbyGate 0x82c0).
-    #[error("[ContentsRuleConfig::LoadContentsRuleConfig], config file load failed")]
-    Load,
-    /// A value is not a number or not a boolean.
-    #[error("[ContentsRuleConfig::LoadContentsRuleConfig], config file load failed, bad value, name:{0}")]
-    BadValue(&'static str),
-    /// PDB: the log text `boundary check failed` (LobbyGate 0x82c0).
-    #[error("[ContentsRuleConfig::LoadContentsRuleConfig], boundary check failed, name:{0}")]
-    Boundary(&'static str),
-    /// PDB: the log text `packet make failed` (LobbyGate 0x82c0).
-    #[error("[ContentsRuleConfig::LoadContentsRuleConfig], packet make failed")]
-    Packet,
-}
-
-/// PDB: `ContentsRuleConfig`. The values in the sequence of `_Def`; a boolean is 0 or 1.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct ContentsRuleValues([i32; ROW_COUNT]);
-
-impl Default for ContentsRuleValues {
-    fn default() -> Self {
-        Self(DEF.map(|row| match row.kind {
-            Kind::Int { default, .. } => default,
-            Kind::Bool { default } => i32::from(default),
-        }))
-    }
-}
-
-// LIFT: no PDB name. The C++ reads the file with `DaemonConfig::Load` (shared).
-/// Gives the value of attribute `name` in the text of one XML element.
-fn attribute<'a>(element: &'a str, name: &str) -> Option<&'a str> {
-    let mut rest = element;
-    loop {
-        let at = rest.find(name)?;
-        let before_ok = rest
-            .get(..at)?
-            .chars()
-            .next_back()
-            .is_none_or(char::is_whitespace);
-        let after = rest.get(at + name.len()..)?.trim_start();
-        rest = rest.get(at + name.len()..)?;
-        let Some(after) = after.strip_prefix('=') else {
-            continue;
-        };
-        if !before_ok {
-            continue;
-        }
-        let after = after.trim_start();
-        let quote = after.chars().next().filter(|c| *c == '"' || *c == '\'')?;
-        let value = after.get(1..)?;
-        return value.get(..value.find(quote)?);
-    }
-}
-
-/// PDB: `ContentsRuleConfigLoad::Load` (LobbyGate 0x8220) and
-/// `ContentsRuleConfig::CheckMinMaxBoundary`, as a pure function over the file text.
-///
-/// A row that is not in the text keeps its default value.
-// ❓ The input form of the server file is not known (the parser is
-// `DaemonConfig::Load` in shared). This function reads `<option name="N" value="V"/>`
-// elements, which is the form of the list that the server sends to the client.
-pub(crate) fn load_contents_rule_config(text: &str) -> Result<ContentsRuleValues, ContentsRuleConfigError> {
-    let mut values = ContentsRuleValues::default();
-    let mut rest = text;
-    while let Some(at) = rest.find("<option") {
-        rest = rest.get(at + "<option".len()..).unwrap_or("");
-        let end = rest.find('>').ok_or(ContentsRuleConfigError::Load)?;
-        let element = rest.get(..end).unwrap_or("");
-        rest = rest.get(end..).unwrap_or("");
-        let (Some(name), Some(value)) = (attribute(element, "name"), attribute(element, "value")) else {
-            return Err(ContentsRuleConfigError::Load);
-        };
-        let Some((row, slot)) = DEF
-            .iter()
-            .zip(values.0.iter_mut())
-            .find(|(row, _)| row.name == name)
-        else {
-            continue;
-        };
-        let value = value.trim();
-        *slot = match row.kind {
-            Kind::Int { min, max, .. } => {
-                let v: i32 = value
-                    .parse()
-                    .map_err(|_| ContentsRuleConfigError::BadValue(row.name))?;
-                if v < min || v > max {
-                    return Err(ContentsRuleConfigError::Boundary(row.name));
-                }
-                v
-            }
-            // ❓ The C++ boolean words of `DaemonConfig::Load` are not known. The list packet uses `yes` and `no`.
-            Kind::Bool { .. } => match value {
-                "yes" | "true" | "1" => 1,
-                "no" | "false" | "0" => 0,
-                _ => return Err(ContentsRuleConfigError::BadValue(row.name)),
-            },
-        };
-    }
-    Ok(values)
-}
+pub const CONTENTS_RULE_CONFIG_FILENAME: &str = LOBBY_GATE.file_name;
 
 /// PDB: `ContentsRuleConfig::MakeListPacket` (LobbyGate 0x8800).
 ///
@@ -171,20 +19,23 @@ pub(crate) fn load_contents_rule_config(text: &str) -> Result<ContentsRuleValues
 /// values); the dialect writes the packet and the XML text.
 pub(crate) fn make_list_packet(
     dialect: &dyn ClientDialect,
-    values: &ContentsRuleValues,
+    config: &rule::ContentsRuleConfig,
     config_reload_count: i32,
 ) -> Result<Arc<[u8]>, EncodeError> {
-    let mut options = DEF.map(|row| ContentsRuleOption {
-        name: row.name,
-        value: ContentsRuleValue::Int(0),
-    });
-    for ((option, row), value) in options.iter_mut().zip(DEF).zip(values.0) {
-        option.value = match row.kind {
-            Kind::Int { .. } => ContentsRuleValue::Int(value),
-            // PDB: `ContentsRuleConfig::ConvPacketElement` (LobbyGate 0x8c20): not 0 = `yes`.
-            Kind::Bool { .. } => ContentsRuleValue::Bool(value != 0),
-        };
-    }
+    let options: Vec<ContentsRuleOption<'_>> = config
+        .spec()
+        .def
+        .iter()
+        .zip(config.values())
+        .map(|(def, value)| ContentsRuleOption {
+            name: def.name,
+            value: match *value {
+                rule::ContentsRuleValue::Int(v) => ContentsRuleValue::Int(v),
+                // PDB: `ContentsRuleConfig::ConvPacketElement` (LobbyGate 0x8c20): not 0 = `yes`.
+                rule::ContentsRuleValue::Bool(v) => ContentsRuleValue::Bool(v),
+            },
+        })
+        .collect();
     let mut list = Vec::new();
     dialect.encode(
         &ServerMsg::ContentsRuleListOk {
@@ -217,41 +68,11 @@ mod tests {
     use proto::client::{DialectId, dialect};
 
     #[test]
-    fn load_contents_rule_config_defaults() {
-        let v = load_contents_rule_config("<config></config>").unwrap();
-        assert_eq!(v.0, [123, 0, 1, 0, 0, 0, 0, 0, 0, 0, 6, 50, 0]);
-    }
-
-    #[test]
-    fn load_contents_rule_config_values() {
-        let text = r#"<config><option name="dummy-data" value="7"/>
-            <option value='yes' name='enable-fish-system' /><option name="other" value="x"/></config>"#;
-        let v = load_contents_rule_config(text).unwrap();
-        assert_eq!(v.0[0], 7);
-        assert_eq!(v.0[3], 1);
-    }
-
-    #[test]
-    fn load_contents_rule_config_boundary() {
-        let text = r#"<option name="account-exp-quota-reset-time" value="24"/>"#;
-        assert_eq!(
-            load_contents_rule_config(text),
-            Err(ContentsRuleConfigError::Boundary("account-exp-quota-reset-time"))
-        );
-        let text = r#"<option name="dummy-data" value="abc"/>"#;
-        assert_eq!(
-            load_contents_rule_config(text),
-            Err(ContentsRuleConfigError::BadValue("dummy-data"))
-        );
-        assert_eq!(
-            load_contents_rule_config("<option name='dummy-data'"),
-            Err(ContentsRuleConfigError::Load)
-        );
-    }
-
-    #[test]
     fn make_list_packet_default() {
-        let list = make_list_packet(dialect(DialectId::R2019), &ContentsRuleValues::default(), 3).unwrap();
+        let config =
+            rule::ContentsRuleConfig::load_contents_rule_config(LOBBY_GATE, &LOBBY_GATE.default_text())
+                .unwrap();
+        let list = make_list_packet(dialect(DialectId::R2019), &config, 3).unwrap();
         let (cmd, payload) = concat(&list);
         assert_eq!(cmd, 0x6B);
         let mut r = Reader::new(&payload);

@@ -46,7 +46,10 @@ fn sample_lobbygate_gives_the_defaults() {
 
 #[test]
 fn sample_lobbydaemon_gives_the_defaults() {
-    check::<LobbyDaemon>(|d| d.cert_file = "keyhere".into());
+    check::<LobbyDaemon>(|d| {
+        d.cert_file = "keyhere".into();
+        d.set_required_keys(false);
+    });
 }
 
 #[test]

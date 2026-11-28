@@ -1635,7 +1635,11 @@ mod tests {
         let ((result, state), rec) = drive(h, |d, cx| {
             let CliSessionTable { sessions, index } = &mut d.clisessions;
             let mut env = Env {
-                acciv: AccountInventoryLink::new(&mut d.acciv, d.config.use_account_inventory, d.shard.id),
+                acciv: AccountInventoryLink::new(
+                    &mut d.acciv,
+                    d.config.character.use_account_inventory,
+                    d.shard.id,
+                ),
                 cx,
                 config: &d.config,
                 index,

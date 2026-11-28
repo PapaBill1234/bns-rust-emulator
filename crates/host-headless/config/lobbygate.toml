@@ -55,6 +55,8 @@ root-path = ""
 # full log path
 log-path = ""
 # full config path
+# The daemon loads bns.common.config.xml and ContentsRule.lobbygate.config.xml from this directory. An empty value
+# is the current directory. A missing or bad bns.common.config.xml stops the start.
 config-path = ""
 
 # ---- certification ----

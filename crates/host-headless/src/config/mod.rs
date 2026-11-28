@@ -205,6 +205,14 @@ pub fn bad(key: &'static str, value: i32) -> Error {
     }
 }
 
+/// Gives the value of a required `[daemon]` key with no C++ default (`CFG_REQUIRED`, default `nullptr`).
+/// `None` = the key is not in the file: the C++ config load fails, so the start fails.
+// ❓ The C++ check is in the XmlReader DLL (`XmlConfigReader::Read`), not in the lift. The rule "a required row
+// with a default takes the default" is not verified.
+pub fn required<T>(key: &'static str, value: Option<T>) -> Result<T, Error> {
+    value.ok_or(Error::ConfigMissing { key })
+}
+
 /// Changes a C++ `CFG_INT` value to a C++ `short`.
 // BUG(fixed): the C++ `static_cast<short>` wraps a value out of range (for example the wid
 // ranges in `LobbyDaemon::initNetwork`). Fix: such a value is a config error. Client sees: same.

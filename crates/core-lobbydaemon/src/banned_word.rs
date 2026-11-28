@@ -1,9 +1,53 @@
 //! `LobbyDaemon.cpp`: the banned word check of the names that a client gives.
 //!
-//! The callers (the character create and rename jobs) are not ported yet. The daemon load of the filter
-//! (`LobbyDaemon::initialize`, 0x9b300) is not ported yet. So the check is a function that takes the filter.
+//! The host loads the filter in `LobbyDaemon::initialize` (0x9b300) and puts it in [`crate::Config`]. The jobs
+//! and the guild handlers get a copy of the [`SharedBannedWordFilter`] and give it to [`filter_banned_word`].
+
+use std::fmt;
+use std::ops::Deref;
+use std::sync::Arc;
 
 use bloodlib::banned_word_filter_lib::BannedWordFilterLib;
+
+/// PDB: `LobbyDaemon::_bannedWordFilter` (the object that `LobbyDaemon::initialize` loads).
+///
+/// LIFT: no PDB name. The C++ daemon has one filter that each part reads. Here the config and the job seams
+/// share it with an `Arc`. `BannedWordFilterLib` has no `PartialEq`: two values are equal when they point to the
+/// same filter.
+#[derive(Clone)]
+pub struct SharedBannedWordFilter(pub Arc<BannedWordFilterLib>);
+
+impl SharedBannedWordFilter {
+    /// Shares `filter`.
+    #[must_use]
+    pub fn new(filter: BannedWordFilterLib) -> Self {
+        Self(Arc::new(filter))
+    }
+}
+
+impl Deref for SharedBannedWordFilter {
+    type Target = BannedWordFilterLib;
+
+    fn deref(&self) -> &BannedWordFilterLib {
+        &self.0
+    }
+}
+
+impl PartialEq for SharedBannedWordFilter {
+    fn eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+impl Eq for SharedBannedWordFilter {}
+
+impl fmt::Debug for SharedBannedWordFilter {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("SharedBannedWordFilter")
+            .field("name_filter_records", &self.0.loader().name_filter.len())
+            .finish()
+    }
+}
 
 /// PDB: `LobbyDaemon::BannedWordFilterResult`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -16,6 +60,34 @@ pub enum BannedWordFilterResult {
     InvalidParameter = 2,
     /// PDB: `SWF_FORBIDDEN`.
     Forbidden = 3,
+}
+
+impl BannedWordFilterResult {
+    /// The C++ value. See [`crate::rule_set::banned_word_filter_result`].
+    #[must_use]
+    pub const fn code(self) -> i32 {
+        self as i32
+    }
+}
+
+/// A filter that bans one word, or no word (`None`). Tests use it.
+///
+/// LIFT: test helper. The file text is a trie: one line for each character, the last line ends the word (`AD`).
+#[cfg(test)]
+pub(crate) fn test_filter(word: Option<&str>) -> SharedBannedWordFilter {
+    let units: Vec<u16> = word.unwrap_or_default().to_lowercase().encode_utf16().collect();
+    // Record 0: its offset is the count of root records (record 0 and the first character).
+    let mut text = format!("0 {} 0 N\n", if units.is_empty() { 1 } else { 2 });
+    for (i, unit) in units.iter().enumerate() {
+        if i + 1 == units.len() {
+            text.push_str(&format!("{unit} 0 0 AD\n"));
+        } else {
+            text.push_str(&format!("{unit} {} 1 N\n", i + 2));
+        }
+    }
+    let mut f = BannedWordFilterLib::initialize();
+    assert!(f.load_name_filter_buffer(Some(text.as_bytes())));
+    SharedBannedWordFilter::new(f)
 }
 
 /// PDB: `LobbyDaemon::FilterBannedWord` (LobbyDaemon 0x9f240).
@@ -93,6 +165,27 @@ mod tests {
             filter_banned_word(Some(&f), &utf16("Bad")),
             BannedWordFilterResult::Forbidden
         );
+    }
+
+    #[test]
+    fn test_filter_bans_its_word() {
+        let f = test_filter(Some("Hong"));
+        assert_eq!(
+            filter_banned_word(Some(&f), &utf16("Hong")),
+            BannedWordFilterResult::Forbidden
+        );
+        assert_eq!(
+            filter_banned_word(Some(&f), &utf16("Hang")),
+            BannedWordFilterResult::Ok
+        );
+        let none = test_filter(None);
+        assert_eq!(
+            filter_banned_word(Some(&none), &utf16("Hong")),
+            BannedWordFilterResult::Ok
+        );
+        assert_eq!(BannedWordFilterResult::Forbidden.code(), 3);
+        assert_eq!(f.clone(), f);
+        assert_ne!(f, test_filter(Some("Hong")));
     }
 
     #[test]

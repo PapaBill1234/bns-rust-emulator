@@ -205,10 +205,10 @@ where
 /// `--install [<postfix>] [<confdir>]`, `--uninstall [<postfix>]` and `--conf<dir>`.
 #[derive(Clone, Debug, Parser)]
 pub struct Args {
-    /// The config file. Default: `<conf dir>/<exe>.toml`.
+    /// The config file. Default: `<conf dir>/<exe>.toml`. A relative path starts at the current directory.
     #[arg(long, value_name = "FILE")]
     pub config: Option<PathBuf>,
-    /// The config directory. Default: the current directory.
+    /// The config directory. Default: the directory of the exe file (`BloodDaemonMain`).
     #[arg(long, value_name = "DIR")]
     pub conf: Option<PathBuf>,
     /// Use the C++ default values when the config file does not exist.
@@ -238,13 +238,21 @@ pub struct Args {
 }
 
 impl Args {
-    /// The config file path for the binary `bin`.
+    /// The config directory: `--conf`, else the directory of the exe file.
+    ///
+    /// PDB: `BloodDaemonMain` (0xa690) sets `Daemon::confDir` to the exe directory (`GetModuleFileNameW`,
+    /// `PathRemoveFileSpecW`). Then `--conf<dir>` replaces it.
+    #[must_use]
+    pub fn conf_dir(&self) -> PathBuf {
+        self.conf.clone().unwrap_or_else(exe_dir)
+    }
+
+    /// The config file path for the binary `bin`: `--config`, else `<conf dir>/<bin>.toml`.
     #[must_use]
     pub fn config_path(&self, bin: &str) -> PathBuf {
-        match (&self.config, &self.conf) {
-            (Some(file), _) => file.clone(),
-            (None, Some(dir)) => dir.join(format!("{bin}.toml")),
-            (None, None) => PathBuf::from(format!("{bin}.toml")),
+        match &self.config {
+            Some(file) => file.clone(),
+            None => self.conf_dir().join(format!("{bin}.toml")),
         }
     }
 
@@ -261,6 +269,18 @@ impl Args {
             postfix: v.first().cloned(),
         })
     }
+}
+
+/// The directory of the exe file.
+///
+/// LIFT: no PDB name (the `GetModuleFileNameW` step of `BloodDaemonMain`). When `std::env::current_exe` fails,
+/// the value is empty: a path in it then starts at the current directory.
+#[must_use]
+pub fn exe_dir() -> PathBuf {
+    std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(PathBuf::from))
+        .unwrap_or_default()
 }
 
 /// Reads the command line of the exe `E`. On `--help`, `--version` or a bad
@@ -447,8 +467,13 @@ mod tests {
 
     #[test]
     fn config_path_uses_file_then_dir_then_bin_name() {
+        // The default config directory is the exe directory, not the current directory.
         let a = args::<LobbyGate>(&[]).unwrap();
-        assert_eq!(a.config_path("lobbygate"), PathBuf::from("lobbygate.toml"));
+        let exe = std::env::current_exe().unwrap();
+        let dir = exe.parent().unwrap();
+        assert!(dir.is_absolute());
+        assert_eq!(a.conf_dir(), dir);
+        assert_eq!(a.config_path("lobbygate"), dir.join("lobbygate.toml"));
         let a = args::<LobbyGate>(&["--conf", "/etc/bns"]).unwrap();
         assert_eq!(
             a.config_path("lobbygate"),

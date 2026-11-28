@@ -33,7 +33,7 @@ impl LobbyDaemon {
             np: NpLink::new(&mut self.npservchmgr, self.config.np.is_some(), self.shard.id),
             acciv: crate::account_inventory_channel::AccountInventoryLink::new(
                 &mut self.acciv,
-                self.config.use_account_inventory,
+                self.config.character.use_account_inventory,
                 self.shard.id,
             ),
         };

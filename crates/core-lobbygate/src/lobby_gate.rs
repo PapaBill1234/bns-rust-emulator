@@ -38,9 +38,7 @@ impl LobbyGate {
     ///
     /// The home shard loads the contents rule config and connects to LobbyD.
     /// Another shard does nothing. The host does the rest of the C++ start:
-    /// the config, the certification file, the client port and the idle limit.
-    // PARITY: the C++ also loads `bns.common.config.xml`. No LobbyGate code reads a value of it,
-    // thus the port does not load it.
+    /// the config, `bns.common.config.xml`, the certification file, the client port and the idle limit.
     pub(crate) fn init_network(&mut self, cx: &mut Cx<'_, Msg, Job>) {
         if self.home.is_none() {
             return;

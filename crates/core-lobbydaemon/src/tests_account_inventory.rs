@@ -44,7 +44,7 @@ use contract::SessionId;
 
 fn ai_config() -> Config {
     let mut c = config();
-    c.use_account_inventory = true;
+    c.character.use_account_inventory = true;
     c.world_id = WORLD_ID;
     c
 }

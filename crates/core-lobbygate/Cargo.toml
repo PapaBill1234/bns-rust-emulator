@@ -13,6 +13,7 @@ thiserror.workspace = true
 tracing.workspace = true
 crypto.workspace = true
 proto.workspace = true
+shared.workspace = true
 
 [lints]
 workspace = true

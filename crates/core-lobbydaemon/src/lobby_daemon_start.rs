@@ -53,9 +53,15 @@ impl LobbyDaemon {
     ///
     /// Returns false when a step fails, true at `"[lobby], ready"`.
     pub(crate) fn on_start_after_np(&mut self, cx: &mut Cx<'_, Msg, Job>) -> bool {
-        // ❓ `ContentsRuleConfig::GetUseTimeBasedPlaySchedule` is not loaded (false), and
-        // `LobbyDaemon::setupNpScheduleInfo` is `LIFT_STUB` (0x9f130). The C++ step is
-        // `"[lobby], request time based play season schedule to np fail"`.
+        // PDB: `ContentsRuleConfig::GetUseTimeBasedPlaySchedule() && !setupNpScheduleInfo()`. The C++ logs
+        // `"[lobby], request time based play season schedule to np fail"` and stops when the step fails.
+        // ❓ `LobbyDaemon::setupNpScheduleInfo` (0x9f130) is `LIFT_STUB` in the oracle. The port has no body, so it
+        // logs a warning and goes on.
+        if self.config.contents_rule.use_time_based_play_schedule {
+            tracing::warn!(
+                "[lobby], setupNpScheduleInfo has no port: the time based play schedule is not requested"
+            );
+        }
         //
         // The account inventory step (`_useAccountInventory`).
         if !self.on_start_account_inventory(cx) {

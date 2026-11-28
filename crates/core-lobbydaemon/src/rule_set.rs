@@ -43,8 +43,8 @@ impl CheckNameResult {
 
 /// PDB: `LobbyDaemon::BannedWordFilterResult` values. `LobbyDaemon::FilterBannedWord` gives them.
 ///
-/// LIFT: the card ld-session owns `LobbyDaemon::FilterBannedWord`. [`RuleSet::check_name`] takes the filter as a
-/// function that gives the C++ value.
+/// [`RuleSet::check_name`] takes the filter as a function that gives the C++ value: the callers give
+/// [`crate::banned_word::filter_banned_word`] with [`crate::banned_word::BannedWordFilterResult::code`].
 pub mod banned_word_filter_result {
     /// PDB: `SWF_OK`.
     pub const SWF_OK: i32 = 0;

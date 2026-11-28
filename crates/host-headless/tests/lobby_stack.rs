@@ -119,7 +119,7 @@ fn lobby_plan_ids_are_the_core_consts() {
 
     let d = LobbyDaemonSection {
         use_info_gate: true,
-        use_account_inventory: true,
+        use_account_inventory: Some(true),
         ..LobbyDaemonSection::default()
     };
     assert_eq!(
@@ -162,6 +162,16 @@ fn lobbydaemon_bin_answers_hello_req() {
     file.daemon.reserved_max_game_world_wid_range = 1100;
     file.daemon.reserved_min_info_gate_wid_range = 5000;
     file.daemon.reserved_max_info_gate_wid_range = 5100;
+    // The C++ refuses a file without the required keys that have no default.
+    file.daemon.set_required_keys(false);
+    // PDB: `LobbyDaemon::initialize` loads `ContentsRule.lobbyd.config.xml` from `config-path`. Each row is
+    // required.
+    let rule = shared::contents_rule_config_definition::LOBBY_DAEMON;
+    std::fs::write(dir.join(rule.file_name), rule.default_text()).unwrap();
+    file.daemon.config_path = dir.clone();
+    // PDB: `LobbyDaemon::initialize` loads `BnSFilterName.txt` from `data-path`. This file has no word.
+    std::fs::write(dir.join("BnSFilterName.txt"), "0 1 0 N\n").unwrap();
+    file.daemon.data_path = dir.clone();
     let _bin = start(env!("CARGO_BIN_EXE_lobbydaemon"), &dir, file);
 
     let mut gate = None;
@@ -207,7 +217,13 @@ fn lobbygate_bin_sends_hello_req() {
     std::fs::write(&cert, test_key_blob()).unwrap();
     std::fs::write(
         dir.join(core_lobbygate::CONTENTS_RULE_CONFIG_FILENAME),
-        "<config></config>",
+        shared::contents_rule_config_definition::LOBBY_GATE.default_text(),
+    )
+    .unwrap();
+    // PDB: `LobbyGate::initialize` loads `bns.common.config.xml` from `config-path` first.
+    std::fs::write(
+        dir.join(shared::bns_common_config_definition::BNS_COMMON_CONFIG_FILE),
+        "<config module='bns-common-config'><option name='p-type' value='live'/></config>",
     )
     .unwrap();
 

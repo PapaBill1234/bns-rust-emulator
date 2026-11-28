@@ -235,7 +235,7 @@ impl Exe for LobbyDaemon {
                 d.post_office_port,
             )?,
         ];
-        if d.use_account_inventory {
+        if d.use_account_inventory == Some(true) {
             list.push(link(
                 ACCOUNT_INVENTORY_LINK.0,
                 "account-inventory-port",
@@ -471,7 +471,7 @@ mod tests {
     fn optional_sockets_follow_the_config() {
         let d = LobbyDaemonSection {
             use_info_gate: true,
-            use_account_inventory: true,
+            use_account_inventory: Some(true),
             ..Default::default()
         };
         assert_eq!(LobbyDaemon::listeners(&d).unwrap().len(), 4);
@@ -541,7 +541,7 @@ mod tests {
         assert_eq!(links, [2]);
         let d = LobbyDaemonSection {
             use_info_gate: true,
-            use_account_inventory: true,
+            use_account_inventory: Some(true),
             ..Default::default()
         };
         let (listeners, links) = ids::<LobbyDaemon>(&d);

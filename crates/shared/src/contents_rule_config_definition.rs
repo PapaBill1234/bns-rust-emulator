@@ -270,6 +270,30 @@ pub const LOBBY_DAEMON: ContentsRuleSpec = ContentsRuleSpec {
     def: &LOBBY_DAEMON_DEF,
 };
 
+impl ContentsRuleSpec {
+    /// Gives a file text with each row at its C++ default (`load_def`). Each row is required, so a file needs
+    /// each row.
+    ///
+    /// LIFT: no PDB name. Tests and the load simulator use it.
+    #[must_use]
+    pub fn default_text(&self) -> String {
+        let mut text = format!("<config module='{}'>", self.module_name);
+        for def in self.load_def {
+            let value = match def.default_value {
+                Some(CfgDefault::Int(v)) => v.to_string(),
+                Some(CfgDefault::Bool(true)) => "yes".to_owned(),
+                _ => "no".to_owned(),
+            };
+            text.push_str(&format!(
+                "<option name='{}' value='{value}'/>",
+                def.name.unwrap_or_default()
+            ));
+        }
+        text.push_str("</config>");
+        text
+    }
+}
+
 /// The value of one row.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ContentsRuleValue {
@@ -501,6 +525,19 @@ mod tests {
         assert_eq!(cfg.bool(USE_BOT_PRIORITY_QUEUE), Some(true));
         assert_eq!(cfg.int(MIN_BOT_SCORE_TO_APPLY_BOT_PRIORITY_QUEUE), Some(i32::MAX));
         assert_eq!(cfg.spec(), LOBBY_DAEMON);
+    }
+
+    #[test]
+    fn default_text_gives_the_cpp_defaults() {
+        let cfg = ContentsRuleConfig::load_contents_rule_config(LOBBY_DAEMON, &LOBBY_DAEMON.default_text())
+            .unwrap();
+        assert_eq!(cfg.int(DUMMY_DATA), Some(123));
+        assert_eq!(cfg.bool(ENABLE_PLAY_WARRIOR), Some(true));
+        assert_eq!(cfg.int(MIN_BOT_SCORE_TO_APPLY_BOT_PRIORITY_QUEUE), Some(i32::MAX));
+        let cfg =
+            ContentsRuleConfig::load_contents_rule_config(LOBBY_GATE, &LOBBY_GATE.default_text()).unwrap();
+        assert_eq!(cfg.int(ACCOUNT_EXP_QUOTA_RESET_TIME), Some(6));
+        assert_eq!(cfg.int(ACCOUNT_LEVEL_MAX), Some(50));
     }
 
     #[test]

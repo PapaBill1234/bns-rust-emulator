@@ -1109,9 +1109,10 @@ impl LobbyDaemon {
     /// LIFT: the C++ branch "start job fail" (reason 2) runs when `LobbyJobManager::Register` gets a null job
     /// (the job pool is empty). Rust has no job pool, so the branch has no Rust form.
     ///
-    /// LIFT: the C++ job reads the live daemon. The Rust job gets [`CharacterSeam::DEFAULT`] with the service item
-    /// lists of the config key ([`crate::character_seam::CharacterConfig::service_items`]). The account inventory
-    /// and NP steps use the real links.
+    /// LIFT: the C++ job reads the live daemon. The Rust job gets [`CharacterSeam::from_config`] (the daemon
+    /// config keys and the banned word filter) and the service item lists of the config key
+    /// ([`crate::character_seam::CharacterConfig::service_items`]). The account inventory and NP steps use the
+    /// real links.
     pub(crate) fn handle_lobby_lobby_gate_extend_jumping_character_creation_quota_with_account_inventory_item_req(
         &mut self,
         cx: &mut Cx<'_, Msg, Job>,
@@ -1149,7 +1150,7 @@ impl LobbyDaemon {
             item_instance_id,
             item_data_id,
         };
-        let mut seam = CharacterSeam::DEFAULT;
+        let mut seam = CharacterSeam::from_config(&self.config);
         seam.service_items = seam.config.service_items();
         let kind = CliSessionJobKind::ExtendJumpingCharacterCreationQuota(Box::new(
             ExtendJumpingCharacterCreationQuotaJob::new(seam),
@@ -1167,7 +1168,7 @@ impl LobbyDaemon {
             ),
             acciv: crate::account_inventory_channel::AccountInventoryLink::new(
                 &mut self.acciv,
-                self.config.use_account_inventory,
+                self.config.character.use_account_inventory,
                 self.shard.id,
             ),
         };
@@ -1454,7 +1455,11 @@ mod tests {
         let ((result, state), rec) = drive(h, |d, cx| {
             let CliSessionTable { sessions, index } = &mut d.clisessions;
             let mut env = Env {
-                acciv: AccountInventoryLink::new(&mut d.acciv, d.config.use_account_inventory, d.shard.id),
+                acciv: AccountInventoryLink::new(
+                    &mut d.acciv,
+                    d.config.character.use_account_inventory,
+                    d.shard.id,
+                ),
                 cx,
                 config: &d.config,
                 index,

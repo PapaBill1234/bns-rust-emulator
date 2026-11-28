@@ -48,8 +48,8 @@ impl ChargeApplyType {
     pub const CHARGEAPPLYTYPE_FREETOPLAY: Self = Self(3);
 }
 
-/// LIFT: the config keys that the job reads and that the daemon config does not hold yet. The daemon holds one
-/// copy (`LobbyDaemon::try_enter_seam`). The tests change it. No PDB name.
+/// LIFT: the config keys that the job reads. The daemon holds one copy (`LobbyDaemon::try_enter_seam`,
+/// [`TryEnterGameWorldSeam::from_config`]). The tests change it. No PDB name.
 ///
 /// PARITY: the C++ reads the live config at each step. The job reads the copy that it got at its start.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -68,18 +68,31 @@ pub struct TryEnterGameWorldSeam {
 }
 
 impl TryEnterGameWorldSeam {
-    /// The production value: the C++ config defaults.
+    /// The C++ config defaults. Tests use it.
     pub const DEFAULT: Self = Self {
-        // ❓ A required key with no default in `LobbyConfigDef.cpp`. The value is a guess (as in `CharacterConfig`).
+        // Required key, no default (`LobbyConfigDef.cpp`): the host refuses a file without it. Test value.
         enable_second_password: false,
         second_password_type: 3,
-        // ❓ A required key with no default in `LobbyConfigDef.cpp`. The value is a guess.
+        // Required key, no default (`LobbyConfigDef.cpp`): the host refuses a file without it. Test value.
         apply_charge: false,
         // `LobbyConfigDef.cpp`: DEFAULT_TRUE.
         permit_enter_world_in_change_character_appearance: true,
-        // ❓ The daemon does not load `ContentsRuleConfig` (see `on_start_after_np`). The port uses false.
-        enable_play_warrior: false,
+        // `ContentsRuleConfigDefinition.cpp` rva 0x129d2b: DEFAULT_ENABLE_PLAY_WARRIOR = true.
+        enable_play_warrior: true,
     };
+
+    /// The production value: the config keys of `config`.
+    #[must_use]
+    pub const fn from_config(config: &crate::Config) -> Self {
+        Self {
+            enable_second_password: config.character.enable_second_password,
+            second_password_type: config.character.second_password_type,
+            apply_charge: config.apply_charge,
+            permit_enter_world_in_change_character_appearance: config
+                .permit_enter_world_in_change_character_appearance,
+            enable_play_warrior: config.contents_rule.enable_play_warrior,
+        }
+    }
 }
 
 /// LIFT: the `LobbyDB` call that the job waits for.
