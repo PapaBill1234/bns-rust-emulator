@@ -3,3 +3,33 @@
 ZonePerfMonitor::EndZsoTest	GameDaemon	dropped	perf window stat: adds the clock() time of one ZSO test to total and max (0x259f90). No client or peer sees it
 ZoneSerializer::preExecute	GameDaemon	dropped	perf window stat: starts the ZonePerfMonitor clock (inline ZonePerfMonitor::Start, 0x260170). No client or peer sees it
 TeamManager::unlock	GameDaemon	replaced	leaves the TeamManager critical section and counts down TeamMgrLockCount (0x202980). The shard owns all team state and has no lock (STYLE R4).
+LogArchiveReadBuffer::LogArchiveReadBuffer	GameDaemon	replaced	allocates the 0x2000 byte WSABUF receive buffer of the log server link. The host owns the socket buffers (Vec). (0x6d8430). The LogD link has no Rust host yet.
+LogArchiveReadBuffer::ClearBuffer	GameDaemon	replaced	zeroes the WSABUF receive buffer. The host owns the socket buffers (Vec). (0x6d84f0). The LogD link has no Rust host yet.
+LogArchiveSession::Connect	GameDaemon	replaced	blocking WSAConnect with a select timeout. crates net connects the link (host work, see log_archive.rs). (0x6b9d60). The LogD link has no Rust host yet.
+LogArchiveSession::Close	GameDaemon	replaced	closesocket. crates net closes the link. (0x6ba510). The LogD link has no Rust host yet.
+LogArchiveSession::Send	GameDaemon	replaced	blocking send loop with a select timeout. crates net sends the frame. (0x6b9fd0). The LogD link has no Rust host yet.
+LogArchiveSession::Recv	GameDaemon	replaced	blocking recv of [size][body] (max 4000 bytes). crates net frames the link. (0x6ba1f0). The LogD link has no Rust host yet.
+LogArchiveSession::recv	GameDaemon	replaced	blocking recv loop with a select timeout. crates net reads the socket. (0x6ba300). The LogD link has no Rust host yet.
+LogArchiveWriteBuffer::ClearFileBuffer	GameDaemon	replaced	clears the file WSABUF list of the log archive. The host owns the buffers (Vec::clear). (0x6d8aa0). The LogD link has no Rust host yet.
+LogArchiveWriteBuffer::ClearNetworkBuffer	GameDaemon	replaced	clears the network WSABUF list of the log archive. The host owns the buffers (Vec::clear). (0x6d89e0). The LogD link has no Rust host yet.
+LogArchiveWriteBuffer::PushFileData	GameDaemon	replaced	appends a record to the file WSABUF list. The host owns the buffers (Vec::push). (0x6d8860). The LogD link has no Rust host yet.
+LogArchiveWriteBuffer::PushNetworkData	GameDaemon	replaced	appends a record to the network WSABUF list. The host owns the buffers (Vec::push). (0x6d8650). The LogD link has no Rust host yet.
+LogArchiveWriteBuffer::growBufferChunkSize	GameDaemon	replaced	grows the buffer chunk. Vec grows itself. (0x6d8b30). The LogD link has no Rust host yet.
+LogArchiveWriteBuffer::growBufferCount	GameDaemon	replaced	grows the WSABUF array. Vec grows itself. (0x6d8ca0). The LogD link has no Rust host yet.
+LogServer::Initialize	GameDaemon	replaced	creates the 2 WSA events of the overlapped I/O and keeps the seq id log flags. The host does the socket I/O. (0x6ba6b0). The LogD link has no Rust host yet.
+LogServer::AsyncRecv	GameDaemon	replaced	overlapped WSARecv. crates net reads the socket. (0x6bb020). The LogD link has no Rust host yet.
+LogServer::AsyncSend	GameDaemon	replaced	overlapped WSASend of the pending buffer, then SwitchStatus (ported: log_server::LogArchiveWriteContext::switch_status). crates net sends. (0x6ba900). The LogD link has no Rust host yet.
+LogServer::RecvComplete	GameDaemon	replaced	WSAGetOverlappedResult of the receive. crates net completes the read. (0x6bad70). The LogD link has no Rust host yet.
+LogServer::SendComplete	GameDaemon	replaced	WSAGetOverlappedResult of the send. crates net completes the write. (0x6bab30). The LogD link has no Rust host yet.
+LogServer::waitComplete	GameDaemon	replaced	WSAWaitForMultipleEvents on the 2 completion events. The runtime shard loop waits. (0x6baf30). The LogD link has no Rust host yet.
+LogServer::ClearLogData	GameDaemon	replaced	clears the 2 network buffers and the read buffer and sets status 2 (idle). The host owns the buffers. (0x6ba870). The LogD link has no Rust host yet.
+DaemonChannel::Send	GameDaemon	replaced	net link session of the shard: the core calls cx.send(session, &packet); no reference count and no session lock (R4). Both overloads (format and PacketList) (0x69a3e0, 0x69a4c0).
+ClientSideHashedDaemonChannel::Send	GameDaemon	replaced	net link session of the shard: the core picks the link by hash key and calls cx.send(session, &packet). Both overloads (0x69abf0, 0x69ac40).
+ClientSideHashedDaemonChannel::releaseSession	GameDaemon	replaced	ownership: SessionId is Copy; no reference count (0x69afb0). Same as the CacheGate override of ClientSideDaemonChannel::releaseSession.
+ClientSideHashedDaemonChannel::initialize	GameDaemon	replaced	the host config gives the link port id, ip and port; the runtime connects the link (0x69acc0).
+ClientSideDaemonChannel::initialize	GameDaemon	replaced	the host config gives the link port id, ip and port; the runtime connects the link (0x69a740).
+ServerSideDaemonChannel::Initialize	GameDaemon	replaced	the runtime listener keeps the session list (Vec); no fixed session array (0x69b0a0).
+Packet::GrowAdd	GameDaemon	replaced	proto::fragment::FragmentPacket starts a new frame when the field does not fit (see Packet::Add and PacketBuffer::CheckCompose overrides) (0x6912c0).
+Packet::Restore	GameDaemon	replaced	contract::wire::Writer: the caller truncates its Vec (LTCG folds the size 19 of the only caller) (0x6915e0).
+Packet::setRecvBuffer	GameDaemon	replaced	contract::service::Frame::parse gives the view on the receive buffer (0x692220).
+FragmentPacket::FreeBody	GameDaemon	folded	contract::wire::Writer appends at the end of the buffer; no pointer to the free body (same as Packet::GetFreeBody) (0x10d40).
