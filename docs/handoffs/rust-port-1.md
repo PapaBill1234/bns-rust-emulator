@@ -17,13 +17,13 @@ Read this section, then section 5. Owner rule: lead context below 50k; after eac
 | Item | Value |
 | --- | --- |
 | Main | see `git log -1`; coverage: `docs/coverage/summary.md` |
-| Merged | cglg (`42e286a`, 120/120), shared (`2d39d2b`, 123/123), pod (`6d83a11`, 148/148), ld-char (`0ed2618`, 166/166, 1 523 tests), ld-session (`253b86e`, 366/366, 1 910 tests), ld-world (`777ad16`, 176/221), ld-world-2 (`a15aac2`, 45/45), wire-1 (`6296b7a`, 6/6), wire-2 (`b5d4406`, 5/6), gd-1 (`f6cbb6b`, 264/264, 2 324 tests), gd-2 (`63b8f10`, 262/262, 2 433 tests). Waves done: todo 0 in all 5 exes (anchor bns-lift `fc9d728`) |
+| Merged | cglg (`42e286a`, 120/120), shared (`2d39d2b`, 123/123), pod (`6d83a11`, 148/148), ld-char (`0ed2618`, 166/166, 1 523 tests), ld-session (`253b86e`, 366/366, 1 910 tests), ld-world (`777ad16`, 176/221), ld-world-2 (`a15aac2`, 45/45), wire-1 (`6296b7a`, 6/6), wire-2 (`b5d4406`, 5/6), gd-1 (`f6cbb6b`, 264/264, 2 324 tests), gd-2 (`63b8f10`, 262/262, 2 433 tests), gd-3 (`ae75d32`, 30/30, 2 462 tests). Waves done: todo 0 in all 6 exes incl. GameDaemon (anchor bns-lift `91f2150`) |
 | Brief + scopes | `private-project/bns-wt/r4-scope/BRIEF.md`, `<card>.tsv` |
 | Merge | `bns-wt/r4-scope/merge-ded.sh int/r4-<card> "<msg>"` (git on this host, four gates on bns-ded with cargo +1.99.1), then `python3 tools/coverage/coverage.py --write`, commit docs, push origin and `git push bns-ded-bns:src/bns-rust-emulator main`, `git worktree remove ../bns-wt/r4-<card>`, `ssh bns-ded-bns 'rm -rf ~/target/r4-<card> ~/src/wt/r4-<card>'` |
 | Build host | bns-ded since 2026-11-27 (`/data/parity-v2/dedops/RUST-ON-BNS-DED.md`). Agents use `bns-wt/r4-scope/gate-ded.sh` and `ded-cargo.sh`. No target dir on `/data`. Never build2/build3. |
 | Review per card | author Claude; no non-text files; read the `dropped` lines of `tools/coverage/overrides/r4-<card>.tsv`; new IDA files vs `/tmp/r4/ida-before.txt` (9 files) |
 
-Running agents: gd-3 card agent (started 2026-11-28, worktree `bns-wt/r4-gd-3`, branch `int/r4-gd-3` from `63b8f10`). This lead session (after the 05:55Z clear) landed: wire-2, gd-1, gd-2; gd-3 is item 4. Old agents (loadsim, cglg, ld-session, ld-session-ai) stopped 2026-11-28 (work merged).
+Running agents: none. This lead session (after the 05:55Z clear) landed 4 items: wire-2, gd-1, gd-2, gd-3. Ready for clear. Old agents (loadsim, cglg, ld-session, ld-session-ai) stopped 2026-11-28 (work merged). This host has no git identity: set `GIT_COMMITTER_NAME/EMAIL` (and author) to `Claude <noreply@anthropic.com>` for each commit and merge.
 
 Agent limit (owner 2026-11-27 14:42Z, `/data/parity-v2/operator/agent-limit-2026-11-27.md`): at most 1 subagent at a time, no Workflow, no fan-out. The card agent must not start subagents (BRIEF.md Never rule). Run one card at a time.
 
@@ -31,7 +31,7 @@ Rules (owner 2026-11-27): answer "ready for clear" only when no background agent
 
 Do not read an output file whole (it is the full transcript); use `tail -c 3000`. Branch progress: `git log --oneline main..int/r4-<card>`.
 
-Next: (a) GameDaemon: lead decision 2026-11-28 (owner: work on without questions): `coverage.py` tracks GameDaemon (`2e8b694`, 598 symbols, todo at bns-lift `4b349ce` after gd-1: 257 MATCH + 5 DIFF). gd-1 and gd-2 merged (crate `core-gamedaemon`, GameDaemon ported 509). `gd-3` (`gd-3.tsv`, 30 = 29 MATCH + 1 DIFF, new lands up to bns-lift `91f2150`) is running. (b) left from wire-2: `setupNpScheduleInfo` (0x9f130) and `getGameTimeResponse` (0xd8360) are `LIFT_STUB`; `SendRegisterPostReq` has no lifted caller (`rust-r4-wire-2.md`). (c) enter world waits on 4 C++ `LIFT_STUB` bodies (`rust-r4-ld-world-2.md`). Then for each C++ land: `coverage.py --check`, port the new symbols. Follow-ups: `zstdPacketCompress` drop (cglg) rests on the broadcast ❓; LobbyGate addresses that differ from the lift (`rust-r4-cglg.md` 4). R95 `link_send` follow-up: done (6365dc7). After each merge: set ROADMAP R-4 and section 5.3.
+Next: (a) GameDaemon: lead decision 2026-11-28 (owner: work on without questions): `coverage.py` tracks GameDaemon (`2e8b694`, 598 symbols, todo at bns-lift `4b349ce` after gd-1: 257 MATCH + 5 DIFF). gd-1, gd-2, gd-3 merged (crate `core-gamedaemon`, GameDaemon 538 ported + 103 replaced, todo 0). gd-3 note: `Creature` is no longer `Copy` (`rust-r4-gd-3.md`). Next GD card: new lands after bns-lift `91f2150` (`coverage.py --check`). (b) left from wire-2: `setupNpScheduleInfo` (0x9f130) and `getGameTimeResponse` (0xd8360) are `LIFT_STUB`; `SendRegisterPostReq` has no lifted caller (`rust-r4-wire-2.md`). (c) enter world waits on 4 C++ `LIFT_STUB` bodies (`rust-r4-ld-world-2.md`). Then for each C++ land: `coverage.py --check`, port the new symbols. Follow-ups: `zstdPacketCompress` drop (cglg) rests on the broadcast ❓; LobbyGate addresses that differ from the lift (`rust-r4-cglg.md` 4). R95 `link_send` follow-up: done (6365dc7). After each merge: set ROADMAP R-4 and section 5.3.
 
 
 ## 1-4. Archive
@@ -79,7 +79,7 @@ Scope files and the common brief: `bns-wt/r4-scope/` (outside the repo). Worktre
 | wire-2 | follow-up | BnsCommonConfig in LD, localeset, GameTimeScheduler, setupNpScheduleInfo, post office route, empty config-path | 6 | merged b5d4406 (handoff `rust-r4-wire-2.md`): 5 done; `setupNpScheduleInfo` is LIFT_STUB in C++. Scheduler time = UTC + `time_zone_bias` (no DST, PARITY) |
 | gd-1 | 3 | GameDaemon data + infra (Property, Dr*, Tran), crate `core-gamedaemon` | 264 | merged f6cbb6b: 246 ported, 18 replaced (handoff `rust-r4-gd-1.md`). Open: `GameTranDef` data and Property `FieldDef`/`SyncBufferDef` layouts are empty in the lift; `DrAliasMapImpl::Clear`, `DrMultiKeyElMap::get` reconstructed (❓); no zstd crate yet |
 | gd-2 | 3 | GameDaemon play classes (DuelBot, Summoned, Npc, Pc, AttractionState) + new lands | 262 | merged `63b8f10` |
-| gd-3 | 4 | GameDaemon new lands up to bns-lift `91f2150` (effects, zones, RankingResult) | 30 | running |
+| gd-3 | 4 | GameDaemon new lands up to bns-lift `91f2150` (effects, zones, RankingResult) | 30 | merged `ae75d32` |
 
 ### 5.4 After the waves
 

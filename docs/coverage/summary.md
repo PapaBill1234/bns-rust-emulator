@@ -9,6 +9,6 @@ Anchor: bns-lift `91f2150`. Made by `tools/coverage/coverage.py --write`. Do not
 | PostOfficeDaemon | 758 | 284 | 429 | 45 | 0 | 0 |
 | LobbyGate | 738 | 217 | 471 | 50 | 0 | 0 |
 | LobbyDaemon | 1324 | 812 | 462 | 50 | 0 | 0 |
-| GameDaemon | 641 | 509 | 102 | 0 | 29 | 1 |
+| GameDaemon | 641 | 538 | 103 | 0 | 0 | 0 |
 
 Status: `ported` = a Rust `PDB:` line names the symbol. `replaced` = a rule in `tools/coverage/rules.tsv` (the modern runtime replaces it). Other values come from `tools/coverage/overrides/*.tsv`. `todo` = not ported yet.

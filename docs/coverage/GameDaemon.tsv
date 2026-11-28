@@ -42,7 +42,7 @@ ActivatedTeleport::SyncMax	MATCH	ported	crates/core-gamedaemon/src/property.rs:8
 ActivatedTeleport::TypeId	MATCH	ported	crates/core-gamedaemon/src/property.rs:853
 AirDash::CheckToManipulate	MATCH	ported	crates/core-gamedaemon/src/env_obj.rs:15
 AirDashAction::getPriority	MATCH	ported	crates/core-gamedaemon/src/move_action.rs:15
-AirDashEffect::GetDataSubType	MATCH	todo	
+AirDashEffect::GetDataSubType	MATCH	ported	crates/core-gamedaemon/src/effect_content.rs:119
 AlertSender::AlertSender	MATCH	replaced	tracing
 AlertSender::Name	MATCH	replaced	tracing
 AlertSender::createSocket	MATCH	replaced	tracing
@@ -66,16 +66,16 @@ BIT_reloadDStream	MATCH	replaced	vendor zstd bitstream.h (inline helper of the d
 BannedWordFilterDynamicMemoryManager::Alloc	MATCH	replaced	0x33a160: it forwards to Memory::_Manager[2]. The Rust global allocator replaces it.
 BannedWordFilterDynamicMemoryManager::Free	MATCH	replaced	0x616fa0: it forwards to Memory::_Manager[2]. The Rust global allocator replaces it.
 BannedWordFilterDynamicMemoryManager::Realloc	MATCH	replaced	0x33a170: it forwards to Memory::_Manager[2]. The Rust global allocator replaces it.
-BattleRoyalField::GetTypeName	MATCH	todo	
+BattleRoyalField::GetTypeName	MATCH	ported	crates/core-gamedaemon/src/battle_royal_field.rs:10
 BossChallengeAttractionState::AvailableNextStep	DIFF	ported	crates/core-gamedaemon/src/attraction_state.rs:82
 BossChallengeAttractionState::EnableInfiniteHyperEnergy	MATCH	ported	crates/core-gamedaemon/src/attraction_state.rs:108
 BossChallengeAttractionState::GetTypeName	MATCH	ported	crates/core-gamedaemon/src/attraction_state.rs:77
 BossCombatSequence::ReserveTransitBerserk	MATCH	ported	crates/core-gamedaemon/src/boss_combat_sequence.rs:11
-BrainRaidBoss::GetLastTargetId	MATCH	ported	crates/core-gamedaemon/src/brain_raid_boss.rs:56
-BrainRaidBoss::GetState	MATCH	ported	crates/core-gamedaemon/src/brain_raid_boss.rs:61
-BrainRaidBoss::InitSpecialState	MATCH	todo	
-CaptureTheFlag::Context1	MATCH	todo	
-CaptureTheFlag::Context2	MATCH	todo	
+BrainRaidBoss::GetLastTargetId	MATCH	ported	crates/core-gamedaemon/src/brain_raid_boss.rs:67
+BrainRaidBoss::GetState	MATCH	ported	crates/core-gamedaemon/src/brain_raid_boss.rs:79
+BrainRaidBoss::InitSpecialState	MATCH	ported	crates/core-gamedaemon/src/brain_raid_boss.rs:72
+CaptureTheFlag::Context1	MATCH	ported	crates/core-gamedaemon/src/capture_the_flag.rs:15
+CaptureTheFlag::Context2	MATCH	ported	crates/core-gamedaemon/src/capture_the_flag.rs:20
 ChallengeListProperty::FieldDefine	MATCH	ported	crates/core-gamedaemon/src/property.rs:104
 ChallengeListProperty::FieldMax	MATCH	ported	crates/core-gamedaemon/src/property.rs:99
 ChallengeListProperty::SyncDefine	MATCH	ported	crates/core-gamedaemon/src/property.rs:114
@@ -116,20 +116,20 @@ CostumeProperty::SyncMax	MATCH	ported	crates/core-gamedaemon/src/property.rs:227
 CostumeProperty::Version	MATCH	ported	crates/core-gamedaemon/src/property.rs:201
 CreateChallengePartyTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game_tran.rs:74
 CreateCharacterTran::GetDefinition	MATCH	ported	crates/core-gamedaemon/src/game_tran.rs:138
-Creature::AddChangedExtraPropertyId	MATCH	todo	
-Creature::AddChangedPropertyId	MATCH	todo	
-Creature::GetActivatedBadgeEquipSlot	MATCH	ported	crates/core-gamedaemon/src/creature.rs:25
+Creature::AddChangedExtraPropertyId	MATCH	ported	crates/core-gamedaemon/src/creature.rs:52
+Creature::AddChangedPropertyId	MATCH	ported	crates/core-gamedaemon/src/creature.rs:46
+Creature::GetActivatedBadgeEquipSlot	MATCH	ported	crates/core-gamedaemon/src/creature.rs:36
 CreatureProperty::FieldDefine	MATCH	ported	crates/core-gamedaemon/src/property.rs:264
 CreatureProperty::FieldMax	MATCH	ported	crates/core-gamedaemon/src/property.rs:259
 CreatureProperty::Name	MATCH	ported	crates/core-gamedaemon/src/property.rs:246
 CreatureProperty::SyncDefine	MATCH	ported	crates/core-gamedaemon/src/property.rs:274
 CreatureProperty::SyncMax	MATCH	ported	crates/core-gamedaemon/src/property.rs:269
 CreatureProperty::Version	MATCH	ported	crates/core-gamedaemon/src/property.rs:243
-DashEffect::GetDataSubType	MATCH	todo	
+DashEffect::GetDataSubType	MATCH	ported	crates/core-gamedaemon/src/effect_content.rs:97
 Data::SlateScrollCache::~SlateScrollCache	DIFF	replaced	Drop (RAII)
-DebuffGuildBattleFieldEffect::checkApply	MATCH	ported	crates/core-gamedaemon/src/effect_content.rs:66
+DebuffGuildBattleFieldEffect::checkApply	MATCH	ported	crates/core-gamedaemon/src/effect_content.rs:75
 DeleteCharacterTran::GetDefinition	MATCH	ported	crates/core-gamedaemon/src/game_tran.rs:218
-DeleteEvent::EventId	MATCH	todo	
+DeleteEvent::EventId	MATCH	ported	crates/core-gamedaemon/src/lead_the_ball_manager.rs:14
 DeleteGuildTran::GetDefinition	MATCH	ported	crates/core-gamedaemon/src/game_tran.rs:378
 DeliverPostTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game_tran.rs:910
 DepositInGuildBankTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game_tran.rs:714
@@ -224,8 +224,8 @@ DuelBot::SetLastComboSkill	MATCH	ported	crates/core-gamedaemon/src/duel_bot.rs:7
 DuelBotActionQueue::GetMovement	MATCH	ported	crates/core-gamedaemon/src/action.rs:122
 DuelBotActionQueue::GetOperation	MATCH	ported	crates/core-gamedaemon/src/action.rs:113
 DuelBotChallengeAttractionState::GetTypeName	MATCH	ported	crates/core-gamedaemon/src/duel_bot_challenge_attraction_state.rs:11
-DuelBotSpawn::Init	MATCH	todo	
-DuelBotTrainingRoom::GetTypeName	MATCH	todo	
+DuelBotSpawn::Init	MATCH	ported	crates/core-gamedaemon/src/duel_bot_spawn.rs:34
+DuelBotTrainingRoom::GetTypeName	MATCH	ported	crates/core-gamedaemon/src/duel_bot_training_room.rs:10
 DuelBotTrainingRoomResultTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game_tran.rs:282
 DuelBotTrainingRoomRewardTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game_tran.rs:298
 DuelBotTrainingRoomScore::FieldDefine	MATCH	ported	crates/core-gamedaemon/src/property.rs:1000
@@ -235,14 +235,14 @@ DuelBotTrainingRoomScore::SyncDefine	MATCH	ported	crates/core-gamedaemon/src/pro
 DuelBotTrainingRoomScore::SyncMax	MATCH	ported	crates/core-gamedaemon/src/property.rs:1005
 DuelBotTrainingRoomScore::TypeId	MATCH	ported	crates/core-gamedaemon/src/property.rs:979
 DuelResultTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game_tran.rs:842
-EffectList::Clear	MATCH	todo	
-EffectList::EffectList	MATCH	todo	
+EffectList::Clear	MATCH	ported	crates/core-gamedaemon/src/effect.rs:62
+EffectList::EffectList	MATCH	ported	crates/core-gamedaemon/src/effect.rs:55
 EffectProperty::FieldDefine	MATCH	ported	crates/core-gamedaemon/src/property.rs:298
 EffectProperty::FieldMax	MATCH	ported	crates/core-gamedaemon/src/property.rs:293
 EffectProperty::Name	MATCH	ported	crates/core-gamedaemon/src/property.rs:285
 EffectProperty::SyncDefine	MATCH	ported	crates/core-gamedaemon/src/property.rs:308
 EffectProperty::SyncMax	MATCH	ported	crates/core-gamedaemon/src/property.rs:303
-EmbersExplosionTimerEffect::checkApply	MATCH	ported	crates/core-gamedaemon/src/effect_content.rs:55
+EmbersExplosionTimerEffect::checkApply	MATCH	ported	crates/core-gamedaemon/src/effect_content.rs:64
 Env::GetActionRadius	MATCH	ported	crates/core-gamedaemon/src/env_obj.rs:55
 Env::GetManipulateDuration	MATCH	ported	crates/core-gamedaemon/src/env_obj.rs:60
 Env::GetOwnerId	MATCH	ported	crates/core-gamedaemon/src/env_obj.rs:65
@@ -257,9 +257,9 @@ FSE_count_simple	MATCH	replaced	zstd crate (third-party C code)
 FSE_decompress_usingDTable	MATCH	replaced	zstd crate (third-party C code)
 FSE_decompress_wksp	MATCH	replaced	zstd crate (third-party C code)
 FSE_readNCount	MATCH	replaced	zstd crate (third-party C code)
-FallDamageEffect::GetDataSubType	MATCH	todo	
-FallDeathEffect::GetDataSubType	MATCH	todo	
-FallDeathEffect::checkApply	MATCH	ported	crates/core-gamedaemon/src/effect_content.rs:89
+FallDamageEffect::GetDataSubType	MATCH	ported	crates/core-gamedaemon/src/effect_content.rs:108
+FallDeathEffect::GetDataSubType	MATCH	ported	crates/core-gamedaemon/src/effect_content.rs:149
+FallDeathEffect::checkApply	MATCH	ported	crates/core-gamedaemon/src/effect_content.rs:156
 FishingProperty::FieldDefine	MATCH	ported	crates/core-gamedaemon/src/property.rs:382
 FishingProperty::FieldMax	MATCH	ported	crates/core-gamedaemon/src/property.rs:377
 FishingProperty::Name	MATCH	ported	crates/core-gamedaemon/src/property.rs:364
@@ -274,7 +274,7 @@ GameDaemon::Name	MATCH	ported	crates/core-gamedaemon/src/game_daemon.rs:26
 GameDaemon::SetEventReplyCacheHello	MATCH	ported	crates/core-gamedaemon/src/game_daemon.rs:63
 GameDaemon::ShortName	MATCH	ported	crates/core-gamedaemon/src/game_daemon.rs:24
 GameObjectIdManager::~GameObjectIdManager	MATCH	replaced	Drop (RAII)
-GameTranExpireToken::GetTid	MATCH	todo	
+GameTranExpireToken::GetTid	MATCH	ported	crates/core-gamedaemon/src/transaction_expire_checker.rs:16
 GemProperty::FieldDefine	MATCH	ported	crates/core-gamedaemon/src/property.rs:416
 GemProperty::FieldMax	MATCH	ported	crates/core-gamedaemon/src/property.rs:411
 GemProperty::Name	MATCH	ported	crates/core-gamedaemon/src/property.rs:403
@@ -295,7 +295,7 @@ HeapMemoryManager::Initialize	MATCH	replaced	Vec / Rust allocator
 HeapMemoryManager::ReallocZero	MATCH	replaced	Vec / Rust allocator
 IncreaseUniformRegistrationQuotaTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game_tran.rs:602
 InstantPaymentTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game_tran.rs:314
-IntervalSecondGaugePointEffect::checkApply	DIFF	ported	crates/core-gamedaemon/src/effect_content.rs:103
+IntervalSecondGaugePointEffect::checkApply	DIFF	ported	crates/core-gamedaemon/src/effect_content.rs:170
 ItemBase<AccessoryTrait>::GetClass	MATCH	ported	crates/core-gamedaemon/src/item.rs:122
 ItemBase<AccessoryTrait>::GetDataId	MATCH	ported	crates/core-gamedaemon/src/item.rs:117
 ItemBase<AccessoryTrait>::GetDepot	MATCH	ported	crates/core-gamedaemon/src/item.rs:112
@@ -304,9 +304,9 @@ ItemBase<AccessoryTrait>::GetSequestration	MATCH	ported	crates/core-gamedaemon/s
 ItemBase<GemTrait>::GetClass	MATCH	ported	crates/core-gamedaemon/src/item.rs:80
 ItemBase<GroceryTrait>::GetClass	MATCH	ported	crates/core-gamedaemon/src/item.rs:69
 ItemBase<WeaponTrait>::GetFieldCount	MATCH	ported	crates/core-gamedaemon/src/item.rs:57
-ItemPouch::ItemPouch	MATCH	todo	
+ItemPouch::ItemPouch	MATCH	ported	crates/core-gamedaemon/src/item_pouch.rs:56
 Json::FastWriter::~FastWriter	DIFF	replaced	Drop (RAII)
-LeadTheBallManager::Context1	MATCH	todo	
+LeadTheBallManager::Context1	MATCH	ported	crates/core-gamedaemon/src/lead_the_ball_manager.rs:33
 LeaveChallengePartyTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game_tran.rs:106
 LeaveMentoringTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game_tran.rs:810
 LeaveWorldTran::GetDefinition	MATCH	ported	crates/core-gamedaemon/src/game_tran.rs:42
@@ -319,7 +319,7 @@ LogArchive::isPingTimeExpired	DIFF	ported	crates/core-gamedaemon/src/log_archive
 LogServerSessionHandler::~LogServerSessionHandler	MATCH	replaced	Drop (RAII)
 Logger	MATCH	replaced	0x6eb320: it gives DrDataReaderImpl::_logger (DrLog). tracing replaces it.
 LogoutArenaTran::GetDefinition	MATCH	ported	crates/core-gamedaemon/src/game_tran.rs:58
-LtExpireSO::TimerExpired	MATCH	todo	
+LtExpireSO::TimerExpired	MATCH	ported	crates/core-gamedaemon/src/serialized_object.rs:13
 MakeGuildCraftTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game_tran.rs:442
 MakeGuildUniformTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game_tran.rs:538
 MarkExpressPostTran::GetDefinition	MATCH	ported	crates/core-gamedaemon/src/game_tran.rs:874
@@ -366,8 +366,8 @@ Npc::GetRSupportPowerModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:219
 NpcContribution::Reset	MATCH	ported	crates/core-gamedaemon/src/contribution.rs:13
 NpcContribution::TotalDamage	MATCH	ported	crates/core-gamedaemon/src/contribution.rs:18
 NpcPartyTimer::TimerExpired	MATCH	ported	crates/core-gamedaemon/src/npc_party.rs:26
-OceanicEffect::GetDataSubType	MATCH	todo	
-OceanicEffect::checkApply	MATCH	ported	crates/core-gamedaemon/src/effect_content.rs:77
+OceanicEffect::GetDataSubType	MATCH	ported	crates/core-gamedaemon/src/effect_content.rs:130
+OceanicEffect::checkApply	MATCH	ported	crates/core-gamedaemon/src/effect_content.rs:137
 PartyBattleFieldAttractionState::CanProgressQuest	DIFF	ported	crates/core-gamedaemon/src/attraction_state.rs:390
 PartyBattleFieldAttractionState::CanResurrect	DIFF	ported	crates/core-gamedaemon/src/attraction_state.rs:373
 PartyBattleFieldAttractionState::CanTakeAchievementReward	MATCH	ported	crates/core-gamedaemon/src/attraction_state.rs:385
@@ -383,8 +383,8 @@ PartyBattleFieldAttractionState::OnEnterFootSwitch	MATCH	ported	crates/core-game
 PartyBattleFieldAttractionState::OnEnvManipulated	MATCH	ported	crates/core-gamedaemon/src/attraction_state.rs:419
 PartyBattleFieldAttractionState::TryToManipulateEnv	MATCH	ported	crates/core-gamedaemon/src/attraction_state.rs:466
 PartyBattleResultTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game_tran.rs:826
-PartyMatchMaker::Name	MATCH	todo	
-PassiveEffect::GetRemainDuration	MATCH	ported	crates/core-gamedaemon/src/effect.rs:20
+PartyMatchMaker::Name	MATCH	ported	crates/core-gamedaemon/src/party_match_maker.rs:10
+PassiveEffect::GetRemainDuration	MATCH	ported	crates/core-gamedaemon/src/effect.rs:23
 Pc::ClearLastComboSkillValue	MATCH	ported	crates/core-gamedaemon/src/pc.rs:26
 Pc::GetLastAttackLimitTime	MATCH	ported	crates/core-gamedaemon/src/pc.rs:93
 Pc::GetLastAttackedLimitTime	MATCH	ported	crates/core-gamedaemon/src/pc.rs:103
@@ -453,7 +453,7 @@ RandomStore::Name	MATCH	ported	crates/core-gamedaemon/src/property.rs:1058
 RandomStore::SyncDefine	MATCH	ported	crates/core-gamedaemon/src/property.rs:1086
 RandomStore::SyncMax	MATCH	ported	crates/core-gamedaemon/src/property.rs:1081
 RandomStore::TypeId	MATCH	ported	crates/core-gamedaemon/src/property.rs:1055
-RankingResult::RankingResult	DIFF	todo	
+RankingResult::RankingResult	DIFF	ported	crates/core-gamedaemon/src/ranking_reward.rs:35
 RankingSeasonInfo::~RankingSeasonInfo	MATCH	replaced	Drop (RAII)
 RecycleTimeProperty::FieldDefine	MATCH	ported	crates/core-gamedaemon/src/property.rs:636
 RecycleTimeProperty::FieldMax	MATCH	ported	crates/core-gamedaemon/src/property.rs:631
@@ -480,12 +480,12 @@ SeasonContentsTimeAttackRecord::FieldMax	MATCH	ported	crates/core-gamedaemon/src
 SeasonContentsTimeAttackRecord::Name	MATCH	ported	crates/core-gamedaemon/src/property.rs:1139
 SeasonContentsTimeAttackRecord::SyncDefine	MATCH	ported	crates/core-gamedaemon/src/property.rs:1162
 SeasonContentsTimeAttackRecord::SyncMax	MATCH	ported	crates/core-gamedaemon/src/property.rs:1157
-SerializerTimer::TimerId	MATCH	todo	
+SerializerTimer::TimerId	MATCH	replaced	contract TimerToken + runtime timers (R7): the core gives the timer its token; the C++ slot gives `_serializer->Id()` (Serializer::_id, +8) as the id of the serializer timer (GameDaemon 0x666180)
 SkillAction::getDashAngle	MATCH	ported	crates/core-gamedaemon/src/skill_action.rs:13
-SkillContainer::FindInPassiveSkills	MATCH	todo	
-SkillContainer::GetCurrentSkillPageJobStyle	MATCH	todo	
-SkillContainer::GetSkillPageEnable	MATCH	todo	
-SkillContainer::isCandidateSkill	MATCH	todo	
+SkillContainer::FindInPassiveSkills	MATCH	ported	crates/core-gamedaemon/src/skill.rs:52
+SkillContainer::GetCurrentSkillPageJobStyle	MATCH	ported	crates/core-gamedaemon/src/skill.rs:70
+SkillContainer::GetSkillPageEnable	MATCH	ported	crates/core-gamedaemon/src/skill.rs:59
+SkillContainer::isCandidateSkill	MATCH	ported	crates/core-gamedaemon/src/skill.rs:84
 SkillPage::FieldDefine	MATCH	ported	crates/core-gamedaemon/src/property.rs:1194
 SkillPage::FieldMax	MATCH	ported	crates/core-gamedaemon/src/property.rs:1189
 SkillPage::Name	MATCH	ported	crates/core-gamedaemon/src/property.rs:1176
@@ -563,7 +563,7 @@ Thread::~Thread	MATCH	replaced	Drop (RAII)
 ThreadManager::StopThread	DIFF	replaced	crates net + runtime (shard loop, timers)
 TimeAttackRecordResultTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game_tran.rs:858
 TimeBasedPlaySeasonSchedule::Rule::Rule	MATCH	ported	crates/core-lobbydaemon/src/time_based_play_season_schedule.rs:44
-TransitEffect::GetDataSubType	MATCH	todo	
+TransitEffect::GetDataSubType	MATCH	ported	crates/core-gamedaemon/src/effect_content.rs:86
 TryRegisterGuildTran::GetDefinition	MATCH	ported	crates/core-gamedaemon/src/game_tran.rs:346
 UpdateBidTran::GetDefinition	MATCH	ported	crates/core-gamedaemon/src/game_tran.rs:778
 UpdateGuildLevelTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game_tran.rs:490
@@ -620,8 +620,8 @@ ZSTD_updateRep	MATCH	replaced	zstd crate (third-party C code)
 ZSTD_updateStats	MATCH	replaced	zstd crate (third-party C code)
 ZipPackedReaderIO::Close	DIFF	ported	crates/core-gamedaemon/src/zip_packed_reader_io.rs:73
 ZipPackedReaderIO::Next	MATCH	ported	crates/core-gamedaemon/src/zip_packed_reader_io.rs:53
-Zone::GetCampfire	MATCH	todo	
-Zone::GetFieldItem	MATCH	todo	
+Zone::GetCampfire	MATCH	ported	crates/core-gamedaemon/src/zone.rs:30
+Zone::GetFieldItem	MATCH	ported	crates/core-gamedaemon/src/zone.rs:25
 ZoneCampfireNode::AddToCube	MATCH	ported	crates/core-gamedaemon/src/zone_broadcast.rs:84
 ZoneFieldItemNode::AddToCube	MATCH	ported	crates/core-gamedaemon/src/zone_broadcast.rs:55
 ZoneObjectIdList::Clear	MATCH	ported	crates/core-gamedaemon/src/zone_broadcast.rs:130
