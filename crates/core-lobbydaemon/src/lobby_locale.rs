@@ -201,7 +201,77 @@ pub struct LobbyLocaleSet {
     pub languages: [bool; LanguageType::LANGUAGE_MAX],
 }
 
+/// PDB: `LanguageTypeStr` (LobbyDaemon rva 0x201bb0). Index: `LanguageType`.
+pub const LANGUAGE_TYPE_STR: [&str; LanguageType::LANGUAGE_MAX] = [
+    "default",
+    "korean",
+    "english",
+    "japanese",
+    "chineses",
+    "chineset",
+    "russian",
+    "french",
+    "german",
+    "thai",
+    "vietnamese",
+    "bportuguese",
+];
+
+/// Why the locale set step of `LobbyDaemon::initialize` failed.
+///
+/// LIFT: no PDB name. The C++ logs the reason and returns false.
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum LocaleSetError {
+    /// "[lobby], initialize locale set fail; no support language exists" (LobbyDaemon 0x9b300).
+    #[error("initialize locale set fail; no support language exists")]
+    NoSupportLanguage,
+    /// "[lobby], initialize locale set fail; invalid locale parameter" (LobbyDaemon 0x9b300).
+    #[error("initialize locale set fail; invalid locale parameter, language:{0}")]
+    InvalidLocaleParameter(String),
+}
+
 impl LobbyLocaleSet {
+    /// Makes the locale set from the `support-languages` key.
+    ///
+    /// LIFT: no PDB name. The locale set step of `LobbyDaemon::initialize` (LobbyDaemon 0x9b300). The C++ splits
+    /// a copy of `LobbyConfig::_supportLanguages` with `wcstok_s(.., L";", ..)` two times: first to count the
+    /// tokens, then to make one locale for each token. `wcstok_s` skips empty tokens. A name that is not in
+    /// [`LANGUAGE_TYPE_STR`] gives `LANGUAGE_default`. A name that comes two times gives two locales.
+    ///
+    /// # Errors
+    ///
+    /// No token, or `CreateLocale` gives null.
+    pub fn initialize(support_languages: &str) -> Result<Self, LocaleSetError> {
+        let tokens = || support_languages.split(';').filter(|t| !t.is_empty());
+        if tokens().next().is_none() {
+            tracing::error!("[lobby], initialize locale set fail; no support language exists");
+            return Err(LocaleSetError::NoSupportLanguage);
+        }
+        let mut set = Self::default();
+        for token in tokens() {
+            let language = LobbyLocale::get_language_type(token);
+            let Some(locale) = LobbyLocale::create_locale(language) else {
+                // LIFT: `GetLanguageType` gives a value in range, so `CreateLocale` gives null only when the
+                // allocation fails. Rust has no such fail. The branch stays for the C++ shape.
+                tracing::error!(
+                    language = token,
+                    "[lobby], initialize locale set fail; invalid locale parameter"
+                );
+                return Err(LocaleSetError::InvalidLocaleParameter(token.to_owned()));
+            };
+            set.locales.push(Some(locale));
+            if let Some(flag) = usize::try_from(language.0)
+                .ok()
+                .and_then(|i| set.languages.get_mut(i))
+            {
+                *flag = true;
+            }
+            tracing::info!(languages = token, "[lobby], create locale ok");
+        }
+        tracing::info!("[lobby], initialize locale set ok");
+        Ok(set)
+    }
+
     /// LIFT: a set test helper for the PDB array test `lcset.languages[x]`.
     #[must_use]
     pub fn has(&self, language: LanguageType) -> bool {
@@ -805,6 +875,19 @@ fn iswlower(c: u16) -> bool {
 }
 
 impl LobbyLocale {
+    /// PDB: `LobbyLocale::GetLanguageType`.
+    ///
+    /// LIFT: inline. `LobbyDaemon::initialize` (LobbyDaemon 0x9b300) has the `wcscmp` loop over
+    /// `LanguageTypeStr`. The test is case-sensitive. A name that is not in the table gives `LANGUAGE_default`.
+    #[must_use]
+    pub fn get_language_type(str: &str) -> LanguageType {
+        LANGUAGE_TYPE_STR
+            .iter()
+            .position(|name| *name == str)
+            .and_then(|i| i32::try_from(i).ok())
+            .map_or(LanguageType::LANGUAGE_DEFAULT, LanguageType)
+    }
+
     /// PDB: `LobbyLocale::CreateLocale`.
     ///
     /// LIFT: inline. `LobbyDaemon::initialize` (LobbyDaemon 0x9b300) has the range check. The result is `None`
@@ -1188,6 +1271,58 @@ mod tests {
             s.languages[usize::try_from(l.0).unwrap()] = true;
         }
         s
+    }
+
+    #[test]
+    fn get_language_type_each_name() {
+        for (i, name) in LANGUAGE_TYPE_STR.iter().enumerate() {
+            assert_eq!(
+                LobbyLocale::get_language_type(name),
+                LanguageType(i32::try_from(i).unwrap())
+            );
+        }
+        // `wcscmp` is case-sensitive. An unknown name gives `LANGUAGE_default`.
+        assert_eq!(
+            LobbyLocale::get_language_type("Korean"),
+            LanguageType::LANGUAGE_DEFAULT
+        );
+        assert_eq!(
+            LobbyLocale::get_language_type("klingon"),
+            LanguageType::LANGUAGE_DEFAULT
+        );
+        assert_eq!(LobbyLocale::get_language_type(""), LanguageType::LANGUAGE_DEFAULT);
+    }
+
+    #[test]
+    fn initialize_makes_one_locale_for_each_token() {
+        use LanguageType as L;
+        let got = LobbyLocaleSet::initialize(";korean;;thai;klingon;korean;").unwrap();
+        let want = [
+            L::LANGUAGE_KOREAN,
+            L::LANGUAGE_THAI,
+            L::LANGUAGE_DEFAULT,
+            L::LANGUAGE_KOREAN,
+        ];
+        assert_eq!(got.locales, want.map(LobbyLocale::create_locale).to_vec());
+        let mut languages = [false; LanguageType::LANGUAGE_MAX];
+        for l in want {
+            languages[usize::try_from(l.0).unwrap()] = true;
+        }
+        assert_eq!(got.languages, languages);
+        assert_eq!(
+            LobbyLocaleSet::initialize("default").unwrap(),
+            set(&[L::LANGUAGE_DEFAULT])
+        );
+    }
+
+    #[test]
+    fn initialize_with_no_token_fails() {
+        for text in ["", ";", ";;;"] {
+            assert_eq!(
+                LobbyLocaleSet::initialize(text),
+                Err(LocaleSetError::NoSupportLanguage)
+            );
+        }
     }
 
     #[test]

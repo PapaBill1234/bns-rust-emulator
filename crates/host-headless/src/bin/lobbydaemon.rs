@@ -27,6 +27,7 @@ use core_lobbydaemon::character_seam::CharacterConfig;
 use core_lobbydaemon::lobby_config::ContentsRuleValues;
 use core_lobbydaemon::lobby_db::LobbyDbRunner;
 use core_lobbydaemon::lobby_game_data_handler::GuildNameConfig;
+use core_lobbydaemon::lobby_locale::LobbyLocaleSet;
 use core_lobbydaemon::{
     ACCOUNT_INVENTORY_LINK, Config, GAMED_LISTENER, LOBBY_GATE_LISTENER, LOBBY_INFO_GATE_LISTENER,
     MANAGE_LISTENER, NP_GAME_SERVICE_LINK, POST_OFFICE_LINK,
@@ -37,6 +38,8 @@ use host_headless::crypt::{raw, trusted};
 use host_headless::exe::LobbyDaemon;
 use host_headless::no_db::NoLobbyDb;
 use host_headless::{Error, StackLauncher};
+use shared::ConfigError;
+use shared::bns_common_config_definition::{BNS_COMMON_CONFIG_FILE, BnsCommonConfig, load_bns_common_config};
 use shared::contents_rule_config_definition::{ContentsRuleConfig, LOBBY_DAEMON};
 
 type Core = core_lobbydaemon::LobbyDaemon;
@@ -139,12 +142,59 @@ fn guild_name_config(d: &LobbyDaemonSection, r: &RequiredKeys) -> GuildNameConfi
     g
 }
 
+/// Loads `bns.common.config.xml` from the `config-path` directory.
+///
+/// PDB: `BnsCommonConfig::LoadBnsCommonConfig` (LobbyDaemon 0x13e0), step 1 of `LobbyDaemon::initialize`
+/// (0x9b300). The file is `PathCombineW(Daemon::confDir, CONFIG_FILENAME)`. A fail stops the start.
+///
+/// PARITY: `Daemon::confDir` is the exe directory or `--conf` (`BloodDaemonMain` 0xa690). The host uses
+/// `config-path`, as for the contents rule file. An empty `config-path` gives the current directory.
+///
+/// | C++ step | Log of the step |
+/// | --- | --- |
+/// | `BnsCommonConfigLoad::Load` gives null | "config file load failed" |
+/// | `CheckMinMaxBoundary` fails | "boundary check failed" |
+///
+/// `UpdateAllVariable` cannot fail in Rust (`load_bns_common_config` keeps the full text).
+///
+/// PARITY: the C++ waits 3 s (`Sleep(3000)`) before it returns false. The host does not wait.
+fn load_bns_common(
+    config_path: &Path,
+    read: impl FnOnce(&Path) -> io::Result<Vec<u8>>,
+) -> Result<BnsCommonConfig, Error> {
+    let path = config_path.join(BNS_COMMON_CONFIG_FILE);
+    let failed = |e: &dyn std::fmt::Display| {
+        tracing::error!("[lobbydaemon], initialize, failed to initialize bns common config");
+        Error::Launch(format!("failed to initialize bns common config: {e}").into())
+    };
+    let load_failed = |e: &dyn std::fmt::Display| {
+        // PDB: `DaemonConfig::Load` (0xc600) logs the file and the error, then the load step logs.
+        tracing::error!(
+            "[config], cannot load config, file: {}, error: {e}",
+            path.display()
+        );
+        tracing::error!("[BnsCommonConfig::LoadBnsCommonConfig], config file load failed");
+        failed(e)
+    };
+    let text = read(&path)
+        .and_then(|b| String::from_utf8(b).map_err(io::Error::other))
+        .map_err(|e| load_failed(&e))?;
+    load_bns_common_config(&text).map_err(|e| match e {
+        ConfigError::OutOfRange { .. } | ConfigError::Guid { .. } => {
+            tracing::error!("[BnsCommonConfig::LoadBnsCommonConfig], boundary check failed");
+            failed(&e)
+        }
+        ConfigError::Empty | ConfigError::BloodLib(_) => load_failed(&e),
+    })
+}
+
 /// Loads `ContentsRule.lobbyd.config.xml` from the `config-path` directory.
 ///
 /// PDB: `ContentsRuleConfig::LoadContentsRuleConfig` (LobbyDaemon 0x297d0), called from
 /// `LobbyDaemon::initialize` (0x9b300) after `BnsCommonConfig::LoadBnsCommonConfig`. The file is
-/// `PathCombineW(Daemon::confDir, CONTENTS_RULE_CONFIG_FILENAME)`: an empty `config-path` gives the current
-/// directory. A fail stops the start.
+/// `PathCombineW(Daemon::confDir, CONTENTS_RULE_CONFIG_FILENAME)`. A fail stops the start.
+///
+/// PARITY: the host uses `config-path`, not `Daemon::confDir` (see [`load_bns_common`]).
 ///
 /// PARITY: the C++ waits 3 s (`Sleep(3000)`) before it returns false. The host does not wait.
 fn load_contents_rule_config(
@@ -228,12 +278,14 @@ fn make_config(
 ) -> Result<Config, Error> {
     // PDB: `DaemonConfig::Load` of `LobbyConfig::_Def`. A missing required key fails the load.
     let r = RequiredKeys::read(file)?;
-    // LIFT: `BnsCommonConfig::LoadBnsCommonConfig` comes first in `LobbyDaemon::initialize`. The host does not
-    // load `bns.common.config.xml` for the LobbyDaemon yet.
+    // PDB: step 1 of `LobbyDaemon::initialize` (0x9b300).
+    let bns_common_config = load_bns_common(&file.config_path, &mut read)?;
     let contents_rule = load_contents_rule_config(&file.config_path, &mut read)?;
-    // PDB: `ContentsRuleConfig::Dump` (0x29c30) with `ConfigReloadCount` 0.
-    // PARITY: the C++ dumps the contents rule after `LobbyConfig::Dump` and `BnsCommonConfig::Dump`. The host
-    // has no `LobbyConfig::Dump`, so the contents rule dump comes first.
+    // PDB: `BnsCommonConfig::Dump` (0x1880), then `ContentsRuleConfig::Dump` (0x29c30) with
+    // `ConfigReloadCount` 0.
+    // PARITY: the C++ dumps the two after `LobbyConfig::Dump`. The host has no `LobbyConfig::Dump`, so the two
+    // dumps come first.
+    bns_common_config.dump();
     contents_rule.dump(0);
     let contents_rule = ContentsRuleValues::from_contents_rule_config(&contents_rule);
     // PDB: `LobbyConfig::Check` (LobbyDaemon 0x98980). The C++ calls it after the load. It reads
@@ -244,6 +296,10 @@ fn make_config(
         .check(contents_rule.use_bot_priority_queue)
         .map_err(|reason| Error::Launch(reason.into()))?;
     let d = &d;
+    // PDB: the locale set step of `LobbyDaemon::initialize` (0x9b300), after the database step. A fail stops
+    // the start.
+    let localeset =
+        LobbyLocaleSet::initialize(&d.support_languages).map_err(|e| Error::Launch(e.to_string().into()))?;
     let banned_word_filter = load_banned_word_filter(&d.data_path, &mut read)?;
     // LIFT: one warning for each host seam.
     tracing::warn!("[lobbyd], no database in this host: each db call gives the fail result");
@@ -252,6 +308,7 @@ fn make_config(
     tracing::warn!("[lobbyd], SetTimeZoneBias, the host has no time zone source: bias(minutes):0");
     let mut c = Config::default();
     c.enable_auction_escrow_service = d.enable_auction_escrow_service;
+    c.enable_game_time_schedule = d.enable_game_time_schedule;
     c.use_info_gate = d.use_info_gate;
     c.reserved_min_info_gate_wid_range = short(
         "reserved-info-gate-wid-range-min",
@@ -303,6 +360,8 @@ fn make_config(
     c.friend_message_recipient_app_ids = lists.friend_message_recipient_app_id_list;
     c.contents_rule = contents_rule;
     c.banned_word_filter = Some(banned_word_filter);
+    c.bns_common_config = Some(bns_common_config);
+    c.localeset = localeset;
     Ok(c)
 }
 
@@ -325,6 +384,10 @@ fn main() -> ExitCode {
 
 #[cfg(test)]
 mod tests {
+    use std::path::PathBuf;
+
+    use core_lobbydaemon::lobby_locale::LanguageType;
+
     use super::*;
 
     /// A section that passes `LobbyConfig::Check`, with each required key set to false.
@@ -365,9 +428,15 @@ mod tests {
     /// A `BnSFilterName.txt` text that bans the word "bad".
     const FILTER_TEXT: &str = "0 2 0 N\n98 2 1 N\n97 3 1 N\n100 0 0 AD\n";
 
+    /// A `bns.common.config.xml` text with two NP app ids.
+    const BNS_COMMON: &str = "<config module='bns-common-config'><option name='p-type' value='live'/>\
+        <option name='np-app-id' value='B0D42105-0CB6-BC9F-3CB2-BE28A0662340'/>\
+        <option name='np-client-app-id' value='11111111-2222-3333-4444-555555555555'/></config>";
+
     /// Reads the files of `make_config`: `rule` is the contents rule text. The banned word file bans "bad".
     fn files(rule: String) -> impl FnMut(&Path) -> io::Result<Vec<u8>> {
         move |path: &Path| match path.file_name().and_then(|n| n.to_str()) {
+            Some(BNS_COMMON_CONFIG_FILE) => Ok(BNS_COMMON.as_bytes().to_vec()),
             Some(n) if n == LOBBY_DAEMON.file_name => Ok(rule.clone().into_bytes()),
             Some(BANNED_WORD_FILTER_FILE_NAME) => Ok(FILTER_TEXT.as_bytes().to_vec()),
             _ => Err(io::Error::from(io::ErrorKind::NotFound)),
@@ -377,7 +446,9 @@ mod tests {
     /// Reads the contents rule file with the C++ defaults and the banned word file.
     fn rules(path: &Path) -> io::Result<Vec<u8>> {
         assert!(
-            path == Path::new(LOBBY_DAEMON.file_name) || path == Path::new(BANNED_WORD_FILTER_FILE_NAME),
+            path == Path::new(LOBBY_DAEMON.file_name)
+                || path == Path::new(BANNED_WORD_FILTER_FILE_NAME)
+                || path == Path::new(BNS_COMMON_CONFIG_FILE),
             "{}",
             path.display()
         );
@@ -457,19 +528,122 @@ mod tests {
     }
 
     #[test]
+    fn bns_common_config_reaches_the_core_config() {
+        let mut d = section();
+        d.config_path = "conf".into();
+        let mut read = files(rule_text(&[]));
+        let c = make_config(&d, |path| {
+            if path.file_name() == Some(BNS_COMMON_CONFIG_FILE.as_ref()) {
+                assert_eq!(path, Path::new("conf").join(BNS_COMMON_CONFIG_FILE));
+            }
+            read(path)
+        })
+        .unwrap_or_else(|e| unreachable!("{e}"));
+        let want = load_bns_common_config(BNS_COMMON).unwrap_or_else(|e| unreachable!("{e}"));
+        assert_eq!(c.bns_common_config.as_ref(), Some(&want));
+        assert_eq!(want.np_app_id_str, "B0D42105-0CB6-BC9F-3CB2-BE28A0662340");
+    }
+
+    #[test]
+    fn a_bad_bns_common_config_fails_the_start() {
+        // One reader for each fail: no file, no `p-type` (load), a bad program id and a bad GUID (boundary).
+        let with = |common: &'static str| {
+            let mut read = files(rule_text(&[]));
+            move |path: &Path| {
+                if path.file_name() == Some(BNS_COMMON_CONFIG_FILE.as_ref()) {
+                    return if common.is_empty() {
+                        Err(io::Error::from(io::ErrorKind::NotFound))
+                    } else {
+                        Ok(common.as_bytes().to_vec())
+                    };
+                }
+                read(path)
+            }
+        };
+        let bad = [
+            "",
+            "<config module='bns-common-config'></config>",
+            "<config module='bns-common-config'><option name='p-type' value='live'/>\
+                <option name='np-program-id' value='20000'/></config>",
+            "<config module='bns-common-config'><option name='p-type' value='live'/>\
+                <option name='np-app-id' value='not-a-guid'/></config>",
+        ];
+        for common in bad {
+            assert!(
+                matches!(make_config(&section(), with(common)), Err(Error::Launch(_))),
+                "{common}"
+            );
+        }
+        // The contents rule file is not read when the first step fails.
+        let mut names = Vec::new();
+        let _ = make_config(&section(), |path: &Path| {
+            names.push(path.to_path_buf());
+            with("")(path)
+        });
+        assert_eq!(names, [PathBuf::from(BNS_COMMON_CONFIG_FILE)]);
+    }
+
+    #[test]
     fn a_missing_banned_word_file_fails_the_start() {
         let rule = rule_text(&[]);
-        let no_filter = move |path: &Path| {
-            if path.file_name() == Some(LOBBY_DAEMON.file_name.as_ref()) {
-                Ok(rule.clone().into_bytes())
-            } else {
-                Err(io::Error::from(io::ErrorKind::NotFound))
-            }
+        let no_filter = move |path: &Path| match path.file_name().and_then(|n| n.to_str()) {
+            Some(BNS_COMMON_CONFIG_FILE) => Ok(BNS_COMMON.as_bytes().to_vec()),
+            Some(n) if n == LOBBY_DAEMON.file_name => Ok(rule.clone().into_bytes()),
+            _ => Err(io::Error::from(io::ErrorKind::NotFound)),
         };
         assert!(matches!(
             make_config(&section(), no_filter),
             Err(Error::Launch(_))
         ));
+    }
+
+    #[test]
+    fn support_languages_reach_the_core_config() {
+        let mut d = section();
+        d.support_languages = "korean;thai".to_owned();
+        let c = make_config(&d, rules).unwrap_or_else(|e| unreachable!("{e}"));
+        assert_eq!(c.localeset.locales.len(), 2);
+        assert!(c.localeset.has(LanguageType::LANGUAGE_KOREAN));
+        assert!(c.localeset.has(LanguageType::LANGUAGE_THAI));
+        assert!(!c.localeset.has(LanguageType::LANGUAGE_DEFAULT));
+        // The C++ default "default" gives one default locale.
+        let c = make_config(&section(), rules).unwrap_or_else(|e| unreachable!("{e}"));
+        assert!(c.localeset.has(LanguageType::LANGUAGE_DEFAULT));
+        d.support_languages = ";".to_owned();
+        assert!(matches!(make_config(&d, rules), Err(Error::Launch(_))));
+    }
+
+    #[test]
+    fn enable_game_time_schedule_reaches_the_core_config() {
+        let mut d = section();
+        let c = make_config(&d, rules).unwrap_or_else(|e| unreachable!("{e}"));
+        assert!(!c.enable_game_time_schedule);
+        d.enable_game_time_schedule = true;
+        let c = make_config(&d, rules).unwrap_or_else(|e| unreachable!("{e}"));
+        assert!(c.enable_game_time_schedule);
+    }
+
+    /// `config-path` (`LobbyConfig::_configPath`, `CFG_DIR`) is a directory for `_wmakepath_s`. The lift does not
+    /// make an empty value the exe directory: `_wmakepath_s(.., nullptr, L"", file, nullptr)` gives `file`, a
+    /// path in the current directory. ❓ `XmlReader_sv64.dll` parses `CFG_DIR`. It is not in the lift.
+    #[test]
+    fn an_empty_config_path_reads_from_the_current_directory() {
+        let d = section();
+        assert_eq!(d.config_path, PathBuf::new());
+        let mut paths = Vec::new();
+        let mut read = files(rule_text(&[]));
+        let c = make_config(&d, |p: &Path| {
+            paths.push(p.to_path_buf());
+            read(p)
+        });
+        assert!(c.is_ok());
+        assert_eq!(
+            paths[..2],
+            [
+                PathBuf::from(BNS_COMMON_CONFIG_FILE),
+                PathBuf::from(LOBBY_DAEMON.file_name)
+            ]
+        );
     }
 
     type Clear = fn(&mut LobbyDaemonSection);

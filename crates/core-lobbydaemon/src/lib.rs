@@ -153,6 +153,8 @@ pub struct Config {
     /// PDB: `LobbyConfig::_enableAuctionEscrowService`. True = shard 0 connects to the post office daemon. The NP
     /// part reads the copy in `NpConfig`.
     pub enable_auction_escrow_service: bool,
+    /// PDB: `LobbyConfig::_enableGameTimeSchedule`. True = each shard has a `GameTimeScheduler`.
+    pub enable_game_time_schedule: bool,
     /// The link to the NP game service. Only shard 0 uses it.
     pub np_game_service_link: LinkId,
     /// PDB: `LobbyConfig::_reservedMinLobbyGateWidRange`.
@@ -212,6 +214,12 @@ pub struct Config {
     /// PDB: `LobbyDaemon::_bannedWordFilter`. The host loads `BnSFilterName.txt` from `data-path`. `None` = null:
     /// each name check then fails with `SWF_ERROR`.
     pub banned_word_filter: Option<banned_word::SharedBannedWordFilter>,
+    /// PDB: `BnsCommonConfig::Config`. The host loads `bns.common.config.xml` at step 1 of
+    /// `LobbyDaemon::initialize` (0x9b300). `None` = null: only the tests start with no file.
+    pub bns_common_config: Option<shared::bns_common_config_definition::BnsCommonConfig>,
+    /// PDB: `LobbyDaemon::_localeset`. The host makes it from `support-languages` with
+    /// [`lobby_locale::LobbyLocaleSet::initialize`]. Empty = no locale: each name check then fails.
+    pub localeset: lobby_locale::LobbyLocaleSet,
 }
 
 /// A message between shards, or from the host.
@@ -447,6 +455,8 @@ pub struct WorldLink<'a> {
     pub tokens: &'a mut LobbyTokenDesk,
     /// PDB: `LobbyDaemon::_gamedchmgr`.
     pub gamedchmgr: &'a gamed_channel::GamedChannelManager,
+    /// PDB: `LobbyDaemon::_gameTimeScheduler`. `CliSession::logout` releases the scheduled end time in it.
+    pub game_time_scheduler: &'a mut Option<game_time_schedule::GameTimeScheduler>,
 }
 
 impl<'a> WorldLink<'a> {
@@ -454,8 +464,13 @@ impl<'a> WorldLink<'a> {
     pub const fn new(
         tokens: &'a mut LobbyTokenDesk,
         gamedchmgr: &'a gamed_channel::GamedChannelManager,
+        game_time_scheduler: &'a mut Option<game_time_schedule::GameTimeScheduler>,
     ) -> Self {
-        Self { tokens, gamedchmgr }
+        Self {
+            tokens,
+            gamedchmgr,
+            game_time_scheduler,
+        }
     }
 
     /// A shorter borrow of the same link.
@@ -463,6 +478,7 @@ impl<'a> WorldLink<'a> {
         WorldLink {
             tokens: &mut *self.tokens,
             gamedchmgr: self.gamedchmgr,
+            game_time_scheduler: &mut *self.game_time_scheduler,
         }
     }
 }
@@ -515,8 +531,7 @@ pub struct LobbyDaemon {
     /// PDB: `LobbyDaemon::_currentRandomStoreInitSchedule`.
     pub(crate) current_random_store_init_schedule:
         lobby_game_packet_handler::RandomStoreInitializationSchedule,
-    /// PDB: `LobbyDaemon::_gameTimeScheduler`. ❓ Always `None`: the C++ makes it when
-    /// `LobbyConfig::_enableGameTimeSchedule` is set, but that flag is not in the core config.
+    /// PDB: `LobbyDaemon::_gameTimeScheduler`. `new` makes it when [`Config::enable_game_time_schedule`] is set.
     pub(crate) game_time_scheduler: Option<game_time_schedule::GameTimeScheduler>,
     /// PDB: `LobbyDaemon::_postOfficeChannel`. Only shard 0 has it, when `enable_auction_escrow_service` is set.
     pub(crate) postoffice: Option<post_office_channel::PostOfficeChannel>,
@@ -560,7 +575,12 @@ impl Service for LobbyDaemon {
                 time_based_play_season_schedule::TimeBasedPlaySeasonSchedule::new(),
             current_random_store_init_schedule:
                 lobby_game_packet_handler::RandomStoreInitializationSchedule::default(),
-            game_time_scheduler: None,
+            game_time_scheduler: config.enable_game_time_schedule.then(|| {
+                // PDB: the `_enableGameTimeSchedule` step of `LobbyDaemon::initialize` (LobbyDaemon 0x9b300).
+                let mut scheduler = game_time_schedule::GameTimeScheduler::new();
+                let _ = scheduler.initialize();
+                scheduler
+            }),
             postoffice: None,
             init_ok: true,
             gamed_seam: lobby_game_data_handler::GamedSeam::from_config(config),
@@ -823,7 +843,11 @@ impl LobbyDaemon {
             config: &self.config,
             table: &mut self.clisessions,
             gates: &self.lgatechmgr,
-            world: WorldLink::new(&mut self.token_desk, &self.gamedchmgr),
+            world: WorldLink::new(
+                &mut self.token_desk,
+                &self.gamedchmgr,
+                &mut self.game_time_scheduler,
+            ),
             np: NpLink::new(&mut self.npservchmgr, self.config.np.is_some(), self.shard.id),
             acciv: account_inventory_channel::AccountInventoryLink::new(
                 &mut self.acciv,
@@ -848,7 +872,11 @@ impl LobbyDaemon {
             config: &self.config,
             table: &mut self.clisessions,
             gates: &self.lgatechmgr,
-            world: WorldLink::new(&mut self.token_desk, &self.gamedchmgr),
+            world: WorldLink::new(
+                &mut self.token_desk,
+                &self.gamedchmgr,
+                &mut self.game_time_scheduler,
+            ),
             np: NpLink::new(&mut self.npservchmgr, self.config.np.is_some(), self.shard.id),
             acciv: account_inventory_channel::AccountInventoryLink::new(
                 &mut self.acciv,
@@ -868,7 +896,11 @@ impl LobbyDaemon {
             config: &self.config,
             table: &mut self.clisessions,
             gates: &self.lgatechmgr,
-            world: WorldLink::new(&mut self.token_desk, &self.gamedchmgr),
+            world: WorldLink::new(
+                &mut self.token_desk,
+                &self.gamedchmgr,
+                &mut self.game_time_scheduler,
+            ),
             np: NpLink::new(&mut self.npservchmgr, self.config.np.is_some(), self.shard.id),
             acciv: account_inventory_channel::AccountInventoryLink::new(
                 &mut self.acciv,

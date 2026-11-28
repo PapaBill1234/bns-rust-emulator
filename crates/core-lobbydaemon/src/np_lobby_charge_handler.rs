@@ -29,7 +29,11 @@ impl LobbyDaemon {
             config: &self.config,
             index: &mut self.clisessions.index,
             gates: &self.lgatechmgr,
-            world: crate::WorldLink::new(&mut self.token_desk, &self.gamedchmgr),
+            world: crate::WorldLink::new(
+                &mut self.token_desk,
+                &self.gamedchmgr,
+                &mut self.game_time_scheduler,
+            ),
             np: NpLink::new(&mut self.npservchmgr, self.config.np.is_some(), self.shard.id),
             acciv: crate::account_inventory_channel::AccountInventoryLink::new(
                 &mut self.acciv,

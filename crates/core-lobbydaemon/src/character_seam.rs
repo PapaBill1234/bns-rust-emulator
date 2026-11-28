@@ -211,12 +211,13 @@ impl CharacterSeam {
         service_items: None,
     };
 
-    /// The production value: [`CharacterSeam::DEFAULT`] with the config keys and the banned word filter of
-    /// `config`.
+    /// The production value: [`CharacterSeam::DEFAULT`] with the config keys, the locale set and the banned word
+    /// filter of `config`.
     #[must_use]
     pub fn from_config(config: &crate::Config) -> Self {
         Self {
             config: config.character.clone(),
+            localeset: config.localeset.clone(),
             banned_word_filter: config.banned_word_filter.clone(),
             ..Self::DEFAULT
         }
@@ -509,7 +510,7 @@ pub(crate) mod testing {
                 config: &d.config,
                 table: &mut d.clisessions,
                 gates: &d.lgatechmgr,
-                world: crate::WorldLink::new(&mut d.token_desk, &d.gamedchmgr),
+                world: crate::WorldLink::new(&mut d.token_desk, &d.gamedchmgr, &mut d.game_time_scheduler),
                 np: NpLink::new(&mut d.npservchmgr, d.config.np.is_some(), d.shard.id),
             };
             d.job_mgr

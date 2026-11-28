@@ -28,6 +28,7 @@ impl Default for Config {
             account_inventory_link: ACCOUNT_INVENTORY_LINK,
             post_office_link: POST_OFFICE_LINK,
             enable_auction_escrow_service: false,
+            enable_game_time_schedule: false,
             np_game_service_link: NP_GAME_SERVICE_LINK,
             reserved_min_lobby_gate_wid_range: 0,
             reserved_max_lobby_gate_wid_range: 0,
@@ -55,6 +56,8 @@ impl Default for Config {
             friend_message_recipient_app_ids: Vec::new(),
             contents_rule: ContentsRuleValues::DEFAULT,
             banned_word_filter: None,
+            bns_common_config: None,
+            localeset: crate::lobby_locale::LobbyLocaleSet::default(),
         }
     }
 }
@@ -171,6 +174,40 @@ mod tests {
         assert_eq!(g.friend_message_recipient_app_ids.len(), 1);
         assert_eq!(g.guild_name.allowed_guild_name_len_max, 20);
         assert!(g.use_time_based_play_schedule && g.enable_account_contents);
+    }
+
+    #[test]
+    fn gamed_seam_reads_the_np_app_ids_from_bns_common_config() {
+        use shared::bns_common_config_definition::load_bns_common_config;
+        let text = "<config module='bns-common-config'><option name='p-type' value='live'/>\
+            <option name='np-app-id' value='B0D42105-0CB6-BC9F-3CB2-BE28A0662340'/>\
+            <option name='np-client-app-id' value='11111111-2222-3333-4444-555555555555'/></config>";
+        let common = load_bns_common_config(text).unwrap_or_else(|e| unreachable!("{e}"));
+        let c = Config {
+            bns_common_config: Some(common.clone()),
+            ..Config::default()
+        };
+        let g = GamedSeam::from_config(&c);
+        assert_eq!(g.np_app_id, common.np_app_id);
+        assert_eq!(g.np_client_app_id, common.np_client_app_id);
+        assert_ne!(g.np_app_id, bloodlib::string_util::Id128::ZERO);
+        assert_ne!(g.np_app_id, g.np_client_app_id);
+    }
+
+    #[test]
+    fn seams_copy_the_localeset() {
+        use crate::character_seam::CharacterSeam;
+        use crate::lobby_locale::{LanguageType, LobbyLocaleSet};
+        let c = Config {
+            localeset: LobbyLocaleSet::initialize("korean;english").unwrap_or_default(),
+            ..Config::default()
+        };
+        let g = GamedSeam::from_config(&c);
+        let s = CharacterSeam::from_config(&c);
+        assert_eq!(g.localeset, c.localeset);
+        assert_eq!(s.localeset, c.localeset);
+        assert!(s.localeset.has(LanguageType::LANGUAGE_ENGLISH));
+        assert!(!s.localeset.has(LanguageType::LANGUAGE_THAI));
     }
 
     #[test]

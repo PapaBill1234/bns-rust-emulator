@@ -1305,7 +1305,11 @@ impl LobbyDaemon {
             config: &self.config,
             table: &mut self.clisessions,
             gates: &self.lgatechmgr,
-            world: crate::WorldLink::new(&mut self.token_desk, &self.gamedchmgr),
+            world: crate::WorldLink::new(
+                &mut self.token_desk,
+                &self.gamedchmgr,
+                &mut self.game_time_scheduler,
+            ),
             np: crate::np_service_channel::NpLink::new(
                 &mut self.npservchmgr,
                 self.config.np.is_some(),

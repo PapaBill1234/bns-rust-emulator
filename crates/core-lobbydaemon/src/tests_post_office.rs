@@ -404,9 +404,15 @@ fn send_register_post_req_adds_transaction_and_sends() {
         ch.send_register_post_req(cx, tran(5), &head(), &items)
     });
     assert!(ok);
+    // The C++ writes `deliveryReason` (3) in the first byte slot and `postType` (2) in the second.
     let mut fp = FragmentPacket::new(PostOfficeRegisterPostReq::CMD);
-    fp.compose(&PostOfficeRegisterPostReq { tid: 5, ..head() })
-        .unwrap_or_else(|_| unreachable!());
+    fp.compose(&PostOfficeRegisterPostReq {
+        tid: 5,
+        post_type: 3,
+        delivery_reason: 2,
+        ..head()
+    })
+    .unwrap_or_else(|_| unreachable!());
     fp.start_repeat().unwrap_or_else(|_| unreachable!());
     for i in &items {
         fp.compose(i).unwrap_or_else(|_| unreachable!());

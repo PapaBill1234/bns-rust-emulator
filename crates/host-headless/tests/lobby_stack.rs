@@ -164,6 +164,12 @@ fn lobbydaemon_bin_answers_hello_req() {
     file.daemon.reserved_max_info_gate_wid_range = 5100;
     // The C++ refuses a file without the required keys that have no default.
     file.daemon.set_required_keys(false);
+    // PDB: `LobbyDaemon::initialize` loads `bns.common.config.xml` first, from `config-path`.
+    std::fs::write(
+        dir.join(shared::bns_common_config_definition::BNS_COMMON_CONFIG_FILE),
+        "<config module='bns-common-config'><option name='p-type' value='live'/></config>",
+    )
+    .unwrap();
     // PDB: `LobbyDaemon::initialize` loads `ContentsRule.lobbyd.config.xml` from `config-path`. Each row is
     // required.
     let rule = shared::contents_rule_config_definition::LOBBY_DAEMON;
