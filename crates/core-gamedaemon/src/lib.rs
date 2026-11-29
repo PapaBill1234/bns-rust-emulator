@@ -38,6 +38,8 @@ pub mod contribution;
 pub mod creature;
 pub mod creature_misc;
 pub mod daemon;
+pub mod data_hidden_content;
+pub mod data_hidden_ranking;
 pub mod data_hidden_skill;
 pub mod data_hidden_zone;
 pub mod data_load;
