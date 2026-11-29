@@ -47,6 +47,7 @@ pub mod duel_round;
 pub mod effect;
 pub mod effect_content;
 pub mod effect_content_1;
+pub mod el_reader_impl;
 pub mod env_obj;
 pub mod game_daemon;
 pub mod game_daemon_info;
