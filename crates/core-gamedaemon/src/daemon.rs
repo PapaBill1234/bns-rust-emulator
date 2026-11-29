@@ -14,6 +14,8 @@ pub struct CidrAddress {
 pub struct Daemon {
     /// PDB `publicAddress`. The IPv4 address in network byte order (as `in_addr`).
     pub public_address: u32,
+    /// PDB `internalAddress` (+0x2DC). The IPv4 address in network byte order (as `in_addr`).
+    pub internal_address: u32,
     /// PDB `publicAddrString` (`wchar_t[20]`).
     pub public_addr_string: [u16; 20],
     /// PDB: `Daemon::setInternalCIDR`.
@@ -154,6 +156,18 @@ impl Daemon {
         true
     }
 
+    /// PDB: `getInternalAddress` (GameDaemon 0x1a4fe0). The publisher library C API gives `Daemon::Instance->internalAddress`.
+    // LIFT: the C++ reads the global `Daemon::Instance`. The caller of this port owns the one `Daemon` (R4).
+    pub const fn get_internal_address(&self) -> u32 {
+        self.internal_address
+    }
+
+    /// PDB: `getPublicAddress` (GameDaemon 0x1a4ff0). The publisher library C API gives `Daemon::Instance->publicAddress`.
+    // LIFT: the C++ reads the global `Daemon::Instance`. The caller of this port owns the one `Daemon` (R4).
+    pub const fn get_public_address(&self) -> u32 {
+        self.public_address
+    }
+
     /// PDB: `Daemon::SetPublicAddressWithSetting` (GameDaemon 0x68d9e0).
     ///
     /// // BUG: ❓ the C++ `wcsncpy` copies only 4 characters (HR shows the count 4), with no
@@ -237,6 +251,17 @@ mod tests {
         assert!(d.set_public_address_range("gamed", Some(&utf16("5.6.7.8/8"))));
         assert!(d.set_public_cidr);
         assert_eq!(d.public_cidr.address, u32::from_le_bytes([5, 6, 7, 8]));
+    }
+
+    #[test]
+    fn publisher_address_getters() {
+        let d = Daemon {
+            public_address: u32::from_le_bytes([1, 2, 3, 4]),
+            internal_address: u32::from_le_bytes([10, 0, 0, 9]),
+            ..Daemon::default()
+        };
+        assert_eq!(d.get_public_address(), u32::from_le_bytes([1, 2, 3, 4]));
+        assert_eq!(d.get_internal_address(), u32::from_le_bytes([10, 0, 0, 9]));
     }
 
     #[test]

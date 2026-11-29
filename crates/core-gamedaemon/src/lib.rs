@@ -8,7 +8,9 @@
 //! (`game_packet_handler`, `proto::game_client`). See `docs/handoffs/rust-r4-gd-4.md`. Card gd-5 ports the 11
 //! `Data::DataManager` symbols (`data_manager`) and moves the `Pc` sends into the seam. See
 //! `docs/handoffs/rust-r4-gd-5.md`. Card gd-6 ports the 181 symbols that bns-lift `9c24377` added (data
-//! manager, data reader, small getters). See `docs/handoffs/rust-r4-gd-6.md`.
+//! manager, data reader, small getters). See `docs/handoffs/rust-r4-gd-6.md`. Card gd-7 ports the 49 symbols of the
+//! log archive file manager, the Base64 decoder, the address getters and the publisher C API
+//! (`log_archive_file_manager`, `base64`, `publisher_libs`). See `docs/handoffs/rust-r4-gd-7.md`.
 
 #![forbid(unsafe_code)]
 
@@ -22,6 +24,7 @@ pub mod arena_session;
 pub mod associative_table;
 pub mod attraction_state;
 pub mod auto_key_table;
+pub mod base64;
 pub mod battle_royal_field;
 pub mod board_gacha;
 pub mod boss_combat_sequence;
@@ -67,6 +70,7 @@ pub mod item;
 pub mod item_pouch;
 pub mod lead_the_ball_manager;
 pub mod log_archive;
+pub mod log_archive_file_manager;
 pub mod log_archive_util;
 pub mod log_server;
 pub mod md5;
@@ -87,6 +91,7 @@ pub mod property;
 pub mod property_db;
 pub mod property_sync;
 pub mod public_raid;
+pub mod publisher_libs;
 pub mod quest_journal;
 pub mod quest_table_impl;
 pub mod quest_table_load;
