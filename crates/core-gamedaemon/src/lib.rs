@@ -83,6 +83,7 @@ pub mod property;
 pub mod public_raid;
 pub mod quest_journal;
 pub mod quest_table_impl;
+pub mod quest_table_load;
 pub mod raid_dungeon;
 pub mod ranking_reward;
 pub mod ranking_season;

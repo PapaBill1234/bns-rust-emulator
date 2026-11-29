@@ -10,9 +10,31 @@ pub struct DrSubDef {
     pub name: Vec<u16>,
 }
 
-/// PDB: `DrElBodyDef`. The view holds only the sub list.
+/// PDB: `DrEl`. The header of each data record (size 0x6).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct DrEl {
+    /// PDB: `DrEl::type` (+0).
+    pub r#type: i8,
+    /// PDB: `DrEl::subtype` (+2).
+    pub subtype: i16,
+    /// PDB: `DrEl::size` (+4). The size of the full record in bytes.
+    pub size: u16,
+}
+
+impl DrEl {
+    /// LIFT: the `size` field of the record header at the start of `record` (bytes 4 and 5). A short record gives 0.
+    pub fn size_of_record(record: &[u8]) -> u16 {
+        record.get(4..6).map_or(0, |b| u16::from_le_bytes([b[0], b[1]]))
+    }
+}
+
+/// PDB: `DrElBodyDef`. The view holds the attribute list and the sub list.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct DrElBodyDef {
+    /// PDB: `DrElBodyDef::attr` (+0).
+    pub attr: Vec<DrAttrDef>,
+    /// PDB: `DrElBodyDef::attrcount` (+24).
+    pub attrcount: i16,
     /// PDB: `DrElBodyDef::sub` (+8).
     pub sub: Vec<DrSubDef>,
     /// PDB: `DrElBodyDef::subcount` (+26).
@@ -39,13 +61,17 @@ pub struct DrTableDef {
     pub elcount: i8,
 }
 
-/// PDB: `DrAttrDef`. The view holds only the sequence names.
+/// PDB: `DrAttrDef`. The view holds the name, the sequence names and the record offset.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct DrAttrDef {
+    /// PDB: `DrAttrDef::name` (+0).
+    pub name: Vec<u16>,
     /// PDB: `DrAttrDef::seq` (+56).
     pub seq: Vec<Vec<u16>>,
     /// PDB: `DrAttrDef::seqcount` (+64).
     pub seqcount: i16,
+    /// PDB: `DrAttrDef::offset` (+72). The offset of the value in the record.
+    pub offset: u16,
 }
 
 /// LIFT: the name at `index` of a list, or an empty name past the end (the C++ reads with no check).
@@ -199,6 +225,7 @@ mod tests {
         DrAttrDef {
             seq: names.iter().map(|n| utf16(n)).collect(),
             seqcount: i16::try_from(names.len()).unwrap_or(0),
+            ..DrAttrDef::default()
         }
     }
 
@@ -220,6 +247,7 @@ mod tests {
                     },
                 ],
                 subcount: 2,
+                ..DrElBodyDef::default()
             },
         };
         let table = DrTableDef {
@@ -253,8 +281,8 @@ mod tests {
         assert_eq!((buf[0], out), (2, 2));
         assert!(!r.read_seq(&mut buf, &utf16("wind"), &a, None));
         let big = DrAttrDef {
-            seq: Vec::new(),
             seqcount: 128,
+            ..DrAttrDef::default()
         };
         assert!(!r.read_seq(&mut buf, &utf16("x"), &big, None));
     }
