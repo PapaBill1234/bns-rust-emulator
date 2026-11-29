@@ -10,7 +10,8 @@
 //! `docs/handoffs/rust-r4-gd-5.md`. Card gd-6 ports the 181 symbols that bns-lift `9c24377` added (data
 //! manager, data reader, small getters). See `docs/handoffs/rust-r4-gd-6.md`. Card gd-7 ports the 49 symbols of the
 //! log archive file manager, the Base64 decoder, the address getters and the publisher C API
-//! (`log_archive_file_manager`, `base64`, `publisher_libs`). See `docs/handoffs/rust-r4-gd-7.md`.
+//! (`log_archive_file_manager`, `base64`, `publisher_libs`). See `docs/handoffs/rust-r4-gd-7.md`. Card gd-8 ports the `TencentLog` writers, 5 GM debug tasks and 8 `DataManager`
+//! loaders and finders (`tlog`, `game_debug_task`, `data_manager_load`). See `docs/handoffs/rust-r4-gd-8.md`.
 
 #![forbid(unsafe_code)]
 
@@ -39,6 +40,7 @@ pub mod creature_misc;
 pub mod daemon;
 pub mod data_load;
 pub mod data_manager;
+pub mod data_manager_load;
 pub mod data_reader;
 pub mod data_reader_impl;
 pub mod dr_util;
@@ -55,6 +57,7 @@ pub mod env_obj;
 pub mod fsd_composer;
 pub mod game_daemon;
 pub mod game_daemon_info;
+pub mod game_debug_task;
 pub mod game_locale;
 pub mod game_math;
 pub mod game_misc;
@@ -115,6 +118,7 @@ pub mod table_impl;
 pub mod task;
 pub mod team;
 pub mod time_based_play;
+pub mod tlog;
 pub mod transaction_expire_checker;
 pub mod twofish2;
 pub mod user;
