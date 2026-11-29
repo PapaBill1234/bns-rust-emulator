@@ -7,7 +7,8 @@
 //! `docs/handoffs/rust-r4-gd-3.md`. Card gd-4 ports the fourth wave (320 symbols) and adds the game client seam
 //! (`game_packet_handler`, `proto::game_client`). See `docs/handoffs/rust-r4-gd-4.md`. Card gd-5 ports the 11
 //! `Data::DataManager` symbols (`data_manager`) and moves the `Pc` sends into the seam. See
-//! `docs/handoffs/rust-r4-gd-5.md`.
+//! `docs/handoffs/rust-r4-gd-5.md`. Card gd-6 ports the 181 symbols that bns-lift `9c24377` added (data
+//! manager, data reader, small getters). See `docs/handoffs/rust-r4-gd-6.md`.
 
 #![forbid(unsafe_code)]
 
@@ -28,6 +29,7 @@ pub mod brain;
 pub mod brain_raid_boss;
 pub mod capture_the_flag;
 pub mod challenge_party_attraction_state;
+pub mod content_quota;
 pub mod contribution;
 pub mod creature;
 pub mod creature_misc;
@@ -35,6 +37,7 @@ pub mod daemon;
 pub mod data_manager;
 pub mod data_reader;
 pub mod data_reader_impl;
+pub mod dr_util;
 pub mod duel_bot;
 pub mod duel_bot_challenge_attraction_state;
 pub mod duel_bot_spawn;
@@ -95,6 +98,7 @@ pub mod skill_training_room;
 pub mod string_builder;
 pub mod summoned;
 pub mod table_impl;
+pub mod task;
 pub mod team;
 pub mod time_based_play;
 pub mod transaction_expire_checker;

@@ -3,15 +3,26 @@
 
 use std::collections::BTreeMap;
 
-/// PDB: `RaidDungeon` (only the occupying object).
+/// PDB: `RaidDungeon` (only the fields that the ported functions use).
 // LIFT: `_raidDungeonCS` is a no-op. The caller holds `&self`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct RaidDungeon {
     /// PDB: `RaidDungeon::_occupyingObjectId`.
     pub occupying_object_id: u64,
+    /// PDB: `RaidDungeon::_dbId` (+0x20).
+    pub db_id: u64,
+    /// PDB: `RaidDungeon::_waitConfirm` (+0x29).
+    pub wait_confirm: bool,
 }
 
 impl RaidDungeon {
+    /// PDB: `RaidDungeon::IsBound` (GameDaemon 0x1a94a0).
+    ///
+    /// True when the dungeon waits for a confirm or has a database id.
+    pub fn is_bound(&self) -> bool {
+        self.wait_confirm || self.db_id != 0
+    }
+
     /// PDB: `RaidDungeon::GetOccupyingObjectId` (GameDaemon 0x1a8360).
     pub fn get_occupying_object_id(&self) -> u64 {
         self.occupying_object_id
@@ -89,10 +100,22 @@ mod tests {
     use super::*;
 
     #[test]
+    fn is_bound_branches() {
+        let mut d = RaidDungeon::default();
+        assert!(!d.is_bound());
+        d.wait_confirm = true;
+        assert!(d.is_bound(), "wait confirm");
+        d.wait_confirm = false;
+        d.db_id = 5;
+        assert!(d.is_bound(), "db id");
+    }
+
+    #[test]
     fn occupying_object_id() {
         assert_eq!(
             RaidDungeon {
-                occupying_object_id: 42
+                occupying_object_id: 42,
+                ..RaidDungeon::default()
             }
             .get_occupying_object_id(),
             42

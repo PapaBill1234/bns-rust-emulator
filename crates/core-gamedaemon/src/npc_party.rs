@@ -1,4 +1,5 @@
-//! `NpcParty.h` (lift file `npcparty_h.cpp`): the timer of an npc party.
+//! `NpcParty.h` and `NpcParty.cpp` (lift files `npcparty_h.cpp`, `npcparty_cpp.cpp`): the timer and the
+//! variables of an npc party.
 
 use crate::zone_serialized_object::ZoneSerializedObject;
 
@@ -31,9 +32,42 @@ impl<H: NpcParty<Z>, Z: Copy> ZoneSerializedObject for NpcPartyTimer<H, Z> {
     }
 }
 
+/// LIFT: the number of entries of `NpcParty::_var` (PDB `__int64 [4]`).
+pub const NPC_PARTY_VAR_COUNT: usize = 4;
+
+/// PDB: `NpcParty` (the variables).
+// LIFT: the name `NpcParty` is the timer seam trait in this module. The variables have their own struct.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct NpcPartyVar {
+    /// PDB: `NpcParty::_var` (+56).
+    pub var: [i64; NPC_PARTY_VAR_COUNT],
+}
+
+impl NpcPartyVar {
+    /// PDB: `NpcParty::SetVar` (GameDaemon 0x428d10).
+    ///
+    /// An index that is not in 0..=3 logs an error and changes nothing.
+    pub fn set_var(&mut self, index: i32, val: i64) {
+        match usize::try_from(index).ok().and_then(|i| self.var.get_mut(i)) {
+            Some(slot) => *slot = val,
+            None => tracing::error!("[NpcParty], SetVar invalid index : {index}"),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn set_var_branches() {
+        let mut p = NpcPartyVar::default();
+        p.set_var(3, 7);
+        assert_eq!(p.var, [0, 0, 0, 7]);
+        p.set_var(4, 9);
+        p.set_var(-1, 9);
+        assert_eq!(p.var, [0, 0, 0, 7], "bad index");
+    }
 
     #[derive(Default)]
     struct Probe(Vec<u32>);

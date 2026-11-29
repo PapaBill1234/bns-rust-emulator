@@ -51,6 +51,23 @@ impl Team {
         }
     }
 
+    /// PDB: `Team::PartyIsInChallengePartyAttraction` (GameDaemon 0x207a40).
+    ///
+    /// True when the party has a challenge party attraction key. A bad index or an empty slot logs an error and
+    /// gives false.
+    pub fn party_is_in_challenge_party_attraction(&self, party_index: i32) -> bool {
+        match self.party(party_index) {
+            Some(party) => party.challenge_party_attraction_key > 0,
+            None => {
+                tracing::error!(
+                    "[team], is in challenge-party-attraction failed. cannot find party, id:{:#x}",
+                    self.id
+                );
+                false
+            }
+        }
+    }
+
     /// PDB: `Team::GetPartyDifficultyType` (GameDaemon 0x2062f0).
     pub fn get_party_difficulty_type(&self, party_index: i32) -> i8 {
         self.party(party_index).map_or(0, |party| party.party_type)
@@ -125,6 +142,12 @@ mod tests {
         assert_eq!(t.get_party_difficulty_type(0), 3);
         assert_eq!(t.get_party_member_count(0), 4);
         assert!(t.is_published_recruit_arena_dungeon_party_member(0));
+        assert!(t.party_is_in_challenge_party_attraction(0));
+        let mut z = team();
+        if let Some(Some(p)) = z.parties.get_mut(0) {
+            p.challenge_party_attraction_key = 0;
+        }
+        assert!(!z.party_is_in_challenge_party_attraction(0), "key 0");
     }
 
     #[test]
@@ -135,6 +158,7 @@ mod tests {
             assert_eq!(t.get_party_difficulty_type(index), 0);
             assert_eq!(t.get_party_member_count(index), 0);
             assert!(!t.is_published_recruit_arena_dungeon_party_member(index));
+            assert!(!t.party_is_in_challenge_party_attraction(index));
         }
     }
 

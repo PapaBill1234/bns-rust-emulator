@@ -24,8 +24,10 @@ impl BannedWordFilterLib {
     /// Loads the text of a name filter file. The host reads the file.
     ///
     /// PDB: `BannedWordFilterLib::LoadNameFilterFile` (inline in 0x9b300) and
-    /// `LoadNameFilterBuffer` (PDB name only). `None` is a file that the host
-    /// could not read: the result is `false`, as in C++.
+    /// PDB: `BannedWordFilterLib::LoadNameFilterBuffer` (GameDaemon 0x6ea100). `None` is a file that the host
+    /// could not read: the result is `false`, as in C++. The C++ copies the buffer and adds a 0. The loader
+    /// stops at the first 0, thus the copy has no effect. The C++ null checks of the memory manager and of the
+    /// loader have no Rust form.
     pub fn load_name_filter_buffer(&mut self, file_buffer: Option<&[u8]>) -> bool {
         match file_buffer {
             Some(buffer) => self.loader.load_name_filter(buffer),
