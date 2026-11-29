@@ -1,4 +1,6 @@
-# anchor bns-lift c488cb3	cpp	rust	where
+# anchor bns-lift e70220f	cpp	rust	where
+AccessoryItem::GetDurability	MATCH	ported	crates/core-gamedaemon/src/item.rs:132
+AccessoryItem::R_CheckEnchantTargetItem	MATCH	ported	crates/core-gamedaemon/src/item.rs:140
 AccessoryItem::R_GetRandomEffectGroupId	MATCH	ported	crates/core-gamedaemon/src/remaster_item.rs:45
 AccessoryItem::R_GetRandomEffectId	MATCH	ported	crates/core-gamedaemon/src/remaster_item.rs:40
 AccessoryProperty::FieldDefine	MATCH	ported	crates/core-gamedaemon/src/property.rs:70
@@ -31,6 +33,7 @@ AcquiredSkill1::SyncDefine	MATCH	ported	crates/core-gamedaemon/src/property.rs:8
 AcquiredSkill1::SyncMax	MATCH	ported	crates/core-gamedaemon/src/property.rs:837
 AcquiredSkill1::TypeId	MATCH	ported	crates/core-gamedaemon/src/property.rs:801
 AcquiredSkill1::Version	MATCH	ported	crates/core-gamedaemon/src/property.rs:804
+ActSeqState::GetState	MATCH	ported	crates/core-gamedaemon/src/brain.rs:34
 ActSeqState::~ActSeqState	DIFF	replaced	Drop (RAII)
 ActSequenceLoader::GetTableType	MATCH	ported	crates/core-gamedaemon/src/act_sequence_loader.rs:16
 ActSequenceLoader::ReadFromBuffer	MATCH	ported	crates/core-gamedaemon/src/act_sequence_loader.rs:21
@@ -94,21 +97,21 @@ BossChallengeAttractionState::AvailableNextStep	DIFF	ported	crates/core-gamedaem
 BossChallengeAttractionState::EnableInfiniteHyperEnergy	MATCH	ported	crates/core-gamedaemon/src/attraction_state.rs:108
 BossChallengeAttractionState::GetTypeName	MATCH	ported	crates/core-gamedaemon/src/attraction_state.rs:77
 BossCombatSequence::ReserveTransitBerserk	MATCH	ported	crates/core-gamedaemon/src/boss_combat_sequence.rs:11
-BrainBase::IsPeace	MATCH	ported	crates/core-gamedaemon/src/brain.rs:64
-BrainBase::ResetAllHates	MATCH	ported	crates/core-gamedaemon/src/brain.rs:74
-BrainBase::popState	MATCH	ported	crates/core-gamedaemon/src/brain.rs:112
-BrainBase::pushState	MATCH	ported	crates/core-gamedaemon/src/brain.rs:92
+BrainBase::IsPeace	MATCH	ported	crates/core-gamedaemon/src/brain.rs:77
+BrainBase::ResetAllHates	MATCH	ported	crates/core-gamedaemon/src/brain.rs:87
+BrainBase::popState	MATCH	ported	crates/core-gamedaemon/src/brain.rs:125
+BrainBase::pushState	MATCH	ported	crates/core-gamedaemon/src/brain.rs:105
 BrainBase::~BrainBase	MATCH	replaced	Drop (RAII)
-BrainBoss::GetLastTargetId	MATCH	ported	crates/core-gamedaemon/src/brain.rs:156
-BrainBoss::GetState	MATCH	ported	crates/core-gamedaemon/src/brain.rs:161
-BrainBoss::InitSpecialState	MATCH	ported	crates/core-gamedaemon/src/brain.rs:172
-BrainBoss::checkPCHateListEmptied	DIFF	ported	crates/core-gamedaemon/src/brain.rs:178
-BrainCitizen::GetState	MATCH	ported	crates/core-gamedaemon/src/brain.rs:194
-BrainFollower::GetLastTargetId	MATCH	ported	crates/core-gamedaemon/src/brain.rs:212
-BrainFollower::GetState	MATCH	ported	crates/core-gamedaemon/src/brain.rs:217
-BrainMonster::GetLastTargetId	MATCH	ported	crates/core-gamedaemon/src/brain.rs:237
-BrainMonster::GetState	MATCH	ported	crates/core-gamedaemon/src/brain.rs:242
-BrainMonsterTalkable::GetState	MATCH	ported	crates/core-gamedaemon/src/brain.rs:254
+BrainBoss::GetLastTargetId	MATCH	ported	crates/core-gamedaemon/src/brain.rs:169
+BrainBoss::GetState	MATCH	ported	crates/core-gamedaemon/src/brain.rs:174
+BrainBoss::InitSpecialState	MATCH	ported	crates/core-gamedaemon/src/brain.rs:185
+BrainBoss::checkPCHateListEmptied	DIFF	ported	crates/core-gamedaemon/src/brain.rs:191
+BrainCitizen::GetState	MATCH	ported	crates/core-gamedaemon/src/brain.rs:207
+BrainFollower::GetLastTargetId	MATCH	ported	crates/core-gamedaemon/src/brain.rs:225
+BrainFollower::GetState	MATCH	ported	crates/core-gamedaemon/src/brain.rs:230
+BrainMonster::GetLastTargetId	MATCH	ported	crates/core-gamedaemon/src/brain.rs:250
+BrainMonster::GetState	MATCH	ported	crates/core-gamedaemon/src/brain.rs:255
+BrainMonsterTalkable::GetState	MATCH	ported	crates/core-gamedaemon/src/brain.rs:267
 BrainRaidBoss::GetLastTargetId	MATCH	ported	crates/core-gamedaemon/src/brain_raid_boss.rs:67
 BrainRaidBoss::GetState	MATCH	ported	crates/core-gamedaemon/src/brain_raid_boss.rs:79
 BrainRaidBoss::InitSpecialState	MATCH	ported	crates/core-gamedaemon/src/brain_raid_boss.rs:72
@@ -143,7 +146,7 @@ ClientSessionHandler::OnAccept	DIFF	ported	crates/core-lobbygate/src/client.rs:4
 ClientSessionHandler::OnConnect	DIFF	ported	crates/core-gamedaemon/src/session_handler.rs:61
 ClientSideDaemonChannel::initialize	DIFF	replaced	the host config gives the link port id, ip and port; the runtime connects the link (0x69a740).
 ClientSideHashedDaemonChannel::Send [?Send@ClientSideHashedDaemonChannel@@QEAA_N_KPEBDZZ]	MATCH	replaced	net link session of the shard: the core picks the link by hash key and calls cx.send(session, &packet). Both overloads (0x69abf0, 0x69ac40).
-ClientSideHashedDaemonChannel::Send [?Send@ClientSideHashedDaemonChannel@@QEAA_N_KPEBVPacket@@@Z]	DIFF	replaced	net link session of the shard: the core picks the link by hash key and calls cx.send(session, &packet). Both overloads (0x69abf0, 0x69ac40).
+ClientSideHashedDaemonChannel::Send [?Send@ClientSideHashedDaemonChannel@@QEAA_N_KPEBVPacket@@@Z]	MATCH	replaced	net link session of the shard: the core picks the link by hash key and calls cx.send(session, &packet). Both overloads (0x69abf0, 0x69ac40).
 ClientSideHashedDaemonChannel::initialize	DIFF	replaced	the host config gives the link port id, ip and port; the runtime connects the link (0x69acc0).
 ClientSideHashedDaemonChannel::releaseSession	MATCH	replaced	ownership: SessionId is Copy; no reference count (0x69afb0). Same as the CacheGate override of ClientSideDaemonChannel::releaseSession.
 CollectingProperty::FieldDefine	MATCH	ported	crates/core-gamedaemon/src/property.rs:146
@@ -156,6 +159,9 @@ CombatSequence::registerLastAction	MATCH	ported	crates/core-gamedaemon/src/game_
 ConfirmInvitationChallengePartyTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game_tran.rs:90
 ConfirmInvitationMentoringTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game_tran.rs:794
 Connection::AsyncSend	MATCH	replaced	crates net + runtime (shard loop, timers)
+Connection::Connect	DIFF	replaced	crates net + runtime (shard loop, timers)
+Connection::makeConnectSocket	MATCH	replaced	crates net + runtime (shard loop, timers)
+Console::~Console	MATCH	replaced	Drop (RAII)
 ContentQuotaManager::ContentQuotaManager	DIFF	ported	crates/core-gamedaemon/src/content_quota.rs:41
 ContentQuotaPriorityQueue::Top	MATCH	ported	crates/core-gamedaemon/src/content_quota.rs:23
 ContentQuotaProperty::FieldDefine	MATCH	ported	crates/core-gamedaemon/src/property.rs:180
@@ -193,9 +199,12 @@ Daemon::setPublicAddressRange	MATCH	ported	crates/core-gamedaemon/src/daemon.rs:
 DaemonChannel::Send [?Send@DaemonChannel@@QEAA_NPEBDZZ]	MATCH	replaced	net link session of the shard: the core calls cx.send(session, &packet); no reference count and no session lock (R4). Both overloads (format and PacketList) (0x69a3e0, 0x69a4c0).
 DaemonChannel::Send [?Send@DaemonChannel@@QEAA_NPEBVPacketList@@@Z]	MATCH	replaced	net link session of the shard: the core calls cx.send(session, &packet); no reference count and no session lock (R4). Both overloads (format and PacketList) (0x69a3e0, 0x69a4c0).
 DashEffect::GetDataSubType	MATCH	ported	crates/core-gamedaemon/src/effect_content.rs:97
+Data::DataManager::AddExceedLevelData	DIFF	ported	crates/core-gamedaemon/src/data_soul_exceed.rs:215
 Data::DataManager::CheckJumpingCharacterTicketItemDataId	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:513
+Data::DataManager::CloseLog	MATCH	replaced	flushes, deletes and clears the 4 data log files under their locks (0x61f330). The data logs are tracing targets (core_gamedaemon::data_manager::DATA_*_LOG); the host-headless tracing-appender worker owns the files and closes them at exit. Same reason as FlushLog (card gd-6).
 Data::DataManager::ConstructDuelBotTrainingRoomVersion	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:533
 Data::DataManager::ConstructRandomDistributionAccumulated	DIFF	ported	crates/core-gamedaemon/src/data_manager_load.rs:458
+Data::DataManager::DataManager	DIFF	ported	crates/core-gamedaemon/src/data_loader_defs.rs:1944
 Data::DataManager::FindSkill3Keys	MATCH	ported	crates/core-gamedaemon/src/data_manager_load.rs:543
 Data::DataManager::FindSkillChildren	MATCH	ported	crates/core-gamedaemon/src/data_manager_load.rs:532
 Data::DataManager::FlushLog	MATCH	replaced	flushes the 4 data log files (0x61f4c0). The data logs are tracing targets (core_gamedaemon::data_manager::DATA_*_LOG); the host-headless tracing-appender worker writes and flushes them.
@@ -217,21 +226,68 @@ Data::DataManager::WriteDataLoadErrorLog	MATCH	ported	crates/core-gamedaemon/src
 Data::DataManager::WriteDataReaderErrorLog	MATCH	ported	crates/core-gamedaemon/src/data_manager.rs:245
 Data::DataManager::WriteDataValidationFailureLog	MATCH	ported	crates/core-gamedaemon/src/data_manager.rs:271
 Data::DataManager::WriteScriptLoaderErrorLog	MATCH	ported	crates/core-gamedaemon/src/data_manager.rs:255
+Data::DataManager::addSkillAchievementEvent	MATCH	ported	crates/core-gamedaemon/src/data_hidden_misc.rs:136
+Data::DataManager::addSkillVariationAchievementEvent	MATCH	ported	crates/core-gamedaemon/src/data_hidden_misc.rs:118
 Data::DataManager::addToArenaDuelZoneIdList	MATCH	ported	crates/core-gamedaemon/src/data_manager.rs:162
 Data::DataManager::addToArenaDungeonZoneIdList	MATCH	ported	crates/core-gamedaemon/src/data_manager.rs:149
+Data::DataManager::getNextSoulNpcSkills	DIFF	ported	crates/core-gamedaemon/src/data_soul_exceed.rs:97
 Data::DataManager::loadArenaDuelZoneFromDuel	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:602
 Data::DataManager::loadHiddenFieldFromAccountPostCharge	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:587
+Data::DataManager::loadHiddenFieldFromAchievement	DIFF	ported	crates/core-gamedaemon/src/data_hidden_achievement.rs:45
+Data::DataManager::loadHiddenFieldFromAchievementRegister	DIFF	ported	crates/core-gamedaemon/src/data_hidden_achievement.rs:222
+Data::DataManager::loadHiddenFieldFromArenaPortal	DIFF	ported	crates/core-gamedaemon/src/data_hidden_content.rs:271
+Data::DataManager::loadHiddenFieldFromBadgeSetItem	MATCH	ported	crates/core-gamedaemon/src/data_hidden_badge.rs:139
+Data::DataManager::loadHiddenFieldFromBadgeSynthesisCost	DIFF	ported	crates/core-gamedaemon/src/data_hidden_badge.rs:175
+Data::DataManager::loadHiddenFieldFromBadgeSynthesisRecipe	DIFF	ported	crates/core-gamedaemon/src/data_hidden_badge.rs:217
+Data::DataManager::loadHiddenFieldFromBattleRoyalField	DIFF	ported	crates/core-gamedaemon/src/data_hidden_ranking.rs:1128
 Data::DataManager::loadHiddenFieldFromBoastEvent	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:701
+Data::DataManager::loadHiddenFieldFromBossChallenge	DIFF	ported	crates/core-gamedaemon/src/data_hidden_zone.rs:483
 Data::DataManager::loadHiddenFieldFromBotScoringDestination	DIFF	ported	crates/core-gamedaemon/src/data_manager_load.rs:215
+Data::DataManager::loadHiddenFieldFromCave2	DIFF	ported	crates/core-gamedaemon/src/data_hidden_zone.rs:148
 Data::DataManager::loadHiddenFieldFromChallengeList	DIFF	ported	crates/core-gamedaemon/src/data_load.rs:656
+Data::DataManager::loadHiddenFieldFromClassicFieldZone	DIFF	ported	crates/core-gamedaemon/src/data_hidden_zone.rs:171
 Data::DataManager::loadHiddenFieldFromContentsReset	DIFF	ported	crates/core-gamedaemon/src/data_manager_load.rs:394
+Data::DataManager::loadHiddenFieldFromCraftRecipe	DIFF	ported	crates/core-gamedaemon/src/data_hidden_content.rs:32
+Data::DataManager::loadHiddenFieldFromDefaultRatingScoreGroup	MATCH	ported	crates/core-gamedaemon/src/data_hidden_ranking.rs:1043
+Data::DataManager::loadHiddenFieldFromDuel	DIFF	ported	crates/core-gamedaemon/src/data_hidden_content.rs:332
+Data::DataManager::loadHiddenFieldFromDuelBotChallenge	DIFF	ported	crates/core-gamedaemon/src/data_hidden_ranking.rs:118
 Data::DataManager::loadHiddenFieldFromDuelBotGroup	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:631
+Data::DataManager::loadHiddenFieldFromDuelBotTrainingRoom	DIFF	ported	crates/core-gamedaemon/src/data_hidden_ranking.rs:183
+Data::DataManager::loadHiddenFieldFromDungeon	DIFF	ported	crates/core-gamedaemon/src/data_hidden_zone.rs:212
+Data::DataManager::loadHiddenFieldFromFactionBattleFieldZone	DIFF	ported	crates/core-gamedaemon/src/data_hidden_content.rs:343
+Data::DataManager::loadHiddenFieldFromFieldZone	DIFF	ported	crates/core-gamedaemon/src/data_hidden_zone.rs:160
 Data::DataManager::loadHiddenFieldFromFielditem	DIFF	ported	crates/core-gamedaemon/src/data_load.rs:573
+Data::DataManager::loadHiddenFieldFromFielditemDrop	MATCH	ported	crates/core-gamedaemon/src/data_hidden_misc.rs:98
 Data::DataManager::loadHiddenFieldFromFishingField	DIFF	ported	crates/core-gamedaemon/src/data_manager_load.rs:336
+Data::DataManager::loadHiddenFieldFromFishingPaste	DIFF	ported	crates/core-gamedaemon/src/data_hidden_badge.rs:76
+Data::DataManager::loadHiddenFieldFromGuildBattleFieldZone	DIFF	ported	crates/core-gamedaemon/src/data_hidden_content.rs:358
+Data::DataManager::loadHiddenFieldFromItemFusion	DIFF	ported	crates/core-gamedaemon/src/data_hidden_badge.rs:354
+Data::DataManager::loadHiddenFieldFromJackpotBossZone	DIFF	ported	crates/core-gamedaemon/src/data_hidden_zone.rs:183
+Data::DataManager::loadHiddenFieldFromJumpingCharacter2	DIFF	ported	crates/core-gamedaemon/src/data_hidden_jumping.rs:78
+Data::DataManager::loadHiddenFieldFromJumpingQuest2	DIFF	ported	crates/core-gamedaemon/src/data_hidden_jumping.rs:207
+Data::DataManager::loadHiddenFieldFromJumpingTeleport2	DIFF	ported	crates/core-gamedaemon/src/data_hidden_jumping.rs:261
+Data::DataManager::loadHiddenFieldFromMasteryLevel	DIFF	ported	crates/core-gamedaemon/src/data_hidden_content.rs:395
 Data::DataManager::loadHiddenFieldFromMentoring	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:644
+Data::DataManager::loadHiddenFieldFromMessageByItemDistrict	DIFF	ported	crates/core-gamedaemon/src/data_hidden_content.rs:467
 Data::DataManager::loadHiddenFieldFromNewbieCare	DIFF	ported	crates/core-gamedaemon/src/data_manager_load.rs:285
 Data::DataManager::loadHiddenFieldFromNpc	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:669
+Data::DataManager::loadHiddenFieldFromNpcBrainParameters	MATCH	ported	crates/core-gamedaemon/src/data_hidden_misc.rs:53
+Data::DataManager::loadHiddenFieldFromPartyBattleFieldZone	DIFF	ported	crates/core-gamedaemon/src/data_hidden_content.rs:380
+Data::DataManager::loadHiddenFieldFromPublicRaid	DIFF	ported	crates/core-gamedaemon/src/data_hidden_ranking.rs:1068
+Data::DataManager::loadHiddenFieldFromRaidDungeon	DIFF	ported	crates/core-gamedaemon/src/data_hidden_zone.rs:463
+Data::DataManager::loadHiddenFieldFromRankingGroupReward	MATCH	ported	crates/core-gamedaemon/src/data_hidden_ranking.rs:207
+Data::DataManager::loadHiddenFieldFromRankingPvEStage	DIFF	ported	crates/core-gamedaemon/src/data_hidden_ranking.rs:456
+Data::DataManager::loadHiddenFieldFromRankingReward	DIFF	ported	crates/core-gamedaemon/src/data_hidden_ranking.rs:360
+Data::DataManager::loadHiddenFieldFromSkill3	DIFF	ported	crates/core-gamedaemon/src/data_hidden_skill.rs:157
+Data::DataManager::loadHiddenFieldFromSkillTrainingRoom	DIFF	ported	crates/core-gamedaemon/src/data_hidden_ranking.rs:962
+Data::DataManager::loadHiddenFieldFromSkillTrainingRoomGroup	DIFF	ported	crates/core-gamedaemon/src/data_hidden_ranking.rs:999
+Data::DataManager::loadHiddenFieldFromTencentQuest	DIFF	ported	crates/core-gamedaemon/src/data_hidden_content.rs:197
+Data::DataManager::loadHiddenFieldFromTendencyField	DIFF	ported	crates/core-gamedaemon/src/data_hidden_ranking.rs:885
+Data::DataManager::loadHiddenFieldZoneConvoy	DIFF	ported	crates/core-gamedaemon/src/data_hidden_squad.rs:22
+Data::DataManager::loadHiddenFieldZoneNpcSquad	DIFF	ported	crates/core-gamedaemon/src/data_hidden_squad.rs:66
 Data::DataManager::loadItemTransformRecipe	DIFF	ported	crates/core-gamedaemon/src/data_load.rs:612
+Data::DataManager::loadSoulNpcSkill	DIFF	ported	crates/core-gamedaemon/src/data_soul_exceed.rs:33
+Data::DataManager::makeBadgeSynthesisResultDataPacket	DIFF	ported	crates/core-gamedaemon/src/data_hidden_badge.rs:314
 Data::DataManager::onConstructData	DIFF	ported	crates/core-gamedaemon/src/data_load.rs:550
 Data::DataManager::setBoastEventSubTypeRecord	EXCLUDED	ported	crates/core-gamedaemon/src/data_load.rs:719
 Data::DataStaticMemoryManager::Alloc	MATCH	replaced	calls Memory::_Manager[1]->Alloc (the data memory pool, 0x616f60). Rust owns the data records in Vec and Box (the global allocator).
@@ -241,6 +297,7 @@ Data::FilterSet::FilterSet	MATCH	ported	crates/core-gamedaemon/src/script_table.
 Data::FilterSet::~FilterSet	MATCH	replaced	Drop (RAII)
 Data::JumpingCharacterData2::JumpingCharacterData2	DIFF	dropped	❓ the bns-lift body is empty (review reject, not lifted yet, 0x6179a0). The member init is not known without IDA. Not ported.
 Data::JumpingCharacterData2::~JumpingCharacterData2	MATCH	replaced	Drop (RAII)
+Data::JumpingCharacterData::JumpingCharacterData	DIFF	ported	crates/core-gamedaemon/src/data_jumping_character.rs:34
 Data::JumpingCharacterData::~JumpingCharacterData	MATCH	replaced	Drop (RAII)
 Data::ObjectScript::GetDecisionSequence	MATCH	ported	crates/core-gamedaemon/src/script_table.rs:65
 Data::ReactionSet::ReactionSet	MATCH	ported	crates/core-gamedaemon/src/script_table.rs:40
@@ -252,14 +309,41 @@ Data::WriteDataManagerLog	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:3
 Data::getEnvScriptId	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:378
 Data::getNpcScriptId	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:367
 Data::getZoneScriptId	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:383
+Data::loadHiddenStopNextSkill	DIFF	ported	crates/core-gamedaemon/src/data_hidden_skill.rs:30
+Data::postprocAchievement	DIFF	ported	crates/core-gamedaemon/src/data_postproc.rs:1124
 Data::postprocBoardGachaReward	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:415
 Data::postprocDuelBotEquippedItem	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:397
+Data::postprocExpandInventoryData	MATCH	ported	crates/core-gamedaemon/src/data_postproc.rs:531
+Data::postprocExpandRandomStore	DIFF	ported	crates/core-gamedaemon/src/data_postproc.rs:978
+Data::postprocGrade	DIFF	ported	crates/core-gamedaemon/src/data_postproc.rs:554
+Data::postprocItem	DIFF	ported	crates/core-gamedaemon/src/data_postproc.rs:81
+Data::postprocItemTransformUpgradeItem	DIFF	ported	crates/core-gamedaemon/src/data_postproc.rs:493
+Data::postprocNewbieCare	MATCH	ported	crates/core-gamedaemon/src/data_postproc.rs:1182
 Data::postprocNpc	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:388
+Data::postprocNpcBrainParameters	MATCH	ported	crates/core-gamedaemon/src/data_postproc.rs:43
+Data::postprocNpcConvoy	MATCH	ported	crates/core-gamedaemon/src/data_postproc.rs:588
+Data::postprocRandomStore	DIFF	ported	crates/core-gamedaemon/src/data_postproc.rs:635
+Data::postprocRandomStoreItem	DIFF	ported	crates/core-gamedaemon/src/data_postproc.rs:700
+Data::postprocRandomStoreItemGroup	DIFF	ported	crates/core-gamedaemon/src/data_postproc.rs:749
+Data::postprocRandomStoreProbGroup	DIFF	ported	crates/core-gamedaemon/src/data_postproc.rs:794
+Data::postprocRankingPvEStage	DIFF	ported	crates/core-gamedaemon/src/data_postproc.rs:928
+Data::postprocReward	DIFF	ported	crates/core-gamedaemon/src/data_postproc.rs:328
 Data::postprocSummoned	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:409
+Data::postprocSummonedDesignerPreset	DIFF	ported	crates/core-gamedaemon/src/data_postproc.rs:1105
+Data::postprocZoneTriggerEventStage	DIFF	ported	crates/core-gamedaemon/src/data_postproc.rs:1007
+Data::validateArenaPortal	DIFF	ported	crates/core-gamedaemon/src/data_hidden_validate.rs:74
+Data::validateCave	DIFF	ported	crates/core-gamedaemon/src/data_hidden_validate.rs:108
+Data::validateFieldZone	MATCH	ported	crates/core-gamedaemon/src/data_hidden_validate.rs:140
+Data::validateJackpotBossZone	MATCH	ported	crates/core-gamedaemon/src/data_hidden_validate.rs:172
+Data::validateZoneAttraction	DIFF	ported	crates/core-gamedaemon/src/data_hidden_validate.rs:26
 DbSyncDefine::MakeWhereClause	DIFF	ported	crates/core-gamedaemon/src/property_db.rs:65
 DeathMatchDuelManager::verifyDuelType	MATCH	ported	crates/core-gamedaemon/src/duel_round.rs:222
 DebuffGuildBattleFieldEffect::checkApply	MATCH	ported	crates/core-gamedaemon/src/effect_content.rs:75
+DecomposeShowcaseFsd	DIFF	ported	crates/core-lobbydaemon/src/fsd_showcase_record.rs:190
+DelayedDelete::Add	DIFF	replaced	puts an object on the delayed delete list with a check function and a delete function. Rust ownership and Drop free the object when the last owner drops it; there is no delayed delete list (same reason as DelayedDelete::Cleanup) (0x6a16d0)
 DelayedDelete::Cleanup	MATCH	replaced	Rust ownership and Drop free the object; no delayed delete list (0x6a1960).
+DelayedDelete::Delete	MATCH	replaced	walks the delayed delete list, runs the delete functions of the nodes that are old enough and posts a DeleteEvent to the IOCP. Rust Drop frees the object at once and the runtime has no IOCP; no client or peer sees the delay (0x6a17c0)
+DelayedDelete::deleteNode	MATCH	replaced	runs the delete function of each node of a list and frees the node. Rust Drop frees the object (0x6a19d0)
 DelayedRelease::DelayedRelease	MATCH	replaced	ownership (Box/Arc), runtime
 DeleteCharacterTran::GetDefinition	MATCH	ported	crates/core-gamedaemon/src/game_tran.rs:218
 DeleteEvent::EventId	MATCH	ported	crates/core-gamedaemon/src/lead_the_ball_manager.rs:14
@@ -298,6 +382,7 @@ DrAliasMapImpl::rebuildElArray	MATCH	ported	crates/core-gamedaemon/src/alias_imp
 DrAliasMapImpl::~DrAliasMapImpl	MATCH	replaced	Drop (RAII)
 DrAliasStringTable::Build	MATCH	ported	crates/core-gamedaemon/src/alias_impl.rs:225
 DrAliasStringTable::Clear	MATCH	ported	crates/core-gamedaemon/src/alias_impl.rs:136
+DrAliasStringTable::Find	DIFF	ported	crates/core-gamedaemon/src/alias_impl.rs:163
 DrAliasStringTable::ReadFromBuffer	DIFF	ported	crates/core-gamedaemon/src/alias_impl.rs:174
 DrAliasStringTable::construct	MATCH	ported	crates/core-gamedaemon/src/alias_impl.rs:145
 DrAutoKeyElMap::destroy	MATCH	ported	crates/core-gamedaemon/src/auto_key_table.rs:28
@@ -413,6 +498,7 @@ DuelTeam::DuelTeam	DIFF	ported	crates/core-gamedaemon/src/duel_round.rs:92
 DuelTeam::IsTeamMemberAllDead	MATCH	ported	crates/core-gamedaemon/src/duel_round.rs:103
 DuelTeam::ResetRound	MATCH	ported	crates/core-gamedaemon/src/duel_round.rs:111
 DynamicEventObject::deallocate_me	MATCH	replaced	crates net + runtime (shard loop, timers)
+EffectCacheUpdate::~EffectCacheUpdate	MATCH	replaced	Drop (RAII)
 EffectList::Clear	MATCH	ported	crates/core-gamedaemon/src/effect.rs:62
 EffectList::EffectList	MATCH	ported	crates/core-gamedaemon/src/effect.rs:55
 EffectProperty::FieldDefine	MATCH	ported	crates/core-gamedaemon/src/property.rs:298
@@ -463,6 +549,12 @@ FragmentPacketSplitter::Finalize	DIFF	ported	crates/proto/src/fragment.rs:207
 Fsd::Compose	MATCH	ported	crates/core-gamedaemon/src/fsd_composer.rs:206
 FsdComposer::Compose	MATCH	ported	crates/core-gamedaemon/src/fsd_composer.rs:71
 FsdComposer::ComposeV	MATCH	ported	crates/core-gamedaemon/src/fsd_composer.rs:104
+FsdDecomposer::Decompose	MATCH	ported	crates/bloodlib/src/fsd_decomposer.rs:130
+FsdDecomposer::GetByte	MATCH	ported	crates/bloodlib/src/fsd_decomposer.rs:204
+FsdDecomposer::GetDword	MATCH	ported	crates/bloodlib/src/fsd_decomposer.rs:216
+FsdDecomposer::GetQword	MATCH	ported	crates/bloodlib/src/fsd_decomposer.rs:222
+FsdDecomposer::GetString	DIFF	ported	crates/bloodlib/src/fsd_decomposer.rs:252
+FsdDecomposer::GetWord	MATCH	ported	crates/bloodlib/src/fsd_decomposer.rs:210
 GameArenaLobbyManager::GameArenaLobbyManager	MATCH	ported	crates/core-gamedaemon/src/arena_session.rs:216
 GameArenaSessionHandler::OnAccept	MATCH	ported	crates/core-gamedaemon/src/session_handler.rs:82
 GameArenaSessionHandler::OnConnect	DIFF	ported	crates/core-gamedaemon/src/session_handler.rs:66
@@ -479,6 +571,7 @@ GameDaemon::NotCheckToPlayInWeek	DIFF	ported	crates/core-gamedaemon/src/game_dae
 GameDaemon::ServiceName	MATCH	ported	crates/core-gamedaemon/src/game_daemon_info.rs:95
 GameDaemon::SetEventReplyCacheHello	MATCH	ported	crates/core-gamedaemon/src/game_daemon.rs:63
 GameDaemon::ShortName	MATCH	ported	crates/core-gamedaemon/src/game_daemon.rs:24
+GameDaemon::WriteDump	MATCH	replaced	raises an access violation on purpose to make a crash dump (GenerateDump is a lift stub). The Rust panic handler and the host write the crash report; no client or peer sees a dump (0x3438f0)
 GameDebugTask::isHex	DIFF	ported	crates/core-gamedaemon/src/game_debug_task.rs:32
 GameLocale::GetVietToneMarkType	MATCH	ported	crates/core-gamedaemon/src/game_locale.rs:22
 GameLocale::IsWupperNotApplied	MATCH	ported	crates/core-gamedaemon/src/game_locale.rs:34
@@ -610,6 +703,8 @@ InstantPaymentTransformItemSubJob::setExtraParam	MATCH	ported	crates/core-gameda
 IntervalSecondGaugePointEffect::checkApply	DIFF	ported	crates/core-gamedaemon/src/effect_content.rs:170
 Inventory::IsActivatedGemSlot	MATCH	ported	crates/core-gamedaemon/src/remaster_item.rs:70
 InventoryCacheUpdate::AddChange	DIFF	ported	crates/core-gamedaemon/src/game_misc.rs:155
+IoWorker::handleFailedEvent	MATCH	replaced	crates net + runtime (shard loop, timers)
+IoWorker::run	DIFF	replaced	crates net + runtime (shard loop, timers)
 ItemBase<AccessoryTrait>::GetClass	MATCH	ported	crates/core-gamedaemon/src/item.rs:122
 ItemBase<AccessoryTrait>::GetDataId	MATCH	ported	crates/core-gamedaemon/src/item.rs:117
 ItemBase<AccessoryTrait>::GetDepot	MATCH	ported	crates/core-gamedaemon/src/item.rs:112
@@ -619,13 +714,49 @@ ItemBase<GemTrait>::GetClass	MATCH	ported	crates/core-gamedaemon/src/item.rs:80
 ItemBase<GroceryTrait>::GetClass	MATCH	ported	crates/core-gamedaemon/src/item.rs:69
 ItemBase<WeaponTrait>::GetFieldCount	MATCH	ported	crates/core-gamedaemon/src/item.rs:57
 ItemPouch::ItemPouch	MATCH	ported	crates/core-gamedaemon/src/item_pouch.rs:56
+Json::FastWriter::write	MATCH	replaced	jsoncpp (third-party C++ library, 0x6aad60, 0x6aad70). serde_json replaces it (the workspace has it: crates/loadsim). The GameDaemon lift has no JSON caller; no client or peer sees jsoncpp text. The gd-9 card checked the body.
+Json::FastWriter::writeValue	DIFF	replaced	jsoncpp (third-party C++ library, 0x6aae10). serde_json replaces it (the workspace has it: crates/loadsim). The GameDaemon lift has no JSON caller; no client or peer sees jsoncpp text. The gd-9 card checked the body.
 Json::FastWriter::~FastWriter	DIFF	replaced	Drop (RAII)
 Json::Reader::Reader	DIFF	replaced	jsoncpp (third-party C++ library, 0x6a4eb0). serde_json replaces it (the workspace has it: crates/loadsim). The gd-4 lift has no JSON caller in the core.
+Json::Reader::addComment	DIFF	replaced	jsoncpp (third-party C++ library, 0x6a5f90). serde_json replaces it (the workspace has it: crates/loadsim). The GameDaemon lift has no JSON caller; no client or peer sees jsoncpp text. The gd-9 card checked the body.
+Json::Reader::readComment	MATCH	replaced	jsoncpp (third-party C++ library, 0x6a5c40). serde_json replaces it (the workspace has it: crates/loadsim). The GameDaemon lift has no JSON caller; no client or peer sees jsoncpp text. The gd-9 card checked the body.
+Json::Reader::readNumber	MATCH	replaced	jsoncpp (third-party C++ library, 0x6a6040). serde_json replaces it (the workspace has it: crates/loadsim). The GameDaemon lift has no JSON caller; no client or peer sees jsoncpp text. The gd-9 card checked the body.
+Json::Reader::readToken	DIFF	replaced	jsoncpp (third-party C++ library, 0x6a58f0). serde_json replaces it (the workspace has it: crates/loadsim). The GameDaemon lift has no JSON caller; no client or peer sees jsoncpp text. The gd-9 card checked the body.
+Json::Reader::skipCommentTokens	DIFF	replaced	jsoncpp (third-party C++ library, 0x6a5560). serde_json replaces it (the workspace has it: crates/loadsim). The GameDaemon lift has no JSON caller; no client or peer sees jsoncpp text. The gd-9 card checked the body.
+Json::Value::CZString::CZString	MATCH	replaced	jsoncpp (third-party C++ library, 0x6a8720). serde_json replaces it (the workspace has it: crates/loadsim). The GameDaemon lift has no JSON caller; no client or peer sees jsoncpp text. The gd-9 card checked the body.
 Json::Value::CZString::operator<	MATCH	replaced	jsoncpp (third-party C++ library, 0x6a87d0). serde_json replaces it (the workspace has it: crates/loadsim). The gd-4 lift has no JSON caller in the core.
 Json::Value::CZString::~CZString	MATCH	replaced	Drop (RAII)
+Json::Value::CommentInfo::setComment	DIFF	replaced	jsoncpp (third-party C++ library, 0x6a8620). serde_json replaces it (the workspace has it: crates/loadsim). The GameDaemon lift has no JSON caller; no client or peer sees jsoncpp text. The gd-9 card checked the body.
 Json::Value::CommentInfo::~CommentInfo	MATCH	replaced	Drop (RAII)
+Json::Value::Value	DIFF	replaced	jsoncpp (third-party C++ library, 0x6a8850). serde_json replaces it (the workspace has it: crates/loadsim). The GameDaemon lift has no JSON caller; no client or peer sees jsoncpp text. The gd-9 card checked the body.
+Json::Value::asBool	DIFF	replaced	jsoncpp (third-party C++ library, 0x6a9340). serde_json replaces it (the workspace has it: crates/loadsim). The GameDaemon lift has no JSON caller; no client or peer sees jsoncpp text. The gd-9 card checked the body.
+Json::Value::asDouble	DIFF	replaced	jsoncpp (third-party C++ library, 0x6a91a0). serde_json replaces it (the workspace has it: crates/loadsim). The GameDaemon lift has no JSON caller; no client or peer sees jsoncpp text. The gd-9 card checked the body.
+Json::Value::asFloat	DIFF	replaced	jsoncpp (third-party C++ library, 0x6a9270). serde_json replaces it (the workspace has it: crates/loadsim). The GameDaemon lift has no JSON caller; no client or peer sees jsoncpp text. The gd-9 card checked the body.
+Json::Value::asInt	DIFF	replaced	jsoncpp (third-party C++ library, 0x6a8d00). serde_json replaces it (the workspace has it: crates/loadsim). The GameDaemon lift has no JSON caller; no client or peer sees jsoncpp text. The gd-9 card checked the body.
+Json::Value::asInt64	DIFF	replaced	jsoncpp (third-party C++ library, 0x6a8ea0). serde_json replaces it (the workspace has it: crates/loadsim). The GameDaemon lift has no JSON caller; no client or peer sees jsoncpp text. The gd-9 card checked the body.
+Json::Value::asString	DIFF	replaced	jsoncpp (third-party C++ library, 0x6a8b80). serde_json replaces it (the workspace has it: crates/loadsim). The GameDaemon lift has no JSON caller; no client or peer sees jsoncpp text. The gd-9 card checked the body.
+Json::Value::asUInt64	DIFF	replaced	jsoncpp (third-party C++ library, 0x6a9010). serde_json replaces it (the workspace has it: crates/loadsim). The GameDaemon lift has no JSON caller; no client or peer sees jsoncpp text. The gd-9 card checked the body.
+Json::Value::find	DIFF	replaced	jsoncpp (third-party C++ library, 0x6a9c80). serde_json replaces it (the workspace has it: crates/loadsim). The GameDaemon lift has no JSON caller; no client or peer sees jsoncpp text. The gd-9 card checked the body.
+Json::Value::getMemberNames	DIFF	replaced	jsoncpp (third-party C++ library, 0x6a9e50). serde_json replaces it (the workspace has it: crates/loadsim). The GameDaemon lift has no JSON caller; no client or peer sees jsoncpp text. The gd-9 card checked the body.
 Json::Value::isInt	MATCH	replaced	jsoncpp (third-party C++ library, 0x6aa080). serde_json replaces it (the workspace has it: crates/loadsim). The gd-4 lift has no JSON caller in the core.
 Json::Value::isUInt64	MATCH	replaced	jsoncpp (third-party C++ library, 0x6aa1b0). serde_json replaces it (the workspace has it: crates/loadsim). The gd-4 lift has no JSON caller in the core.
+Json::Value::operator=	MATCH	replaced	jsoncpp (third-party C++ library, 0x6a8ae0). serde_json replaces it (the workspace has it: crates/loadsim). The GameDaemon lift has no JSON caller; no client or peer sees jsoncpp text. The gd-9 card checked the body.
+Json::Value::operator[] [??AValue@Json@@QEAAAEAV01@I@Z]	DIFF	replaced	jsoncpp (third-party C++ library, 0x6a9780). serde_json replaces it (the workspace has it: crates/loadsim). The GameDaemon lift has no JSON caller; no client or peer sees jsoncpp text. The gd-9 card checked the body.
+Json::Value::operator[] [??AValue@Json@@QEBAAEBV01@H@Z]	DIFF	replaced	jsoncpp (third-party C++ library, 0x6a9780). serde_json replaces it (the workspace has it: crates/loadsim). The GameDaemon lift has no JSON caller; no client or peer sees jsoncpp text. The gd-9 card checked the body.
+Json::Value::operator[] [??AValue@Json@@QEBAAEBV01@I@Z]	DIFF	replaced	jsoncpp (third-party C++ library, 0x6a9780). serde_json replaces it (the workspace has it: crates/loadsim). The GameDaemon lift has no JSON caller; no client or peer sees jsoncpp text. The gd-9 card checked the body.
+Json::Value::resolveReference	DIFF	replaced	jsoncpp (third-party C++ library, 0x6a9960). serde_json replaces it (the workspace has it: crates/loadsim). The GameDaemon lift has no JSON caller; no client or peer sees jsoncpp text. The gd-9 card checked the body.
+Json::Value::setComment	DIFF	replaced	jsoncpp (third-party C++ library, 0x6aa230). serde_json replaces it (the workspace has it: crates/loadsim). The GameDaemon lift has no JSON caller; no client or peer sees jsoncpp text. The gd-9 card checked the body.
+Json::Value::size	MATCH	replaced	jsoncpp (third-party C++ library, 0x6a9400). serde_json replaces it (the workspace has it: crates/loadsim). The GameDaemon lift has no JSON caller; no client or peer sees jsoncpp text. The gd-9 card checked the body.
+Json::Value::~Value	DIFF	replaced	Drop (RAII)
+Json::duplicateAndPrefixStringValue	DIFF	replaced	jsoncpp (third-party C++ library, 0x6a8290). serde_json replaces it (the workspace has it: crates/loadsim). The GameDaemon lift has no JSON caller; no client or peer sees jsoncpp text. The gd-9 card checked the body.
+Json::duplicateStringValue	DIFF	replaced	jsoncpp (third-party C++ library, 0x6a81d0). serde_json replaces it (the workspace has it: crates/loadsim). The GameDaemon lift has no JSON caller; no client or peer sees jsoncpp text. The gd-9 card checked the body.
+Json::normalizeEOL	DIFF	replaced	jsoncpp (third-party C++ library, 0x6a5da0). serde_json replaces it (the workspace has it: crates/loadsim). The GameDaemon lift has no JSON caller; no client or peer sees jsoncpp text. The gd-9 card checked the body.
+Json::valueToQuotedStringN	DIFF	replaced	jsoncpp (third-party C++ library, 0x6aa6e0). serde_json replaces it (the workspace has it: crates/loadsim). The GameDaemon lift has no JSON caller; no client or peer sees jsoncpp text. The gd-9 card checked the body.
+Json::valueToString [?valueToString@Json@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$StlAllocator@D$01@@@std@@N@Z]	DIFF	replaced	jsoncpp (third-party C++ library, 0x6aa2e0, 0x6aa430, 0x6aa4f0, 0x6aa650, 0x6aa680). serde_json replaces it (the workspace has it: crates/loadsim). The GameDaemon lift has no JSON caller; no client or peer sees jsoncpp text. The gd-9 card checked the body.
+Json::valueToString [?valueToString@Json@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$StlAllocator@D$01@@@std@@N_NI@Z]	DIFF	replaced	jsoncpp (third-party C++ library, 0x6aa2e0, 0x6aa430, 0x6aa4f0, 0x6aa650, 0x6aa680). serde_json replaces it (the workspace has it: crates/loadsim). The GameDaemon lift has no JSON caller; no client or peer sees jsoncpp text. The gd-9 card checked the body.
+Json::valueToString [?valueToString@Json@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$StlAllocator@D$01@@@std@@_J@Z]	MATCH	replaced	jsoncpp (third-party C++ library, 0x6aa2e0, 0x6aa430, 0x6aa4f0, 0x6aa650, 0x6aa680). serde_json replaces it (the workspace has it: crates/loadsim). The GameDaemon lift has no JSON caller; no client or peer sees jsoncpp text. The gd-9 card checked the body.
+Json::valueToString [?valueToString@Json@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$StlAllocator@D$01@@@std@@_K@Z]	MATCH	replaced	jsoncpp (third-party C++ library, 0x6aa2e0, 0x6aa430, 0x6aa4f0, 0x6aa650, 0x6aa680). serde_json replaces it (the workspace has it: crates/loadsim). The GameDaemon lift has no JSON caller; no client or peer sees jsoncpp text. The gd-9 card checked the body.
+Json::valueToString [?valueToString@Json@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$StlAllocator@D$01@@@std@@_N@Z]	MATCH	replaced	jsoncpp (third-party C++ library, 0x6aa2e0, 0x6aa430, 0x6aa4f0, 0x6aa650, 0x6aa680). serde_json replaces it (the workspace has it: crates/loadsim). The GameDaemon lift has no JSON caller; no client or peer sees jsoncpp text. The gd-9 card checked the body.
 LeadTheBallManager::Context1	MATCH	ported	crates/core-gamedaemon/src/lead_the_ball_manager.rs:33
 LeadTheBallManager::OnCanceledEnvManipulation	DIFF	ported	crates/core-gamedaemon/src/game_misc.rs:247
 LeaveChallengePartyTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game_tran.rs:106
@@ -639,7 +770,7 @@ LobbyTokenAuthTran::GetDefinition	MATCH	ported	crates/core-gamedaemon/src/game_t
 Log::Add	MATCH	replaced	tracing
 Log::Write [?Write@Log@@SAXPEB_WHJ0ZZ]	MATCH	replaced	tracing
 Log::Write [?Write@Log@@SAXW4Type@1@PEB_WH1ZZ]	MATCH	replaced	tracing
-Log::WriteV [?WriteV@Log@@SAXPEB_WHJ0PEAD@Z]	DIFF	replaced	tracing
+Log::WriteV [?WriteV@Log@@SAXPEB_WHJ0PEAD@Z]	MATCH	replaced	tracing
 LogAgent::HandlePacket	DIFF	ported	crates/core-gamedaemon/src/log_server.rs:310
 LogAgent::~LogAgent	DIFF	replaced	Drop (RAII)
 LogArchive::Name	MATCH	ported	crates/core-gamedaemon/src/log_archive.rs:17
@@ -697,12 +828,20 @@ LogBufferAllocator::allocate	MATCH	replaced	Vec / Rust allocator
 LogBufferAllocator::initAllocator	MATCH	replaced	Vec / Rust allocator
 LogBufferPool::allocate	DIFF	replaced	Vec / Rust allocator
 LogBufferPool::deallocate	MATCH	replaced	Vec / Rust allocator
+LogFile::Flush	MATCH	replaced	tracing
+LogFile::GetLastFileName	MATCH	replaced	tracing
 LogFile::MakeFilename	MATCH	replaced	tracing
 LogFile::Write	MATCH	replaced	tracing
+LogFile::write	EXCLUDED	replaced	tracing
 LogFile::writeFile	DIFF	replaced	tracing
 LogFile::writeToBuffer [?writeToBuffer@LogFile@@AEAAXPEB_WH0H0H0H0H@Z]	MATCH	replaced	tracing
 LogFile::writeToBuffer [?writeToBuffer@LogFile@@AEAAXW4Type@Log@@U_SYSTEMTIME@@PEB_WH2@Z]	MATCH	replaced	tracing
+LogFile::~LogFile	MATCH	replaced	Drop (RAII)
 LogMedia::Add	DIFF	replaced	tracing
+LogMedia::LogMedia	MATCH	replaced	tracing
+LogNetwork::AddSession	DIFF	ported	crates/core-gamedaemon/src/log_network.rs:36
+LogNetwork::RemoveSession	DIFF	ported	crates/core-gamedaemon/src/log_network.rs:63
+LogNetwork::Stop	DIFF	ported	crates/core-gamedaemon/src/log_network.rs:28
 LogServer::AsyncRecv	DIFF	replaced	overlapped WSARecv. crates net reads the socket. (0x6bb020). The LogD link has no Rust host yet.
 LogServer::AsyncSend	DIFF	replaced	overlapped WSASend of the pending buffer, then SwitchStatus (ported: log_server::LogArchiveWriteContext::switch_status). crates net sends. (0x6ba900). The LogD link has no Rust host yet.
 LogServer::ClearLogData	DIFF	replaced	clears the 2 network buffers and the read buffer and sets status 2 (idle). The host owns the buffers. (0x6ba870). The LogD link has no Rust host yet.
@@ -921,6 +1060,9 @@ PetitionPacketBufferHandler::ToBuffer	DIFF	ported	crates/core-gamedaemon/src/pet
 PetitionSessionHandler::OnAccept	DIFF	ported	crates/core-gamedaemon/src/session_handler.rs:41
 PickupAction::availableCancel	DIFF	ported	crates/core-gamedaemon/src/inventory_action.rs:38
 PickupDeadBodyAction::availableCancel	MATCH	ported	crates/core-gamedaemon/src/inventory_action.rs:51
+Port::RemoveSession	DIFF	ported	crates/net/src/network.rs:362
+PortListener::HandleFailedEvent	MATCH	replaced	crates net + runtime (shard loop, timers)
+PortListener::asyncAccept	MATCH	replaced	crates net + runtime (shard loop, timers)
 PostOfficeAgentSessionHandler::OnAccept	DIFF	ported	crates/core-gamedaemon/src/session_handler.rs:46
 Property::findMaxId [?findMaxId@Property@@CAEHQEBUSyncDef@@@Z]	DIFF	ported	crates/core-gamedaemon/src/game_misc.rs:182
 PublicRaid::GetMaxPcCount	MATCH	ported	crates/core-gamedaemon/src/public_raid.rs:26
@@ -1039,8 +1181,11 @@ SeasonContentsTimeAttackRecord::SyncDefine	MATCH	ported	crates/core-gamedaemon/s
 SeasonContentsTimeAttackRecord::SyncMax	MATCH	ported	crates/core-gamedaemon/src/property.rs:1157
 SerializerTimer::TimerId	MATCH	replaced	contract TimerToken + runtime timers (R7): the core gives the timer its token; the C++ slot gives `_serializer->Id()` (Serializer::_id, +8) as the id of the serializer timer (GameDaemon 0x666180)
 ServerSideDaemonChannel::Initialize	DIFF	replaced	the runtime listener keeps the session list (Vec); no fixed session array (0x69b0a0).
+Session::HandleFailedEvent	DIFF	ported	crates/net/src/network.rs:619
 Session::Send [?Send@Session@@QEBAXPEBDZZ]	MATCH	ported	crates/proto/src/fragment.rs:248
+Session::Send [?Send@Session@@QEBAXPEBVPacket@@@Z]	MATCH	ported	crates/proto/src/fragment.rs:248
 Session::SendV	DIFF	replaced	crates net + runtime (shard loop, timers)
+Session::close	DIFF	ported	crates/net/src/network.rs:385
 Session::send	MATCH	ported	crates/net/src/network.rs:455
 SessionSendBuffer::Add	DIFF	replaced	crates net + runtime (shard loop, timers)
 SessionSendBuffer::increaseBuffer	MATCH	replaced	crates net + runtime (shard loop, timers)
@@ -1188,6 +1333,7 @@ TimeBasedPlayInfoList::SetDurationForDebug	MATCH	ported	crates/core-gamedaemon/s
 TimeBasedPlayInfoList::SetLastCheckTimeUTC	MATCH	ported	crates/core-gamedaemon/src/time_based_play.rs:102
 TimeBasedPlayInfoList::~TimeBasedPlayInfoList	MATCH	replaced	Drop (RAII)
 TimeBasedPlaySeasonSchedule::Rule::Rule	MATCH	ported	crates/core-lobbydaemon/src/time_based_play_season_schedule.rs:44
+TimerQueue::Remove	DIFF	replaced	crates net + runtime (shard loop, timers)
 TimerQueue::RemoveAndAdd	DIFF	replaced	crates net + runtime (shard loop, timers)
 TimerQueue::addLongTermQueue	DIFF	replaced	crates net + runtime (shard loop, timers)
 TimerQueue::removeShortTermQueue	MATCH	replaced	crates net + runtime (shard loop, timers)
@@ -1219,16 +1365,17 @@ ZSTD_BtFindBestMatch	MATCH	replaced	zstd crate (third-party C code)
 ZSTD_BtFindBestMatch_extDict	MATCH	replaced	zstd crate (third-party C code)
 ZSTD_BtFindBestMatch_selectMLS	MATCH	replaced	zstd crate (third-party C code)
 ZSTD_BtFindBestMatch_selectMLS_extDict	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_CCtx_resetParameters	MATCH	replaced	zstd crate (third-party C code)
 ZSTD_DUBT_findBestMatch	MATCH	replaced	zstd crate (third-party C code)
 ZSTD_HcFindBestMatch_extDict_selectMLS	DIFF	replaced	zstd crate (third-party C code)
 ZSTD_HcFindBestMatch_selectMLS	MATCH	replaced	zstd crate (third-party C code)
 ZSTD_compressBlock_btlazy2	DIFF	replaced	zstd crate (third-party C code)
-ZSTD_compressBlock_btlazy2_extDict	DIFF	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_btlazy2_extDict	MATCH	replaced	zstd crate (third-party C code)
 ZSTD_compressBlock_btopt	DIFF	replaced	zstd crate (third-party C code)
 ZSTD_compressBlock_btopt_extDict	DIFF	replaced	zstd crate (third-party C code)
 ZSTD_compressBlock_btultra	DIFF	replaced	zstd crate (third-party C code)
 ZSTD_compressBlock_btultra_extDict	DIFF	replaced	zstd crate (third-party C code)
-ZSTD_compressBlock_doubleFast	DIFF	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_doubleFast	EXCLUDED	replaced	zstd crate (third-party C code)
 ZSTD_compressBlock_doubleFast_extDict	MATCH	replaced	zstd crate (third-party C code)
 ZSTD_compressBlock_doubleFast_extDict_generic	DIFF	replaced	zstd crate (third-party C code)
 ZSTD_compressBlock_fast	DIFF	replaced	zstd crate (third-party C code)
@@ -1236,13 +1383,15 @@ ZSTD_compressBlock_fast_dictMatchState	DIFF	replaced	zstd crate (third-party C c
 ZSTD_compressBlock_fast_extDict	MATCH	replaced	zstd crate (third-party C code)
 ZSTD_compressBlock_fast_extDict_generic	DIFF	replaced	zstd crate (third-party C code)
 ZSTD_compressBlock_greedy	DIFF	replaced	zstd crate (third-party C code)
-ZSTD_compressBlock_greedy_extDict	DIFF	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_greedy_extDict	MATCH	replaced	zstd crate (third-party C code)
 ZSTD_compressBlock_lazy	DIFF	replaced	zstd crate (third-party C code)
 ZSTD_compressBlock_lazy2	DIFF	replaced	zstd crate (third-party C code)
-ZSTD_compressBlock_lazy2_extDict	DIFF	replaced	zstd crate (third-party C code)
-ZSTD_compressBlock_lazy_extDict	DIFF	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_lazy2_extDict	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_compressBlock_lazy_extDict	MATCH	replaced	zstd crate (third-party C code)
 ZSTD_count	MATCH	replaced	zstd crate (third-party C code)
 ZSTD_count_2segments	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_cpuid	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_createCCtx_advanced	MATCH	replaced	zstd crate (third-party C code)
 ZSTD_downscaleStat	MATCH	replaced	zstd crate (third-party C code)
 ZSTD_hashPtr	MATCH	replaced	zstd crate (third-party C code)
 ZSTD_insertAndFindFirstIndexHash3	MATCH	replaced	zstd crate (third-party C code)
@@ -1251,7 +1400,8 @@ ZSTD_insertBt1	MATCH	replaced	zstd crate (third-party C code)
 ZSTD_insertDUBT1	MATCH	replaced	zstd crate (third-party C code)
 ZSTD_litLengthContribution	MATCH	replaced	zstd crate (third-party C code)
 ZSTD_readMINMATCH	MATCH	replaced	zstd crate (third-party C code)
-ZSTD_rescaleFreqs	DIFF	replaced	zstd crate (third-party C code)
+ZSTD_rescaleFreqs	MATCH	replaced	zstd crate (third-party C code)
+ZSTD_setBasePrices	MATCH	replaced	zstd crate (third-party C code)
 ZSTD_storeSeq	MATCH	replaced	zstd crate (third-party C code)
 ZSTD_updateDUBT	MATCH	replaced	zstd crate (third-party C code)
 ZSTD_updateRep	MATCH	replaced	zstd crate (third-party C code)
@@ -1295,20 +1445,20 @@ build_tree	MATCH	dropped	vendor zlib 1.2.8 (upstream source, not game code). No 
 ci_wchar_traits::compare	MATCH	ported	crates/core-gamedaemon/src/alias_impl.rs:9
 closeRepeat	DIFF	replaced	calls RepeatPacketDecomposer::PopRepeatCount. A Rust reader reads the repeat count with proto::fragment::repeat_count and loops over it; there is no decomposer stack. The C API has no live caller. (0x1a48b0)
 composeV	DIFF	replaced	Packet::ComposeV with a format and a va_list. Rust composes with typed proto Fields (FragmentPacket::compose); a va_list has no Rust form. The C API has no live caller. (0x1a46e0)
-compress_block	EXCLUDED	todo	
+compress_block	EXCLUDED	dropped	zlib 1.2.8 deflate helper (third-party C code, in LinkStubs.cpp only as a dead-strip keep). No GameDaemon code calls zlib deflate; the port has no deflate user (EXCLUDED in the baseline)
 copyPacket	MATCH	replaced	calls Packet::Copy on an opaque packet pointer. A Rust packet is a value: Clone (see Packet::Copy). The C API has no live caller. (0x1a4930)
 copy_block	MATCH	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x95b0)
 crc32	MATCH	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x32c0)
 crc32_little	MATCH	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x32d0)
 decRepeat	MATCH	replaced	sets the decomposer index to the repeat start and subtracts 1 from the repeat count. A Rust reader loops over the count of proto::fragment::repeat_count. The C API has no live caller. (0x1a48d0)
 deflate	DIFF	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x3950)
-deflateEnd	EXCLUDED	todo	
+deflateEnd	EXCLUDED	dropped	zlib 1.2.8 (0x4210; third-party C code, a dead-strip keep in LinkStubs.cpp). No GameDaemon code calls zlib deflate; the port has no deflate user (EXCLUDED in the baseline)
 deflateInit2_	DIFF	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x35f0)
 deflateResetKeep	MATCH	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x37c0)
 deflate_fast	DIFF	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x4b10)
 deflate_huff	DIFF	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x57f0)
 deflate_rle	DIFF	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x54a0)
-deflate_slow	DIFF	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x4f80)
+deflate_slow	MATCH	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x4f80)
 deflate_stored	DIFF	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x4860)
 deletePacket	MATCH	replaced	clears the packet and frees it with the memory manager. A Rust packet is a value and Drop frees it. (0x1a45a0)
 deletePacketComposer	MATCH	replaced	destroys and frees a PacketComposer. A Rust composer is a value and Drop frees it. (0x1a4540)
