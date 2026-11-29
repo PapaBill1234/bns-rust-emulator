@@ -185,16 +185,16 @@ pub trait ContentsResetTargets {
 }
 
 /// LIFT: the low 16 bits of a value (a C++ cast to `unsigned short`).
-fn low_word(value: u64) -> u16 {
+pub(crate) fn low_word(value: u64) -> u16 {
     u16::try_from(value & 0xFFFF).unwrap_or(0)
 }
 
-fn wide_text(alias: &[u16]) -> String {
+pub(crate) fn wide_text(alias: &[u16]) -> String {
     String::from_utf16_lossy(alias)
 }
 
 /// LIFT: the shared prefix of the failure branches: count it, then write the data validation failure log.
-fn data_validation_failure(dc: &mut DebugChecker, args: core::fmt::Arguments<'_>) {
+pub(crate) fn data_validation_failure(dc: &mut DebugChecker, args: core::fmt::Arguments<'_>) {
     dc.data_validation_failure_count = dc.data_validation_failure_count.wrapping_add(1);
     write_data_validation_failure_log(args);
 }
@@ -202,7 +202,7 @@ fn data_validation_failure(dc: &mut DebugChecker, args: core::fmt::Arguments<'_>
 /// LIFT: the shared crash branch. It counts a crash. In the debug checker mode it writes the data validation
 /// failure log. Else it writes the error log (`Log::Write`; `AlertSender::Write` has the same text and
 /// `tracing` replaces it).
-fn data_crash(dc: &mut DebugChecker, body: core::fmt::Arguments<'_>) {
+pub(crate) fn data_crash(dc: &mut DebugChecker, body: core::fmt::Arguments<'_>) {
     dc.data_validation_crash_count = dc.data_validation_crash_count.wrapping_add(1);
     if dc.mode {
         write_data_validation_failure_log(format_args!("[data], == CRASH ==, [data], {body}"));

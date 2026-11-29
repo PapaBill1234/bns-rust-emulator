@@ -128,6 +128,20 @@ impl AccessoryItemBase {
     pub fn get_sequestration(&self) -> bool {
         self.default.sequestration
     }
+
+    /// PDB: `AccessoryItem::GetDurability` (GameDaemon 0x6dcc40). An accessory has no durability: the getter
+    /// gives 0.
+    // ❓ The lift has no body for this address (the linker folds it with a getter of the same bytes). The value 0
+    // follows the folded `xor eax, eax` shape of the lift card.
+    pub fn get_durability(&self) -> i16 {
+        0
+    }
+
+    /// PDB: `AccessoryItem::R_CheckEnchantTargetItem` (GameDaemon 0x68f080). An accessory is always a valid
+    /// enchant target. The body is the folded `return true` (the same address as `postprocItemUsableRelation`).
+    pub fn r_check_enchant_target_item(&self) -> bool {
+        true
+    }
 }
 
 #[cfg(test)]
@@ -183,5 +197,12 @@ mod tests {
         assert_eq!(a.get_depot(), 2);
         assert_eq!(a.get_data_id(), 900);
         assert!(a.get_sequestration());
+    }
+
+    #[test]
+    fn accessory_durability_and_enchant_target() {
+        let a = AccessoryItemBase::default();
+        assert_eq!(a.get_durability(), 0);
+        assert!(a.r_check_enchant_target_item());
     }
 }

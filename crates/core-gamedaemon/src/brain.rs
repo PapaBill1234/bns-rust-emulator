@@ -26,6 +26,19 @@ pub enum BrainStateMember {
     Return,
 }
 
+/// PDB: `ActSeqState`. Only the state id getter.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ActSeqState;
+
+impl ActSeqState {
+    /// PDB: `ActSeqState::GetState` (GameDaemon 0x4c380). The state id of the act sequence state.
+    // ❓ The lift has no body for this address (the linker folds it with a getter). The value follows the PDB
+    // enumerator `BrainConst::STATE_ACT_SEQ`, the state that `BrainRaidBoss::GetState` maps to `_act`.
+    pub fn get_state(&self) -> i32 {
+        brain_const_state::STATE_ACT_SEQ
+    }
+}
+
 /// LIFT: the length of `BrainBase::_stack` (brainbase.h, `BrainConst::State [16]`).
 pub const BRAIN_STACK_SIZE: usize = 16;
 
@@ -266,6 +279,12 @@ pub fn brain_monster_talkable_get_state(state: i32) -> Option<BrainStateMember> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn act_seq_state_get_state_is_act_seq() {
+        assert_eq!(ActSeqState.get_state(), 2);
+    }
+
     use crate::brain_raid_boss::brain_const_state::*;
 
     #[test]

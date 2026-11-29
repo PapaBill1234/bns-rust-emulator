@@ -358,6 +358,8 @@ pub enum GameEncodeError {
     Wire(EncodeError),
     /// The client build has no command for this message.
     NoPath(GameServerMsgKind),
+    /// The client build has no command for this fragment packet.
+    NoFragmentPath(GameFragmentKind),
 }
 
 impl fmt::Display for GameEncodeError {
@@ -365,6 +367,7 @@ impl fmt::Display for GameEncodeError {
         match self {
             Self::Wire(e) => e.fmt(f),
             Self::NoPath(k) => write!(f, "{k:?}: no command in this client build"),
+            Self::NoFragmentPath(k) => write!(f, "{k:?}: no fragment command in this client build"),
         }
     }
 }
@@ -377,6 +380,18 @@ impl From<EncodeError> for GameEncodeError {
     }
 }
 
+/// The kind of a fragment packet that a game daemon builds once and sends to many clients.
+///
+/// A fragment packet has many frames. It does not fit [`GameServerMsg`], which has one frame. The dialect gives
+/// only the command id ([`GameClientDialect::fragment_cmd`]). The core composes the frames with
+/// `proto::fragment::FragmentPacket`.
+// LIFT: no PDB name for the kind. The C++ sets the id in `FragmentPacketSplitter::Command`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum GameFragmentKind {
+    /// The badge synthesis result table that `Data::DataManager::makeBadgeSynthesisResultDataPacket` builds.
+    BadgeSynthesisResultData,
+}
+
 /// The game wire of one client build.
 pub trait GameClientDialect: Send + Sync + fmt::Debug {
     /// The id of the dialect.
@@ -387,6 +402,19 @@ pub trait GameClientDialect: Send + Sync + fmt::Debug {
 
     /// The command id of a server message. `None`: the client build has no such command.
     fn server_cmd(&self, kind: GameServerMsgKind) -> Option<u16>;
+
+    /// The command id of a fragment packet. `None`: the client build has no such command.
+    fn fragment_cmd(&self, kind: GameFragmentKind) -> Option<u16>;
+
+    /// The command id of a fragment packet, or the error that says the build has none.
+    ///
+    /// # Errors
+    ///
+    /// [`GameEncodeError::NoFragmentPath`] when [`GameClientDialect::fragment_cmd`] gives `None`.
+    fn fragment_command(&self, kind: GameFragmentKind) -> Result<u16, GameEncodeError> {
+        self.fragment_cmd(kind)
+            .ok_or(GameEncodeError::NoFragmentPath(kind))
+    }
 
     /// Reads one client frame. A command that the dialect does not know gives [`GameClientMsg::Unknown`], not an
     /// error.
@@ -523,6 +551,13 @@ impl GameClientDialect for GameR2019 {
         DialectId::R2019
     }
 
+    fn fragment_cmd(&self, kind: GameFragmentKind) -> Option<u16> {
+        Some(match kind {
+            // The literal 1113 is in Data::DataManager::makeBadgeSynthesisResultDataPacket (GameDaemon 0x63eb40).
+            GameFragmentKind::BadgeSynthesisResultData => 1113,
+        })
+    }
+
     fn client_cmd(&self, kind: GameClientMsgKind) -> Option<u16> {
         Some(match kind {
             GameClientMsgKind::PingReq => 14,
@@ -595,6 +630,13 @@ pub struct GameKr167;
 impl GameClientDialect for GameKr167 {
     fn id(&self) -> DialectId {
         DialectId::Kr167
+    }
+
+    fn fragment_cmd(&self, kind: GameFragmentKind) -> Option<u16> {
+        match kind {
+            // ❓ The 167 draft has no row for the 2019 id 1113 (the badge synthesis result table).
+            GameFragmentKind::BadgeSynthesisResultData => None,
+        }
     }
 
     fn client_cmd(&self, kind: GameClientMsgKind) -> Option<u16> {
@@ -1245,5 +1287,16 @@ mod tests {
             ids.dedup();
             assert_eq!(ids.len(), n, "{id:?} server");
         }
+    }
+
+    /// The fragment packet of card gd-9: 2019 has the id, 167 has no path.
+    #[test]
+    fn fragment_commands_in_each_dialect() {
+        let kind = GameFragmentKind::BadgeSynthesisResultData;
+        assert_eq!(game_dialect(DialectId::R2019).fragment_command(kind), Ok(1113));
+        assert_eq!(
+            game_dialect(DialectId::Kr167).fragment_command(kind),
+            Err(GameEncodeError::NoFragmentPath(kind))
+        );
     }
 }
