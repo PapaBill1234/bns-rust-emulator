@@ -8,6 +8,7 @@ use core::fmt;
 use std::collections::BTreeMap;
 
 use crate::data_load;
+use crate::data_manager_load::RandomDistributionAccumulated;
 
 /// The `tracing` target of the data reader error log file.
 pub const DATA_READER_ERROR_LOG: &str = "data_reader_error";
@@ -104,6 +105,16 @@ pub struct DataManager {
     pub boast_event_map: [BTreeMap<i64, Vec<data_load::BoastEventRecord>>; 6],
     /// PDB: `Data::DataManager::_additionalServiceItems` (+0xD6B0). Card gd-6.
     pub additional_service_items: Option<data_load::AdditionalServiceItems>,
+    /// PDB: `Data::DataManager::_skillChildrenMap` (+0x7390). Card gd-8.
+    // LIFT: the C++ type is a `std::multimap`. The port keeps the values of one key in a `Vec` in insert order.
+    pub skill_children_map: BTreeMap<i32, Vec<i32>>,
+    /// PDB: `Data::DataManager::_skillVariationMap` (+0x73B0). Card gd-8.
+    // LIFT: the C++ type is a `std::multimap`. The port keeps the values of one key in a `Vec` in insert order.
+    pub skill_variation_map: BTreeMap<i32, Vec<u64>>,
+    /// PDB: `Data::DataManager::_newbieInfoFlag` (+0x7C00). Card gd-8.
+    pub newbie_info_flag: i64,
+    /// PDB: `Data::DataManager::_randomDistributionKeyMap` (+0x7C08). Card gd-8.
+    pub random_distribution_key_map: BTreeMap<u64, RandomDistributionAccumulated>,
 }
 
 impl DataManager {
