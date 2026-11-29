@@ -111,6 +111,7 @@ pub mod task;
 pub mod team;
 pub mod time_based_play;
 pub mod transaction_expire_checker;
+pub mod twofish2;
 pub mod user;
 pub mod war_field_attraction_state;
 pub mod wide;
