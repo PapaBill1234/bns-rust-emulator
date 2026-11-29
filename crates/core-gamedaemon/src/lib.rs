@@ -85,6 +85,7 @@ pub mod peer_log_handler;
 pub mod petition;
 pub mod property;
 pub mod property_db;
+pub mod property_sync;
 pub mod public_raid;
 pub mod quest_journal;
 pub mod quest_table_impl;
