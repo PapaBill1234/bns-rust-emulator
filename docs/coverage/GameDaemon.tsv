@@ -1,4 +1,4 @@
-# anchor bns-lift 313b79a	cpp	rust	where
+# anchor bns-lift c488cb3	cpp	rust	where
 AccessoryItem::R_GetRandomEffectGroupId	MATCH	ported	crates/core-gamedaemon/src/remaster_item.rs:45
 AccessoryItem::R_GetRandomEffectId	MATCH	ported	crates/core-gamedaemon/src/remaster_item.rs:40
 AccessoryProperty::FieldDefine	MATCH	ported	crates/core-gamedaemon/src/property.rs:70
@@ -63,13 +63,13 @@ ArenaLobbyRoomUtil::IsDungeonGameMode	DIFF	ported	crates/core-gamedaemon/src/are
 ArenaLobbyRoomUtil::IsPartyBattleFieldGameMode	DIFF	ported	crates/core-gamedaemon/src/arena_lobby_common.rs:14
 ArenaLobbyRoomUtil::IsPublicRaidGameMode	MATCH	ported	crates/core-gamedaemon/src/arena_lobby_common.rs:20
 ArenaPublicRaidRoom::GetArenaPortalPublicRaidModeType	MATCH	ported	crates/core-gamedaemon/src/arena_room_manager.rs:74
-ArenaPublicRaidRoom::GetPcContentsType	DIFF	ported	crates/core-gamedaemon/src/arena_session.rs:8
+ArenaPublicRaidRoom::GetPcContentsType	DIFF	ported	crates/core-gamedaemon/src/arena_session.rs:9
 ArenaPublicRaidRoom::GetPublicRaidKey	MATCH	ported	crates/core-gamedaemon/src/arena_room_manager.rs:66
 ArenaPublicRaidRoom::IsSetPublicRaidReservePcCount	MATCH	ported	crates/core-gamedaemon/src/arena_room_manager.rs:61
 ArenaPublicRaidRoom::SetPublicRaidReservePcCount	MATCH	ported	crates/core-gamedaemon/src/arena_room_manager.rs:52
 ArenaRoom::GetArenaPortalPublicRaidModeType	MATCH	ported	crates/core-gamedaemon/src/arena_room_manager.rs:8
-ArenaRoomManager::IssueOtp	MATCH	ported	crates/core-gamedaemon/src/arena_session.rs:29
-ArenaSessionTimer::ArenaSessionTimer	MATCH	ported	crates/core-gamedaemon/src/arena_session.rs:74
+ArenaRoomManager::IssueOtp	MATCH	ported	crates/core-gamedaemon/src/arena_session.rs:30
+ArenaSessionTimer::ArenaSessionTimer	MATCH	ported	crates/core-gamedaemon/src/arena_session.rs:75
 AssentGuildCraftTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game_tran.rs:426
 AttractionState::CanChangeChannel	MATCH	ported	crates/core-gamedaemon/src/attraction_state.rs:49
 AttractionState::~AttractionState	MATCH	replaced	Drop (RAII)
@@ -82,7 +82,10 @@ BIT_reloadDStream	MATCH	replaced	vendor zstd bitstream.h (inline helper of the d
 BannedWordFilterDynamicMemoryManager::Alloc	MATCH	replaced	0x33a160: it forwards to Memory::_Manager[2]. The Rust global allocator replaces it.
 BannedWordFilterDynamicMemoryManager::Free	MATCH	replaced	0x616fa0: it forwards to Memory::_Manager[2]. The Rust global allocator replaces it.
 BannedWordFilterDynamicMemoryManager::Realloc	MATCH	replaced	0x33a170: it forwards to Memory::_Manager[2]. The Rust global allocator replaces it.
+BannedWordFilterLib::LoadNameFilterBuffer	MATCH	ported	crates/bloodlib/src/banned_word_filter_lib.rs:27
+BannedWordFilterLoader::LoadNameFilter	EXCLUDED	ported	crates/bloodlib/src/banned_word_filter_loader.rs:172
 BattleRoyalField::GetTypeName	MATCH	ported	crates/core-gamedaemon/src/battle_royal_field.rs:10
+Bin2TextBase64::Decode	MATCH	ported	crates/core-gamedaemon/src/base64.rs:18
 BoardGachaBoardInfoReqWSO::SendFail	DIFF	ported	crates/core-gamedaemon/src/board_gacha.rs:34
 BoardGachaRetrieveParticipationInfoAllWSO::SendFail	DIFF	ported	crates/core-gamedaemon/src/board_gacha.rs:44
 BoardGachaRetrieveSeasonInfoWSO::SendFail	DIFF	ported	crates/core-gamedaemon/src/board_gacha.rs:14
@@ -91,22 +94,25 @@ BossChallengeAttractionState::AvailableNextStep	DIFF	ported	crates/core-gamedaem
 BossChallengeAttractionState::EnableInfiniteHyperEnergy	MATCH	ported	crates/core-gamedaemon/src/attraction_state.rs:108
 BossChallengeAttractionState::GetTypeName	MATCH	ported	crates/core-gamedaemon/src/attraction_state.rs:77
 BossCombatSequence::ReserveTransitBerserk	MATCH	ported	crates/core-gamedaemon/src/boss_combat_sequence.rs:11
-BrainBase::popState	MATCH	ported	crates/core-gamedaemon/src/brain.rs:70
-BrainBase::pushState	MATCH	ported	crates/core-gamedaemon/src/brain.rs:50
+BrainBase::IsPeace	MATCH	ported	crates/core-gamedaemon/src/brain.rs:64
+BrainBase::ResetAllHates	MATCH	ported	crates/core-gamedaemon/src/brain.rs:74
+BrainBase::popState	MATCH	ported	crates/core-gamedaemon/src/brain.rs:112
+BrainBase::pushState	MATCH	ported	crates/core-gamedaemon/src/brain.rs:92
 BrainBase::~BrainBase	MATCH	replaced	Drop (RAII)
-BrainBoss::GetLastTargetId	MATCH	ported	crates/core-gamedaemon/src/brain.rs:114
-BrainBoss::GetState	MATCH	ported	crates/core-gamedaemon/src/brain.rs:119
-BrainBoss::InitSpecialState	MATCH	ported	crates/core-gamedaemon/src/brain.rs:130
-BrainBoss::checkPCHateListEmptied	DIFF	ported	crates/core-gamedaemon/src/brain.rs:136
-BrainCitizen::GetState	MATCH	ported	crates/core-gamedaemon/src/brain.rs:152
-BrainFollower::GetLastTargetId	MATCH	ported	crates/core-gamedaemon/src/brain.rs:170
-BrainFollower::GetState	MATCH	ported	crates/core-gamedaemon/src/brain.rs:175
-BrainMonster::GetLastTargetId	MATCH	ported	crates/core-gamedaemon/src/brain.rs:195
-BrainMonster::GetState	MATCH	ported	crates/core-gamedaemon/src/brain.rs:200
-BrainMonsterTalkable::GetState	MATCH	ported	crates/core-gamedaemon/src/brain.rs:212
+BrainBoss::GetLastTargetId	MATCH	ported	crates/core-gamedaemon/src/brain.rs:156
+BrainBoss::GetState	MATCH	ported	crates/core-gamedaemon/src/brain.rs:161
+BrainBoss::InitSpecialState	MATCH	ported	crates/core-gamedaemon/src/brain.rs:172
+BrainBoss::checkPCHateListEmptied	DIFF	ported	crates/core-gamedaemon/src/brain.rs:178
+BrainCitizen::GetState	MATCH	ported	crates/core-gamedaemon/src/brain.rs:194
+BrainFollower::GetLastTargetId	MATCH	ported	crates/core-gamedaemon/src/brain.rs:212
+BrainFollower::GetState	MATCH	ported	crates/core-gamedaemon/src/brain.rs:217
+BrainMonster::GetLastTargetId	MATCH	ported	crates/core-gamedaemon/src/brain.rs:237
+BrainMonster::GetState	MATCH	ported	crates/core-gamedaemon/src/brain.rs:242
+BrainMonsterTalkable::GetState	MATCH	ported	crates/core-gamedaemon/src/brain.rs:254
 BrainRaidBoss::GetLastTargetId	MATCH	ported	crates/core-gamedaemon/src/brain_raid_boss.rs:67
 BrainRaidBoss::GetState	MATCH	ported	crates/core-gamedaemon/src/brain_raid_boss.rs:79
 BrainRaidBoss::InitSpecialState	MATCH	ported	crates/core-gamedaemon/src/brain_raid_boss.rs:72
+BuildMDS	DIFF	ported	crates/core-gamedaemon/src/twofish2.rs:159
 BuilderSessionHandler::OnAccept	MATCH	ported	crates/core-gamedaemon/src/session_handler.rs:76
 BuilderSessionHandler::OnConnect	DIFF	ported	crates/core-gamedaemon/src/session_handler.rs:56
 Campfire::GetRemainDuration	MATCH	ported	crates/core-gamedaemon/src/remain_time.rs:15
@@ -150,6 +156,8 @@ CombatSequence::registerLastAction	MATCH	ported	crates/core-gamedaemon/src/game_
 ConfirmInvitationChallengePartyTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game_tran.rs:90
 ConfirmInvitationMentoringTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game_tran.rs:794
 Connection::AsyncSend	MATCH	replaced	crates net + runtime (shard loop, timers)
+ContentQuotaManager::ContentQuotaManager	DIFF	ported	crates/core-gamedaemon/src/content_quota.rs:41
+ContentQuotaPriorityQueue::Top	MATCH	ported	crates/core-gamedaemon/src/content_quota.rs:23
 ContentQuotaProperty::FieldDefine	MATCH	ported	crates/core-gamedaemon/src/property.rs:180
 ContentQuotaProperty::FieldMax	MATCH	ported	crates/core-gamedaemon/src/property.rs:175
 ContentQuotaProperty::Name	MATCH	ported	crates/core-gamedaemon/src/property.rs:167
@@ -165,6 +173,7 @@ CostumeProperty::SyncMax	MATCH	ported	crates/core-gamedaemon/src/property.rs:227
 CostumeProperty::Version	MATCH	ported	crates/core-gamedaemon/src/property.rs:201
 CreateChallengePartyTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game_tran.rs:74
 CreateCharacterTran::GetDefinition	MATCH	ported	crates/core-gamedaemon/src/game_tran.rs:138
+CreateDataReader	DIFF	replaced	placement new of DrDataReaderImpl in the static data memory (0x6eb2d0). Rust makes core_gamedaemon::data_reader_impl::DrDataReaderImpl as a value (Box when the caller needs a pointer).
 Creature::AddChangedExtraPropertyId	MATCH	ported	crates/core-gamedaemon/src/creature.rs:52
 Creature::AddChangedPropertyId	MATCH	ported	crates/core-gamedaemon/src/creature.rs:46
 Creature::CanJoinFaction	MATCH	ported	crates/core-gamedaemon/src/creature_misc.rs:62
@@ -178,28 +187,77 @@ CreatureProperty::Name	MATCH	ported	crates/core-gamedaemon/src/property.rs:246
 CreatureProperty::SyncDefine	MATCH	ported	crates/core-gamedaemon/src/property.rs:274
 CreatureProperty::SyncMax	MATCH	ported	crates/core-gamedaemon/src/property.rs:269
 CreatureProperty::Version	MATCH	ported	crates/core-gamedaemon/src/property.rs:243
-Daemon::SetPublicAddressWithSetting	MATCH	ported	crates/core-gamedaemon/src/daemon.rs:19
+Daemon::SetPublicAddressWithSetting	MATCH	ported	crates/core-gamedaemon/src/daemon.rs:171
+Daemon::setInternalAddressRange	MATCH	ported	crates/core-gamedaemon/src/daemon.rs:119
+Daemon::setPublicAddressRange	MATCH	ported	crates/core-gamedaemon/src/daemon.rs:139
 DaemonChannel::Send [?Send@DaemonChannel@@QEAA_NPEBDZZ]	MATCH	replaced	net link session of the shard: the core calls cx.send(session, &packet); no reference count and no session lock (R4). Both overloads (format and PacketList) (0x69a3e0, 0x69a4c0).
 DaemonChannel::Send [?Send@DaemonChannel@@QEAA_NPEBVPacketList@@@Z]	MATCH	replaced	net link session of the shard: the core calls cx.send(session, &packet); no reference count and no session lock (R4). Both overloads (format and PacketList) (0x69a3e0, 0x69a4c0).
 DashEffect::GetDataSubType	MATCH	ported	crates/core-gamedaemon/src/effect_content.rs:97
-Data::DataManager::GetCombatSeasonContentsTypeCount	MATCH	ported	crates/core-gamedaemon/src/data_manager.rs:156
-Data::DataManager::GetGameModeFromArenaMatchingRuleDetailType	DIFF	ported	crates/core-gamedaemon/src/data_manager.rs:171
-Data::DataManager::GetGradeBenefitList	MATCH	ported	crates/core-gamedaemon/src/data_manager.rs:79
-Data::DataManager::GetWeaponBrandMaxGemSlotCount	MATCH	ported	crates/core-gamedaemon/src/data_manager.rs:85
-Data::DataManager::IsRankingPvEStageStartInfo	MATCH	ported	crates/core-gamedaemon/src/data_manager.rs:94
-Data::DataManager::WriteDataLoadErrorLog	DIFF	ported	crates/core-gamedaemon/src/data_manager.rs:221
-Data::DataManager::WriteDataReaderErrorLog	DIFF	ported	crates/core-gamedaemon/src/data_manager.rs:203
-Data::DataManager::WriteDataValidationFailureLog	DIFF	ported	crates/core-gamedaemon/src/data_manager.rs:229
-Data::DataManager::WriteScriptLoaderErrorLog	DIFF	ported	crates/core-gamedaemon/src/data_manager.rs:213
-Data::DataManager::addToArenaDuelZoneIdList	MATCH	ported	crates/core-gamedaemon/src/data_manager.rs:120
-Data::DataManager::addToArenaDungeonZoneIdList	MATCH	ported	crates/core-gamedaemon/src/data_manager.rs:107
+Data::DataManager::CheckJumpingCharacterTicketItemDataId	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:513
+Data::DataManager::ConstructDuelBotTrainingRoomVersion	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:533
+Data::DataManager::ConstructRandomDistributionAccumulated	DIFF	ported	crates/core-gamedaemon/src/data_manager_load.rs:458
+Data::DataManager::FindSkill3Keys	MATCH	ported	crates/core-gamedaemon/src/data_manager_load.rs:543
+Data::DataManager::FindSkillChildren	MATCH	ported	crates/core-gamedaemon/src/data_manager_load.rs:532
+Data::DataManager::FlushLog	MATCH	replaced	flushes the 4 data log files (0x61f4c0). The data logs are tracing targets (core_gamedaemon::data_manager::DATA_*_LOG); the host-headless tracing-appender worker writes and flushes them.
+Data::DataManager::GetAccountExp	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:470
+Data::DataManager::GetBattleRoyalFieldScoreConversion	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:429
+Data::DataManager::GetCombatSeasonContentsTypeCount	MATCH	ported	crates/core-gamedaemon/src/data_manager.rs:198
+Data::DataManager::GetExp	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:456
+Data::DataManager::GetGameModeFromArenaMatchingRuleDetailType	DIFF	ported	crates/core-gamedaemon/src/data_manager.rs:213
+Data::DataManager::GetGradeBenefitList	MATCH	ported	crates/core-gamedaemon/src/data_manager.rs:121
+Data::DataManager::GetMasteryExp	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:483
+Data::DataManager::GetQuotaKeyRecord	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:496
+Data::DataManager::GetRandRangeByDistribution	DIFF	ported	crates/core-gamedaemon/src/data_manager_load.rs:486
+Data::DataManager::GetSkillByQuestMissionList	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:508
+Data::DataManager::GetWeaponBrandMaxGemSlotCount	MATCH	ported	crates/core-gamedaemon/src/data_manager.rs:127
+Data::DataManager::IsRankingPvEStageStartInfo	MATCH	ported	crates/core-gamedaemon/src/data_manager.rs:136
+Data::DataManager::IsValidCombatSeasonContentsType	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:362
+Data::DataManager::IsWarFieldMainZone	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:525
+Data::DataManager::WriteDataLoadErrorLog	MATCH	ported	crates/core-gamedaemon/src/data_manager.rs:263
+Data::DataManager::WriteDataReaderErrorLog	MATCH	ported	crates/core-gamedaemon/src/data_manager.rs:245
+Data::DataManager::WriteDataValidationFailureLog	MATCH	ported	crates/core-gamedaemon/src/data_manager.rs:271
+Data::DataManager::WriteScriptLoaderErrorLog	MATCH	ported	crates/core-gamedaemon/src/data_manager.rs:255
+Data::DataManager::addToArenaDuelZoneIdList	MATCH	ported	crates/core-gamedaemon/src/data_manager.rs:162
+Data::DataManager::addToArenaDungeonZoneIdList	MATCH	ported	crates/core-gamedaemon/src/data_manager.rs:149
+Data::DataManager::loadArenaDuelZoneFromDuel	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:602
+Data::DataManager::loadHiddenFieldFromAccountPostCharge	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:587
+Data::DataManager::loadHiddenFieldFromBoastEvent	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:701
+Data::DataManager::loadHiddenFieldFromBotScoringDestination	DIFF	ported	crates/core-gamedaemon/src/data_manager_load.rs:215
+Data::DataManager::loadHiddenFieldFromChallengeList	DIFF	ported	crates/core-gamedaemon/src/data_load.rs:656
+Data::DataManager::loadHiddenFieldFromContentsReset	DIFF	ported	crates/core-gamedaemon/src/data_manager_load.rs:394
+Data::DataManager::loadHiddenFieldFromDuelBotGroup	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:631
+Data::DataManager::loadHiddenFieldFromFielditem	DIFF	ported	crates/core-gamedaemon/src/data_load.rs:573
+Data::DataManager::loadHiddenFieldFromFishingField	DIFF	ported	crates/core-gamedaemon/src/data_manager_load.rs:336
+Data::DataManager::loadHiddenFieldFromMentoring	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:644
+Data::DataManager::loadHiddenFieldFromNewbieCare	DIFF	ported	crates/core-gamedaemon/src/data_manager_load.rs:285
+Data::DataManager::loadHiddenFieldFromNpc	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:669
+Data::DataManager::loadItemTransformRecipe	DIFF	ported	crates/core-gamedaemon/src/data_load.rs:612
+Data::DataManager::onConstructData	DIFF	ported	crates/core-gamedaemon/src/data_load.rs:550
+Data::DataManager::setBoastEventSubTypeRecord	EXCLUDED	ported	crates/core-gamedaemon/src/data_load.rs:719
+Data::DataStaticMemoryManager::Alloc	MATCH	replaced	calls Memory::_Manager[1]->Alloc (the data memory pool, 0x616f60). Rust owns the data records in Vec and Box (the global allocator).
+Data::DataStaticMemoryManager::Free	MATCH	replaced	calls Memory::_Manager[1]->Free (0x616f90). Drop frees the data records (the global allocator).
+Data::DataStaticMemoryManager::Realloc	MATCH	replaced	calls Memory::_Manager[1]->Realloc (0x616f70). Vec grows itself (the global allocator).
 Data::FilterSet::FilterSet	MATCH	ported	crates/core-gamedaemon/src/script_table.rs:19
 Data::FilterSet::~FilterSet	MATCH	replaced	Drop (RAII)
+Data::JumpingCharacterData2::JumpingCharacterData2	DIFF	dropped	❓ the bns-lift body is empty (review reject, not lifted yet, 0x6179a0). The member init is not known without IDA. Not ported.
+Data::JumpingCharacterData2::~JumpingCharacterData2	MATCH	replaced	Drop (RAII)
+Data::JumpingCharacterData::~JumpingCharacterData	MATCH	replaced	Drop (RAII)
 Data::ObjectScript::GetDecisionSequence	MATCH	ported	crates/core-gamedaemon/src/script_table.rs:65
 Data::ReactionSet::ReactionSet	MATCH	ported	crates/core-gamedaemon/src/script_table.rs:40
 Data::ReactionSet::~ReactionSet	MATCH	replaced	Drop (RAII)
+Data::SlateRelationCache::addStoneCache	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:329
+Data::SlateRelationCache::init	DIFF	ported	crates/core-gamedaemon/src/data_load.rs:319
 Data::SlateScrollCache::~SlateScrollCache	DIFF	replaced	Drop (RAII)
-DeathMatchDuelManager::verifyDuelType	MATCH	ported	crates/core-gamedaemon/src/duel_round.rs:149
+Data::WriteDataManagerLog	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:350
+Data::getEnvScriptId	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:378
+Data::getNpcScriptId	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:367
+Data::getZoneScriptId	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:383
+Data::postprocBoardGachaReward	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:415
+Data::postprocDuelBotEquippedItem	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:397
+Data::postprocNpc	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:388
+Data::postprocSummoned	MATCH	ported	crates/core-gamedaemon/src/data_load.rs:409
+DbSyncDefine::MakeWhereClause	DIFF	ported	crates/core-gamedaemon/src/property_db.rs:65
+DeathMatchDuelManager::verifyDuelType	MATCH	ported	crates/core-gamedaemon/src/duel_round.rs:222
 DebuffGuildBattleFieldEffect::checkApply	MATCH	ported	crates/core-gamedaemon/src/effect_content.rs:75
 DelayedDelete::Cleanup	MATCH	replaced	Rust ownership and Drop free the object; no delayed delete list (0x6a1960).
 DelayedRelease::DelayedRelease	MATCH	replaced	ownership (Box/Arc), runtime
@@ -212,7 +270,8 @@ DepositInGuildBankTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/gam
 DepositInGuildBankTranEx::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game_tran.rs:394
 DesireIncreaseEffect::checkApply	MATCH	ported	crates/core-gamedaemon/src/effect_content_1.rs:22
 DetachPostAttachmentTran_IndetachFixed::GetDefinition	MATCH	ported	crates/core-gamedaemon/src/game_tran.rs:894
-DisconnectedArenaSessionInfo::Init	MATCH	ported	crates/core-gamedaemon/src/arena_session.rs:141
+DisconnectedArenaSessionInfo::Decompose	MATCH	ported	crates/core-gamedaemon/src/arena_session.rs:161
+DisconnectedArenaSessionInfo::Init	MATCH	ported	crates/core-gamedaemon/src/arena_session.rs:142
 DisconnectedArenaSessionInfo::~DisconnectedArenaSessionInfo	MATCH	replaced	Drop (RAII)
 DiscoveryArea::FieldDefine	MATCH	ported	crates/core-gamedaemon/src/property.rs:958
 DiscoveryArea::FieldMax	MATCH	ported	crates/core-gamedaemon/src/property.rs:953
@@ -223,9 +282,24 @@ DiscoveryArea::TypeId	MATCH	ported	crates/core-gamedaemon/src/property.rs:937
 DonateGuildCraftBrandMaterialTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game_tran.rs:474
 DonateGuildCraftNormalMaterialTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game_tran.rs:458
 DonateGuildUniformTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game_tran.rs:522
-DrAliasMapImpl::Count	MATCH	ported	crates/core-gamedaemon/src/alias_impl.rs:60
-DrAliasMapImpl::DrAliasMapImpl	DIFF	ported	crates/core-gamedaemon/src/alias_impl.rs:49
-DrAliasMapImpl::WriteToBuffer	MATCH	ported	crates/core-gamedaemon/src/alias_impl.rs:54
+DrAliasMapImpl::Clear	MATCH	ported	crates/core-gamedaemon/src/alias_impl.rs:312
+DrAliasMapImpl::Count	MATCH	ported	crates/core-gamedaemon/src/alias_impl.rs:298
+DrAliasMapImpl::DrAliasMapImpl	DIFF	ported	crates/core-gamedaemon/src/alias_impl.rs:287
+DrAliasMapImpl::Find	DIFF	ported	crates/core-gamedaemon/src/alias_impl.rs:341
+DrAliasMapImpl::Insert	DIFF	ported	crates/core-gamedaemon/src/alias_impl.rs:367
+DrAliasMapImpl::InsertInto	MATCH	ported	crates/core-gamedaemon/src/alias_impl.rs:444
+DrAliasMapImpl::IsSubsetOf	DIFF	ported	crates/core-gamedaemon/src/alias_impl.rs:420
+DrAliasMapImpl::ReadFromBuffer	DIFF	ported	crates/core-gamedaemon/src/alias_impl.rs:451
+DrAliasMapImpl::Reconstruct	MATCH	ported	crates/core-gamedaemon/src/alias_impl.rs:414
+DrAliasMapImpl::WriteToBuffer	MATCH	ported	crates/core-gamedaemon/src/alias_impl.rs:292
+DrAliasMapImpl::allocElArray	MATCH	ported	crates/core-gamedaemon/src/alias_impl.rs:330
+DrAliasMapImpl::clearElArray	MATCH	ported	crates/core-gamedaemon/src/alias_impl.rs:323
+DrAliasMapImpl::rebuildElArray	MATCH	ported	crates/core-gamedaemon/src/alias_impl.rs:390
+DrAliasMapImpl::~DrAliasMapImpl	MATCH	replaced	Drop (RAII)
+DrAliasStringTable::Build	MATCH	ported	crates/core-gamedaemon/src/alias_impl.rs:225
+DrAliasStringTable::Clear	MATCH	ported	crates/core-gamedaemon/src/alias_impl.rs:136
+DrAliasStringTable::ReadFromBuffer	DIFF	ported	crates/core-gamedaemon/src/alias_impl.rs:174
+DrAliasStringTable::construct	MATCH	ported	crates/core-gamedaemon/src/alias_impl.rs:145
 DrAutoKeyElMap::destroy	MATCH	ported	crates/core-gamedaemon/src/auto_key_table.rs:28
 DrAutoKeyInnerIter::IsValid	MATCH	ported	crates/core-gamedaemon/src/auto_key_table.rs:97
 DrAutoKeyInnerIter::Next	MATCH	ported	crates/core-gamedaemon/src/auto_key_table.rs:121
@@ -239,10 +313,21 @@ DrDataTableImpl::ReferenceCopiedEl	MATCH	ported	crates/core-gamedaemon/src/table
 DrDataTableImpl::Setup	MATCH	ported	crates/core-gamedaemon/src/table_impl.rs:27
 DrDataTableImpl::UseLegacyElHeader	MATCH	ported	crates/core-gamedaemon/src/table_impl.rs:34
 DrDefLog::Write	MATCH	replaced	0x6eb380: wprintf "{%s} %s\r\n". tracing replaces it.
+DrElIter::~DrElIter	MATCH	replaced	Drop (RAII)
+DrElReaderImpl::DrElReaderImpl	MATCH	ported	crates/core-gamedaemon/src/el_reader_impl.rs:102
+DrElReaderImpl::findEltype	MATCH	ported	crates/core-gamedaemon/src/el_reader_impl.rs:116
+DrElReaderImpl::findSeqstr	MATCH	ported	crates/core-gamedaemon/src/el_reader_impl.rs:140
+DrElReaderImpl::findSubtype	MATCH	ported	crates/core-gamedaemon/src/el_reader_impl.rs:107
+DrElReaderImpl::findTableType	MATCH	ported	crates/core-gamedaemon/src/el_reader_impl.rs:129
+DrElReaderImpl::readPropField	DIFF	ported	crates/core-gamedaemon/src/el_reader_impl.rs:198
+DrElReaderImpl::readSeq	MATCH	ported	crates/core-gamedaemon/src/el_reader_impl.rs:147
+DrElReaderImpl::readSeq16	DIFF	ported	crates/core-gamedaemon/src/el_reader_impl.rs:179
+DrElReaderImpl::~DrElReaderImpl	MATCH	replaced	Drop (RAII)
 DrHeapMemory::Alloc	MATCH	replaced	0x6ed600: HeapAlloc. The Rust global allocator replaces it.
 DrHeapMemory::DrHeapMemory	MATCH	replaced	0x6ed620: HeapCreate for the data reader heap. The Rust global allocator replaces it.
 DrHeapMemory::Free	MATCH	replaced	0x6b7e10: HeapFree. The Rust global allocator replaces it.
 DrHeapMemory::Realloc	MATCH	replaced	0x6b7dc0: HeapReAlloc. The Rust global allocator replaces it.
+DrMemoryManager::Memory	DIFF	replaced	gives the static or dynamic DrMemory of the data reader (0x6ed6a0). Rust owns the reader data in Vec, String and Box (the global allocator); core_gamedaemon::alias_impl and core_gamedaemon::el_reader_impl have no memory section.
 DrMemoryManager::SetupMemory	MATCH	replaced	0x6ed5c0: it sets the DrMemory of a section. The Rust global allocator replaces it.
 DrMultiKeyElMap::count	MATCH	ported	crates/core-gamedaemon/src/associative_table.rs:45
 DrMultiKeyInnerIter::IsValid	MATCH	ported	crates/core-gamedaemon/src/associative_table.rs:119
@@ -254,6 +339,10 @@ DrParallelWorkerManager::Init	MATCH	replaced	0x6fea70: IOCP worker pool. Runtime
 DrParallelWorkerManager::SetWorkerFunc	MATCH	replaced	0x6fead0: IOCP worker pool. Runtime jobs or std threads replace it.
 DrParallelWorkerManager::SetWorkerInitFunc	MATCH	replaced	0x6feae0: IOCP worker pool. Runtime jobs or std threads replace it.
 DrParallelWorkerManager::StartWorkerPool	DIFF	replaced	0x6fecb0: IOCP worker pool. Runtime jobs or std threads replace it.
+DrStlAllocator<DrEl * __ptr64,0>::deallocate	MATCH	replaced	inline template (drstlmemory.h:50, no own address in the lift): frees through DrMemoryManager::Memory(0). The Rust Vec of core_gamedaemon::auto_key_table frees through the global allocator.
+DrStlAllocator<std::basic_string<wchar_t,std::char_traits<wchar_t>,DrStlAllocator<wchar_t,1> >,1>::deallocate	MATCH	replaced	inline template (drstlmemory.h:50, no own address in the lift): frees through DrMemoryManager::Memory(1). The Rust Vec<Vec<u16>> frees through the global allocator.
+DrStlAllocator<wchar_t,1>::allocate	MATCH	replaced	inline template (drstlmemory.h:40, no own address in the lift): allocates through DrMemoryManager::Memory(1). The Rust wide text (Vec<u16>, core_gamedaemon::alias_impl::CiString) allocates through the global allocator.
+DrUtil::Length	DIFF	ported	crates/core-gamedaemon/src/dr_util.rs:6
 DuelAttractionState::CanResurrect	DIFF	ported	crates/core-gamedaemon/src/attraction_state.rs:272
 DuelAttractionState::CanTakeAchievementReward	MATCH	ported	crates/core-gamedaemon/src/attraction_state.rs:289
 DuelAttractionState::GetGameType	MATCH	ported	crates/core-gamedaemon/src/attraction_state.rs:254
@@ -314,13 +403,15 @@ DuelBotTrainingRoomScore::Name	MATCH	ported	crates/core-gamedaemon/src/property.
 DuelBotTrainingRoomScore::SyncDefine	MATCH	ported	crates/core-gamedaemon/src/property.rs:1010
 DuelBotTrainingRoomScore::SyncMax	MATCH	ported	crates/core-gamedaemon/src/property.rs:1005
 DuelBotTrainingRoomScore::TypeId	MATCH	ported	crates/core-gamedaemon/src/property.rs:979
-DuelManager::finishGame [?finishGame@DuelManager@@AEAAXXZ]	DIFF	ported	crates/core-gamedaemon/src/duel_round.rs:131
-DuelManager::isSaveGameResult	MATCH	ported	crates/core-gamedaemon/src/duel_round.rs:121
-DuelManager::resetRound	MATCH	ported	crates/core-gamedaemon/src/duel_round.rs:126
-DuelMember::ReadyRound	MATCH	ported	crates/core-gamedaemon/src/duel_round.rs:44
-DuelMember::ResetRound	MATCH	ported	crates/core-gamedaemon/src/duel_round.rs:58
+DuelManager::finishGame [?finishGame@DuelManager@@AEAAXXZ]	DIFF	ported	crates/core-gamedaemon/src/duel_round.rs:204
+DuelManager::isSaveGameResult	MATCH	ported	crates/core-gamedaemon/src/duel_round.rs:194
+DuelManager::resetRound	MATCH	ported	crates/core-gamedaemon/src/duel_round.rs:199
+DuelMember::ReadyRound	MATCH	ported	crates/core-gamedaemon/src/duel_round.rs:46
+DuelMember::ResetRound	MATCH	ported	crates/core-gamedaemon/src/duel_round.rs:60
 DuelResultTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game_tran.rs:842
-DuelTeam::ResetRound	MATCH	ported	crates/core-gamedaemon/src/duel_round.rs:78
+DuelTeam::DuelTeam	DIFF	ported	crates/core-gamedaemon/src/duel_round.rs:92
+DuelTeam::IsTeamMemberAllDead	MATCH	ported	crates/core-gamedaemon/src/duel_round.rs:103
+DuelTeam::ResetRound	MATCH	ported	crates/core-gamedaemon/src/duel_round.rs:111
 DynamicEventObject::deallocate_me	MATCH	replaced	crates net + runtime (shard loop, timers)
 EffectList::Clear	MATCH	ported	crates/core-gamedaemon/src/effect.rs:62
 EffectList::EffectList	MATCH	ported	crates/core-gamedaemon/src/effect.rs:55
@@ -331,6 +422,7 @@ EffectProperty::SyncDefine	MATCH	ported	crates/core-gamedaemon/src/property.rs:3
 EffectProperty::SyncMax	MATCH	ported	crates/core-gamedaemon/src/property.rs:303
 EmbersExplosionTimerEffect::checkApply	MATCH	ported	crates/core-gamedaemon/src/effect_content.rs:64
 EnterWorldOkParam::~EnterWorldOkParam	DIFF	replaced	Drop (RAII)
+EnterZoneTask::TimerExpired	MATCH	ported	crates/core-gamedaemon/src/task.rs:9
 Env::GetActionRadius	MATCH	ported	crates/core-gamedaemon/src/env_obj.rs:55
 Env::GetManipulateDuration	MATCH	ported	crates/core-gamedaemon/src/env_obj.rs:60
 Env::GetOwnerId	MATCH	ported	crates/core-gamedaemon/src/env_obj.rs:65
@@ -345,7 +437,9 @@ FSE_count_simple	MATCH	replaced	zstd crate (third-party C code)
 FSE_decompress_usingDTable	MATCH	replaced	zstd crate (third-party C code)
 FSE_decompress_wksp	MATCH	replaced	zstd crate (third-party C code)
 FSE_readNCount	MATCH	replaced	zstd crate (third-party C code)
-FactionContribution::TopContributionGroupId	MATCH	ported	crates/core-gamedaemon/src/guild_misc.rs:135
+FactionContribution::Reset	MATCH	ported	crates/core-gamedaemon/src/guild_misc.rs:177
+FactionContribution::TopContributionGroupId	MATCH	ported	crates/core-gamedaemon/src/guild_misc.rs:196
+FactionContribution::TotalDamage	MATCH	ported	crates/core-gamedaemon/src/guild_misc.rs:185
 FallDamageEffect::GetDataSubType	MATCH	ported	crates/core-gamedaemon/src/effect_content.rs:108
 FallDeathEffect::GetDataSubType	MATCH	ported	crates/core-gamedaemon/src/effect_content.rs:149
 FallDeathEffect::checkApply	MATCH	ported	crates/core-gamedaemon/src/effect_content.rs:156
@@ -359,9 +453,17 @@ FishingProperty::SyncDefine	MATCH	ported	crates/core-gamedaemon/src/property.rs:
 FishingProperty::SyncMax	MATCH	ported	crates/core-gamedaemon/src/property.rs:387
 FishingProperty::TypeId	MATCH	ported	crates/core-gamedaemon/src/property.rs:361
 FragmentPacket::Compose	MATCH	ported	crates/proto/src/fragment.rs:158
+FragmentPacket::FragmentPacket	MATCH	ported	crates/proto/src/fragment.rs:98
 FragmentPacket::FreeBody	MATCH	folded	contract::wire::Writer appends at the end of the buffer; no pointer to the free body (same as Packet::GetFreeBody) (0x10d40).
 FragmentPacket::FreeSize	MATCH	ported	crates/proto/src/fragment.rs:31
-GameArenaLobbyManager::GameArenaLobbyManager	MATCH	ported	crates/core-gamedaemon/src/arena_session.rs:180
+FragmentPacket::StartInnerPacket	DIFF	ported	crates/core-gamedaemon/src/packet_util.rs:344
+FragmentPacketSplitter::AddBuffer	DIFF	folded	proto::fragment::FragmentPacket::allocate (cmd, marker -1 slot) + finalize (markers); test proto::cpp_lift_vectors::fragment_packet_frames gives the C++ frames (vector C). Command 0: C++ logs and returns false; Rust does not test it (0x2280)
+FragmentPacketSplitter::Clear	MATCH	folded	proto::fragment::FragmentPacket::reset (frames.clear) (0x2410)
+FragmentPacketSplitter::Finalize	DIFF	ported	crates/proto/src/fragment.rs:207
+Fsd::Compose	MATCH	ported	crates/core-gamedaemon/src/fsd_composer.rs:206
+FsdComposer::Compose	MATCH	ported	crates/core-gamedaemon/src/fsd_composer.rs:71
+FsdComposer::ComposeV	MATCH	ported	crates/core-gamedaemon/src/fsd_composer.rs:104
+GameArenaLobbyManager::GameArenaLobbyManager	MATCH	ported	crates/core-gamedaemon/src/arena_session.rs:216
 GameArenaSessionHandler::OnAccept	MATCH	ported	crates/core-gamedaemon/src/session_handler.rs:82
 GameArenaSessionHandler::OnConnect	DIFF	ported	crates/core-gamedaemon/src/session_handler.rs:66
 GameDaemon::GetAddressStringWForLogs	MATCH	ported	crates/core-gamedaemon/src/game_daemon_info.rs:24
@@ -377,10 +479,11 @@ GameDaemon::NotCheckToPlayInWeek	DIFF	ported	crates/core-gamedaemon/src/game_dae
 GameDaemon::ServiceName	MATCH	ported	crates/core-gamedaemon/src/game_daemon_info.rs:95
 GameDaemon::SetEventReplyCacheHello	MATCH	ported	crates/core-gamedaemon/src/game_daemon.rs:63
 GameDaemon::ShortName	MATCH	ported	crates/core-gamedaemon/src/game_daemon.rs:24
+GameDebugTask::isHex	DIFF	ported	crates/core-gamedaemon/src/game_debug_task.rs:32
 GameLocale::GetVietToneMarkType	MATCH	ported	crates/core-gamedaemon/src/game_locale.rs:22
 GameLocale::IsWupperNotApplied	MATCH	ported	crates/core-gamedaemon/src/game_locale.rs:34
-GameObject::OnTimer	DIFF	ported	crates/core-gamedaemon/src/game_math.rs:59
-GameObject::Think	DIFF	ported	crates/core-gamedaemon/src/game_math.rs:51
+GameObject::OnTimer	DIFF	ported	crates/core-gamedaemon/src/game_math.rs:103
+GameObject::Think	DIFF	ported	crates/core-gamedaemon/src/game_math.rs:95
 GameObjectIdManager::Make	MATCH	ported	crates/core-gamedaemon/src/id_manager.rs:88
 GameObjectIdManager::~GameObjectIdManager	MATCH	replaced	Drop (RAII)
 GameSideArenaLobbySessionHandler::OnAccept	DIFF	ported	crates/core-gamedaemon/src/session_handler.rs:21
@@ -411,21 +514,27 @@ GroceryProperty::Name	MATCH	ported	crates/core-gamedaemon/src/property.rs:440
 GroceryProperty::SyncDefine	MATCH	ported	crates/core-gamedaemon/src/property.rs:468
 GroceryProperty::SyncMax	MATCH	ported	crates/core-gamedaemon/src/property.rs:463
 GroceryProperty::Version	MATCH	ported	crates/core-gamedaemon/src/property.rs:437
-Guild::GetBanishOpenGuildMemberCountResetTime	MATCH	ported	crates/core-gamedaemon/src/guild_misc.rs:68
-Guild::findByPcDbId	MATCH	ported	crates/core-gamedaemon/src/guild_misc.rs:53
-Guild::findByPcDbIdInWaiting	MATCH	ported	crates/core-gamedaemon/src/guild_misc.rs:58
-GuildContribution::Reset	MATCH	ported	crates/core-gamedaemon/src/guild_misc.rs:112
-GuildCraft::EnableDonationGuildCraft	DIFF	ported	crates/core-gamedaemon/src/guild_misc.rs:193
-GuildCraft::GetAsseintGuildCraftQuota	MATCH	ported	crates/core-gamedaemon/src/guild_misc.rs:198
-GuildCraft::IsCompletedGuildCraftDonation	MATCH	ported	crates/core-gamedaemon/src/guild_misc.rs:208
-GuildCraft::MakeGuildCraft	MATCH	ported	crates/core-gamedaemon/src/guild_misc.rs:222
+Guild::GetBanishOpenGuildMemberCountResetTime	MATCH	ported	crates/core-gamedaemon/src/guild_misc.rs:89
+Guild::findByPcDbId	MATCH	ported	crates/core-gamedaemon/src/guild_misc.rs:74
+Guild::findByPcDbIdInWaiting	MATCH	ported	crates/core-gamedaemon/src/guild_misc.rs:79
+Guild::findByPcName	MATCH	ported	crates/core-gamedaemon/src/guild_misc.rs:57
+GuildContribution::Reset	MATCH	ported	crates/core-gamedaemon/src/guild_misc.rs:154
+GuildContribution::TopContributionGroupId	MATCH	ported	crates/core-gamedaemon/src/guild_misc.rs:133
+GuildContribution::TotalDamage	MATCH	ported	crates/core-gamedaemon/src/guild_misc.rs:144
+GuildCraft::EnableDonationGuildCraft	DIFF	ported	crates/core-gamedaemon/src/guild_misc.rs:254
+GuildCraft::GetAsseintGuildCraftQuota	MATCH	ported	crates/core-gamedaemon/src/guild_misc.rs:259
+GuildCraft::IsCompletedGuildCraftDonation	MATCH	ported	crates/core-gamedaemon/src/guild_misc.rs:269
+GuildCraft::MakeGuildCraft	MATCH	ported	crates/core-gamedaemon/src/guild_misc.rs:283
 GuildIdManager::Initialize	MATCH	ported	crates/core-gamedaemon/src/id_manager.rs:48
 GuildIdManager::PopGuildId	MATCH	ported	crates/core-gamedaemon/src/id_manager.rs:60
 GuildIdManager::PushGuildId	MATCH	ported	crates/core-gamedaemon/src/id_manager.rs:53
-GuildJoinTicket::GuildJoinTicket	MATCH	ported	crates/core-gamedaemon/src/guild_misc.rs:259
-GuildJoinTicketListPerGuild::GuildJoinTicketListPerGuild	MATCH	ported	crates/core-gamedaemon/src/guild_misc.rs:290
-GuildUniform::EnableRegisterGuildUniform	DIFF	ported	crates/core-gamedaemon/src/guild_misc.rs:339
-GuildUniformManager::GetRegisteredUniformCount	MATCH	ported	crates/core-gamedaemon/src/guild_misc.rs:355
+GuildJoinTicket::GuildJoinTicket	MATCH	ported	crates/core-gamedaemon/src/guild_misc.rs:320
+GuildJoinTicketListPerGuild::GuildJoinTicketListPerGuild	MATCH	ported	crates/core-gamedaemon/src/guild_misc.rs:351
+GuildUniform::EnableRegisterGuildUniform	DIFF	ported	crates/core-gamedaemon/src/guild_misc.rs:400
+GuildUniformManager::GetRegisteredUniformCount	MATCH	ported	crates/core-gamedaemon/src/guild_misc.rs:416
+HTTPClient::GetHttpResponseUnicodeString	DIFF	ported	crates/core-gamedaemon/src/http_client.rs:67
+HTTPClient::parseURL	DIFF	ported	crates/core-gamedaemon/src/http_client.rs:78
+HTTPClient::~HTTPClient	DIFF	replaced	Drop (RAII)
 HUF_readStats	MATCH	replaced	zstd crate (third-party C code)
 HandleAccountInventoryGame_BoardGachaCancelDrawByItemFail	MATCH	ported	crates/core-gamedaemon/src/peer_log_handler.rs:14
 HandleAccountInventoryGame_BoardGachaCancelDrawByItemOk	MATCH	ported	crates/core-gamedaemon/src/peer_log_handler.rs:30
@@ -488,6 +597,9 @@ IdManager<__int64>::Initialize	MATCH	ported	crates/core-gamedaemon/src/id_manage
 IdManager<__int64>::PopId	MATCH	ported	crates/core-gamedaemon/src/id_manager.rs:33
 IdManager<__int64>::PushId	MATCH	ported	crates/core-gamedaemon/src/id_manager.rs:24
 IdManager<__int64>::~IdManager<__int64>	MATCH	replaced	Drop (RAII)
+IgnoreMoveChannelCooltimeTask::start	DIFF	ported	crates/core-gamedaemon/src/game_debug_task.rs:79
+IgnoreRecycleTimeTask::start	DIFF	ported	crates/core-gamedaemon/src/game_debug_task.rs:45
+IgnoreSkillConsumePointTask::start	DIFF	ported	crates/core-gamedaemon/src/game_debug_task.rs:62
 IncreaseUniformRegistrationQuotaTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game_tran.rs:602
 InitializeRecycleGroupEffect::checkApply	MATCH	ported	crates/core-gamedaemon/src/effect_content_1.rs:45
 InstantPaymentBuyCollectionItemsSubJob::DataId	MATCH	ported	crates/core-gamedaemon/src/instant_payment.rs:59
@@ -528,10 +640,30 @@ Log::Add	MATCH	replaced	tracing
 Log::Write [?Write@Log@@SAXPEB_WHJ0ZZ]	MATCH	replaced	tracing
 Log::Write [?Write@Log@@SAXW4Type@1@PEB_WH1ZZ]	MATCH	replaced	tracing
 Log::WriteV [?WriteV@Log@@SAXPEB_WHJ0PEAD@Z]	DIFF	replaced	tracing
-LogAgent::HandlePacket	DIFF	ported	crates/core-gamedaemon/src/log_server.rs:109
+LogAgent::HandlePacket	DIFF	ported	crates/core-gamedaemon/src/log_server.rs:310
 LogAgent::~LogAgent	DIFF	replaced	Drop (RAII)
 LogArchive::Name	MATCH	ported	crates/core-gamedaemon/src/log_archive.rs:17
 LogArchive::isPingTimeExpired	DIFF	ported	crates/core-gamedaemon/src/log_archive.rs:25
+LogArchiveFileContext::AllocWriteContext	DIFF	ported	crates/core-gamedaemon/src/log_archive_file_manager.rs:153
+LogArchiveFileContext::DeallocWriteContext	DIFF	ported	crates/core-gamedaemon/src/log_archive_file_manager.rs:175
+LogArchiveFileContext::~LogArchiveFileContext	DIFF	replaced	Drop (RAII)
+LogArchiveFileManager::CloseAllFiles	DIFF	ported	crates/core-gamedaemon/src/log_archive_file_manager.rs:259
+LogArchiveFileManager::ConvertNetDataToFileData	DIFF	ported	crates/core-gamedaemon/src/log_archive_file_manager.rs:348
+LogArchiveFileManager::Flush	MATCH	ported	crates/core-gamedaemon/src/log_archive_file_manager.rs:642
+LogArchiveFileManager::GetEvent	DIFF	ported	crates/core-gamedaemon/src/log_archive_file_manager.rs:509
+LogArchiveFileManager::Initialize	DIFF	ported	crates/core-gamedaemon/src/log_archive_file_manager.rs:228
+LogArchiveFileManager::IsWritting	DIFF	ported	crates/core-gamedaemon/src/log_archive_file_manager.rs:459
+LogArchiveFileManager::LogArchiveFileManager	MATCH	ported	crates/core-gamedaemon/src/log_archive_file_manager.rs:213
+LogArchiveFileManager::PushWriteData	DIFF	ported	crates/core-gamedaemon/src/log_archive_file_manager.rs:421
+LogArchiveFileManager::SetEvent	DIFF	ported	crates/core-gamedaemon/src/log_archive_file_manager.rs:491
+LogArchiveFileManager::Write	DIFF	ported	crates/core-gamedaemon/src/log_archive_file_manager.rs:525
+LogArchiveFileManager::WriteComplete	DIFF	ported	crates/core-gamedaemon/src/log_archive_file_manager.rs:581
+LogArchiveFileManager::WriteToFile	DIFF	ported	crates/core-gamedaemon/src/log_archive_file_manager.rs:294
+LogArchiveFileManager::checkFileSplitBySize	DIFF	ported	crates/core-gamedaemon/src/log_archive_file_manager.rs:831
+LogArchiveFileManager::checkFileSplitByTime	DIFF	ported	crates/core-gamedaemon/src/log_archive_file_manager.rs:850
+LogArchiveFileManager::closeUnsentFile	DIFF	ported	crates/core-gamedaemon/src/log_archive_file_manager.rs:787
+LogArchiveFileManager::createUnsentFile	DIFF	ported	crates/core-gamedaemon/src/log_archive_file_manager.rs:725
+LogArchiveFileManager::waitComplete	DIFF	ported	crates/core-gamedaemon/src/log_archive_file_manager.rs:678
 LogArchiveReadBuffer::ClearBuffer	DIFF	replaced	zeroes the WSABUF receive buffer. The host owns the socket buffers (Vec). (0x6d84f0). The LogD link has no Rust host yet.
 LogArchiveReadBuffer::LogArchiveReadBuffer	DIFF	replaced	allocates the 0x2000 byte WSABUF receive buffer of the log server link. The host owns the socket buffers (Vec). (0x6d8430). The LogD link has no Rust host yet.
 LogArchiveReadBuffer::~LogArchiveReadBuffer	MATCH	replaced	Drop (RAII)
@@ -541,28 +673,41 @@ LogArchiveSession::Recv	DIFF	replaced	blocking recv of [size][body] (max 4000 by
 LogArchiveSession::Send	DIFF	replaced	blocking send loop with a select timeout. crates net sends the frame. (0x6b9fd0). The LogD link has no Rust host yet.
 LogArchiveSession::recv	DIFF	replaced	blocking recv loop with a select timeout. crates net reads the socket. (0x6ba300). The LogD link has no Rust host yet.
 LogArchiveSession::~LogArchiveSession	DIFF	replaced	Drop (RAII)
+LogArchiveUtil::GetAlphabetCount	DIFF	ported	crates/core-gamedaemon/src/log_archive_util.rs:87
+LogArchiveUtil::GetUtf8StringSizeToTranslate	DIFF	ported	crates/core-gamedaemon/src/log_archive_util.rs:26
+LogArchiveUtil::ReplaceOriginCharToSpecialChar	DIFF	ported	crates/core-gamedaemon/src/log_archive_util.rs:68
+LogArchiveUtil::UnicodeToMultibyte	DIFF	ported	crates/core-gamedaemon/src/log_archive_util.rs:39
 LogArchiveWriteBuffer::ClearFileBuffer	DIFF	replaced	clears the file WSABUF list of the log archive. The host owns the buffers (Vec::clear). (0x6d8aa0). The LogD link has no Rust host yet.
 LogArchiveWriteBuffer::ClearNetworkBuffer	DIFF	replaced	clears the network WSABUF list of the log archive. The host owns the buffers (Vec::clear). (0x6d89e0). The LogD link has no Rust host yet.
+LogArchiveWriteBuffer::LogArchiveWriteBuffer	DIFF	ported	crates/core-gamedaemon/src/log_server.rs:48
 LogArchiveWriteBuffer::PushFileData	DIFF	replaced	appends a record to the file WSABUF list. The host owns the buffers (Vec::push). (0x6d8860). The LogD link has no Rust host yet.
 LogArchiveWriteBuffer::PushNetworkData	DIFF	replaced	appends a record to the network WSABUF list. The host owns the buffers (Vec::push). (0x6d8650). The LogD link has no Rust host yet.
 LogArchiveWriteBuffer::growBufferChunkSize	DIFF	replaced	grows the buffer chunk. Vec grows itself. (0x6d8b30). The LogD link has no Rust host yet.
 LogArchiveWriteBuffer::growBufferCount	DIFF	replaced	grows the WSABUF array. Vec grows itself. (0x6d8ca0). The LogD link has no Rust host yet.
-LogArchiveWriteContext::GetWritingBuffer	DIFF	ported	crates/core-gamedaemon/src/log_server.rs:43
-LogArchiveWriteContext::SwitchStatus	DIFF	ported	crates/core-gamedaemon/src/log_server.rs:25
+LogArchiveWriteContext::GetWritingBuffer	DIFF	ported	crates/core-gamedaemon/src/log_server.rs:244
+LogArchiveWriteContext::SwitchStatus	DIFF	ported	crates/core-gamedaemon/src/log_server.rs:226
 LogBuffer::Acquire	DIFF	replaced	tracing
 LogBuffer::GetLog	MATCH	replaced	tracing
 LogBuffer::GetType	MATCH	replaced	tracing
 LogBuffer::Prepare	MATCH	replaced	tracing
 LogBuffer::Release	MATCH	replaced	tracing
 LogBuffer::deallocate_me	MATCH	replaced	tracing
+LogBufferAllocator::Initialize	MATCH	replaced	Vec / Rust allocator
 LogBufferAllocator::allocate	MATCH	replaced	Vec / Rust allocator
+LogBufferAllocator::initAllocator	MATCH	replaced	Vec / Rust allocator
 LogBufferPool::allocate	DIFF	replaced	Vec / Rust allocator
 LogBufferPool::deallocate	MATCH	replaced	Vec / Rust allocator
+LogFile::MakeFilename	MATCH	replaced	tracing
+LogFile::Write	MATCH	replaced	tracing
+LogFile::writeFile	DIFF	replaced	tracing
+LogFile::writeToBuffer [?writeToBuffer@LogFile@@AEAAXPEB_WH0H0H0H0H@Z]	MATCH	replaced	tracing
+LogFile::writeToBuffer [?writeToBuffer@LogFile@@AEAAXW4Type@Log@@U_SYSTEMTIME@@PEB_WH2@Z]	MATCH	replaced	tracing
 LogMedia::Add	DIFF	replaced	tracing
 LogServer::AsyncRecv	DIFF	replaced	overlapped WSARecv. crates net reads the socket. (0x6bb020). The LogD link has no Rust host yet.
 LogServer::AsyncSend	DIFF	replaced	overlapped WSASend of the pending buffer, then SwitchStatus (ported: log_server::LogArchiveWriteContext::switch_status). crates net sends. (0x6ba900). The LogD link has no Rust host yet.
 LogServer::ClearLogData	DIFF	replaced	clears the 2 network buffers and the read buffer and sets status 2 (idle). The host owns the buffers. (0x6ba870). The LogD link has no Rust host yet.
-LogServer::HandlePacket	DIFF	ported	crates/core-gamedaemon/src/log_server.rs:93
+LogServer::Connect	MATCH	replaced	calls LogArchiveSession::Connect (blocking WSAConnect) and gives true for a nonzero result. crates net connects the link (host work, see log_archive.rs). (0x6ba780). The LogD link has no Rust host yet.
+LogServer::HandlePacket	DIFF	ported	crates/core-gamedaemon/src/log_server.rs:294
 LogServer::Initialize	MATCH	replaced	creates the 2 WSA events of the overlapped I/O and keeps the seq id log flags. The host does the socket I/O. (0x6ba6b0). The LogD link has no Rust host yet.
 LogServer::RecvComplete	DIFF	replaced	WSAGetOverlappedResult of the receive. crates net completes the read. (0x6bad70). The LogD link has no Rust host yet.
 LogServer::SendComplete	DIFF	replaced	WSAGetOverlappedResult of the send. crates net completes the write. (0x6bab30). The LogD link has no Rust host yet.
@@ -593,42 +738,43 @@ NPRegisterServiceTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game
 NPValidateGroupTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game_tran.rs:634
 Network::GetAddressStringW	DIFF	ported	crates/core-postoffice/src/world_config_manager.rs:343
 NoneTargetSkillAction::SucceedTargetInfo	MATCH	ported	crates/core-gamedaemon/src/skill_action_target.rs:86
-Npc::GetAOEDefendPowerModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:179
-Npc::GetAbnormalAttackPowerModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:184
-Npc::GetAbnormalDefendPowerModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:189
-Npc::GetAttackAttributeModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:199
-Npc::GetAttackCounterDamageModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:164
-Npc::GetAttackCriticalDamageModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:129
-Npc::GetAttackCriticalValueModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:84
-Npc::GetAttackHitValueModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:79
-Npc::GetAttackParryPierceModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:144
-Npc::GetAttackPerfectParryDamageModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:154
-Npc::GetAttackPierceModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:139
-Npc::GetAttackStiffDurationValueModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:114
-Npc::GetCastDurationValueModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:124
-Npc::GetDefendCounterReduceModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:169
-Npc::GetDefendCriticalDamageModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:134
-Npc::GetDefendCriticalValueModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:89
-Npc::GetDefendDodgeValueModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:94
-Npc::GetDefendForceValueModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:109
-Npc::GetDefendParryReduceModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:149
-Npc::GetDefendParryValueModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:99
-Npc::GetDefendPerfectParryReduceModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:159
-Npc::GetDefendPhysicalValueModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:104
-Npc::GetDefendStiffDurationValueModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:119
-Npc::GetHatePowerModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:194
-Npc::GetHealPowerModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:174
-Npc::GetRAttackAbnormalHitModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:209
-Npc::GetRAttackAoePierceModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:204
-Npc::GetRDefendAbnormalDodgeModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:214
-Npc::GetRHypermovePowerModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:224
-Npc::GetRSupportPowerModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:219
+Npc::GetAOEDefendPowerModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:195
+Npc::GetAbnormalAttackPowerModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:200
+Npc::GetAbnormalDefendPowerModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:205
+Npc::GetAttackAttributeModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:215
+Npc::GetAttackCounterDamageModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:180
+Npc::GetAttackCriticalDamageModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:145
+Npc::GetAttackCriticalValueModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:100
+Npc::GetAttackHitValueModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:95
+Npc::GetAttackParryPierceModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:160
+Npc::GetAttackPerfectParryDamageModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:170
+Npc::GetAttackPierceModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:155
+Npc::GetAttackStiffDurationValueModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:130
+Npc::GetCastDurationValueModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:140
+Npc::GetDefendCounterReduceModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:185
+Npc::GetDefendCriticalDamageModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:150
+Npc::GetDefendCriticalValueModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:105
+Npc::GetDefendDodgeValueModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:110
+Npc::GetDefendForceValueModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:125
+Npc::GetDefendParryReduceModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:165
+Npc::GetDefendParryValueModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:115
+Npc::GetDefendPerfectParryReduceModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:175
+Npc::GetDefendPhysicalValueModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:120
+Npc::GetDefendStiffDurationValueModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:135
+Npc::GetHatePowerModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:210
+Npc::GetHealPowerModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:190
+Npc::GetRAttackAbnormalHitModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:225
+Npc::GetRAttackAoePierceModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:220
+Npc::GetRDefendAbnormalDodgeModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:230
+Npc::GetRHypermovePowerModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:240
+Npc::GetRSupportPowerModify	MATCH	ported	crates/core-gamedaemon/src/npc.rs:235
 NpcContribution::Reset	MATCH	ported	crates/core-gamedaemon/src/contribution.rs:13
 NpcContribution::TotalDamage	MATCH	ported	crates/core-gamedaemon/src/contribution.rs:18
 NpcParty::Add	DIFF	dropped	❓ the bns-lift body is LIFT_STUB (0x428c70). The logic is not known without IDA. Not ported.
 NpcParty::Remove	MATCH	ported	crates/core-gamedaemon/src/npc_squad.rs:15
+NpcParty::SetVar	MATCH	ported	crates/core-gamedaemon/src/npc_party.rs:47
 NpcParty::~NpcParty	MATCH	replaced	Drop (RAII)
-NpcPartyTimer::TimerExpired	MATCH	ported	crates/core-gamedaemon/src/npc_party.rs:26
+NpcPartyTimer::TimerExpired	MATCH	ported	crates/core-gamedaemon/src/npc_party.rs:27
 NpcPredefinedMoveAction::NpcMoveTypeName	MATCH	ported	crates/core-gamedaemon/src/npc_squad.rs:94
 NpcSpawnInfo::GetActDetect	DIFF	ported	crates/core-gamedaemon/src/npc_spawn_info.rs:46
 NpcSpawnInfo::GetActSocial	DIFF	ported	crates/core-gamedaemon/src/npc_spawn_info.rs:60
@@ -644,19 +790,30 @@ Packet::Allocate [?Allocate@Packet@@QEAAPEBDPEAVPacketComposer@@@Z]	DIFF	ported	
 Packet::Allocate [?Allocate@Packet@@QEAAPEBDXZ]	MATCH	ported	crates/proto/src/fragment.rs:137
 Packet::Clear	DIFF	ported	crates/proto/src/fragment.rs:107
 Packet::ComposeV	DIFF	ported	crates/proto/src/fragment.rs:31
+Packet::Copy	DIFF	replaced	clears this packet and copies the frame chain of the source packet (memcpy of each 4000 byte frame). A Rust frame list is a Vec (packet_util::Packet is Clone) or the bytes of proto::fragment::FragmentPacket::frames (to_vec). No packet buffer chain. ❓ the GameDaemon address is not read (LobbyGate 0x16F60)
+Packet::Decompose [?Decompose@Packet@@QEBAGPEAVPacketDecomposer@@HZZ]	DIFF	replaced	contract::wire::Decode + Reader (wstr_max, blob_max); test proto::cpp_lift_vectors::decompose_limits gives the C++ results (vector B)
 Packet::Decompose [?Decompose@Packet@@QEBAGPEBDZZ]	DIFF	replaced	contract::wire::Decode + Reader (wstr_max, blob_max); test proto::cpp_lift_vectors::decompose_limits gives the C++ results (vector B)
+Packet::DecomposeV	DIFF	ported	crates/core-gamedaemon/src/packet_util.rs:60
+Packet::GetFreeBody	MATCH	folded	contract::wire::Writer appends at the end of the buffer; no pointer to the free body
 Packet::GrowAdd	DIFF	replaced	proto::fragment::FragmentPacket starts a new frame when the field does not fit (see Packet::Add and PacketBuffer::CheckCompose overrides) (0x6912c0).
+Packet::IncRepeatCount	MATCH	ported	crates/core-gamedaemon/src/packet_util.rs:213
+Packet::Reserve	DIFF	ported	crates/core-gamedaemon/src/packet_util.rs:51
 Packet::Restore	DIFF	replaced	contract::wire::Writer: the caller truncates its Vec (LTCG folds the size 19 of the only caller) (0x6915e0).
 Packet::setRecvBuffer	DIFF	replaced	contract::service::Frame::parse gives the view on the receive buffer (0x692220).
 Packet::~Packet	MATCH	replaced	Drop (RAII)
 PacketBuffer::CheckCompose	DIFF	replaced	proto::fragment::FragmentPacket field (FieldSink::field: free_size test, new frame) and Writer free-size check; test proto::cpp_lift_vectors::fragment_packet_frames (vector C)
 PacketBuffer::Compose	DIFF	ported	crates/contract/src/wire.rs:74
-PacketBuffer::Decompose	DIFF	replaced	contract::wire::Reader (len_prefix, wstr_max, blob_max: negative length, small dest and cut buffer fail); test proto::cpp_lift_vectors::decompose_limits (vector B)
+PacketBuffer::Decompose	EXCLUDED	replaced	contract::wire::Reader (len_prefix, wstr_max, blob_max: negative length, small dest and cut buffer fail); test proto::cpp_lift_vectors::decompose_limits (vector B)
 PacketBuffer::deallocate_me	MATCH	replaced	Rust Vec owns the frame bytes; no PacketBufferAllocator (0x23EA0 SmartCouponDaemon)
 PacketBuffer::encrypt	MATCH	replaced	contract::PacketCrypt::encrypt for each frame in net send path; crypto TrustedPacketCrypt test trusted_to_buffer_equals_cpp_frame gives the C++ frame (0x23D90 SmartCouponDaemon)
+PacketBufferAllocator::Initialize	MATCH	replaced	Vec / Rust allocator
 PacketBufferAllocator::allocate	MATCH	replaced	Vec / Rust allocator
+PacketBufferAllocator::initAllocator	MATCH	replaced	Vec / Rust allocator
 PacketBufferPool::allocate	DIFF	replaced	Vec / Rust allocator
 PacketBufferPool::deallocate	MATCH	replaced	Vec / Rust allocator
+PacketFormatIterator::GetIndex	MATCH	replaced	no runtime format string (proto::field); vector A2.index checks the C++ end index
+PacketFormatIterator::SetFormat	DIFF	replaced	no runtime format string: Fields::FORMAT is a const for the walk() test only (proto::field)
+PagePoolMemoryManager::Initialize	DIFF	replaced	Vec / Rust allocator
 PartyAuction::checkAuth	MATCH	ported	crates/core-gamedaemon/src/game_misc.rs:107
 PartyBattleFieldAttractionState::CanProgressQuest	DIFF	ported	crates/core-gamedaemon/src/attraction_state.rs:390
 PartyBattleFieldAttractionState::CanResurrect	DIFF	ported	crates/core-gamedaemon/src/attraction_state.rs:373
@@ -683,18 +840,20 @@ PartyBattleSide::PartyBattleSide	MATCH	ported	crates/core-gamedaemon/src/party_b
 PartyBattleSide::~PartyBattleSide	MATCH	replaced	Drop (RAII)
 PartyMatchMaker::Name	MATCH	ported	crates/core-gamedaemon/src/party_match_maker.rs:10
 PassiveEffect::GetRemainDuration	MATCH	ported	crates/core-gamedaemon/src/effect.rs:23
-Pc::AvailableTurnBack	DIFF	ported	crates/core-gamedaemon/src/pc_state.rs:520
-Pc::BeginArenaLobbyReservation	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:240
-Pc::CalculateStyleScoreBonus	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:380
-Pc::ClearAttractionReward	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:536
+Pc::AvailableTurnBack	DIFF	ported	crates/core-gamedaemon/src/pc_state.rs:606
+Pc::BeginArenaLobbyReservation	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:253
+Pc::CalculateStyleScoreBonus	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:393
+Pc::ClearAttractionReward	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:622
 Pc::ClearLastComboSkillValue	MATCH	ported	crates/core-gamedaemon/src/pc.rs:26
-Pc::ClearTransformItemRetry	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:541
-Pc::DeactivateSkillScore	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:355
-Pc::FetchCraftUnionList	DIFF	ported	crates/core-gamedaemon/src/pc_state.rs:437
-Pc::GetActiveSummoned	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:572
-Pc::GetArenaAttraction	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:314
-Pc::GetArenaSessionState	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:319
-Pc::GetGameGameMode	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:304
+Pc::ClearTransformItemRetry	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:627
+Pc::DeactivateSkillScore	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:368
+Pc::EnableToRetrieveMyRanking	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:523
+Pc::FetchCraftUnionList	DIFF	ported	crates/core-gamedaemon/src/pc_state.rs:489
+Pc::GetActiveSummoned	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:658
+Pc::GetArenaAttraction	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:327
+Pc::GetArenaSessionState	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:332
+Pc::GetCraftUnionExp	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:461
+Pc::GetGameGameMode	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:317
 Pc::GetLastAttackLimitTime	MATCH	ported	crates/core-gamedaemon/src/pc.rs:93
 Pc::GetLastAttackedLimitTime	MATCH	ported	crates/core-gamedaemon/src/pc.rs:103
 Pc::GetLastComboExecFirstLimitTime	MATCH	ported	crates/core-gamedaemon/src/pc.rs:53
@@ -703,20 +862,23 @@ Pc::GetLastComboExecLastLimitTime	MATCH	ported	crates/core-gamedaemon/src/pc.rs:
 Pc::GetLastComboExecLastResult	MATCH	ported	crates/core-gamedaemon/src/pc.rs:83
 Pc::GetLastComboFireLimitTime	MATCH	ported	crates/core-gamedaemon/src/pc.rs:43
 Pc::GetLastComboSkill	MATCH	ported	crates/core-gamedaemon/src/pc.rs:33
-Pc::GetPowerInfoForGameLog	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:659
-Pc::GetRewardContribution	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:479
+Pc::GetPowerInfoForGameLog	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:745
+Pc::GetRewardContribution	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:565
 Pc::GetSkillResultContext	MATCH	ported	crates/core-gamedaemon/src/pc.rs:114
-Pc::HasCraft	DIFF	ported	crates/core-gamedaemon/src/pc_state.rs:429
+Pc::HasCraft	DIFF	ported	crates/core-gamedaemon/src/pc_state.rs:481
 Pc::IsExceptHate	MATCH	ported	crates/core-gamedaemon/src/pc.rs:16
-Pc::IsSharableCombatModeZone	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:685
-Pc::IsTakingAchievementReward	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:624
-Pc::IsTryingInstantPayment	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:634
-Pc::IsUsingJumpingCharacter2Ticket	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:639
-Pc::LeaveArenaLobbyOk	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:262
-Pc::ReturnToGameByEnterFail	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:276
-Pc::ReturningToArenaLobby	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:288
-Pc::RollbackArenaLobbyReservation	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:255
-Pc::RollbackReturnToArenaLobby	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:299
+Pc::IsInArenaOrArenaLobby	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:240
+Pc::IsJoinedCraftUnion	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:448
+Pc::IsRegisteredCraftRecipe	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:471
+Pc::IsSharableCombatModeZone	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:771
+Pc::IsTakingAchievementReward	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:710
+Pc::IsTryingInstantPayment	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:720
+Pc::IsUsingJumpingCharacter2Ticket	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:725
+Pc::LeaveArenaLobbyOk	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:275
+Pc::ReturnToGameByEnterFail	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:289
+Pc::ReturningToArenaLobby	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:301
+Pc::RollbackArenaLobbyReservation	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:268
+Pc::RollbackReturnToArenaLobby	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:312
 Pc::SendAbortCraftFail	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:70
 Pc::SendInitializeSeasonContentsRecordFail	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:32
 Pc::SendJoinCraftUnionFail	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:85
@@ -727,9 +889,9 @@ Pc::SendRetrieveGuildRankingInfoFail	DIFF	ported	crates/core-gamedaemon/src/pc_s
 Pc::SendRetrieveRankingRewardListFail	DIFF	ported	crates/core-gamedaemon/src/pc_state.rs:131
 Pc::SendTakeCraftFail	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:57
 Pc::SendTakeRankingRewardFail	DIFF	ported	crates/core-gamedaemon/src/pc_state.rs:140
-Pc::SetCombatModeByTargeted	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:548
+Pc::SetCombatModeByTargeted	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:634
 Pc::SetExceptHate	MATCH	ported	crates/core-gamedaemon/src/pc.rs:21
-Pc::SetGameGameMode	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:309
+Pc::SetGameGameMode	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:322
 Pc::SetLastAttackLimitTime	MATCH	ported	crates/core-gamedaemon/src/pc.rs:98
 Pc::SetLastAttackedLimitTime	MATCH	ported	crates/core-gamedaemon/src/pc.rs:108
 Pc::SetLastComboExecFirstLimitTime	MATCH	ported	crates/core-gamedaemon/src/pc.rs:58
@@ -738,10 +900,10 @@ Pc::SetLastComboExecLastLimitTime	MATCH	ported	crates/core-gamedaemon/src/pc.rs:
 Pc::SetLastComboExecLastResult	MATCH	ported	crates/core-gamedaemon/src/pc.rs:88
 Pc::SetLastComboFireLimitTime	MATCH	ported	crates/core-gamedaemon/src/pc.rs:48
 Pc::SetLastComboSkill	MATCH	ported	crates/core-gamedaemon/src/pc.rs:38
-Pc::SetTakingAchievementReward	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:629
-Pc::checkTeamGuildBattleFieldWithTarget	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:690
-Pc::isAccountExpCharged	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:581
-Pc::isActivatedGrade	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:469
+Pc::SetTakingAchievementReward	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:715
+Pc::checkTeamGuildBattleFieldWithTarget	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:776
+Pc::isAccountExpCharged	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:667
+Pc::isActivatedGrade	MATCH	ported	crates/core-gamedaemon/src/pc_state.rs:555
 PcActionQueue::GetOperation	MATCH	ported	crates/core-gamedaemon/src/action.rs:91
 PcContribution::PcContribution	MATCH	ported	crates/core-gamedaemon/src/contribution.rs:43
 PcPublicRaidState::CheckAddScoreCoolTime	MATCH	ported	crates/core-gamedaemon/src/pc_attraction_state.rs:37
@@ -766,9 +928,11 @@ PublicRaid::GetTypeName	MATCH	ported	crates/core-gamedaemon/src/public_raid.rs:2
 PutItemIntoClosetTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game_tran.rs:250
 PutOnGuildUniformTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game_tran.rs:570
 PutdownFieldItemAction::availableCancel	MATCH	ported	crates/core-gamedaemon/src/inventory_action.rs:64
-QuestJournal::RemoveLeaveZoneRollbackQuestIndex	MATCH	ported	crates/core-gamedaemon/src/quest_journal.rs:22
-QuestJournal::isScriptableCase	MATCH	ported	crates/core-gamedaemon/src/quest_journal.rs:61
-QuestJournal::removeAttrationQuest	MATCH	ported	crates/core-gamedaemon/src/quest_journal.rs:42
+QueryString::Append	MATCH	ported	crates/core-gamedaemon/src/property_db.rs:35
+QuestJournal::RemoveLeaveZoneRollbackQuestIndex	MATCH	ported	crates/core-gamedaemon/src/quest_journal.rs:49
+QuestJournal::findQuestIndex	MATCH	ported	crates/core-gamedaemon/src/quest_journal.rs:30
+QuestJournal::isScriptableCase	MATCH	ported	crates/core-gamedaemon/src/quest_journal.rs:88
+QuestJournal::removeAttrationQuest	MATCH	ported	crates/core-gamedaemon/src/quest_journal.rs:69
 QuestList::FieldDefine	MATCH	ported	crates/core-gamedaemon/src/property.rs:1034
 QuestList::FieldMax	MATCH	ported	crates/core-gamedaemon/src/property.rs:1029
 QuestList::Name	MATCH	ported	crates/core-gamedaemon/src/property.rs:1021
@@ -779,20 +943,29 @@ QuestProperty::FieldMax	MATCH	ported	crates/core-gamedaemon/src/property.rs:521
 QuestProperty::Name	MATCH	ported	crates/core-gamedaemon/src/property.rs:513
 QuestProperty::SyncDefine	MATCH	ported	crates/core-gamedaemon/src/property.rs:536
 QuestProperty::SyncMax	MATCH	ported	crates/core-gamedaemon/src/property.rs:531
-QuestTableImpl::GetMaxQuestId	MATCH	ported	crates/core-gamedaemon/src/quest_table_impl.rs:41
-QuestTableImpl::GetMaxQuestNum	MATCH	ported	crates/core-gamedaemon/src/quest_table_impl.rs:46
-QuestTableImpl::GetQuest	MATCH	ported	crates/core-gamedaemon/src/quest_table_impl.rs:51
-QuestTableImpl::GetQuestByIndex	MATCH	ported	crates/core-gamedaemon/src/quest_table_impl.rs:63
-QuestTableImpl::QuestTableImpl	MATCH	ported	crates/core-gamedaemon/src/quest_table_impl.rs:31
-RaidDungeon::GetOccupyingObjectId	MATCH	ported	crates/core-gamedaemon/src/raid_dungeon.rs:15
+QuestTableImpl::GetMaxQuestId	MATCH	ported	crates/core-gamedaemon/src/quest_table_impl.rs:45
+QuestTableImpl::GetMaxQuestNum	MATCH	ported	crates/core-gamedaemon/src/quest_table_impl.rs:50
+QuestTableImpl::GetQuest	MATCH	ported	crates/core-gamedaemon/src/quest_table_impl.rs:55
+QuestTableImpl::GetQuestByIndex	MATCH	ported	crates/core-gamedaemon/src/quest_table_impl.rs:67
+QuestTableImpl::QuestTableImpl	MATCH	ported	crates/core-gamedaemon/src/quest_table_impl.rs:34
+QuestTableImpl::allocQuestRewardContents	MATCH	ported	crates/core-gamedaemon/src/quest_table_load.rs:495
+QuestTableImpl::loadCase	DIFF	ported	crates/core-gamedaemon/src/quest_table_load.rs:300
+QuestTableImpl::loadCompletion	DIFF	ported	crates/core-gamedaemon/src/quest_table_load.rs:414
+QuestTableImpl::loadFilterSet	MATCH	ported	crates/core-gamedaemon/src/quest_table_load.rs:254
+QuestTableImpl::loadMissionStepFail	DIFF	ported	crates/core-gamedaemon/src/quest_table_load.rs:348
+QuestTableImpl::loadReactionSet	MATCH	ported	crates/core-gamedaemon/src/quest_table_load.rs:277
+QuestTableImpl::loadTransit	DIFF	ported	crates/core-gamedaemon/src/quest_table_load.rs:446
+RS_MDS_Encode	MATCH	ported	crates/core-gamedaemon/src/twofish2.rs:133
+RaidDungeon::GetOccupyingObjectId	MATCH	ported	crates/core-gamedaemon/src/raid_dungeon.rs:26
+RaidDungeon::IsBound	MATCH	ported	crates/core-gamedaemon/src/raid_dungeon.rs:19
 RaidDungeonBindProperty::FieldDefine	MATCH	ported	crates/core-gamedaemon/src/property.rs:560
 RaidDungeonBindProperty::FieldMax	MATCH	ported	crates/core-gamedaemon/src/property.rs:555
 RaidDungeonBindProperty::Name	MATCH	ported	crates/core-gamedaemon/src/property.rs:547
 RaidDungeonBindProperty::SyncDefine	MATCH	ported	crates/core-gamedaemon/src/property.rs:570
 RaidDungeonBindProperty::SyncMax	MATCH	ported	crates/core-gamedaemon/src/property.rs:565
-RaidDungeonManager::RaidDungeonManager	MATCH	ported	crates/core-gamedaemon/src/raid_dungeon.rs:39
+RaidDungeonManager::RaidDungeonManager	MATCH	ported	crates/core-gamedaemon/src/raid_dungeon.rs:50
 RaidDungeonManager::~RaidDungeonManager	MATCH	replaced	Drop (RAII)
-RaidDungeonPropertyContainer::RaidDungeonPropertyContainer	MATCH	ported	crates/core-gamedaemon/src/raid_dungeon.rs:70
+RaidDungeonPropertyContainer::RaidDungeonPropertyContainer	MATCH	ported	crates/core-gamedaemon/src/raid_dungeon.rs:81
 RaidDungeonUnbindProperty::FieldDefine	MATCH	ported	crates/core-gamedaemon/src/property.rs:602
 RaidDungeonUnbindProperty::FieldMax	MATCH	ported	crates/core-gamedaemon/src/property.rs:597
 RaidDungeonUnbindProperty::Name	MATCH	ported	crates/core-gamedaemon/src/property.rs:584
@@ -829,12 +1002,26 @@ RegisterBidTran::GetDefinition	MATCH	ported	crates/core-gamedaemon/src/game_tran
 RegisterGuildUniformTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game_tran.rs:554
 RegisterGuildUniformWithDeletionTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game_tran.rs:586
 RegisterPurchaseTran::GetDefinition	MATCH	ported	crates/core-gamedaemon/src/game_tran.rs:746
+RelationalRefCntObject::AddChild	DIFF	replaced	links the child at the head of the intrusive child list under the parent lock and adds 1 reference. In Rust the parent owns its children in a Vec; a Vec push and the owner handle do this (see remove_child in r4-gd-4.tsv). (0x693640)
+RelationalRefCntObject::deallocate_object	DIFF	replaced	removes this object from its parent and releases each child under the parent lock. In Rust Drop of the owned child Vec and of the owner handle does this. (0x693ae0)
+RelationalRefCntObject::initRole	DIFF	replaced	allocates the parent role (lock and child list head) and the child role (parent, prev, next) from the role allocators. In Rust these are plain owned members (the child Vec and the parent link); no allocator and no lock (the core has no lock). (0x6934a0)
+RelationalRefCntObject::removeChild	DIFF	replaced	calls remove_child under the parent lock, then frees the parent when it has no child and no reference. In Rust a Vec remove does the unlink (see remove_child in r4-gd-4.tsv) and Drop frees the last owner. (0x693800)
+RelationalRefCntObject::removeParent	DIFF	replaced	calls removeChild on the parent of this child. In Rust the owner of the child Vec removes the child (see removeChild). (0x6939a0)
 RelationalRefCntObject::remove_child	MATCH	replaced	the intrusive child list is owned data in Rust; a Vec remove does this (0x693a60).
+ReleaseDataReader	DIFF	replaced	runs ~DrDataReaderImpl, frees the memory and sets the pointer to null (0x6eb330). Rust drops the core_gamedaemon::data_reader_impl::DrDataReaderImpl value (Option::take for the null pointer).
 RenameCharacterTran::GetDefinition	MATCH	ported	crates/core-gamedaemon/src/game_tran.rs:202
 RenameGuildTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game_tran.rs:362
 RepairWithCampfireAction::availableCancel	MATCH	ported	crates/core-gamedaemon/src/inventory_action.rs:24
+RepeatPacketComposer::Allocated	MATCH	replaced	proto::fragment::FragmentPacket keeps count offsets in one buffer; a new frame does not move them; test proto::cpp_lift_vectors::fragment_packet_frames (vector C)
+RepeatPacketComposer::CurrentFormat	DIFF	replaced	no runtime format string (proto::field::Repeat, FragmentPacket::start_repeat)
+RepeatPacketComposer::Forward	MATCH	replaced	no runtime format string (proto::field::Repeat)
+RepeatPacketComposer::PopInnerPacket	DIFF	ported	crates/core-gamedaemon/src/packet_util.rs:305
 RepeatPacketComposer::PopRepeatCount	DIFF	ported	crates/proto/src/fragment.rs:201
+RepeatPacketComposer::PushInnerPacket	DIFF	ported	crates/core-gamedaemon/src/packet_util.rs:280
 RepeatPacketComposer::PushRepeatCount	DIFF	ported	crates/proto/src/field.rs:168
+RepeatPacketComposer::Reset	MATCH	replaced	proto::fragment::FragmentPacket::reset (depth 0)
+RepeatPacketComposer::Rewind	MATCH	replaced	no runtime format string: proto::field::Repeat loops over items; test proto::cpp_lift_vectors::plain_packet_repeat (vector A2)
+RepeatPacketComposer::skipRepeatFormat	DIFF	replaced	no runtime format string: FragmentPacket::pop_repeat_count (vector C)
 RestorationAction::availableCancel	MATCH	ported	crates/core-gamedaemon/src/action_cancel.rs:33
 RestoreCharacterTran::GetDefinition	MATCH	ported	crates/core-gamedaemon/src/game_tran.rs:234
 ReturnSimSkillEffect::checkApply	MATCH	ported	crates/core-gamedaemon/src/effect_content_1.rs:56
@@ -858,7 +1045,9 @@ Session::send	MATCH	ported	crates/net/src/network.rs:455
 SessionSendBuffer::Add	DIFF	replaced	crates net + runtime (shard loop, timers)
 SessionSendBuffer::increaseBuffer	MATCH	replaced	crates net + runtime (shard loop, timers)
 SessionTran::~SessionTran	MATCH	replaced	Drop (RAII)
+SetDuelTeamDebugTask::start	DIFF	ported	crates/core-gamedaemon/src/game_debug_task.rs:99
 SetImmuneBreakerEffect::checkApply	MATCH	ported	crates/core-gamedaemon/src/effect_content_1.rs:67
+SimplePacketSplitter::AddBuffer	DIFF	ported	crates/core-gamedaemon/src/packet_util.rs:370
 SkillAction::getDashAngle	MATCH	ported	crates/core-gamedaemon/src/skill_action.rs:13
 SkillContainer::FindInPassiveSkills	MATCH	ported	crates/core-gamedaemon/src/skill.rs:52
 SkillContainer::GetCurrentSkillPageJobStyle	MATCH	ported	crates/core-gamedaemon/src/skill.rs:70
@@ -922,22 +1111,63 @@ SummonedProperty::FieldMax	MATCH	ported	crates/core-gamedaemon/src/property.rs:7
 SummonedProperty::Name	MATCH	ported	crates/core-gamedaemon/src/property.rs:733
 SummonedProperty::SyncDefine	MATCH	ported	crates/core-gamedaemon/src/property.rs:756
 SummonedProperty::SyncMax	MATCH	ported	crates/core-gamedaemon/src/property.rs:751
+SyncBuffer::Clear	MATCH	ported	crates/core-gamedaemon/src/property_sync.rs:187
+SyncBuffer::Copy	DIFF	ported	crates/core-gamedaemon/src/property_sync.rs:207
+SyncBuffer::Initialize [?Initialize@SyncBuffer@@IEAA_NPEBUDef@1@@Z]	DIFF	ported	crates/core-gamedaemon/src/property_sync.rs:129
+SyncBuffer::Initialize [?Initialize@SyncBuffer@@IEAA_NPEBV1@@Z]	MATCH	ported	crates/core-gamedaemon/src/property_sync.rs:129
+SyncBuffer::Set	DIFF	ported	crates/core-gamedaemon/src/property_sync.rs:78
+SyncBuffer::setString	DIFF	ported	crates/core-gamedaemon/src/property_sync.rs:357
+SyncBuffer::~SyncBuffer	MATCH	replaced	Drop (RAII)
 SystemMultiEvent::~SystemMultiEvent	MATCH	replaced	Drop (RAII)
-TagMatchDuelManager::getOppositeFightMember	DIFF	ported	crates/core-gamedaemon/src/duel_round.rs:177
-TagMatchDuelManager::resetRound	MATCH	ported	crates/core-gamedaemon/src/duel_round.rs:171
-TagMatchDuelManager::verifyDuelType	MATCH	ported	crates/core-gamedaemon/src/duel_round.rs:166
-TagMatchDuelTeam::ResetRound	MATCH	ported	crates/core-gamedaemon/src/duel_round.rs:98
+TagMatchDuelManager::getOppositeFightMember	DIFF	ported	crates/core-gamedaemon/src/duel_round.rs:250
+TagMatchDuelManager::resetRound	MATCH	ported	crates/core-gamedaemon/src/duel_round.rs:244
+TagMatchDuelManager::verifyDuelType	MATCH	ported	crates/core-gamedaemon/src/duel_round.rs:239
+TagMatchDuelMember::ResetRound	MATCH	ported	crates/core-gamedaemon/src/duel_round.rs:133
+TagMatchDuelTeam::ResetRound	MATCH	ported	crates/core-gamedaemon/src/duel_round.rs:171
 TakeAchievementRewardTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game_tran.rs:1134
 TakeItemFromClosetTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game_tran.rs:266
 TakeTimeBasedPlayRewardTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game_tran.rs:1150
 TargetSelectorForDamageTransferNpcSquad::~TargetSelectorForDamageTransferNpcSquad	DIFF	replaced	Drop (RAII)
 TargetSkillAction::SucceedTargetInfo	MATCH	ported	crates/core-gamedaemon/src/skill_action_target.rs:64
 Team::GetPartyChallengePartyAttractionId	MATCH	ported	crates/core-gamedaemon/src/team.rs:40
-Team::GetPartyDifficultyType	MATCH	ported	crates/core-gamedaemon/src/team.rs:54
-Team::GetPartyMemberCount	MATCH	ported	crates/core-gamedaemon/src/team.rs:59
-Team::IsPublishedRecruitArenaDungeonPartyMember	MATCH	ported	crates/core-gamedaemon/src/team.rs:73
-Team::findEmptyPartyIndex	MATCH	ported	crates/core-gamedaemon/src/team.rs:87
+Team::GetPartyDifficultyType	MATCH	ported	crates/core-gamedaemon/src/team.rs:71
+Team::GetPartyMemberCount	MATCH	ported	crates/core-gamedaemon/src/team.rs:76
+Team::IsPublishedRecruitArenaDungeonPartyMember	MATCH	ported	crates/core-gamedaemon/src/team.rs:90
+Team::PartyIsInChallengePartyAttraction	MATCH	ported	crates/core-gamedaemon/src/team.rs:54
+Team::findEmptyPartyIndex	MATCH	ported	crates/core-gamedaemon/src/team.rs:104
 TeamManager::unlock	MATCH	replaced	leaves the TeamManager critical section and counts down TeamMgrLockCount (0x202980). The shard owns all team state and has no lock (STYLE R4).
+TencentLog::CallBack	DIFF	ported	crates/core-gamedaemon/src/tlog.rs:297
+TencentLog::CancelTask	DIFF	ported	crates/core-gamedaemon/src/tlog.rs:302
+TencentLog::CompleteMissionStep	DIFF	ported	crates/core-gamedaemon/src/tlog.rs:307
+TencentLog::CompoundItem	DIFF	ported	crates/core-gamedaemon/src/tlog.rs:315
+TencentLog::DestroyItem	DIFF	ported	crates/core-gamedaemon/src/tlog.rs:320
+TencentLog::EnchaseEquip	DIFF	ported	crates/core-gamedaemon/src/tlog.rs:325
+TencentLog::EquipItem	DIFF	ported	crates/core-gamedaemon/src/tlog.rs:330
+TencentLog::FailMissionStep	DIFF	ported	crates/core-gamedaemon/src/tlog.rs:335
+TencentLog::JoinTeam	DIFF	ported	crates/core-gamedaemon/src/tlog.rs:340
+TencentLog::KillMon	DIFF	ported	crates/core-gamedaemon/src/tlog.rs:345
+TencentLog::LearnSkill	DIFF	ported	crates/core-gamedaemon/src/tlog.rs:350
+TencentLog::MonsterKill	DIFF	ported	crates/core-gamedaemon/src/tlog.rs:355
+TencentLog::MonsterKilled	DIFF	ported	crates/core-gamedaemon/src/tlog.rs:360
+TencentLog::NpcTrade	DIFF	ported	crates/core-gamedaemon/src/tlog.rs:365
+TencentLog::Offline	DIFF	ported	crates/core-gamedaemon/src/tlog.rs:370
+TencentLog::P2P	DIFF	ported	crates/core-gamedaemon/src/tlog.rs:375
+TencentLog::PartyAuctionFail	MATCH	ported	crates/core-gamedaemon/src/tlog.rs:273
+TencentLog::PickupItem	DIFF	ported	crates/core-gamedaemon/src/tlog.rs:380
+TencentLog::PlayerKill	DIFF	ported	crates/core-gamedaemon/src/tlog.rs:385
+TencentLog::ProgressMission	DIFF	ported	crates/core-gamedaemon/src/tlog.rs:390
+TencentLog::RcvMail	DIFF	ported	crates/core-gamedaemon/src/tlog.rs:395
+TencentLog::RepairEquip	DIFF	ported	crates/core-gamedaemon/src/tlog.rs:400
+TencentLog::RoleLevelUp	DIFF	ported	crates/core-gamedaemon/src/tlog.rs:405
+TencentLog::RoleLogin	DIFF	ported	crates/core-gamedaemon/src/tlog.rs:410
+TencentLog::RoleLogout	DIFF	ported	crates/core-gamedaemon/src/tlog.rs:415
+TencentLog::SendMail	DIFF	ported	crates/core-gamedaemon/src/tlog.rs:420
+TencentLog::Store	DIFF	ported	crates/core-gamedaemon/src/tlog.rs:425
+TencentLog::TakeOut	DIFF	ported	crates/core-gamedaemon/src/tlog.rs:430
+TencentLog::TaskFinished	DIFF	ported	crates/core-gamedaemon/src/tlog.rs:435
+TencentLog::TaskStart	DIFF	ported	crates/core-gamedaemon/src/tlog.rs:440
+TencentLog::UnEquipItem	DIFF	ported	crates/core-gamedaemon/src/tlog.rs:445
+TencentLog::UseItem	DIFF	ported	crates/core-gamedaemon/src/tlog.rs:450
 TendencyFieldAttractionState::DisableMoveToArena	MATCH	ported	crates/core-gamedaemon/src/attraction_state.rs:192
 TendencyFieldAttractionState::DisableMoveToSkillTrainingRoom	MATCH	ported	crates/core-gamedaemon/src/attraction_state.rs:197
 TendencyFieldAttractionState::DrainTendencyScores	MATCH	ported	crates/core-gamedaemon/src/attraction_state.rs:169
@@ -958,13 +1188,19 @@ TimeBasedPlayInfoList::SetDurationForDebug	MATCH	ported	crates/core-gamedaemon/s
 TimeBasedPlayInfoList::SetLastCheckTimeUTC	MATCH	ported	crates/core-gamedaemon/src/time_based_play.rs:102
 TimeBasedPlayInfoList::~TimeBasedPlayInfoList	MATCH	replaced	Drop (RAII)
 TimeBasedPlaySeasonSchedule::Rule::Rule	MATCH	ported	crates/core-lobbydaemon/src/time_based_play_season_schedule.rs:44
+TimerQueue::RemoveAndAdd	DIFF	replaced	crates net + runtime (shard loop, timers)
+TimerQueue::addLongTermQueue	DIFF	replaced	crates net + runtime (shard loop, timers)
+TimerQueue::removeShortTermQueue	MATCH	replaced	crates net + runtime (shard loop, timers)
 TransitEffect::GetDataSubType	MATCH	ported	crates/core-gamedaemon/src/effect_content.rs:86
 TryRegisterGuildTran::GetDefinition	MATCH	ported	crates/core-gamedaemon/src/game_tran.rs:346
 UnsentMileageDepositManager::~UnsentMileageDepositManager	MATCH	replaced	Drop (RAII)
 UpdateBidTran::GetDefinition	MATCH	ported	crates/core-gamedaemon/src/game_tran.rs:778
 UpdateGuildLevelTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game_tran.rs:490
-User::GetId	MATCH	ported	crates/core-gamedaemon/src/user.rs:13
+User::ClearBotState	MATCH	ported	crates/core-gamedaemon/src/user.rs:52
+User::GetId	MATCH	ported	crates/core-gamedaemon/src/user.rs:47
+User::IsBannedContents	MATCH	ported	crates/core-gamedaemon/src/user.rs:83
 User::SetPcCafeDebugCode	MATCH	ported	crates/core-gamedaemon/src/time_based_play.rs:127
+User::setExistContentsBan	MATCH	ported	crates/core-gamedaemon/src/user.rs:66
 UserTran::~UserTran	MATCH	replaced	Drop (RAII)
 WarFieldAttractionState::GetTypeName	MATCH	ported	crates/core-gamedaemon/src/war_field_attraction_state.rs:11
 WarFieldGroup::getDataKey	DIFF	ported	crates/core-gamedaemon/src/npc_spawn_info.rs:148
@@ -975,7 +1211,10 @@ WeaponProperty::FieldMax	MATCH	ported	crates/core-gamedaemon/src/property.rs:775
 WeaponProperty::Name	MATCH	ported	crates/core-gamedaemon/src/property.rs:767
 WeaponProperty::SyncDefine	MATCH	ported	crates/core-gamedaemon/src/property.rs:790
 WeaponProperty::SyncMax	MATCH	ported	crates/core-gamedaemon/src/property.rs:785
+WebUtil::ConvertMultiByteToWideChar	DIFF	ported	crates/core-gamedaemon/src/http_client.rs:127
+WebUtil::ConvertWideCharToMultiByte	DIFF	ported	crates/core-gamedaemon/src/http_client.rs:142
 WithdrawFromGuildBankTran::GetDefinition	DIFF	ported	crates/core-gamedaemon/src/game_tran.rs:730
+Xor256	DIFF	ported	crates/core-gamedaemon/src/twofish2.rs:188
 ZSTD_BtFindBestMatch	MATCH	replaced	zstd crate (third-party C code)
 ZSTD_BtFindBestMatch_extDict	MATCH	replaced	zstd crate (third-party C code)
 ZSTD_BtFindBestMatch_selectMLS	MATCH	replaced	zstd crate (third-party C code)
@@ -1044,13 +1283,89 @@ _ValidateImageBase	MATCH	replaced	Rust std / CRT
 _matherr	MATCH	replaced	Rust std / CRT
 _onexit	MATCH	replaced	Rust std / CRT
 _onexit$fin$0	MATCH	replaced	unwind funclet: Drop (RAII)
+_tr_flush_block	DIFF	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x8da0)
+_tr_stored_block	MATCH	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x8d10)
+adler32	MATCH	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x2f10)
+allocate	MATCH	replaced	calls Packet::Allocate: a new 4000 byte frame. proto::fragment::FragmentPacket::allocate starts a new frame; the frame size test is the same (publisher_libs tests check the 3992 free bytes). (0x1a4920)
 atexit	MATCH	replaced	Rust std / CRT
+bi_flush	MATCH	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x94c0)
+blockEncrypt	DIFF	ported	crates/core-gamedaemon/src/twofish2.rs:332
+build_bl_tree	MATCH	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x8a20)
+build_tree	MATCH	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x8170)
+ci_wchar_traits::compare	MATCH	ported	crates/core-gamedaemon/src/alias_impl.rs:9
+closeRepeat	DIFF	replaced	calls RepeatPacketDecomposer::PopRepeatCount. A Rust reader reads the repeat count with proto::fragment::repeat_count and loops over it; there is no decomposer stack. The C API has no live caller. (0x1a48b0)
+composeV	DIFF	replaced	Packet::ComposeV with a format and a va_list. Rust composes with typed proto Fields (FragmentPacket::compose); a va_list has no Rust form. The C API has no live caller. (0x1a46e0)
+compress_block	EXCLUDED	todo	
+copyPacket	MATCH	replaced	calls Packet::Copy on an opaque packet pointer. A Rust packet is a value: Clone (see Packet::Copy). The C API has no live caller. (0x1a4930)
+copy_block	MATCH	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x95b0)
+crc32	MATCH	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x32c0)
+crc32_little	MATCH	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x32d0)
+decRepeat	MATCH	replaced	sets the decomposer index to the repeat start and subtracts 1 from the repeat count. A Rust reader loops over the count of proto::fragment::repeat_count. The C API has no live caller. (0x1a48d0)
+deflate	DIFF	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x3950)
+deflateEnd	EXCLUDED	todo	
+deflateInit2_	DIFF	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x35f0)
+deflateResetKeep	MATCH	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x37c0)
+deflate_fast	DIFF	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x4b10)
+deflate_huff	DIFF	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x57f0)
+deflate_rle	DIFF	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x54a0)
+deflate_slow	DIFF	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x4f80)
+deflate_stored	DIFF	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x4860)
+deletePacket	MATCH	replaced	clears the packet and frees it with the memory manager. A Rust packet is a value and Drop frees it. (0x1a45a0)
+deletePacketComposer	MATCH	replaced	destroys and frees a PacketComposer. A Rust composer is a value and Drop frees it. (0x1a4540)
+deletePacketDecomposer	MATCH	replaced	destroys and frees a PacketDecomposer. A Rust decomposer is a value and Drop frees it. (0x1a4570)
 destroy	MATCH	replaced	0x686920: file-local destroy(AlertBufferList&) in AlertSender.cpp. It frees the AlertBuffer list. AlertSender is replaced by tracing; Drop frees a Rust list.
-getAngle	MATCH	ported	crates/core-gamedaemon/src/game_math.rs:22
+detect_data_type	MATCH	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x9440)
+endRepeat	MATCH	replaced	RepeatPacketComposer::PopRepeatCount. proto::fragment::FragmentPacket::pop_repeat_count. (0x1a4820)
+fill_window	MATCH	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x4610)
+flush_pending	MATCH	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x38d0)
+fpAllocate	MATCH	replaced	calls Packet::Allocate(&composer) of the fragment packet. proto::fragment::FragmentPacket::allocate (0x1a4fd0)
+fpCompose	MATCH	replaced	FragmentPacket compose with varargs (allocates the first frame when none). proto::fragment::FragmentPacket::compose with a typed record. No live caller. (0x1a4c10)
+fpComposeV	MATCH	replaced	FragmentPacket compose with a va_list (allocates the first frame when none). proto::fragment::FragmentPacket::compose with a typed record. No live caller. (0x1a4c60)
+fpCreatePacket	DIFF	replaced	allocates a FragmentPacket with command and format, then Packet::Allocate. proto::fragment::FragmentPacket::new(command) + allocate (publisher_libs test fp_create_packet_is_proto_new_and_allocate). No live caller. (0x1a4b50)
+fpDeletePacket	MATCH	replaced	clears the packet and frees the FragmentPacket. A Rust FragmentPacket is a value and Drop frees it. (0x1a4bd0)
+fpEndRepeat	MATCH	replaced	RepeatPacketComposer::PopRepeatCount. proto::fragment::FragmentPacket::pop_repeat_count. (0x1a4d00)
+fpFreeSize	MATCH	ported	crates/core-gamedaemon/src/publisher_libs.rs:33
+fpGetPacket	MATCH	ported	crates/core-gamedaemon/src/publisher_libs.rs:38
+fpIncRepeat	DIFF	ported	crates/core-gamedaemon/src/publisher_libs.rs:52
+fpStartRepeat	DIFF	replaced	starts a new frame when the current frame has less than 2 free bytes, then pushes a repeat count of 0. proto::fragment::FragmentPacket::start_repeat does both. (0x1a4cb0)
+freeSize	MATCH	ported	crates/core-gamedaemon/src/publisher_libs.rs:25
+gen_bitlen	MATCH	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x7ea0)
+gen_codes	MATCH	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x80c0)
+getAngle	MATCH	ported	crates/core-gamedaemon/src/game_math.rs:23
+getInternalAddress	MATCH	ported	crates/core-gamedaemon/src/daemon.rs:159
+getPacketCommand	MATCH	ported	crates/core-gamedaemon/src/publisher_libs.rs:15
+getPublicAddress	MATCH	ported	crates/core-gamedaemon/src/daemon.rs:165
+incRepeat	MATCH	ported	crates/core-gamedaemon/src/publisher_libs.rs:44
+inflate	DIFF	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x6180)
+inflateEnd	MATCH	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x7850)
+inflateInit2_	DIFF	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x5fc0)
+inflateReset2	DIFF	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x5f20)
+inflateResetKeep	MATCH	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x5ea0)
+inflate_fast	MATCH	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x59b0)
+inflate_table	MATCH	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x78b0)
+init_block	MATCH	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x7d30)
+lm_init	MATCH	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x43a0)
 loadTableWorker	MATCH	ported	crates/core-gamedaemon/src/data_reader_impl.rs:94
+logBufferAlloc	MATCH	replaced	calls LogBufferAllocator::Initialize (the pool of log buffers). Rust log buffers are Vec allocations (log_server::LogArchiveWriteBuffer); there is no pool. (0x1a5000)
+longest_match	MATCH	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x4460)
 md5_init	MATCH	ported	crates/core-gamedaemon/src/md5.rs:30
+operator delete [??3@YAXPEAX0@Z]	DIFF	replaced	Rust allocator
+packetBufferAlloc	MATCH	replaced	calls PacketBufferAllocator::Initialize (the pool of 4000 byte frames). Rust frames are Vec allocations; there is no pool. (0x1a4350)
+parseCIDRAddress	MATCH	ported	crates/core-gamedaemon/src/daemon.rs:87
+pqdownheap	MATCH	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x7db0)
 pre_c_init	MATCH	replaced	Rust std / CRT
 pre_cpp_init	MATCH	replaced	Rust std / CRT
-randomValue2Amount100	MATCH	ported	crates/core-gamedaemon/src/game_math.rs:38
+randomValue2Amount100	MATCH	ported	crates/core-gamedaemon/src/game_math.rs:39
+reKey	DIFF	ported	crates/core-gamedaemon/src/twofish2.rs:252
+read_buf	MATCH	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x42f0)
+scan_tree	MATCH	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x83c0)
+send_all_trees	MATCH	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x8aa0)
+send_tree	MATCH	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x84b0)
+startRepeat	MATCH	replaced	RepeatPacketComposer::PushRepeatCount on a packet and composer. proto::fragment::FragmentPacket::start_repeat (the fragment packet holds the composer). (0x1a4800)
 swprintf	MATCH	replaced	Rust std / CRT
+tryProbability	MATCH	ported	crates/core-gamedaemon/src/game_math.rs:75
+tryProbability10000	MATCH	ported	crates/core-gamedaemon/src/game_math.rs:83
+updatewindow	MATCH	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x6080)
 wmainCRTStartup	MATCH	replaced	Rust std / CRT
+zcalloc	MATCH	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x96a0)
+zcfree	MATCH	dropped	vendor zlib 1.2.8 (upstream source, not game code). No lifted code and no Rust code calls it: the lift keeps it only with a /INCLUDE pragma (LinkStubs.cpp, card lift-gamedaemon-45). No client or peer sees it. A future caller uses a Rust zlib crate. (0x96b0)

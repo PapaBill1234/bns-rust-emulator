@@ -10,16 +10,16 @@
 | Tests | 1 099 pass, 0 fail (after 1.6). fmt, clippy `-D warnings`, Windows check (`x86_64-pc-windows-gnu`) green. |
 | Rust step anchor | bns-lift `6824f3d` (`Docs/Parity/baseline/*.json`, progress row `lift-parity-cgscd-5`) |
 
-## 0. Lead resume (R-4 catch-up runs, updated 2026-11-28 19:34Z)
+## 0. Lead resume (R-4 catch-up runs, updated 2026-11-29 08:30Z)
 
 Read this section, then section 5. Run mode (owner 2026-11-28): one catch-up run per timer start (06:00Z, 18:00Z), brief `private-project/handoffs/rust-catchup-brief.md`. Goal: Rust coverage per exe = C++ lift progress, and a `kr167` path for all lifted client-facing code. Nothing beyond the C++ lift. Run log: `/data/parity-v2/operator/rustcatchup/RUNS.md`.
 
 | Item | Value |
 | --- | --- |
-| Main | see `git log -1`; coverage: `docs/coverage/summary.md` (anchor bns-lift `313b79a`) |
-| Todo per exe | CacheGate 0, SmartCouponDaemon 0, PostOfficeDaemon 0, LobbyGate 0, LobbyDaemon 0, GameDaemon 0 (1 055 symbols: 839 ported, 211 replaced, 5 override) |
+| Main | see `git log -1`; coverage: `docs/coverage/summary.md` (anchor bns-lift `c488cb3`) |
+| Todo per exe | CacheGate 0, SmartCouponDaemon 0, PostOfficeDaemon 0, LobbyGate 0, LobbyDaemon 0, GameDaemon 0 (1 365 symbols: 1 039 ported, 277 replaced, 49 override) |
 | 167 state | LobbyGate: `kr167` dialect (plan steps 1-4 done). Game (plan step 5): seam `proto::game_client` (`GameR2019`, `GameKr167`), table `docs/plan/game-wire-167-vs-2019.md`. All lifted game client commands (11 handlers, 29 messages) go through the seam. 15 have no 167 row in the client draft: kr167 gives `NoPath` (tested). Most 167 ids come from `conf=low` draft rows (❓, delta check passed). |
-| Last run | 2026-11-28 18:00Z: gd-4 (`0ceee99`, 320/320 + game seam), gd-5 (`bd4658c`, 11/11 + client sends moved into the seam). 2 840 tests. |
+| Last run | 2026-11-29 06:00Z: gd-6 (`97395c1`, 181/181: packet util, Fsd, HTTPClient, SyncBuffer, Twofish, Data loaders), gd-7 (`f280df1`, 49/49: LogArchiveFileManager, packet C API, base64), gd-8 (`b946fda`, 45/45: TencentLog, debug tasks). 3 039 tests. No new client-facing message: the 167 state is unchanged. |
 | Brief + scopes | `private-project/bns-wt/r4-scope/BRIEF.md`, `<card>.tsv` |
 | Merge | `bns-wt/r4-scope/merge-ded.sh int/r4-<card> "<msg>"` (git on this host, four gates on bns-ded with cargo +1.99.1), then `python3 tools/coverage/coverage.py --write`, commit docs, push origin and `git push bns-ded-bns:src/bns-rust-emulator main`, `git worktree remove ../bns-wt/r4-<card>`, `ssh bns-ded-bns 'rm -rf ~/target/r4-<card> ~/src/wt/r4-<card>'` |
 | Build host | bns-ded. Agents use `bns-wt/r4-scope/gate-ded.sh` and `ded-cargo.sh`. No target dir on `/data`. Never build2/build3. |
@@ -29,7 +29,7 @@ Running agents: none. Agent limit: 1 card agent at a time, no Workflow, no fan-o
 
 Do not read an agent output file whole; use `tail -c 3000`.
 
-Next run: (1) `coverage.py --check` against bns-lift main; port the new symbols in one card `gd-<n>` (or per exe). (2) Each new lifted client-facing command goes into the matching dialect seam with a `kr167` path or `NoPath`. Open (C++ side, wait for the lift): `NpcParty::Add` is `LIFT_STUB` (dropped ❓); `Property::findMaxId` FieldDef overload stub; wire-2 stubs `setupNpScheduleInfo`, `getGameTimeResponse`; enter world waits on 4 C++ `LIFT_STUB` bodies (`rust-r4-ld-world-2.md`). Follow-ups: `zstdPacketCompress` drop (cglg); `fetch_craft_union_list` has no wire id (`rust-r4-gd-5.md`).
+Next run: (1) `coverage.py --check` against bns-lift main; port the new symbols in one card `gd-<n>` (or per exe). (2) Each new lifted client-facing command goes into the matching dialect seam with a `kr167` path or `NoPath`. Open (Rust side, from gd-6/7/8): host impl of `LogArchiveIo` (`rust-r4-gd-7.md`); host formatter for `TencentLog` records (`rust-r4-gd-8.md`); `ReverseRoundSubkeys` ❓ (twofish, `rust-r4-gd-6.md`). Open (C++ side, wait for the lift): `NpcParty::Add` is `LIFT_STUB` (dropped ❓); `Property::findMaxId` FieldDef overload stub; wire-2 stubs `setupNpScheduleInfo`, `getGameTimeResponse`; enter world waits on 4 C++ `LIFT_STUB` bodies (`rust-r4-ld-world-2.md`). Follow-ups: `zstdPacketCompress` drop (cglg); `fetch_craft_union_list` has no wire id (`rust-r4-gd-5.md`).
 
 
 ## 1-4. Archive

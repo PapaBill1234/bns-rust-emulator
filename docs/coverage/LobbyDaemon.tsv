@@ -1,4 +1,4 @@
-# anchor bns-lift 313b79a	cpp	rust	where
+# anchor bns-lift c488cb3	cpp	rust	where
 AbandonChargeJob::GetDefinition	MATCH	ported	crates/core-lobbydaemon/src/abandon_charge_job.rs:23
 AbandonChargeJob::Initialize	MATCH	ported	crates/core-lobbydaemon/src/abandon_charge_job.rs:49
 AbandonChargeJob::_vtbl	MATCH	replaced	core_lobbydaemon::lobby_job::CliSessionJobKind (enum dispatch; no vtable pointer) (0x5020)
@@ -60,7 +60,7 @@ BLDaemonInfoTable::Update	MATCH	ported	crates/core-lobbydaemon/src/bl_daemon_inf
 BLDaemonInfoTable::add	MATCH	ported	crates/core-lobbydaemon/src/bl_daemon_info.rs:142
 BLDaemonInfoTable::load	DIFF	ported	crates/core-lobbydaemon/src/bl_daemon_info.rs:95
 BLDaemonInfoTable::~BLDaemonInfoTable	MATCH	replaced	Drop (RAII)
-BannedWordFilterLib::FilterName	MATCH	ported	crates/bloodlib/src/banned_word_filter_lib.rs:39
+BannedWordFilterLib::FilterName	MATCH	ported	crates/bloodlib/src/banned_word_filter_lib.rs:41
 BannedWordFilterLoader::CreateFileBuffer	MATCH	replaced	std::fs::read on the host side; a core does no file I/O (R5). LoadNameFilter belongs to the filter card.
 BannedWordFilterLoader::InitBannedWordFilterLoader	MATCH	ported	crates/bloodlib/src/banned_word_filter_loader.rs:140
 BannedWordFilterLoader::LoadNameFilter	EXCLUDED	ported	crates/bloodlib/src/banned_word_filter_loader.rs:172
@@ -341,7 +341,7 @@ FSE_count_simple	MATCH	replaced	zstd crate (third-party C code)
 FragmentPacket::Compose	MATCH	ported	crates/proto/src/fragment.rs:158
 FragmentPacket::FragmentPacket	MATCH	ported	crates/proto/src/fragment.rs:98
 FragmentPacket::FreeSize	MATCH	ported	crates/proto/src/fragment.rs:31
-FragmentPacket::IncRepeatCount	MATCH	ported	crates/proto/src/fragment.rs:183
+FragmentPacket::IncRepeatCount	MATCH	ported	crates/core-gamedaemon/src/publisher_libs.rs:52
 FragmentPacket::~FragmentPacket	MATCH	replaced	Drop (RAII)
 FragmentPacketConcatenater::Add	DIFF	ported	crates/economy/src/thread_free_packet_pump.rs:16
 FragmentPacketConcatenater::AllocSize	MATCH	replaced	proto::fragment::FragmentPacketConcatenater is a plain value in each session; no prototype object
