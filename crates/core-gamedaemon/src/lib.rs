@@ -75,6 +75,7 @@ pub mod lead_the_ball_manager;
 pub mod log_archive;
 pub mod log_archive_file_manager;
 pub mod log_archive_util;
+pub mod log_network;
 pub mod log_server;
 pub mod md5;
 pub mod move_action;
