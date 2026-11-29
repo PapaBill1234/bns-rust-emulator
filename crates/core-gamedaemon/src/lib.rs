@@ -34,6 +34,7 @@ pub mod contribution;
 pub mod creature;
 pub mod creature_misc;
 pub mod daemon;
+pub mod data_load;
 pub mod data_manager;
 pub mod data_reader;
 pub mod data_reader_impl;

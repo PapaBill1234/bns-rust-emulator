@@ -1,0 +1,7 @@
+# symbol	exe	status	note
+# Card r4-gd-6. Format: overrides/lead.tsv.
+Data::DataStaticMemoryManager::Alloc	GameDaemon	replaced	calls Memory::_Manager[1]->Alloc (the data memory pool, 0x616f60). Rust owns the data records in Vec and Box (the global allocator).
+Data::DataStaticMemoryManager::Realloc	GameDaemon	replaced	calls Memory::_Manager[1]->Realloc (0x616f70). Vec grows itself (the global allocator).
+Data::DataStaticMemoryManager::Free	GameDaemon	replaced	calls Memory::_Manager[1]->Free (0x616f90). Drop frees the data records (the global allocator).
+Data::DataManager::FlushLog	GameDaemon	replaced	flushes the 4 data log files (0x61f4c0). The data logs are tracing targets (core_gamedaemon::data_manager::DATA_*_LOG); the host-headless tracing-appender worker writes and flushes them.
+Data::JumpingCharacterData2::JumpingCharacterData2	GameDaemon	dropped	❓ the bns-lift body is empty (review reject, not lifted yet, 0x6179a0). The member init is not known without IDA. Not ported.
