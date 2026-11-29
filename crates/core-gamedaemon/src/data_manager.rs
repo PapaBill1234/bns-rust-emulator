@@ -7,6 +7,8 @@
 use core::fmt;
 use std::collections::BTreeMap;
 
+use crate::data_load;
+
 /// The `tracing` target of the data reader error log file.
 pub const DATA_READER_ERROR_LOG: &str = "data_reader_error";
 /// The `tracing` target of the script loader error log file.
@@ -73,6 +75,35 @@ pub struct DataManager {
     /// PDB: `Data::DataManager::_rankingPvEStageStartInfoMap` (+0x86F0).
     // LIFT: the C++ map holds pointers and tests them for null. The port holds values.
     pub ranking_pv_e_stage_start_info_map: BTreeMap<PvEStageStartInfoId, RankingPvEStageStartInfo>,
+    /// PDB: `Data::DataManager::_expTable` (+0x6410). Index = level. Card gd-6.
+    pub exp_table: Vec<i32>,
+    /// PDB: `Data::DataManager::_masteryExpTable` (+0x6430). Index = mastery level. Card gd-6.
+    pub mastery_exp_table: Vec<i64>,
+    /// PDB: `Data::DataManager::_accountExpTable` (+0x6438). Index = account level. Card gd-6.
+    pub account_exp_table: Vec<i64>,
+    /// PDB: `Data::DataManager::_quotaKeyRecordList` (+0x72D0) with `_quotaKeyRecordListCount` (+0x72CC). Card gd-6.
+    pub quota_key_record_list: Vec<Option<data_load::ContentQuotaRecord>>,
+    /// PDB: `Data::DataManager::_zoneBroadcastSocialActionNpc` (+0x72D8). Card gd-6.
+    pub zone_broadcast_social_action_npc: u64,
+    /// PDB: `Data::DataManager::_zoneBroadcastSocialActionNpc2` (+0x72E0). Card gd-6.
+    pub zone_broadcast_social_action_npc2: u64,
+    /// PDB: `Data::DataManager::_skillByQuestMissionList` (+0x7300). Card gd-6.
+    pub skill_by_quest_mission_list: BTreeMap<u16, data_load::AcquireSkillByQuestMission>,
+    /// PDB: `Data::DataManager::_duelBotTrainingRoomVersion` (+0x7BFC). Card gd-6.
+    pub duel_bot_training_room_version: i16,
+    /// PDB: `Data::DataManager::_mentoringRecordPtr` (+0x7C28). Card gd-6.
+    // LIFT: the C++ keeps a record pointer. The port keeps a copy of the record.
+    pub mentoring_record: Option<data_load::MentoringRecord>,
+    /// PDB: `Data::DataManager::_mentoringEnableVersion` (+0x7C30). Card gd-6.
+    pub mentoring_enable_version: i16,
+    /// PDB: `Data::DataManager::_mentoringLastVersion` (+0x7C32). Card gd-6.
+    pub mentoring_last_version: i16,
+    /// PDB: `Data::DataManager::_boastEventMap` (+0x85E0). Index = boast event subtype. Card gd-6.
+    // LIFT: the C++ type is a `std::multimap` of record pointers. The port keeps the records of one key in a
+    // `Vec` in insert order (the multimap order of equal keys).
+    pub boast_event_map: [BTreeMap<i64, Vec<data_load::BoastEventRecord>>; 6],
+    /// PDB: `Data::DataManager::_additionalServiceItems` (+0xD6B0). Card gd-6.
+    pub additional_service_items: Option<data_load::AdditionalServiceItems>,
 }
 
 impl DataManager {

@@ -1,4 +1,5 @@
-//! `QuestJournal.cpp`: the case type test and the removal of the leave zone rollback and attraction quests.
+//! `QuestJournal.cpp` and `QuestJournal.h` (lift file `questjournal_h.cpp`): the case type test, the removal of
+//! the leave zone rollback and attraction quests and the open quest search.
 
 /// PDB: `QuestJournal` (the two index lists).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -11,6 +12,32 @@ pub struct QuestJournalIndexes {
     pub leave_zone_rollback_quest_idxs: [i32; 3],
     /// PDB: `QuestJournal::_attractionQuestIdxs`.
     pub attraction_quest_idxs: [i32; 5],
+}
+
+/// LIFT: the number of entries of `QuestJournal::_openQuests` (PDB `OpenQuest * [67]`).
+pub const OPEN_QUEST_COUNT: usize = 0x43;
+
+/// PDB: `QuestJournal` (the open quests).
+// LIFT: each entry is the quest id of the open quest (`_questData->_questRecord[1].subtype`). `None` is a null
+// entry. A short `Vec` stands for null entries at the end.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct QuestJournalOpenQuests {
+    /// PDB: `QuestJournal::_openQuests` (+0x20).
+    pub open_quests: Vec<Option<u16>>,
+}
+
+impl QuestJournalOpenQuests {
+    /// PDB: `QuestJournal::findQuestIndex` (GameDaemon 0x454d70).
+    ///
+    /// The index of the first of the 67 open quests with the quest id, or -1.
+    pub fn find_quest_index(&self, quest_id: u16) -> i32 {
+        self.open_quests
+            .iter()
+            .take(OPEN_QUEST_COUNT)
+            .position(|q| *q == Some(quest_id))
+            .and_then(|i| i32::try_from(i).ok())
+            .unwrap_or(-1)
+    }
 }
 
 /// LIFT: the count as a slice length (no negative and not past the array).
@@ -67,6 +94,20 @@ pub fn quest_journal_is_scriptable_case(case_type: i16) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn find_quest_index_branches() {
+        let mut j = QuestJournalOpenQuests {
+            open_quests: vec![None, Some(5), Some(9)],
+        };
+        assert_eq!(j.find_quest_index(9), 2);
+        assert_eq!(j.find_quest_index(4), -1);
+        j.open_quests = vec![None; 70];
+        j.open_quests[66] = Some(4);
+        j.open_quests[67] = Some(8);
+        assert_eq!(j.find_quest_index(4), 66, "the last slot");
+        assert_eq!(j.find_quest_index(8), -1, "past the array");
+    }
 
     #[test]
     fn remove_leave_zone_rollback_branches() {

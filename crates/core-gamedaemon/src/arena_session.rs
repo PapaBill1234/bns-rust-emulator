@@ -3,6 +3,7 @@
 
 use crate::arena_room_manager::ArenaPublicRaidRoom;
 use crate::wide::wcsncpy;
+use contract::wire::{DecodeError, Reader};
 
 impl ArenaPublicRaidRoom {
     /// PDB: `ArenaPublicRaidRoom::GetPcContentsType` (GameDaemon 0x4a500).
@@ -156,6 +157,41 @@ impl DisconnectedArenaSessionInfo {
         self.game_mode = src.game_mode;
         wcsncpy(&mut self.name, &src.name);
     }
+
+    /// PDB: `DisconnectedArenaSessionInfo::Decompose` (GameDaemon 0x4ae50). It reads the 13 fields of the
+    /// session and gives `true` when the packet decompose used 1 byte or more.
+    ///
+    /// The field order: `_disconnectedTime`, `_pcDbId`, `_name` (33 units with the 0), `_teamId`, `_partyId`,
+    /// `_reserveKey`, `_worldId`, `_arenaId`, `_zoneId`, `_geoZoneId`, `_moveType`, `_gameMode`, then a byte that
+    /// the C++ reads into a local and does not use.
+    // LIFT: `Packet::Decompose` is `contract::wire::Reader` (rules of card r4-shared). As in the C++, the fields
+    // before a bad field stay set.
+    // ❓ The format string comes from the caller (no lifted caller). The port reads the field types of the C++
+    // arguments: `q`, `q`, `s`, `q`, `q`, `q`, `d`, `d`, `q`, `d`, `c`, `c`, `c`.
+    pub fn decompose(&mut self, r: &mut Reader<'_>) -> bool {
+        let start = r.pos();
+        let ok = self.decompose_fields(r).is_ok();
+        ok && r.pos() > start
+    }
+
+    /// LIFT: the field reads of `decompose` in turn. The first bad field stops the reads.
+    fn decompose_fields(&mut self, r: &mut Reader<'_>) -> Result<(), DecodeError> {
+        self.disconnected_time = r.i64()?;
+        self.pc_db_id = r.u64()?;
+        let name: Vec<u16> = r.wstr_max(self.name.len() - 1)?.units().collect();
+        wcsncpy(&mut self.name, &name);
+        self.team_id = r.u64()?;
+        self.party_id = r.u64()?;
+        self.reserve_key = r.u64()?;
+        self.world_id = r.i32()?;
+        self.arena_id = r.i32()?;
+        self.zone_id = r.u64()?;
+        self.geo_zone_id = r.u32()?;
+        self.move_type = r.i8()?;
+        self.game_mode = r.i8()?;
+        let _attraction = r.i8()?;
+        Ok(())
+    }
 }
 
 /// PDB: `GameArenaLobbyManager` (the fields that the constructor sets).
@@ -254,6 +290,34 @@ mod tests {
         assert_eq!(dst, DisconnectedArenaSessionInfo::default());
         dst.init(Some(&src));
         assert_eq!(dst, src);
+    }
+
+    #[test]
+    fn disconnected_decompose_reads_fields() {
+        let mut buf = Vec::new();
+        let mut w = contract::wire::Writer::new(&mut buf, 4000);
+        w.i64(-5)
+            .and_then(|w| w.u64(7))
+            .and_then(|w| w.wstr_from_str("kim"))
+            .unwrap();
+        w.u64(1).and_then(|w| w.u64(2)).and_then(|w| w.u64(3)).unwrap();
+        w.i32(4).and_then(|w| w.i32(5)).and_then(|w| w.u64(6)).unwrap();
+        w.u32(8)
+            .and_then(|w| w.i8(1))
+            .and_then(|w| w.i8(2))
+            .and_then(|w| w.i8(9))
+            .unwrap();
+        let mut info = DisconnectedArenaSessionInfo::default();
+        assert!(info.decompose(&mut Reader::new(&buf)));
+        assert_eq!((info.disconnected_time, info.pc_db_id, info.team_id), (-5, 7, 1));
+        assert_eq!((info.party_id, info.reserve_key, info.world_id), (2, 3, 4));
+        assert_eq!((info.arena_id, info.zone_id, info.geo_zone_id), (5, 6, 8));
+        assert_eq!((info.move_type, info.game_mode), (1, 2));
+        assert_eq!(&info.name[..4], &[107, 105, 109, 0]);
+        // A cut packet fails. The fields before the cut stay set.
+        let mut cut = DisconnectedArenaSessionInfo::default();
+        assert!(!cut.decompose(&mut Reader::new(&buf[..20])));
+        assert_eq!((cut.disconnected_time, cut.pc_db_id, cut.team_id), (-5, 7, 0));
     }
 
     #[test]

@@ -2,13 +2,14 @@
 //! the quest table getters.
 //!
 //! LIFT: R15 asks for one module for each C++ file. The two lift files hold one class, thus they share this
-//! module. The loader functions come with later cards.
+//! module. The loader functions are in `quest_table_load` (a new module keeps this file small).
+
+use crate::el_reader_impl::DrEl;
 
 /// PDB: `QuestTableImpl`.
 ///
 /// LIFT: the type is generic over the quest type `Q`, because `Quest` is not ported yet. The C++ keeps two
-/// arrays of `Quest *`. A `None` array is a null pointer. A `None` entry is a null `Quest *`. The `_el` field
-/// comes with later cards.
+/// arrays of `Quest *`. A `None` array is a null pointer. A `None` entry is a null `Quest *`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct QuestTableImpl<Q> {
     /// PDB: `QuestTableImpl::_maxQuestId` (+8).
@@ -19,6 +20,8 @@ pub struct QuestTableImpl<Q> {
     pub quest_array: Option<Vec<Option<Q>>>,
     /// PDB: `QuestTableImpl::_questListArray` (+24).
     pub quest_list_array: Option<Vec<Q>>,
+    /// PDB: `QuestTableImpl::_el` (+32). The header that the loaders read last.
+    pub el: DrEl,
 }
 
 impl<Q> Default for QuestTableImpl<Q> {
@@ -35,6 +38,7 @@ impl<Q> QuestTableImpl<Q> {
             quest_list_size: 0,
             quest_array: None,
             quest_list_array: None,
+            el: DrEl::default(),
         }
     }
 
@@ -80,6 +84,7 @@ mod tests {
             quest_list_size: 2,
             quest_array: Some(vec![Some(10), None, Some(30)]),
             quest_list_array: Some(vec![10, 30]),
+            el: DrEl::default(),
         }
     }
 

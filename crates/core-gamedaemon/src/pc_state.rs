@@ -237,6 +237,19 @@ pub struct PcArena {
 }
 
 impl PcArena {
+    /// PDB: `Pc::IsInArenaOrArenaLobby` (GameDaemon 0x601020).
+    ///
+    /// True in the sessions `MOVE_TO_ARENA_LOBBY`, `IN_ARENA_LOBBY`, `MOVE_TO_ARENA` and `IN_ARENA`.
+    pub fn is_in_arena_or_arena_lobby(&self) -> bool {
+        matches!(
+            self.arena_session,
+            ArenaSession::MoveToArenaLobby
+                | ArenaSession::InArenaLobby
+                | ArenaSession::MoveToArena
+                | ArenaSession::InArena
+        )
+    }
+
     /// PDB: `Pc::BeginArenaLobbyReservation` (GameDaemon 0x5fc9f0).
     ///
     /// Only a pc in the world can start. It returns false in all other states.
@@ -409,9 +422,13 @@ pub struct CraftUnion {
     pub union_exp: i16,
 }
 
-/// PDB: `CraftInfo`. Only the field that the ported functions use.
+/// PDB: `CraftInfo`. Only the fields that the ported functions use.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct CraftInfo {
+    /// PDB: `CraftInfo::recipeId` (+0x20).
+    pub recipe_id: i32,
+    /// PDB: `CraftInfo::groupAlias` (+0x28).
+    pub group_alias: u64,
     /// PDB: `CraftInfo::unionType` (+0x30).
     pub union_type: i8,
 }
@@ -423,9 +440,44 @@ pub struct PcCraft {
     pub craft_list: Vec<Option<CraftInfo>>,
     /// PDB: `Pc::_craftUnion` (+0x9570).
     pub craft_union: [CraftUnion; 2],
+    /// PDB: `Pc::_craftUnionCount` (+0x9578).
+    pub craft_union_count: i8,
 }
 
 impl PcCraft {
+    /// PDB: `Pc::IsJoinedCraftUnion` (GameDaemon 0x6083a0).
+    ///
+    /// False when the union count is 0. Else true when a union slot has the type.
+    // BUG: the C++ does not skip an empty slot, thus union type 0 matches an empty slot. The port keeps it.
+    pub fn is_joined_craft_union(&self, union_type: i8) -> bool {
+        if self.craft_union_count == 0 {
+            return false;
+        }
+        self.craft_union
+            .iter()
+            .any(|union| union.union_type == union_type)
+    }
+
+    /// PDB: `Pc::GetCraftUnionExp` (GameDaemon 0x6084c0).
+    ///
+    /// The exp of the first non-empty union slot with the type, or -1.
+    pub fn get_craft_union_exp(&self, union_type: i8) -> i16 {
+        self.craft_union
+            .iter()
+            .find(|union| union.union_type != 0 && union.union_type == union_type)
+            .map_or(-1, |union| union.union_exp)
+    }
+
+    /// PDB: `Pc::IsRegisteredCraftRecipe` (GameDaemon 0x608720).
+    ///
+    /// True when a craft entry has the recipe id or the group alias. Null entries are skipped.
+    pub fn is_registered_craft_recipe(&self, recipe_id: i32, group_alias: u64) -> bool {
+        self.craft_list
+            .iter()
+            .flatten()
+            .any(|craft| craft.recipe_id == recipe_id || craft.group_alias == group_alias)
+    }
+
     /// PDB: `Pc::HasCraft` (GameDaemon 0x608300).
     pub fn has_craft(&self, union_type: i8) -> bool {
         self.craft_list
@@ -454,6 +506,40 @@ impl PcCraft {
             }
         }
         packet.pop_repeat_count()
+    }
+}
+
+/// LIFT: the number of entries of `Pc::_rankingRetrieveTime` (PDB `__int64 [16]`).
+pub const RANKING_RETRIEVE_TIME_COUNT: usize = 16;
+
+/// The ranking part of `Pc` (PDB `Pc::_rankingRetrieveTime`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PcRanking {
+    /// PDB: `Pc::_rankingRetrieveTime` (+0x4EB0). One time for each season contents type.
+    pub ranking_retrieve_time: [i64; RANKING_RETRIEVE_TIME_COUNT],
+}
+
+impl PcRanking {
+    /// PDB: `Pc::EnableToRetrieveMyRanking` (GameDaemon 0x607550).
+    ///
+    /// False for a type that is not in 1..=15. Else true when more than `my_ranking_refresh_interval`
+    /// (`ContentsRuleConfig::_myRankingRefreshInterval`) seconds went by since the last retrieve. `now` is
+    /// `_time64(nullptr)` (R5).
+    pub fn enable_to_retrieve_my_ranking(
+        &self,
+        season_contents_type: i8,
+        now: i64,
+        my_ranking_refresh_interval: i64,
+    ) -> bool {
+        if !(1..=15).contains(&season_contents_type) {
+            return false;
+        }
+        let last = usize::try_from(season_contents_type)
+            .ok()
+            .and_then(|i| self.ranking_retrieve_time.get(i))
+            .copied()
+            .unwrap_or(0);
+        my_ranking_refresh_interval < now.wrapping_sub(last)
     }
 }
 
@@ -983,9 +1069,86 @@ mod tests {
     }
 
     #[test]
+    fn is_in_arena_or_arena_lobby_sessions() {
+        let mut a = PcArena::default();
+        for (session, expect) in [
+            (ArenaSession::None, false),
+            (ArenaSession::InWorld, false),
+            (ArenaSession::MoveToArenaLobby, true),
+            (ArenaSession::InArenaLobby, true),
+            (ArenaSession::ReturnToGame, false),
+            (ArenaSession::MoveToArena, true),
+            (ArenaSession::InArena, true),
+        ] {
+            a.arena_session = session;
+            assert_eq!(a.is_in_arena_or_arena_lobby(), expect, "{session:?}");
+        }
+    }
+
+    #[test]
+    fn is_joined_craft_union_branches() {
+        let mut c = PcCraft::default();
+        c.craft_union[1].union_type = 3;
+        assert!(!c.is_joined_craft_union(3), "count 0");
+        c.craft_union_count = 1;
+        assert!(c.is_joined_craft_union(3));
+        assert!(!c.is_joined_craft_union(4));
+        assert!(c.is_joined_craft_union(0), "BUG: type 0 matches the empty slot 0");
+    }
+
+    #[test]
+    fn get_craft_union_exp_branches() {
+        let mut c = PcCraft::default();
+        c.craft_union[1] = CraftUnion {
+            union_type: 3,
+            union_exp: 70,
+        };
+        assert_eq!(c.get_craft_union_exp(3), 70);
+        assert_eq!(c.get_craft_union_exp(0), -1, "empty slots are skipped");
+        assert_eq!(c.get_craft_union_exp(5), -1);
+    }
+
+    #[test]
+    fn is_registered_craft_recipe_branches() {
+        let c = PcCraft {
+            craft_list: vec![
+                None,
+                Some(CraftInfo {
+                    recipe_id: 10,
+                    group_alias: 20,
+                    ..CraftInfo::default()
+                }),
+            ],
+            ..PcCraft::default()
+        };
+        assert!(c.is_registered_craft_recipe(10, 0), "recipe id");
+        assert!(c.is_registered_craft_recipe(0, 20), "group alias");
+        assert!(!c.is_registered_craft_recipe(11, 21));
+    }
+
+    #[test]
+    fn enable_to_retrieve_my_ranking_branches() {
+        let mut r = PcRanking::default();
+        r.ranking_retrieve_time[3] = 1000;
+        assert!(!r.enable_to_retrieve_my_ranking(0, 5000, 60), "type 0");
+        assert!(!r.enable_to_retrieve_my_ranking(16, 5000, 60), "type 16");
+        assert!(r.enable_to_retrieve_my_ranking(3, 1061, 60));
+        assert!(
+            !r.enable_to_retrieve_my_ranking(3, 1060, 60),
+            "interval not passed"
+        );
+    }
+
+    #[test]
     fn has_craft_skips_null_entries() {
         let c = PcCraft {
-            craft_list: vec![None, Some(CraftInfo { union_type: 4 })],
+            craft_list: vec![
+                None,
+                Some(CraftInfo {
+                    union_type: 4,
+                    ..CraftInfo::default()
+                }),
+            ],
             ..PcCraft::default()
         };
         assert!(c.has_craft(4));

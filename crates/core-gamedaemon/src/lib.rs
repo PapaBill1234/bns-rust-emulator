@@ -7,7 +7,8 @@
 //! `docs/handoffs/rust-r4-gd-3.md`. Card gd-4 ports the fourth wave (320 symbols) and adds the game client seam
 //! (`game_packet_handler`, `proto::game_client`). See `docs/handoffs/rust-r4-gd-4.md`. Card gd-5 ports the 11
 //! `Data::DataManager` symbols (`data_manager`) and moves the `Pc` sends into the seam. See
-//! `docs/handoffs/rust-r4-gd-5.md`.
+//! `docs/handoffs/rust-r4-gd-5.md`. Card gd-6 ports the 181 symbols that bns-lift `9c24377` added (data
+//! manager, data reader, small getters). See `docs/handoffs/rust-r4-gd-6.md`.
 
 #![forbid(unsafe_code)]
 
@@ -28,13 +29,16 @@ pub mod brain;
 pub mod brain_raid_boss;
 pub mod capture_the_flag;
 pub mod challenge_party_attraction_state;
+pub mod content_quota;
 pub mod contribution;
 pub mod creature;
 pub mod creature_misc;
 pub mod daemon;
+pub mod data_load;
 pub mod data_manager;
 pub mod data_reader;
 pub mod data_reader_impl;
+pub mod dr_util;
 pub mod duel_bot;
 pub mod duel_bot_challenge_attraction_state;
 pub mod duel_bot_spawn;
@@ -43,7 +47,9 @@ pub mod duel_round;
 pub mod effect;
 pub mod effect_content;
 pub mod effect_content_1;
+pub mod el_reader_impl;
 pub mod env_obj;
+pub mod fsd_composer;
 pub mod game_daemon;
 pub mod game_daemon_info;
 pub mod game_locale;
@@ -53,6 +59,7 @@ pub mod game_packet_handler;
 pub mod game_tran;
 pub mod geo_world;
 pub mod guild_misc;
+pub mod http_client;
 pub mod id_manager;
 pub mod instant_payment;
 pub mod inventory_action;
@@ -60,6 +67,7 @@ pub mod item;
 pub mod item_pouch;
 pub mod lead_the_ball_manager;
 pub mod log_archive;
+pub mod log_archive_util;
 pub mod log_server;
 pub mod md5;
 pub mod move_action;
@@ -67,6 +75,7 @@ pub mod npc;
 pub mod npc_party;
 pub mod npc_spawn_info;
 pub mod npc_squad;
+pub mod packet_util;
 pub mod party_battle_manager;
 pub mod party_match_maker;
 pub mod pc;
@@ -75,9 +84,12 @@ pub mod pc_state;
 pub mod peer_log_handler;
 pub mod petition;
 pub mod property;
+pub mod property_db;
+pub mod property_sync;
 pub mod public_raid;
 pub mod quest_journal;
 pub mod quest_table_impl;
+pub mod quest_table_load;
 pub mod raid_dungeon;
 pub mod ranking_reward;
 pub mod ranking_season;
@@ -95,9 +107,11 @@ pub mod skill_training_room;
 pub mod string_builder;
 pub mod summoned;
 pub mod table_impl;
+pub mod task;
 pub mod team;
 pub mod time_based_play;
 pub mod transaction_expire_checker;
+pub mod twofish2;
 pub mod user;
 pub mod war_field_attraction_state;
 pub mod wide;

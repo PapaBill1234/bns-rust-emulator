@@ -25,6 +25,9 @@ pub struct GuildMembers {
     pub waiting_guild_member: [u64; GUILD_MEMBER_MAX],
     /// PDB: `Guild::_waitingGuildMemberCount`.
     pub waiting_guild_member_count: i32,
+    /// PDB: `Guild::Member::name` of `Guild::_guildMember`.
+    // LIFT: a short `Vec` stands for empty names at the end.
+    pub guild_member_name: Vec<Vec<u16>>,
 }
 
 impl Default for GuildMembers {
@@ -34,6 +37,7 @@ impl Default for GuildMembers {
             guild_member_count: 0,
             waiting_guild_member: [0; GUILD_MEMBER_MAX],
             waiting_guild_member_count: 0,
+            guild_member_name: Vec::new(),
         }
     }
 }
@@ -50,6 +54,23 @@ fn find_member(list: &[u64; GUILD_MEMBER_MAX], count: i32, pc_db_id: u64) -> i32
 }
 
 impl GuildMembers {
+    /// PDB: `Guild::findByPcName` (GameDaemon 0xfa770).
+    ///
+    /// The index of the first of the 100 members with the name (`_wcsicmp`), or -1. A count of 0 or less
+    /// gives -1.
+    pub fn find_by_pc_name(&self, pc_name: &[u16]) -> i32 {
+        if self.guild_member_count <= 0 {
+            return -1;
+        }
+        (0..GUILD_MEMBER_MAX)
+            .position(|i| {
+                let name = self.guild_member_name.get(i).map_or(&[][..], Vec::as_slice);
+                crate::wide::wcsicmp(name, pc_name) == 0
+            })
+            .and_then(|i| i32::try_from(i).ok())
+            .unwrap_or(-1)
+    }
+
     /// PDB: `Guild::findByPcDbId` (GameDaemon 0xfa740). The index, or -1.
     pub fn find_by_pc_db_id(&self, pc_db_id: u64) -> i32 {
         find_member(&self.guild_member, self.guild_member_count, pc_db_id)
@@ -109,6 +130,27 @@ pub struct GuildContribution {
 }
 
 impl GuildContribution {
+    /// PDB: `GuildContribution::TopContributionGroupId` (GameDaemon 0x994e0).
+    ///
+    /// The guild id of the first list entry, or 0 when the list is empty.
+    pub fn top_contribution_group_id(&self) -> i64 {
+        if self.contribution_list_count <= 0 {
+            return 0;
+        }
+        // PARITY: the C++ gives the unsigned guild id as `__int64`.
+        self.contribution_list[0].guild_id.cast_signed()
+    }
+
+    /// PDB: `GuildContribution::TotalDamage` (GameDaemon 0x99500).
+    ///
+    /// The damage entry 1 of the first list entry, or 0 when the list is empty.
+    pub fn total_damage(&self) -> i64 {
+        if self.contribution_list_count <= 0 {
+            return 0;
+        }
+        self.contribution_list[0].damage[1]
+    }
+
     /// PDB: `GuildContribution::Reset` (GameDaemon 0x99520).
     pub fn reset(&mut self) {
         self.base.total_damage = 0;
@@ -132,6 +174,25 @@ pub struct FactionContribution {
 }
 
 impl FactionContribution {
+    /// PDB: `FactionContribution::Reset` (GameDaemon 0x98e40).
+    pub fn reset(&mut self) {
+        self.base.total_damage = 0;
+        self.first_attack_faction = 0;
+        self.main_faction1_damage = [0; 2];
+        self.main_faction2_damage = [0; 2];
+    }
+
+    /// PDB: `FactionContribution::TotalDamage` (GameDaemon 0x98e00).
+    ///
+    /// The damage entry 1 of the top faction (1 or 2). Another top faction gives 0.
+    pub fn total_damage(&self) -> i64 {
+        match self.top_contribution_group_id() {
+            1 => self.main_faction1_damage[1],
+            2 => self.main_faction2_damage[1],
+            _ => 0,
+        }
+    }
+
     /// PDB: `FactionContribution::TopContributionGroupId` (GameDaemon 0x98dd0).
     ///
     /// The faction with more damage (entry 0). A tie gives the first attack faction.
@@ -427,6 +488,45 @@ mod tests {
         c.contribution_list[1].damage[0] = 9;
         c.reset();
         assert_eq!(c, GuildContribution::default());
+    }
+
+    #[test]
+    fn find_by_pc_name_branches() {
+        let mut g = GuildMembers {
+            guild_member_name: vec![Vec::new(), crate::wide::utf16("Abc")],
+            ..GuildMembers::default()
+        };
+        assert_eq!(g.find_by_pc_name(&crate::wide::utf16("abc")), -1, "count 0");
+        g.guild_member_count = 1;
+        assert_eq!(g.find_by_pc_name(&crate::wide::utf16("aBC")), 1);
+        assert_eq!(g.find_by_pc_name(&crate::wide::utf16("x")), -1);
+    }
+
+    #[test]
+    fn guild_contribution_top_and_total() {
+        let mut c = GuildContribution::default();
+        c.contribution_list[0].guild_id = 77;
+        c.contribution_list[0].damage = [1, 2];
+        assert_eq!((c.top_contribution_group_id(), c.total_damage()), (0, 0), "empty");
+        c.contribution_list_count = 1;
+        assert_eq!((c.top_contribution_group_id(), c.total_damage()), (77, 2));
+    }
+
+    #[test]
+    fn faction_contribution_reset_and_total() {
+        let mut f = FactionContribution {
+            base: NpcContribution { total_damage: 3 },
+            first_attack_faction: 1,
+            main_faction1_damage: [5, 50],
+            main_faction2_damage: [4, 40],
+        };
+        assert_eq!(f.total_damage(), 50, "faction 1");
+        f.main_faction2_damage[0] = 6;
+        assert_eq!(f.total_damage(), 40, "faction 2");
+        f.reset();
+        assert_eq!(f, FactionContribution::default());
+        f.first_attack_faction = 0;
+        assert_eq!(f.total_damage(), 0, "no top faction");
     }
 
     #[test]

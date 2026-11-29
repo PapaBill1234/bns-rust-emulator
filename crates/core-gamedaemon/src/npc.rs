@@ -65,6 +65,22 @@ pub struct NpcRecord {
     pub r_support_power_modify: i16,
     /// PDB: `Data::NpcRecord::r_hypermove_power_modify` (+0x914).
     pub r_hypermove_power_modify: i16,
+    /// PDB: `Data::NpcRecord::key` (+0x8). Card gd-6.
+    pub key: u64,
+    /// PDB: `Data::NpcRecord::brain_parameters` (+0x20). Card gd-6.
+    pub brain_parameters: u64,
+    /// PDB: `Data::NpcRecord::radius` (+0x34). Card gd-6.
+    pub radius: i16,
+    /// PDB: `Data::NpcRecord::formal_radius` (+0x36). Card gd-6.
+    pub formal_radius: i16,
+    /// PDB: `Data::NpcRecord::scale` (+0x38). Card gd-6.
+    pub scale: i16,
+    /// PDB: `Data::NpcRecord::immune_skill_attribute` (+0x4C). Card gd-6.
+    pub immune_skill_attribute: [i8; 8],
+    /// PDB: `Data::NpcRecord::check_challenge` (+0x8D6). Card gd-6.
+    pub check_challenge: [i8; 17],
+    /// PDB: `Data::NpcRecord::challenge_difficulty_type` (+0x8E7). Card gd-6.
+    pub challenge_difficulty_type: [i8; 17],
 }
 
 /// PDB: `Npc`. Only the field that the ported getters read.
@@ -264,6 +280,7 @@ mod tests {
             r_defend_abnormal_dodge_modify: 128,
             r_support_power_modify: 129,
             r_hypermove_power_modify: 130,
+            ..NpcRecord::default()
         };
         let x = Npc { data: rec };
         let got = [

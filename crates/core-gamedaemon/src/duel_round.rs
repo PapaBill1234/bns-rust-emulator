@@ -1,4 +1,4 @@
-//! `DuelManager.cpp`, `TagMatchDuelManager.cpp` and `DeathMatchDuelManager.cpp`: the round reset, the ready test,
+//! `DuelManager.cpp`, `DuelManager.h`, `TagMatchDuelManager.cpp` and `DeathMatchDuelManager.cpp`: the round reset, the ready test,
 //! the duel type tests and the game result choice.
 
 /// PDB: `DuelGameResult`.
@@ -38,6 +38,8 @@ pub struct DuelMember {
     pub is_deported: bool,
     /// PDB: `DuelMember::_attackDamage`.
     pub attack_damage: i64,
+    /// LIFT: the `dead` flag of `DuelMember::_pc` (the C++ reads it through the pointer).
+    pub pc_dead: bool,
 }
 
 impl DuelMember {
@@ -68,6 +70,18 @@ impl DuelMember {
 /// PDB: `DuelTeam`. Only the fields that the ported functions use.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct DuelTeam {
+    /// PDB: `DuelTeam::_teamIndex` (+0x8).
+    pub team_index: i32,
+    /// PDB: `DuelTeam::_reserveKey` (+0x28).
+    pub reserve_key: i64,
+    /// PDB: `DuelTeam::_maxMemberCount` (+0x30).
+    pub max_member_count: i32,
+    /// PDB: `DuelTeam::_ratingScore` (+0x34).
+    pub rating_score: i32,
+    /// PDB: `DuelTeam::_maxRatingScore` (+0x38).
+    pub max_rating_score: i32,
+    /// PDB: `DuelTeam::_totalRatingScore` (+0x3C).
+    pub total_rating_score: i32,
     /// PDB: `DuelTeam::_teamAttackDamage` (+0x40).
     pub team_attack_damage: i64,
     /// LIFT: `DuelTeam::_members.size()` (`DuelTeam::IsTeamEmpty` is inline).
@@ -75,9 +89,68 @@ pub struct DuelTeam {
 }
 
 impl DuelTeam {
+    /// PDB: `DuelTeam::DuelTeam` (GameDaemon 0x27bb0).
+    ///
+    /// The team has no member. All other fields are 0.
+    pub fn new(team_index: i32, max_member_count: i32) -> Self {
+        Self {
+            team_index,
+            max_member_count,
+            ..Self::default()
+        }
+    }
+
+    /// PDB: `DuelTeam::IsTeamMemberAllDead` (GameDaemon 0xb1860).
+    ///
+    /// False when a member that entered the round is not dead. Else true (also with no member).
+    // LIFT: the team keeps only the member count. The caller gives the members (`DuelTeam::_members`).
+    pub fn is_team_member_all_dead(members: &[DuelMember]) -> bool {
+        !members.iter().any(|m| m.round_entrance && !m.pc_dead)
+    }
+
     /// PDB: `DuelTeam::ResetRound` (GameDaemon 0xb1cf0).
     pub fn reset_round(&mut self) {
         self.team_attack_damage = 0;
+    }
+}
+
+/// PDB: `TagMatchDuelMember`. Only the fields that the ported functions use.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct TagMatchDuelMember {
+    /// PDB: `DuelMember` (the base).
+    pub base: DuelMember,
+    /// PDB: `TagMatchDuelMember::_duelOrder` (+40).
+    pub duel_order: i8,
+    /// PDB: `TagMatchDuelMember::_spawnIndex` (+44).
+    pub spawn_index: i32,
+    /// PDB: `TagMatchDuelMember::_takeTagTokenLimitTime` (+48).
+    pub take_tag_token_limit_time: i64,
+    /// PDB: `TagMatchDuelMember::_duelSkillCount` (+56).
+    pub duel_skill_count: [i32; 2],
+}
+
+impl TagMatchDuelMember {
+    /// PDB: `TagMatchDuelMember::ResetRound` (GameDaemon 0x1d0560).
+    ///
+    /// The `DuelMember` round fields go back to the start values. The skill counts come from the rule config
+    /// (`RuleConfig::_duelMaxTagSkillUsageCount`, `RuleConfig::_duelMaxInterferenceSkillUsageCount`).
+    pub fn reset_round(
+        &mut self,
+        duel_max_tag_skill_usage_count: i32,
+        duel_max_interference_skill_usage_count: i32,
+    ) {
+        self.base.arena_position = ARENAPOSITION_WAITING;
+        self.base.round_ready = false;
+        self.base.round_entrance = false;
+        self.base.is_deported = false;
+        self.base.attack_damage = 0;
+        self.duel_order = 0;
+        self.spawn_index = -1;
+        self.take_tag_token_limit_time = 0;
+        self.duel_skill_count = [
+            duel_max_tag_skill_usage_count,
+            duel_max_interference_skill_usage_count,
+        ];
     }
 }
 
@@ -214,6 +287,7 @@ mod tests {
             round_entrance: true,
             is_deported: true,
             attack_damage: 9,
+            pc_dead: false,
         };
         m.reset_round();
         assert_eq!(
@@ -226,13 +300,15 @@ mod tests {
         let mut t = DuelTeam {
             team_attack_damage: 5,
             member_count: 2,
+            ..DuelTeam::default()
         };
         t.reset_round();
         assert_eq!(
             t,
             DuelTeam {
                 team_attack_damage: 0,
-                member_count: 2
+                member_count: 2,
+                ..DuelTeam::default()
             }
         );
         let mut tt = TagMatchDuelTeam {
@@ -248,9 +324,74 @@ mod tests {
             TagMatchDuelTeam {
                 base: DuelTeam {
                     team_attack_damage: 0,
-                    member_count: 2
+                    member_count: 2,
+                    ..DuelTeam::default()
                 },
                 ..TagMatchDuelTeam::default()
+            }
+        );
+    }
+
+    #[test]
+    fn duel_team_new_sets_index_and_max() {
+        let t = DuelTeam::new(1, 3);
+        assert_eq!((t.team_index, t.max_member_count), (1, 3));
+        assert_eq!(
+            DuelTeam {
+                team_index: 0,
+                max_member_count: 0,
+                ..t
+            },
+            DuelTeam::default()
+        );
+    }
+
+    #[test]
+    fn is_team_member_all_dead_branches() {
+        let alive_in = DuelMember {
+            round_entrance: true,
+            ..DuelMember::default()
+        };
+        let dead_in = DuelMember {
+            round_entrance: true,
+            pc_dead: true,
+            ..DuelMember::default()
+        };
+        let alive_out = DuelMember::default();
+        assert!(DuelTeam::is_team_member_all_dead(&[]), "no member");
+        assert!(DuelTeam::is_team_member_all_dead(&[dead_in, alive_out]));
+        assert!(!DuelTeam::is_team_member_all_dead(&[dead_in, alive_in]));
+    }
+
+    #[test]
+    fn tag_match_duel_member_reset_round() {
+        let mut m = TagMatchDuelMember {
+            base: DuelMember {
+                arena_position: 3,
+                round_ready: true,
+                round_entrance: true,
+                is_deported: true,
+                attack_damage: 9,
+                pc_dead: true,
+            },
+            duel_order: 2,
+            spawn_index: 4,
+            take_tag_token_limit_time: 8,
+            duel_skill_count: [0, 0],
+        };
+        m.reset_round(3, 1);
+        assert_eq!(
+            m,
+            TagMatchDuelMember {
+                base: DuelMember {
+                    arena_position: ARENAPOSITION_WAITING,
+                    pc_dead: true,
+                    ..DuelMember::default()
+                },
+                duel_order: 0,
+                spawn_index: -1,
+                take_tag_token_limit_time: 0,
+                duel_skill_count: [3, 1],
             }
         );
     }

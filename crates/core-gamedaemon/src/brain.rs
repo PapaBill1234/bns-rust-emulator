@@ -44,9 +44,51 @@ pub struct BrainBase {
     pub stack: [i32; BRAIN_STACK_SIZE],
     /// PDB: `BrainBase::_top` (+0x74).
     pub top: i32,
+    /// PDB: `BrainBase::_curTargetIndex` (+0x12).
+    pub cur_target_index: i8,
+    /// PDB: `BrainBase::_hateTourValue` (+0x13).
+    pub hate_tour_value: u8,
 }
 
 impl BrainBase {
+    /// LIFT: the inline `BrainBase::GetState` of lift file `brainbase_h.cpp`. The state at the top of the stack,
+    /// or `STATE_INVALID` when `_top` is not in 0..16.
+    fn top_state(&self) -> i32 {
+        usize::try_from(self.top)
+            .ok()
+            .and_then(|i| self.stack.get(i))
+            .copied()
+            .unwrap_or(brain_const_state::STATE_INVALID)
+    }
+
+    /// PDB: `BrainBase::IsPeace` (GameDaemon 0x34f040).
+    ///
+    /// True when the top state is not a combat state (`STATE_COMBAT_SEQ` or `STATE_RETURN`).
+    pub fn is_peace(&self) -> bool {
+        !matches!(
+            self.top_state(),
+            brain_const_state::STATE_COMBAT_SEQ | brain_const_state::STATE_RETURN
+        )
+    }
+
+    /// PDB: `BrainBase::ResetAllHates` (GameDaemon 0x400d10).
+    ///
+    /// Calls the virtual `ResetHateByIndex(i, reason)` for each hate slot. Then the current target index is -1
+    /// and the hate tour value is 0.
+    // LIFT: `_hateMax` is the length of `hates`. The virtual slot is the closure.
+    pub fn reset_all_hates(
+        &mut self,
+        reason: &str,
+        mut reset_hate_by_index: impl FnMut(&mut Self, i32, &str),
+    ) {
+        let hate_max = i32::try_from(self.hates.len()).unwrap_or(i32::MAX);
+        for i in 0..hate_max {
+            reset_hate_by_index(self, i, reason);
+        }
+        self.cur_target_index = -1;
+        self.hate_tour_value = 0;
+    }
+
     /// PDB: `BrainBase::pushState` (GameDaemon 0x402910).
     ///
     /// An overflow writes the C++ log, resets the stack to `STATE_SPAWN` and then writes `state` at 0.
@@ -260,6 +302,34 @@ mod tests {
         b.stack[0] = STATE_TALK;
         assert_eq!(b.pop_state(STATE_ACT_SEQ), STATE_ACT_SEQ);
         assert_eq!((b.top, b.stack[0]), (0, STATE_ACT_SEQ));
+    }
+
+    #[test]
+    fn is_peace_branches() {
+        let mut b = BrainBase::default();
+        b.stack[0] = STATE_TALK;
+        assert!(b.is_peace(), "talk");
+        b.stack[0] = STATE_COMBAT_SEQ;
+        assert!(!b.is_peace(), "combat");
+        b.stack[0] = STATE_RETURN;
+        assert!(!b.is_peace(), "return");
+        b.top = 16;
+        assert!(b.is_peace(), "top out of range gives STATE_INVALID");
+    }
+
+    #[test]
+    fn reset_all_hates_calls_each_slot() {
+        let mut b = BrainBase {
+            hates: vec![1, 2, 3],
+            cur_target_index: 2,
+            hate_tour_value: 9,
+            ..Default::default()
+        };
+        let mut seen = Vec::new();
+        b.reset_all_hates("why", |_, i, r| seen.push((i, r.to_owned())));
+        assert_eq!(seen.len(), 3);
+        assert_eq!(seen[2], (2, "why".to_owned()));
+        assert_eq!((b.cur_target_index, b.hate_tour_value), (-1, 0));
     }
 
     #[test]

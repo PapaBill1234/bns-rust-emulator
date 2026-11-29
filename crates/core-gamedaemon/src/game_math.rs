@@ -1,4 +1,5 @@
-//! `getAngle` and `randomValue2Amount100` (C++ `gamemath_h.cpp`), and the 2 `GameObject` virtual
+//! `getAngle` and `randomValue2Amount100` (C++ `gamemath_h.cpp`), `tryProbability` and `tryProbability10000`
+//! (C++ `gamemath_cpp.cpp`), and the 2 `GameObject` virtual
 //! defaults that only log (C++ `gameobject.cpp`).
 
 /// PDB `vector16`: a position in 16 bit units.
@@ -48,6 +49,49 @@ pub fn random_value2_amount100<R: CrtRand + ?Sized>(rng: &mut R) -> i32 {
     }
 }
 
+/// LIFT: the shared body of `tryProbability` and `tryProbability10000`. With the random value 2 config, a
+/// draw of `limit` or more is drawn again, then the value is divided by `div`. Else the value is `rand() % range`.
+fn try_probability_in<R: CrtRand + ?Sized>(
+    rng: &mut R,
+    use_random_value2: bool,
+    probability: i32,
+    limit: u32,
+    div: u32,
+    range: u32,
+) -> bool {
+    let value = if use_random_value2 {
+        loop {
+            let v = rng.rand();
+            if v < limit {
+                break v / div;
+            }
+        }
+    } else {
+        rng.rand() % range
+    };
+    i64::from(value) < i64::from(probability)
+}
+
+/// PDB: `tryProbability` (GameDaemon 0xd5840).
+///
+/// True with `probability` percent. `use_random_value2` is `GamedConfig::_userandomValue2`: then a draw of
+/// 0x7FBC or more is drawn again and the value is `v / 0x147`. Else the value is `rand() % 100`.
+pub fn try_probability<R: CrtRand + ?Sized>(rng: &mut R, use_random_value2: bool, probability: i32) -> bool {
+    try_probability_in(rng, use_random_value2, probability, 0x7FBC, 0x147, 100)
+}
+
+/// PDB: `tryProbability10000` (GameDaemon 0xd58d0).
+///
+/// True with `probability` in 10000. With `use_random_value2`, a draw of 0x7530 or more is drawn again and the
+/// value is `v / 3`. Else the value is `rand() % 10000`.
+pub fn try_probability10000<R: CrtRand + ?Sized>(
+    rng: &mut R,
+    use_random_value2: bool,
+    probability: i32,
+) -> bool {
+    try_probability_in(rng, use_random_value2, probability, 0x7530, 3, 10000)
+}
+
 /// PDB: `GameObject::Think` (GameDaemon 0x36c580).
 ///
 /// The base class default: a subclass that thinks overrides it.
@@ -81,6 +125,33 @@ mod tests {
 
     fn v(x: i16, y: i16) -> Vector16 {
         Vector16 { x, y, z: 0 }
+    }
+
+    #[test]
+    fn try_probability_branches() {
+        // random value 2: 0x7FBC is drawn again; 0x147 * 50 / 0x147 = 50.
+        let mut r = Seq(vec![0x7FBC, 0x147 * 50]);
+        assert!(!try_probability(&mut r, true, 50));
+        assert!(r.0.is_empty());
+        let mut r = Seq(vec![0x147 * 50]);
+        assert!(try_probability(&mut r, true, 51));
+        let mut r = Seq(vec![349]);
+        assert!(try_probability(&mut r, false, 50), "349 % 100 = 49");
+        let mut r = Seq(vec![350]);
+        assert!(!try_probability(&mut r, false, 50));
+    }
+
+    #[test]
+    fn try_probability10000_branches() {
+        let mut r = Seq(vec![0x7530, 2999]);
+        assert!(try_probability10000(&mut r, true, 1000), "2999 / 3 = 999");
+        assert!(r.0.is_empty());
+        let mut r = Seq(vec![3000]);
+        assert!(!try_probability10000(&mut r, true, 1000));
+        let mut r = Seq(vec![19999]);
+        assert!(try_probability10000(&mut r, false, 10000), "19999 % 10000 = 9999");
+        let mut r = Seq(vec![10000]);
+        assert!(!try_probability10000(&mut r, false, 0));
     }
 
     #[test]
