@@ -95,6 +95,7 @@ pub mod http_client;
 pub mod id_manager;
 pub mod instant_payment;
 pub mod inventory_action;
+pub mod inventory_gd12;
 pub mod item;
 pub mod item_pouch;
 pub mod item_pouch_reward;
