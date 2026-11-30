@@ -97,6 +97,7 @@ pub mod instant_payment;
 pub mod inventory_action;
 pub mod item;
 pub mod item_pouch;
+pub mod item_pouch_reward;
 pub mod lead_the_ball_manager;
 pub mod log_archive;
 pub mod log_archive_file_manager;

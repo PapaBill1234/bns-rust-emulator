@@ -44,6 +44,32 @@ pub struct ItemPouch {
     pub item_pouch_additional_info: i8,
     /// PDB: `ItemPouch::_diceResult` (+0x1DD).
     pub dice_result: i8,
+    /// PDB: `ItemPouch::_reward`, `ItemPouch::_eventReward`, `ItemPouch::_additionalReward`,
+    /// `ItemPouch::_additionalReward2`, `ItemPouch::_additionalReward3`, `ItemPouch::_additionalReward4` and
+    /// `ItemPouch::_additionalReward5` (+0x1A0 to +0x1D0), in this order. The value is the record key. `None`
+    /// is a null record pointer.
+    pub rewards: [Option<u64>; REWARD_SLOT_COUNT],
+}
+
+/// LIFT: no PDB name. The number of reward record pointers of `ItemPouch` (`rewards`).
+pub const REWARD_SLOT_COUNT: usize = 7;
+
+/// LIFT: the index of a reward record pointer in `ItemPouch::rewards`.
+pub mod reward_slot {
+    /// `ItemPouch::_reward`.
+    pub const REWARD: usize = 0;
+    /// `ItemPouch::_eventReward`.
+    pub const EVENT_REWARD: usize = 1;
+    /// `ItemPouch::_additionalReward`.
+    pub const ADDITIONAL_REWARD: usize = 2;
+    /// `ItemPouch::_additionalReward2`.
+    pub const ADDITIONAL_REWARD2: usize = 3;
+    /// `ItemPouch::_additionalReward3`.
+    pub const ADDITIONAL_REWARD3: usize = 4;
+    /// `ItemPouch::_additionalReward4`.
+    pub const ADDITIONAL_REWARD4: usize = 5;
+    /// `ItemPouch::_additionalReward5`.
+    pub const ADDITIONAL_REWARD5: usize = 6;
 }
 
 impl Default for ItemPouch {
@@ -68,6 +94,7 @@ impl ItemPouch {
             max_appearance_prioirty: 0,
             item_pouch_additional_info: 0,
             dice_result: -1,
+            rewards: [None; REWARD_SLOT_COUNT],
         }
     }
 }
