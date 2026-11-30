@@ -59,6 +59,7 @@ pub mod data_reader;
 pub mod data_reader_impl;
 pub mod data_soul_exceed;
 pub mod data_validate_a;
+pub mod data_validate_b;
 pub mod dr_util;
 pub mod duel_bot;
 pub mod duel_bot_challenge_attraction_state;
