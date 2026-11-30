@@ -202,7 +202,7 @@ pub struct ObjIndex16List {
     /// PDB: `ObjIndex16List::count`.
     pub count: i16,
     /// PDB: `ObjIndex16List::list`. Empty is a null pointer.
-    pub list: Vec<u16>,
+    pub list: Vec<i16>,
 }
 
 /// PDB: `ObjIndexList`.
@@ -211,7 +211,7 @@ pub struct ObjIndexList {
     /// PDB: `ObjIndexList::count`.
     pub count: i8,
     /// PDB: `ObjIndexList::list`. Empty is a null pointer.
-    pub list: Vec<u32>,
+    pub list: Vec<i8>,
 }
 
 /// PDB: `GeoCube`.
