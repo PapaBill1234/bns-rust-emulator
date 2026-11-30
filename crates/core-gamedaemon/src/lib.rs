@@ -53,6 +53,7 @@ pub mod data_load;
 pub mod data_loader_defs;
 pub mod data_manager;
 pub mod data_manager_load;
+pub mod data_manager_weekly;
 pub mod data_postproc;
 pub mod data_reader;
 pub mod data_reader_impl;
