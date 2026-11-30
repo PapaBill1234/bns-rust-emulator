@@ -36,6 +36,7 @@ pub mod challenge_party_attraction_state;
 pub mod content_quota;
 pub mod contribution;
 pub mod creature;
+pub mod creature_job;
 pub mod creature_misc;
 pub mod daemon;
 pub mod data_hidden_achievement;
