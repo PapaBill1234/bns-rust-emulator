@@ -1,4 +1,5 @@
-//! `Skill.cpp` (lift file `skill.cpp`): the skill lookups and the skill page getters of `SkillContainer`.
+//! `Skill.cpp` (lift file `skill.cpp`): the skill lookups and the skill page getters of `SkillContainer`. The
+//! functions of card gd-12 are in `skill_container.rs`.
 
 use std::collections::BTreeMap;
 
@@ -23,6 +24,8 @@ pub struct SkillPageDefault {
     pub skill_page_enable: [bool; SKILL_PAGE_COUNT],
     /// PDB: `SkillPage::__default__::skill_page_job_style1` .. `skill_page_job_style5` (+0x163 to +0x167).
     pub skill_page_job_style: [i8; SKILL_PAGE_COUNT],
+    /// PDB: `SkillPage::__default__::skill_statpoint_selection_1` .. `_5` (+0x15E to +0x162).
+    pub skill_statpoint_selection: [i8; SKILL_PAGE_COUNT],
 }
 
 /// PDB: `SkillContainer`.
@@ -30,6 +33,8 @@ pub struct SkillPageDefault {
 /// LIFT: only the fields that the ported functions read. The other fields come with later cards.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SkillContainer<E> {
+    /// PDB: `SkillContainer::acquiredSkillList` (+0x8). One list for each skill page. The key is the skill id.
+    pub acquired_skill_list: [SkillList<E>; SKILL_PAGE_COUNT],
     /// PDB: `SkillContainer::candidateSkillList` (+0xA8). One list for each skill page.
     pub candidate_skill_list: [SkillList<E>; SKILL_PAGE_COUNT],
     /// PDB: `SkillContainer::passiveSkillList` (+0x148).
@@ -41,6 +46,7 @@ pub struct SkillContainer<E> {
 impl<E> Default for SkillContainer<E> {
     fn default() -> Self {
         Self {
+            acquired_skill_list: std::array::from_fn(|_| SkillList::new()),
             candidate_skill_list: std::array::from_fn(|_| SkillList::new()),
             passive_skill_list: SkillList::new(),
             skill_page_property: SkillPageDefault::default(),

@@ -137,6 +137,12 @@ pub fn handle_cache_game_bind_raid_dungeon_fail() -> bool {
     true
 }
 
+/// PDB: `HandleCacheGame_UpdateRaidDungeonFail` (GameDaemon 0x3046b0).
+pub fn handle_cache_game_update_raid_dungeon_fail() -> bool {
+    tracing::error!("[cache-channel], HandleCacheGame_UpdateRaidDungeonFail");
+    true
+}
+
 /// PDB: `HandleCacheGame_DeliverSystemPostFail` (GameDaemon 0x2e4080).
 ///
 /// C++ format `"hqE"`.
@@ -579,6 +585,7 @@ mod tests {
             handle_account_inventory_game_refund_instant_payment_ok(&BODY),
             handle_achievement_game_game_hello_fail(0x55, &BODY),
             handle_cache_game_bind_raid_dungeon_fail(),
+            handle_cache_game_update_raid_dungeon_fail(),
             handle_cache_game_deliver_system_post_fail(&BODY),
             handle_cache_game_deliver_system_post_ok(&BODY),
             handle_cache_game_hello_fail(),
