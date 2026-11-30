@@ -1,5 +1,6 @@
-//! The game client edge: the version-neutral game messages of the cards gd-4 and gd-5 and the two dialects that
-//! read and write them. Card gd-5 adds the `Pc::Send*` messages and the board gacha fails of `core-gamedaemon`.
+//! The game client edge: the version-neutral game messages of the cards gd-4, gd-5 and gd-12 and the two dialects
+//! that read and write them. Card gd-5 adds the `Pc::Send*` messages and the board gacha fails of
+//! `core-gamedaemon`. Card gd-12 adds `RetrieveRankingRewardListOk` and `AcquireSkill2Notify`.
 //!
 //! The model is the LobbyGate seam ([`crate::client`]). A GameDaemon core never names a game wire id. It gets a
 //! [`GameClientMsg`] from [`GameClientDialect::decode`] and gives a [`GameServerMsg`] to
@@ -110,13 +111,45 @@ impl GameClientMsgKind {
     ];
 }
 
+/// One entry of [`GameServerMsg::RetrieveRankingRewardListOk`].
+///
+/// Format `"ciciqq"` inside `"hCciciqq;"` (`Pc::SendRetrieveRankingRewardListOk`, GameDaemon 0x5d7f30).
+// LIFT: no PDB name for the wire entry struct. The C++ composes the 6 fields from the map key and
+// `RankingRewardInfo`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct RankingRewardListItem {
+    /// The season contents type (byte 7 of the ranking reward map key).
+    pub season_contents_type: i8,
+    /// The season contents schedule number (bits 24..55 of the ranking reward map key).
+    pub season_contents_schedule_number: i32,
+    /// The season contents result schedule number (byte 2 of the ranking reward map key).
+    pub season_contents_result_schedule_number: i8,
+    /// PDB: `RankingRewardInfo::rankingPerJob`.
+    pub ranking_per_job: i32,
+    /// PDB: `RankingRewardInfo::lastAccumulationRequestTime`.
+    pub last_accumulation_request_time: i64,
+    /// PDB: `RankingRewardInfo::accumulatedPrimaryScore`.
+    pub accumulated_primary_score: i64,
+}
+
 /// A game packet to the client, in neutral form.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum GameServerMsg {
     /// PDB: `Game_AcquireRenewalQuestFailCmd`. Format `"hE"`.
     AcquireRenewalQuestFail {
         /// The fail reason.
         fail_reason: i16,
+    },
+    /// PDB: `Game_AcquireSkill2NotifyCmd`. Format `"hiccc"`. `SkillContainer::responseAcquire2` sends it.
+    AcquireSkill2Notify {
+        /// The skill data id.
+        skill_id: i32,
+        /// The skill variation id.
+        variation_id: i8,
+        /// The build-up level.
+        build_up_level: i8,
+        /// The skill page.
+        page: i8,
     },
     /// PDB: `Game_CheckRoundTripTimeOkCmd`. Format `"hqq"`.
     CheckRoundTripTimeOk {
@@ -165,6 +198,12 @@ pub enum GameServerMsg {
     RetrieveGuildRankingInfoFail {
         /// The fail reason.
         fail_reason: i16,
+    },
+    /// PDB: `Game_RetrieveRankingRewardListOkCmd`. Format `"hCciciqq;"`. `Pc::SendRetrieveRankingRewardListOk` sends
+    /// it.
+    RetrieveRankingRewardListOk {
+        /// The rewards that the pc has not taken yet.
+        items: Vec<RankingRewardListItem>,
     },
     /// PDB: `Game_RetrieveRankingRewardListFailCmd`. Format `"hE"`.
     RetrieveRankingRewardListFail {
@@ -245,6 +284,7 @@ pub enum GameServerMsg {
 #[allow(missing_docs)] // Each kind has the name of its message.
 pub enum GameServerMsgKind {
     AcquireRenewalQuestFail,
+    AcquireSkill2Notify,
     CheckRoundTripTimeOk,
     CreatePartyFail,
     ExtendJumpingCharacterCreationQuotaWithWarehouseItemFail,
@@ -253,6 +293,7 @@ pub enum GameServerMsgKind {
     TurnBackFromPortalFail,
     LeaveArenaLobbyOk,
     RetrieveGuildRankingInfoFail,
+    RetrieveRankingRewardListOk,
     RetrieveRankingRewardListFail,
     TakeRankingRewardFail,
     RetrieveChallengePartyRankingInfoFail,
@@ -269,7 +310,7 @@ pub enum GameServerMsgKind {
 
 impl GameServerMsgKind {
     /// All kinds, in the order of the plan table (the 2019 id).
-    pub const ALL: [Self; 21] = [
+    pub const ALL: [Self; 23] = [
         Self::InitializeSeasonContentsInfoFail,
         Self::CreatePartyFail,
         Self::TurnBackFromPortalFail,
@@ -278,6 +319,7 @@ impl GameServerMsgKind {
         Self::ExtendJumpingCharacterCreationQuotaWithWarehouseItemFail,
         Self::UpgradeJumpingCharacterStateWithCreationQuotaFail,
         Self::RetrieveGuildRankingInfoFail,
+        Self::RetrieveRankingRewardListOk,
         Self::RetrieveRankingRewardListFail,
         Self::TakeRankingRewardFail,
         Self::RetrieveChallengePartyRankingInfoFail,
@@ -286,6 +328,7 @@ impl GameServerMsgKind {
         Self::BoardGachaBoardInfoFail,
         Self::BoardGachaRetrieveParticipationInfoAllFail,
         Self::AcquireRenewalQuestFail,
+        Self::AcquireSkill2Notify,
         Self::RegisterCraftFail,
         Self::TakeCraftFail,
         Self::AbortCraftFail,
@@ -300,6 +343,7 @@ impl GameServerMsg {
     pub const fn kind(&self) -> GameServerMsgKind {
         match self {
             Self::AcquireRenewalQuestFail { .. } => GameServerMsgKind::AcquireRenewalQuestFail,
+            Self::AcquireSkill2Notify { .. } => GameServerMsgKind::AcquireSkill2Notify,
             Self::CheckRoundTripTimeOk { .. } => GameServerMsgKind::CheckRoundTripTimeOk,
             Self::CreatePartyFail { .. } => GameServerMsgKind::CreatePartyFail,
             Self::ExtendJumpingCharacterCreationQuotaWithWarehouseItemFail { .. } => {
@@ -314,6 +358,7 @@ impl GameServerMsg {
             Self::TurnBackFromPortalFail { .. } => GameServerMsgKind::TurnBackFromPortalFail,
             Self::LeaveArenaLobbyOk { .. } => GameServerMsgKind::LeaveArenaLobbyOk,
             Self::RetrieveGuildRankingInfoFail { .. } => GameServerMsgKind::RetrieveGuildRankingInfoFail,
+            Self::RetrieveRankingRewardListOk { .. } => GameServerMsgKind::RetrieveRankingRewardListOk,
             Self::RetrieveRankingRewardListFail { .. } => GameServerMsgKind::RetrieveRankingRewardListFail,
             Self::TakeRankingRewardFail { .. } => GameServerMsgKind::TakeRankingRewardFail,
             Self::RetrieveChallengePartyRankingInfoFail { .. } => {
@@ -481,57 +526,77 @@ fn decode_body(kind: GameClientMsgKind, frame: Frame<'_>) -> Result<GameClientMs
 
 /// Writes the body of one server message. The formats are the 2019 formats.
 fn encode_body(msg: &GameServerMsg, w: &mut Writer<'_>) -> Result<(), EncodeError> {
-    match *msg {
-        GameServerMsg::AcquireRenewalQuestFail { fail_reason }
-        | GameServerMsg::CreatePartyFail { fail_reason }
-        | GameServerMsg::UpgradeJumpingCharacterStateWithCreationQuotaFail { fail_reason }
-        | GameServerMsg::InitializeSeasonContentsInfoFail { fail_reason }
-        | GameServerMsg::RetrieveGuildRankingInfoFail { fail_reason }
-        | GameServerMsg::RetrieveRankingRewardListFail { fail_reason }
-        | GameServerMsg::TakeRankingRewardFail { fail_reason }
-        | GameServerMsg::RetrieveChallengePartyRankingInfoFail { fail_reason }
-        | GameServerMsg::BoardGachaRetrieveSeasonFail { fail_reason }
-        | GameServerMsg::BoardGachaSessionCloseFail { fail_reason }
-        | GameServerMsg::BoardGachaBoardInfoFail { fail_reason }
-        | GameServerMsg::BoardGachaRetrieveParticipationInfoAllFail { fail_reason } => {
+    match msg {
+        &GameServerMsg::AcquireRenewalQuestFail { fail_reason }
+        | &GameServerMsg::CreatePartyFail { fail_reason }
+        | &GameServerMsg::UpgradeJumpingCharacterStateWithCreationQuotaFail { fail_reason }
+        | &GameServerMsg::InitializeSeasonContentsInfoFail { fail_reason }
+        | &GameServerMsg::RetrieveGuildRankingInfoFail { fail_reason }
+        | &GameServerMsg::RetrieveRankingRewardListFail { fail_reason }
+        | &GameServerMsg::TakeRankingRewardFail { fail_reason }
+        | &GameServerMsg::RetrieveChallengePartyRankingInfoFail { fail_reason }
+        | &GameServerMsg::BoardGachaRetrieveSeasonFail { fail_reason }
+        | &GameServerMsg::BoardGachaSessionCloseFail { fail_reason }
+        | &GameServerMsg::BoardGachaBoardInfoFail { fail_reason }
+        | &GameServerMsg::BoardGachaRetrieveParticipationInfoAllFail { fail_reason } => {
             w.i16(fail_reason)?;
         }
-        GameServerMsg::TurnBackFromPortalFail { fail_reason } => {
+        &GameServerMsg::AcquireSkill2Notify {
+            skill_id,
+            variation_id,
+            build_up_level,
+            page,
+        } => {
+            w.i32(skill_id)?.i8(variation_id)?.i8(build_up_level)?.i8(page)?;
+        }
+        GameServerMsg::RetrieveRankingRewardListOk { items } => {
+            let count = u16::try_from(items.len()).map_err(|_| EncodeError::TooLong)?;
+            w.u16(count)?;
+            for item in items {
+                w.i8(item.season_contents_type)?
+                    .i32(item.season_contents_schedule_number)?
+                    .i8(item.season_contents_result_schedule_number)?
+                    .i32(item.ranking_per_job)?
+                    .i64(item.last_accumulation_request_time)?
+                    .i64(item.accumulated_primary_score)?;
+            }
+        }
+        &GameServerMsg::TurnBackFromPortalFail { fail_reason } => {
             w.i32(fail_reason)?;
         }
-        GameServerMsg::LeaveArenaLobbyOk { value } => {
+        &GameServerMsg::LeaveArenaLobbyOk { value } => {
             w.i8(value)?;
         }
-        GameServerMsg::RegisterCraftFail {
+        &GameServerMsg::RegisterCraftFail {
             fail_reason,
             recipe_id,
         } => {
             w.i16(fail_reason)?.i32(recipe_id)?;
         }
-        GameServerMsg::TakeCraftFail {
+        &GameServerMsg::TakeCraftFail {
             fail_reason,
             craft_id,
         }
-        | GameServerMsg::AbortCraftFail {
+        | &GameServerMsg::AbortCraftFail {
             fail_reason,
             craft_id,
         } => {
             w.i16(fail_reason)?.u64(craft_id)?;
         }
-        GameServerMsg::JoinCraftUnionFail {
+        &GameServerMsg::JoinCraftUnionFail {
             fail_reason,
             union_type,
         }
-        | GameServerMsg::LeaveCraftUnionFail {
+        | &GameServerMsg::LeaveCraftUnionFail {
             fail_reason,
             union_type,
         } => {
             w.i16(fail_reason)?.i8(union_type)?;
         }
-        GameServerMsg::CheckRoundTripTimeOk { data1, data2 } => {
+        &GameServerMsg::CheckRoundTripTimeOk { data1, data2 } => {
             w.i64(data1)?.i64(data2)?;
         }
-        GameServerMsg::ExtendJumpingCharacterCreationQuotaWithWarehouseItemFail {
+        &GameServerMsg::ExtendJumpingCharacterCreationQuotaWithWarehouseItemFail {
             fail_reason,
             label_id,
             item_instance_id,
@@ -586,6 +651,8 @@ impl GameClientDialect for GameR2019 {
             GameServerMsgKind::UpgradeJumpingCharacterStateWithCreationQuotaFail => 788,
             // The literal 1419 is in HandleGame_AcquireRenewalQuestReq (GameDaemon 0x384270).
             GameServerMsgKind::AcquireRenewalQuestFail => 1419,
+            // The literal 1426 is in SkillContainer::responseAcquire2 (GameDaemon 0x592fa0).
+            GameServerMsgKind::AcquireSkill2Notify => 1426,
             // The literal 105 is in Pc::SendInitializeSeasonContentsRecordFail (GameDaemon 0x60b880).
             GameServerMsgKind::InitializeSeasonContentsInfoFail => 105,
             // The literal 297 is in Pc::AvailableTurnBack (GameDaemon 0x5fa2a0).
@@ -594,6 +661,8 @@ impl GameClientDialect for GameR2019 {
             GameServerMsgKind::LeaveArenaLobbyOk => 620,
             // The literal 963 is in Pc::SendRetrieveGuildRankingInfoFail (GameDaemon 0x5d8390).
             GameServerMsgKind::RetrieveGuildRankingInfoFail => 963,
+            // The literal 965 is in Pc::SendRetrieveRankingRewardListOk (GameDaemon 0x5d7f30).
+            GameServerMsgKind::RetrieveRankingRewardListOk => 965,
             // The literal 966 is in Pc::SendRetrieveRankingRewardListFail (GameDaemon 0x5d8320).
             GameServerMsgKind::RetrieveRankingRewardListFail => 966,
             // The literal 969 is in Pc::SendTakeRankingRewardFail (GameDaemon 0x5d8490).
@@ -681,6 +750,12 @@ impl GameClientDialect for GameKr167 {
             GameServerMsgKind::RetrieveRankingRewardListFail => Some(882),
             // ❓ 167 id from draft (conf low)
             GameServerMsgKind::TakeRankingRewardFail => Some(885),
+            // ❓ In game-commands-167-draft.tsv, row 881 between 880 and 882 is ❓ with empty matched_381_id and
+            // empty conf (381 id 999).
+            GameServerMsgKind::RetrieveRankingRewardListOk => None,
+            // ❓ In game-commands-167-draft.tsv, row 1124 between 1123 and 1126 is ❓ with 3 fields and empty
+            // matched_381_id (381 id 1481).
+            GameServerMsgKind::AcquireSkill2Notify => None,
             // The draft has no 167 row for the 381 id 814.
             GameServerMsgKind::UpgradeJumpingCharacterStateWithCreationQuotaFail => None,
             // The draft has no 167 row for these 381 ids: 107, 997, 1090, 1154, 1164, 1166, 1175 and 1517 to 1529.
@@ -766,6 +841,12 @@ mod tests {
             GameServerMsgKind::AcquireRenewalQuestFail => {
                 GameServerMsg::AcquireRenewalQuestFail { fail_reason: 2 }
             }
+            GameServerMsgKind::AcquireSkill2Notify => GameServerMsg::AcquireSkill2Notify {
+                skill_id: 0x0102_0304,
+                variation_id: 2,
+                build_up_level: 5,
+                page: 1,
+            },
             GameServerMsgKind::CheckRoundTripTimeOk => {
                 GameServerMsg::CheckRoundTripTimeOk { data1: 1, data2: -1 }
             }
@@ -786,6 +867,16 @@ mod tests {
             GameServerMsgKind::RetrieveGuildRankingInfoFail => {
                 GameServerMsg::RetrieveGuildRankingInfoFail { fail_reason: 2 }
             }
+            GameServerMsgKind::RetrieveRankingRewardListOk => GameServerMsg::RetrieveRankingRewardListOk {
+                items: vec![RankingRewardListItem {
+                    season_contents_type: 3,
+                    season_contents_schedule_number: 100,
+                    season_contents_result_schedule_number: 2,
+                    ranking_per_job: 7,
+                    last_accumulation_request_time: 1_500_000_000,
+                    accumulated_primary_score: 9_999,
+                }],
+            },
             GameServerMsgKind::RetrieveRankingRewardListFail => {
                 GameServerMsg::RetrieveRankingRewardListFail { fail_reason: 2 }
             }
@@ -841,6 +932,12 @@ mod tests {
             GameServerMsgKind::AcquireRenewalQuestFail => GameServerMsg::AcquireRenewalQuestFail {
                 fail_reason: r.i16().unwrap(),
             },
+            GameServerMsgKind::AcquireSkill2Notify => GameServerMsg::AcquireSkill2Notify {
+                skill_id: r.i32().unwrap(),
+                variation_id: r.i8().unwrap(),
+                build_up_level: r.i8().unwrap(),
+                page: r.i8().unwrap(),
+            },
             GameServerMsgKind::CheckRoundTripTimeOk => GameServerMsg::CheckRoundTripTimeOk {
                 data1: r.i64().unwrap(),
                 data2: r.i64().unwrap(),
@@ -868,6 +965,20 @@ mod tests {
             GameServerMsgKind::RetrieveGuildRankingInfoFail => GameServerMsg::RetrieveGuildRankingInfoFail {
                 fail_reason: r.i16().unwrap(),
             },
+            GameServerMsgKind::RetrieveRankingRewardListOk => {
+                let count = usize::from(r.u16().unwrap());
+                let items = (0..count)
+                    .map(|_| RankingRewardListItem {
+                        season_contents_type: r.i8().unwrap(),
+                        season_contents_schedule_number: r.i32().unwrap(),
+                        season_contents_result_schedule_number: r.i8().unwrap(),
+                        ranking_per_job: r.i32().unwrap(),
+                        last_accumulation_request_time: r.i64().unwrap(),
+                        accumulated_primary_score: r.i64().unwrap(),
+                    })
+                    .collect();
+                GameServerMsg::RetrieveRankingRewardListOk { items }
+            }
             GameServerMsgKind::RetrieveRankingRewardListFail => {
                 GameServerMsg::RetrieveRankingRewardListFail {
                     fail_reason: r.i16().unwrap(),
@@ -963,8 +1074,8 @@ mod tests {
         let r_ids: Vec<_> = GameServerMsgKind::ALL.iter().map(|&x| r.server_cmd(x)).collect();
         let k_ids: Vec<_> = GameServerMsgKind::ALL.iter().map(|&x| k.server_cmd(x)).collect();
         let r_want = [
-            105, 154, 297, 413, 620, 785, 788, 963, 966, 969, 1056, 1120, 1130, 1132, 1141, 1419, 1462, 1465,
-            1468, 1471, 1474,
+            105, 154, 297, 413, 620, 785, 788, 963, 965, 966, 969, 1056, 1120, 1130, 1132, 1141, 1419, 1426,
+            1462, 1465, 1468, 1471, 1474,
         ];
         assert_eq!(r_ids, r_want.map(Some));
         let k_want = [
@@ -976,6 +1087,7 @@ mod tests {
             Some(699),
             None,
             None,
+            None,
             Some(882),
             Some(885),
             None,
@@ -984,6 +1096,7 @@ mod tests {
             None,
             None,
             Some(1120),
+            None,
             None,
             None,
             None,
@@ -1242,11 +1355,13 @@ mod tests {
         for kind in [
             GameServerMsgKind::InitializeSeasonContentsInfoFail,
             GameServerMsgKind::RetrieveGuildRankingInfoFail,
+            GameServerMsgKind::RetrieveRankingRewardListOk,
             GameServerMsgKind::RetrieveChallengePartyRankingInfoFail,
             GameServerMsgKind::BoardGachaRetrieveSeasonFail,
             GameServerMsgKind::BoardGachaSessionCloseFail,
             GameServerMsgKind::BoardGachaBoardInfoFail,
             GameServerMsgKind::BoardGachaRetrieveParticipationInfoAllFail,
+            GameServerMsgKind::AcquireSkill2Notify,
             GameServerMsgKind::RegisterCraftFail,
             GameServerMsgKind::TakeCraftFail,
             GameServerMsgKind::AbortCraftFail,
@@ -1298,5 +1413,68 @@ mod tests {
             game_dialect(DialectId::Kr167).fragment_command(kind),
             Err(GameEncodeError::NoFragmentPath(kind))
         );
+    }
+
+    /// Fixed byte vectors and frame capacity check for the card gd-12 server messages.
+    #[test]
+    fn gd12_sends_fixed_bytes_and_max_body() {
+        let r = game_dialect(DialectId::R2019);
+        let k = game_dialect(DialectId::Kr167);
+
+        let acquire = GameServerMsg::AcquireSkill2Notify {
+            skill_id: 0x0102_0304,
+            variation_id: -2,
+            build_up_level: 7,
+            page: 3,
+        };
+        let mut list = Vec::new();
+        r.encode(&acquire, &mut list).unwrap();
+        // [len 9: u16][cmd 1426 (0x0592): u16][skill_id: i32][variation_id: i8][build_up_level: i8][page: i8]
+        assert_eq!(list, [9, 0, 0x92, 0x05, 4, 3, 2, 1, 0xFE, 7, 3]);
+        assert_eq!(
+            k.encode(&acquire, &mut Vec::new()),
+            Err(GameEncodeError::NoPath(GameServerMsgKind::AcquireSkill2Notify))
+        );
+
+        let item = RankingRewardListItem {
+            season_contents_type: 2,
+            season_contents_schedule_number: 0x0102_0304,
+            season_contents_result_schedule_number: 5,
+            ranking_per_job: -1,
+            last_accumulation_request_time: 0x1112_1314_1516_1718,
+            accumulated_primary_score: 0x2122_2324_2526_2728,
+        };
+        let ok = GameServerMsg::RetrieveRankingRewardListOk { items: vec![item] };
+        let mut list = Vec::new();
+        r.encode(&ok, &mut list).unwrap();
+        // [len 30: u16][cmd 965 (0x03C5): u16][count 1: u16][item: 26 bytes]
+        assert_eq!(
+            list,
+            [
+                30, 0, 0xC5, 0x03, 1, 0, 2, 4, 3, 2, 1, 5, 0xFF, 0xFF, 0xFF, 0xFF, 0x18, 0x17, 0x16, 0x15,
+                0x14, 0x13, 0x12, 0x11, 0x28, 0x27, 0x26, 0x25, 0x24, 0x23, 0x22, 0x21,
+            ]
+        );
+        assert_eq!(
+            k.encode(&ok, &mut Vec::new()),
+            Err(GameEncodeError::NoPath(
+                GameServerMsgKind::RetrieveRankingRewardListOk
+            ))
+        );
+
+        // 153 items fit in MAX_BODY (2 + 153 * 26 = 3980 <= 3996); 154 items overflow (4006 > 3996).
+        let fits = GameServerMsg::RetrieveRankingRewardListOk {
+            items: vec![item; 153],
+        };
+        assert_eq!(r.encode(&fits, &mut Vec::new()), Ok(()));
+        let too_big = GameServerMsg::RetrieveRankingRewardListOk {
+            items: vec![item; 154],
+        };
+        let mut keep = vec![0xAA];
+        assert_eq!(
+            r.encode(&too_big, &mut keep),
+            Err(GameEncodeError::Wire(EncodeError::Overflow))
+        );
+        assert_eq!(keep, [0xAA]);
     }
 }

@@ -1,6 +1,6 @@
-# Game wire: 167 against 2019 (cards gd-4 and gd-5)
+# Game wire: 167 against 2019 (cards gd-4, gd-5 and gd-12)
 
-Card gd-4 adds the game dialect seam. Card gd-5 moves the `Pc` sends and the board gacha fails of `core-gamedaemon` into it. The code is in `crates/proto/src/game_client.rs`. The handlers are in `crates/core-gamedaemon/src/game_packet_handler.rs`. The model is the LobbyGate seam (`crates/proto/src/client.rs`).
+Card gd-4 adds the game dialect seam. Card gd-5 moves the `Pc` sends and the board gacha fails of `core-gamedaemon` into it. Card gd-12 adds `RetrieveRankingRewardListOk` and `AcquireSkill2Notify`. The code is in `crates/proto/src/game_client.rs`. The handlers are in `crates/core-gamedaemon/src/game_packet_handler.rs`. The model is the LobbyGate seam (`crates/proto/src/client.rs`).
 
 ```text
 client bytes ─▶ GameClientDialect::decode ─▶ GameClientMsg ─▶ core handler (no wire id)
@@ -46,6 +46,7 @@ client bytes ◀─ GameClientDialect::encode ◀─ GameServerMsg ◀─ core h
 | RestoreVitalityReq | C2S | 801 | 827 | 712 | low | `h` (no field read) | Shift 26. Same 167 shift (115) as PickGemCardReq (high). |
 | PickGemCardReq | C2S | 807 | 833 | 718 | high | `h` (no field read) | The handler is off. Draft field count 3, size 44. |
 | RetrieveGuildRankingInfoFail | S2C | 963 | 997 | none | - | `hE` | Card gd-5. `Pc::SendRetrieveGuildRankingInfoFail`. No 167 row: 381 ids 995 to 997 have no 167 id (167 879 → 880 = 381 994 → 998). No `kr167` path. |
+| RetrieveRankingRewardListOk | S2C | 965 | 999 | none | - | `hCciciqq;` | Card gd-12. `Pc::SendRetrieveRankingRewardListOk`. Shift 34. ❓ In `game-commands-167-draft.tsv`, row 881 between 880 and 882 is `❓` with empty `matched_381_id` and empty `conf`. No `kr167` path. |
 | RetrieveRankingRewardListFail | S2C | 966 | 1000 | 882 | low | `hE` | Card gd-5. `Pc::SendRetrieveRankingRewardListFail`. Shift 34. 167 shift 118, as the high row 883. |
 | TakeRankingRewardFail | S2C | 969 | 1003 | 885 | low | `hE` | Card gd-5. `Pc::SendTakeRankingRewardFail`. Shift 34. 167 shift 118, as the high row 883. |
 | RetrieveChallengePartyRankingInfoFail | S2C | 1056 | 1090 | none | - | `hE` | Card gd-5. `Pc::SendRetrieveChallengePartyRankingInfoFail`. No 167 row near 381 id 1090. No `kr167` path. |
@@ -55,6 +56,7 @@ client bytes ◀─ GameClientDialect::encode ◀─ GameServerMsg ◀─ core h
 | BoardGachaRetrieveParticipationInfoAllFail | S2C | 1141 | 1175 | none | - | `hE` | Card gd-5. `BoardGachaRetrieveParticipationInfoAllWSO::SendFail` (constant 2). No `kr167` path. |
 | AcquireRenewalQuestReq | C2S | 1417 | 1472 | 1118 | high | `h` (no field read) | Shift 55. |
 | AcquireRenewalQuestFail | S2C | 1419 | 1474 | 1120 | low | `hE` | Fail reason 2 (`GAME_FAIL_INTERNAL`). |
+| AcquireSkill2Notify | S2C | 1426 | 1481 | none | - | `hiccc` | Card gd-12. `SkillContainer::responseAcquire2`. Shift 55. ❓ In `game-commands-167-draft.tsv`, row 1124 between 1123 and 1126 is `❓` with 3 fields and empty `matched_381_id`. No `kr167` path. |
 | RegisterCraftFail | S2C | 1462 | 1517 | none | - | `hEi` | Card gd-5. `Pc::SendRegisterCraftFail`. No 167 row: the 167 ids 1164 to 1168 cover the 381 ids 1514 to 1530 (3 rows for 15 ids). No `kr167` path. |
 | TakeCraftFail | S2C | 1465 | 1520 | none | - | `hEq` | Card gd-5. `Pc::SendTakeCraftFail`. No 167 row. No `kr167` path. |
 | AbortCraftFail | S2C | 1468 | 1523 | none | - | `hEq` | Card gd-5. `Pc::SendAbortCraftFail` (constant 3). No 167 row. No `kr167` path. |

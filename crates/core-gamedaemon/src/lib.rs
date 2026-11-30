@@ -110,6 +110,7 @@ pub mod party_battle_manager;
 pub mod party_match_maker;
 pub mod pc;
 pub mod pc_attraction_state;
+pub mod pc_ranking_reward;
 pub mod pc_state;
 pub mod peer_log_handler;
 pub mod petition;

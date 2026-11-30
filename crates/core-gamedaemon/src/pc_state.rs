@@ -884,7 +884,7 @@ mod tests {
         for msg in &s.0 {
             assert_eq!(r.encode(msg, &mut Vec::new()), Ok(()), "{msg:?}");
             match k.encode(msg, &mut Vec::new()) {
-                Ok(()) => k_ok.push(*msg),
+                Ok(()) => k_ok.push(msg.clone()),
                 Err(e) => assert_eq!(e, GameEncodeError::NoPath(msg.kind()), "{msg:?}"),
             }
         }
