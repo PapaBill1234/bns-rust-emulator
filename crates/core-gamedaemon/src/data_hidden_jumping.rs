@@ -44,8 +44,8 @@ pub trait JumpingSeams {
     /// PDB: `QuestTableImpl::GetQuest` (GameDaemon 0x6f86a0). `None`: no quest.
     fn get_quest(&self, quest_id: u16) -> Option<QuestView>;
 
-    /// PDB: `GeoWorld::GetGeoZone`. The zone type (+40 of the zone record). `None`: no zone, or a zone with no
-    /// record.
+    /// Seam for `GeoWorld::GetGeoZone`: the zone type (+40 of the zone record). `None`: no zone, or a zone with
+    /// no record.
     fn geo_zone_type(&self, zone_id: u32) -> Option<i8>;
 
     /// PDB: `CreatureProperty::JOB_NAMES`. The text for a job id.

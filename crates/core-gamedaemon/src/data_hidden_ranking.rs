@@ -435,7 +435,7 @@ pub fn load_hidden_field_from_ranking_reward(dc: &mut DebugChecker, tables: &mut
     if ok { 0 } else { 0x40_0000_0000_0000 }
 }
 
-/// The answer of the geo world seam of the ranking pve stage loader. PDB: `GeoWorld::GetGeoZone`.
+/// The answer of the geo world seam of the ranking pve stage loader (`GeoWorld::GetGeoZone`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GeoZoneLookup {
     /// The zone id is 0 or not in the index.
