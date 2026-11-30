@@ -61,6 +61,7 @@ pub mod data_soul_exceed;
 pub mod data_validate_a;
 pub mod data_validate_b;
 pub mod data_validate_c;
+pub mod data_validate_d;
 pub mod dr_util;
 pub mod duel_bot;
 pub mod duel_bot_challenge_attraction_state;
