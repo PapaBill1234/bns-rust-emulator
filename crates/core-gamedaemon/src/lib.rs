@@ -139,6 +139,7 @@ pub mod session_handler;
 pub mod skill;
 pub mod skill_action;
 pub mod skill_action_target;
+pub mod skill_container;
 pub mod skill_result_context;
 pub mod skill_training_room;
 pub mod string_builder;
