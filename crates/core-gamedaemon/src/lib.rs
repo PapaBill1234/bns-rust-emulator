@@ -74,6 +74,7 @@ pub mod duel_bot_spawn;
 pub mod duel_bot_training_room;
 pub mod duel_round;
 pub mod effect;
+pub mod effect_container;
 pub mod effect_content;
 pub mod effect_content_1;
 pub mod el_reader_impl;
