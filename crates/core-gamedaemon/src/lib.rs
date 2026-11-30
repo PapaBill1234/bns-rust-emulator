@@ -38,6 +38,7 @@ pub mod contribution;
 pub mod creature;
 pub mod creature_job;
 pub mod creature_misc;
+pub mod creature_zone;
 pub mod daemon;
 pub mod data_hidden_achievement;
 pub mod data_hidden_badge;
