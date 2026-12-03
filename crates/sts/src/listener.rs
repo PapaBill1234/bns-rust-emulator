@@ -334,30 +334,41 @@ pub fn serve_connection(
             if transaction.is_some_and(|t| t.complete.is_some() || t.sequence != 0) {
                 return Err(Error::Protocol);
             }
-            let reply = Frame {
-                start: StartLine::Response {
-                    status: 200,
-                    reason: "OK".into(),
-                },
-                headers: transaction
-                    .map(|t| {
-                        Transaction {
-                            id: t.id,
-                            complete: Some(true),
-                            sequence: 0,
-                        }
-                        .to_header()
-                        .map_err(|_| Error::Protocol)
-                    })
-                    .transpose()?
-                    .into_iter()
-                    .collect(),
-                body: b"<Reply/>".to_vec(),
-            };
-            set_deadline(&stream, deadline)?;
-            stream
-                .write_all(&codec.encode(&reply).map_err(|_| Error::Protocol)?)
-                .map_err(|_| Error::Io)?;
+            // A Connect without an `s:` header is a one-way message. The kr167
+            // client (3.2.3.3539, `Client_build_dmgrfix.exe`, 2026-12-03 Wine run)
+            // sends it with `l:` only. A reply makes it look up a missing pending
+            // request (`std::_Tree<.., NPSession::_stsReqInfo>::lower_bound`,
+            // 0x0061A6A0) and crash. So reply only when the client asked for a
+            // transaction.
+            if let Some(t) = transaction {
+                let reply = Frame {
+                    start: StartLine::Response {
+                        status: 200,
+                        reason: "OK".into(),
+                    },
+                    headers: vec![Transaction {
+                        id: t.id,
+                        complete: Some(true),
+                        sequence: 0,
+                    }
+                    .to_header()
+                    .map_err(|_| Error::Protocol)?],
+                    body: b"<Reply/>".to_vec(),
+                };
+                set_deadline(&stream, deadline)?;
+                stream
+                    .write_all(&codec.encode(&reply).map_err(|_| Error::Protocol)?)
+                    .map_err(|_| Error::Io)?;
+            }
+            eprintln!(
+                "sts-local: Sts/Connect ({} body bytes), {}",
+                frame.body.len(),
+                if transaction.is_some() {
+                    "replied"
+                } else {
+                    "one-way, no reply"
+                }
+            );
             connected = true;
             input = &connect[used..];
         }
@@ -486,6 +497,62 @@ mod tests {
         }
     }
     #[test]
+    fn connect_replies_only_with_transaction_header() {
+        let mut config = Config::parse(args()).unwrap();
+        config.connect_mode = ConnectMode::UnverifiedConnect;
+        let authority = Arc::new(TokenAuthority::new(config.token_lifetime, config.token_capacity).unwrap());
+        let listener = TcpListener::bind(SocketAddr::from((std::net::Ipv4Addr::LOCALHOST, 0))).unwrap();
+        let address = listener.local_addr().unwrap();
+        let worker = std::thread::spawn(move || {
+            let store = MemoryAccounts::default();
+            for _ in 0..2 {
+                let (stream, _) = listener.accept().unwrap();
+                let _ = serve_connection(stream, &config, &store, authority.clone());
+            }
+        });
+        let codec = Codec::default();
+        let connect = |headers| Frame {
+            start: StartLine::Request {
+                protocol: "Sts".into(),
+                command: "Connect".into(),
+            },
+            headers,
+            body: b"<Connect/>".to_vec(),
+        };
+        // With `s:` the server replies and echoes the transaction id.
+        let mut stream = TcpStream::connect(address).unwrap();
+        stream.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+        let header = Transaction {
+            id: 7,
+            complete: None,
+            sequence: 0,
+        }
+        .to_header()
+        .unwrap();
+        stream
+            .write_all(&codec.encode(&connect(vec![header])).unwrap())
+            .unwrap();
+        let mut receive = None;
+        let frame = read_frame(&mut stream, &mut receive);
+        assert_eq!(frame.body, b"<Reply/>");
+        assert!(frame.headers.iter().any(|h| h.name == "s"));
+        drop(stream);
+        // Without `s:` (kr167 client) the server sends nothing.
+        let mut stream = TcpStream::connect(address).unwrap();
+        stream.set_read_timeout(Some(Duration::from_millis(300))).unwrap();
+        stream
+            .write_all(&codec.encode(&connect(vec![])).unwrap())
+            .unwrap();
+        let mut byte = [0; 1];
+        let got = stream.read(&mut byte);
+        assert!(
+            matches!(got, Err(ref e) if matches!(e.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut)),
+            "{got:?}"
+        );
+        drop(stream);
+        worker.join().unwrap();
+    }
+    #[test]
     fn blocking_tcp_client_login_and_token_round_trip() {
         use crate::{
             messages::client::{Reply as V, Request as W},
@@ -557,7 +624,7 @@ mod tests {
         );
         stream.write_all(&first).unwrap();
         let mut receive = None;
-        assert_eq!(read_frame(&mut stream, &mut receive).body, b"<Reply/>");
+        // Connect without `s:` is one-way: the first frame is the LoginStart reply.
         let frame = read_frame(&mut stream, &mut receive);
         let V::LoginStart { salt, public } = V::parse(3101, &frame.body).unwrap() else {
             panic!("challenge")
