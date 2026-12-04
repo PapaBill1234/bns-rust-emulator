@@ -147,7 +147,7 @@ pub(super) fn encode(
             config_reload_count,
             options,
         } => {
-            make_list_packet(fp, config_reload_count, options)?;
+            make_list_packet(fp, config_reload_count, options, MAJOR_VERSION, MINOR_VERSION)?;
             push_fragment_packet(list, fp)?;
         }
         ServerMsg::ContentsRuleListFail { reason } => {
@@ -369,15 +369,19 @@ pub(super) fn switch_cmd_lobby_daemon_to_lobby_gate(cmd: u16) -> u16 {
 ///
 /// Makes `LobbyGate_ContentsRuleListOkCmd` in `fp`: the version, the reload
 /// count and the config as XML text in UTF-8 blobs.
-fn make_list_packet(
+/// `major` and `minor` go in the packet head and in the XML `config` element.
+/// The `kr167` dialect calls it with other values.
+pub(super) fn make_list_packet(
     fp: &mut FragmentPacket,
     config_reload_count: i32,
     options: &[ContentsRuleOption<'_>],
+    major: i16,
+    minor: i16,
 ) -> Result<(), EncodeError> {
     fp.reset(LobbyGateContentsRuleListOk::CMD);
     fp.compose(&LobbyGateContentsRuleListOk {
-        unknown_65: MAJOR_VERSION,
-        unknown_0: MINOR_VERSION,
+        unknown_65: major,
+        unknown_0: minor,
         config_reload_count,
     })?;
     fp.start_repeat()?;
@@ -390,8 +394,8 @@ fn make_list_packet(
     let mut text = String::new();
     let _ = write!(
         text,
-        "<?xml version=\"1.0\" encoding=\"utf-8\"?><config major-version=\"{MAJOR_VERSION}\" \
-         minor-version=\"{MINOR_VERSION}\" module=\"contents-rule-config\" release-module=\"LocalizationData\" \
+        "<?xml version=\"1.0\" encoding=\"utf-8\"?><config major-version=\"{major}\" \
+         minor-version=\"{minor}\" module=\"contents-rule-config\" release-module=\"LocalizationData\" \
          release-side=\"client\">"
     );
     element(fp, &text)?;

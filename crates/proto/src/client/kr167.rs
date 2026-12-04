@@ -18,6 +18,7 @@
 //! | 31 | Bypass rewrite: no `jumping_character_state`. | TSV row 31, `lobby-167.md` section 5. |
 //! | 37 | Bypass rewrite: no `jumping_character_state`. The quota stays. | TSV row 37, `lobby-167.md` section 5. |
 //! | 55 | Bypass rewrite: no `goods_item_ins_id_min`. | TSV row 55, `lobby-167.md` section 5. |
+//! | 107 | XML `major-version` 1, `minor-version` 10 (not 65/0). Only the option `dummy-data`. | Client 167 `0x5EA205`: the decode of `contents-rule-config` gets `1, 10` (381 `0x10A3C05`: `1, 74`). The 167 schema `0xE2592C` has 1 entry (`dummy-data`). Live test 2026-12-04: with 65/0 the client exits after cmd 107 (`0x60D960` → `BUiLobby::ExitGameReq`). |
 // ❓ W3 (`wire-167-vs-2019.md` section 4): the TSV gives the field offsets in the
 // client packet object, not the wire order. This dialect takes the wire order = the field order.
 
@@ -25,7 +26,7 @@ use contract::{Command, Decode, Frame, Reader};
 
 use super::r2019::{self, ExpInfo};
 use super::{
-    ClientCaps, ClientDialect, ClientMsg, DecodeError, DialectId, EncodeError, EncodeScratch, ServerMsg,
+    ClientCaps, ClientDialect, ClientMsg, ContentsRuleOption, DecodeError, DialectId, EncodeError, EncodeScratch, ServerMsg,
 };
 use crate::FragmentPacket;
 use crate::fragment::{push_bypass_frame, push_fragment_packet, push_frame};
@@ -34,6 +35,13 @@ use crate::lobby_lobby_gate::{
     LobbyLobbyGateGetCharacterInfoListOk, LobbyLobbyGateGetCharacterInfoListOkItem,
     LobbyLobbyGateGetCharacterInfoOk,
 };
+
+// ❓ The meaning of the two decode arguments `1, 10` (range or exact version) is
+// not proven. 1/10 matches both readings.
+const CONTENTS_RULE_MAJOR: i16 = 1;
+const CONTENTS_RULE_MINOR: i16 = 10;
+/// The only option in the 167 contents rule schema (`0xE2592C`).
+const CONTENTS_RULE_OPTIONS_167: [&str; 1] = ["dummy-data"];
 
 // LIFT: no PDB name. Source: `lobby-167.md` section 3 (`LobbyGate_HelloReq`
 // `packet_version`) and section 4 (`Version` 0x6078c0 = 49).
@@ -97,6 +105,19 @@ impl ClientDialect for Kr167 {
             ServerMsg::GetCharacterInfoListOk { lobby_d } => {
                 let fp = &mut scratch.fragment_packet;
                 get_character_info_list_ok(&mut Reader::new(lobby_d), fp)?;
+                push_fragment_packet(list, fp)?;
+            }
+            ServerMsg::ContentsRuleListOk {
+                config_reload_count,
+                options,
+            } => {
+                let kept: Vec<ContentsRuleOption<'_>> = options
+                    .iter()
+                    .filter(|o| CONTENTS_RULE_OPTIONS_167.contains(&o.name))
+                    .copied()
+                    .collect();
+                let fp = &mut scratch.fragment_packet;
+                r2019::make_list_packet(fp, config_reload_count, &kept, CONTENTS_RULE_MAJOR, CONTENTS_RULE_MINOR)?;
                 push_fragment_packet(list, fp)?;
             }
             ServerMsg::Bypass { lobby_d_cmd, body } => bypass(&mut scratch.lobby_d, list, lobby_d_cmd, body)?,
