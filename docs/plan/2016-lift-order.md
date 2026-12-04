@@ -26,7 +26,7 @@ Do the units in table order. Do not start a unit before the units in "Needs" are
 | Unit | Content | Needs | State |
 | --- | --- | --- | --- |
 | W0 | 167 packet catalogue: every lobby and game opcode, direction, 419 PDB name, field list, 167 parse/send address. One TSV per server in `docs/wire/`. Start from the packet definition tables in the named 167 IDB. | named 167 IDB | open |
-| T0 | Tools: structure check script (2019 function vs Rust function: callees, constants, strings, packet ids). Then the Wine replay oracle for LobbyDaemon. | – | open |
+| T0 | Tools: structure check script (2019 function vs Rust function: callees, constants, strings, packet ids). Then run the 2019 LobbyDaemon (the PDB build) under Wine and build the packet replay. | – | open |
 | W1 | STS login chain (CliGate 6600 → AuthSrv, GameAccount, Slot, GameGate) | – | live OK 2026-12-04 |
 | W2 | LobbyGate: Hello (1), ContentsRuleList (106/107) | W0 lobby rows | live OK 2026-12-04 |
 | W3 | LobbyDaemon session start. Lift from 2019 LobbyDaemon: `HandleLobbyLobbyGate_HelloReq` 0xc25c0, `InitSessionWithNPTokenReq` 0xc2d90, `StartSessionWithNPTokenReq` 0xc3380, `InitSessionWithLobbyTokenReq` 0xc3890, `StartSessionWithLobbyTokenReq` 0xc3e70, then their callees (token check, account load). All 5 are `LIFT_STUB` in `bns-lift`. | W2, T0 check 1 | **next**: live client stops here (`handler not ported`) |

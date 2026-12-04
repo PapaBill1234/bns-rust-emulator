@@ -17,7 +17,7 @@ Work in a logical order: follow the path of the live client. Do not pick random 
 | Server logic | 2019 server binaries + PDB (names, types, struct layouts), IDA pseudocode | Decides the logic. |
 | Client packets and data tables | 167 client code, live 167 traffic | Decides the wire and data format. |
 | Names in the 167 client | 419 GM PDB through BinDiff (build3 `~/bdtest/c167-named/unpacked_Client.exe.i64`, 56.3 % named) | No prefix: sim ≥ 0.9 or VERIFIED. `bdq_` = not checked. `bdv_` = low sim, check VERIFIED. Facts: private-project `notes/bindiff-build3.md`. |
-| Behaviour oracle | Original 2020 daemons under Wine (private-project `bns-wine/start_all.sh`) | Decides when the pseudocode is not clear. |
+| Behaviour oracle | The 2019 daemon exe that belongs to the PDB (LobbyDaemon MD5 19efc11c), under Wine | Decides when the pseudocode is not clear. ❓ Nobody has run the 2019 daemons under Wine yet. The 381 daemons in `bns-wine/` do run, but they are a later build: a difference there can be a version change, not a lift error. Use 381 only as a hint. |
 | C++ lift `bns-lift` | Earlier work | Use a byte-matched function as a reference when it exists. Do not wait for it. |
 
 Every lifted Rust function gets an evidence comment:
@@ -37,10 +37,10 @@ Rust cannot byte-match MSVC output. These checks replace the byte match. Run the
 | --- | --- | --- | --- |
 | 1 | Structure check (script): the callees, constants, string literals and packet ids of the 2019 function are all in the Rust function or in its `2019:` notes. | Script, almost 0 tokens | Nothing is missing or added (the referent and call-set classes of `wall-identifier`). |
 | 2 | Unit test with each branch of the 2019 function (each `if`, each error code). | Small | The control flow is the same. |
-| 3 | Differential test: the same input packets go to the original daemon (Wine) and to the Rust daemon. The output packets and DB writes must be equal. | Setup once per daemon, then a script | The behaviour is the same. |
+| 3 | Differential test: the same input packets go to the 2019 daemon (Wine) and to the Rust daemon. The output packets and DB writes must be equal. | Setup once per daemon, then a script | The behaviour is the same. |
 | 4 | Live 167 client gets past the step. A pcap test vector holds the bytes. | Live run | The 2016 wire is correct. |
 
-A unit is done when checks 1, 2 and 4 pass. Check 3 is required when the daemon has a Wine oracle setup. ❓ The Wine setup for LobbyDaemon packet replay is not built yet.
+A unit is done when checks 1, 2 and 4 pass. Check 3 is required when the daemon has a Wine oracle setup. ❓ The 2019 LobbyDaemon under Wine and the packet replay are not built yet.
 
 ## 3. Project adapter
 
@@ -51,7 +51,7 @@ A unit is done when checks 1, 2 and 4 pass. Check 3 is required when the daemon 
 | `diff <function>` | Structure check report: missing callees, constants, strings |
 | `gate` | `cargo fmt --check && cargo clippy --workspace && cargo test --workspace` |
 | `disasm` / `xref` / `class` | IDA on the 2019 server IDB (PDB loaded); 167 client: named IDB on build3 (`idat -A -S`) |
-| `oracle` | Original daemon under Wine (check 3) |
+| `oracle` | 2019 daemon under Wine (check 3) |
 | `live` | VPS `~/bns-stack/start.sh`, laptop `vps-on.bat` + `start.bat`. Facts: private-project `notes/rust-stack-vps.md`. |
 
 Policies: commit author is Claude. Never commit keys, account files or binaries.
