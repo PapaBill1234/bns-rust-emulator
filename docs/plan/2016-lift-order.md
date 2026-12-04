@@ -1,15 +1,15 @@
 # 2016 lift order (branch `2016`)
 
-Owner order, 2026-12-04: lift in a logical order, directly to Rust. Start from the binaries.
+Owner order, 2026-12-04: lift in a logical order, directly to Rust. Server logic comes from the 2019 server binaries + PDB. The 167 client gives the wire and data format. No C++ step.
 Method: `AGENTS.md`. This file replaces "pick the next function" (the retired v2 engine).
 
 ## 1. Rule
 
 A unit is one step on the path of the live 167 client. A unit is done when:
 
-1. The live client gets past the step.
+1. The checks in `AGENTS.md` section 2 pass (structure check, branch tests, oracle when built, live client).
 2. A test vector holds the packet bytes.
-3. Each item has a `167:` evidence comment.
+3. Each item has `2019:` and `167:` evidence comments.
 
 Do the units in table order. Do not start a unit before the units in "Needs" are done.
 
@@ -26,9 +26,10 @@ Do the units in table order. Do not start a unit before the units in "Needs" are
 | Unit | Content | Needs | State |
 | --- | --- | --- | --- |
 | W0 | 167 packet catalogue: every lobby and game opcode, direction, 419 PDB name, field list, 167 parse/send address. One TSV per server in `docs/wire/`. Start from the packet definition tables in the named 167 IDB. | named 167 IDB | open |
+| T0 | Tools: structure check script (2019 function vs Rust function: callees, constants, strings, packet ids). Then the Wine replay oracle for LobbyDaemon. | – | open |
 | W1 | STS login chain (CliGate 6600 → AuthSrv, GameAccount, Slot, GameGate) | – | live OK 2026-12-04 |
 | W2 | LobbyGate: Hello (1), ContentsRuleList (106/107) | W0 lobby rows | live OK 2026-12-04 |
-| W3 | LobbyDaemon login: LoginWithLobbyTokenReq / NP token (cmd 6), account load | W2 | **next**: live client stops here (`handler not ported`) |
+| W3 | LobbyDaemon session start. Lift from 2019 LobbyDaemon: `HandleLobbyLobbyGate_HelloReq` 0xc25c0, `InitSessionWithNPTokenReq` 0xc2d90, `StartSessionWithNPTokenReq` 0xc3380, `InitSessionWithLobbyTokenReq` 0xc3890, `StartSessionWithLobbyTokenReq` 0xc3e70, then their callees (token check, account load). All 5 are `LIFT_STUB` in `bns-lift`. | W2, T0 check 1 | **next**: live client stops here (`handler not ported`) |
 | W4 | Character list (28), create, delete, select | W3, G2 (create tables) | open |
 | W5 | Enter world: GameGate hand-off, GameDaemon zone enter, PC spawn | W4, G2 (zone tables) | open |
 | W6 | In world, one flow at a time: move, chat, NPC, inventory, skills, quests | W5, G2 | open |

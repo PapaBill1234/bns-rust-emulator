@@ -1,60 +1,74 @@
 # Branch `2016`: agent guide
 
-Lift the 2016 KR client protocol and data (build 0.0.167.5864) directly into Rust.
+Lift the 2019 server binaries (with PDB) directly into Rust. There is no C++ step.
+The Rust server talks to the 2016 KR client (build 0.0.167.5864) through the `kr167` dialect.
 Work in a logical order: follow the path of the live client. Do not pick random functions.
 
-## 1. Goal
+## 1. Sources
 
-| Item | Rule |
-| --- | --- |
-| Target client | KR 0.0.167.5864 (`unpacked_Client.exe`, 32-bit). It decides every client packet and every data table. |
-| Output | Rust in this repository. No C++ step. |
-| Proof of done | The live 167 client on the laptop gets past the step (log + pcap), and a test vector holds the bytes. |
-| Not a goal | Byte-matching. The plugin skills come from a byte-matching project; section 4 says which parts apply. |
-
-## 2. Evidence (authority order)
-
-| # | Source | Trust |
-| --- | --- | --- |
-| 1 | 167 client code and live 167 traffic (pcap, client log) | Decides. |
-| 2 | 419 GM PDB names on the 167 IDB through BinDiff (build3 `~/bdtest/c167-named/unpacked_Client.exe.i64`, 56.3 % named) | Names without prefix: sim ≥ 0.9 or VERIFIED. `bdq_` = not checked. `bdv_` = low sim, check VERIFIED. Facts: private-project `notes/bindiff-build3.md`. |
-| 3 | 2019 + PDB server lift (existing crates) and 381 client | Logic reference only. Never a source for a 167 field layout. |
-
-Every lifted item gets an evidence comment:
-
-```rust
-// 167: 0x5D4320 `LoadXmlData` (BinDiff 419 sim 0.98, VERIFIED)
+```
+2019 server binary + PDB ──lift──▶ Rust core-* (logic) ──kr167 dialect──▶ 2016 client
+                                          ▲
+167 client ── packet layouts, data tables ┘
 ```
 
-Mark a fact that nobody checked with ❓. Do not guess a field.
+| Layer | Source | Trust |
+| --- | --- | --- |
+| Server logic | 2019 server binaries + PDB (names, types, struct layouts), IDA pseudocode | Decides the logic. |
+| Client packets and data tables | 167 client code, live 167 traffic | Decides the wire and data format. |
+| Names in the 167 client | 419 GM PDB through BinDiff (build3 `~/bdtest/c167-named/unpacked_Client.exe.i64`, 56.3 % named) | No prefix: sim ≥ 0.9 or VERIFIED. `bdq_` = not checked. `bdv_` = low sim, check VERIFIED. Facts: private-project `notes/bindiff-build3.md`. |
+| Behaviour oracle | Original 2020 daemons under Wine (private-project `bns-wine/start_all.sh`) | Decides when the pseudocode is not clear. |
+| C++ lift `bns-lift` | Earlier work | Use a byte-matched function as a reference when it exists. Do not wait for it. |
+
+Every lifted Rust function gets an evidence comment:
+
+```rust
+// 2019: LobbyDaemon 0xc2d90 `HandleLobbyLobbyGate_InitSessionWithNPTokenReq`
+// 167:  cmd 6 `LoginWithLobbyTokenReq` (lobby-commands.tsv row 6)
+```
+
+Mark a fact that nobody checked with ❓. Do not guess a field or a branch.
+
+## 2. Proof without a byte match
+
+Rust cannot byte-match MSVC output. These checks replace the byte match. Run them in this order. The cheap checks come first.
+
+| # | Check | Cost | What it proves |
+| --- | --- | --- | --- |
+| 1 | Structure check (script): the callees, constants, string literals and packet ids of the 2019 function are all in the Rust function or in its `2019:` notes. | Script, almost 0 tokens | Nothing is missing or added (the referent and call-set classes of `wall-identifier`). |
+| 2 | Unit test with each branch of the 2019 function (each `if`, each error code). | Small | The control flow is the same. |
+| 3 | Differential test: the same input packets go to the original daemon (Wine) and to the Rust daemon. The output packets and DB writes must be equal. | Setup once per daemon, then a script | The behaviour is the same. |
+| 4 | Live 167 client gets past the step. A pcap test vector holds the bytes. | Live run | The 2016 wire is correct. |
+
+A unit is done when checks 1, 2 and 4 pass. Check 3 is required when the daemon has a Wine oracle setup. ❓ The Wine setup for LobbyDaemon packet replay is not built yet.
 
 ## 3. Project adapter
 
 | Verb | This project |
 | --- | --- |
 | `build` | `cargo build --workspace` |
-| `match <unit>` | `cargo test -p <crate> <filter>` (test vectors from the 167 client or a pcap) |
-| `diff <packet>` | Compare our encoded bytes with the pcap bytes or with the client parse function (`167` address). |
+| `match <unit>` | `cargo test -p <crate> <filter>` + the structure check |
+| `diff <function>` | Structure check report: missing callees, constants, strings |
 | `gate` | `cargo fmt --check && cargo clippy --workspace && cargo test --workspace` |
-| `disasm` / `xref` / `class` | IDA on the named 167 IDB (build3, `idat -A -S`), or the IDA MCP server on a local copy. |
+| `disasm` / `xref` / `class` | IDA on the 2019 server IDB (PDB loaded); 167 client: named IDB on build3 (`idat -A -S`) |
+| `oracle` | Original daemon under Wine (check 3) |
 | `live` | VPS `~/bns-stack/start.sh`, laptop `vps-on.bat` + `start.bat`. Facts: private-project `notes/rust-stack-vps.md`. |
-| `permute` | Not used. |
 
-Policies: run the real client for checks. Commit author is Claude. Never commit keys, account files or client binaries.
+Policies: commit author is Claude. Never commit keys, account files or binaries.
 
 ## 4. Plugin skills (`.claude/skills/`)
 
-Source: [lemiur/Game-Decompilation-Skill-For-Claude](https://github.com/lemiur/Game-Decompilation-Skill-For-Claude) @104a9bf, CC BY 4.0 (`.claude/skills/LICENSE-gdskill`). The files are not changed.
+Source: [lemiur/Game-Decompilation-Skill-For-Claude](https://github.com/lemiur/Game-Decompilation-Skill-For-Claude) @104a9bf, CC BY 4.0 (`.claude/skills/LICENSE-gdskill`). The files are not changed. They are written for byte-matching C/C++. Read them with these changes:
 
 | Skill | Use on this branch |
 | --- | --- |
-| `orchestrator` | Yes: plan units in dependency order, one unit at a time, a ledger of done units. |
-| `decomp-code-rules` | Yes, the reader test and naming rules. Read "source" as Rust. Ignore the compiler rules. |
-| `helper-recovery` | Yes: find the shared client helpers (packet reader/writer, string, container) and lift them once. |
-| `wall-identifier` | Partly: its referent / call-set / control-flow order helps to find why a packet is wrong. Register and schedule classes do not apply. |
-| `matcher` | Method only (evidence first, one change at a time). No byte score. |
+| `orchestrator` | Yes: units in dependency order, one unit at a time, a ledger of done units. |
+| `decomp-code-rules` | Yes: the reader test and naming rules, for Rust. Ignore the compiler rules. |
+| `helper-recovery` | Yes: find shared helpers (packet reader/writer, containers, DB calls) and lift each one once. |
+| `wall-identifier` | Its first two classes (referent, call set) are check 1. Ignore the register and schedule classes. |
+| `matcher` | Method only: evidence first, one change at a time. "Match" means checks 1–4, not bytes. |
 | `permute`, `native-platform-porting` | No. |
 
 ## 5. Order of work
 
-The order is in `docs/plan/2016-lift-order.md`. Take the first open unit. A unit starts only when the units it depends on pass `live`.
+The order is in `docs/plan/2016-lift-order.md`. Take the first open unit. Lift a function only when a unit needs it: start at the packet handler and follow its callees. A unit starts only when the units it depends on pass `live`.
