@@ -18,7 +18,7 @@
 //! | 31 | Bypass rewrite: no `jumping_character_state`. | TSV row 31, `lobby-167.md` section 5. |
 //! | 37 | Bypass rewrite: no `jumping_character_state`. The quota stays. | TSV row 37, `lobby-167.md` section 5. |
 //! | 55 | Bypass rewrite: no `goods_item_ins_id_min`. | TSV row 55, `lobby-167.md` section 5. |
-//! | 107 | XML `major-version` 1, `minor-version` 10 (not 65/0). Only the option `dummy-data`. | Client 167 `0x5EA205`: the decode of `contents-rule-config` gets `1, 10` (381 `0x10A3C05`: `1, 74`). The 167 schema `0xE2592C` has 1 entry (`dummy-data`). Live test 2026-12-04: with 65/0 the client exits after cmd 107 (`0x60D960` → `BUiLobby::ExitGameReq`). |
+//! | 107 | XML `major-version` 10 (not 65). Only the option `dummy-data`. | Client 167 `0x5EA205` gives major 10 to `XmlReader_cl32.dll` `0x10002F90`, which needs an equal `major-version` (381 `0x10A3C05`: 74). The 167 schema `0xE2592C` has 1 entry (`dummy-data`). Live test 2026-12-04: with 65/0 the client exits after cmd 107 (`0x60D960` → `BUiLobby::ExitGameReq`). |
 // ❓ W3 (`wire-167-vs-2019.md` section 4): the TSV gives the field offsets in the
 // client packet object, not the wire order. This dialect takes the wire order = the field order.
 
@@ -36,10 +36,10 @@ use crate::lobby_lobby_gate::{
     LobbyLobbyGateGetCharacterInfoOk,
 };
 
-// ❓ The meaning of the two decode arguments `1, 10` (range or exact version) is
-// not proven. 1/10 matches both readings.
-const CONTENTS_RULE_MAJOR: i16 = 1;
-const CONTENTS_RULE_MINOR: i16 = 10;
+// `XmlReader_cl32.dll` `0x10002F90`: `major-version` must be equal to the
+// value from the client (10; the 381 client gives 74). The minor version is not checked.
+const CONTENTS_RULE_MAJOR: i16 = 10;
+const CONTENTS_RULE_MINOR: i16 = 0;
 /// The only option in the 167 contents rule schema (`0xE2592C`).
 const CONTENTS_RULE_OPTIONS_167: [&str; 1] = ["dummy-data"];
 
